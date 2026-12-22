@@ -1,7 +1,7 @@
 package dev.itzgamesgd.rpgmod.gametest.playloop;
 
 /**
- * One step of the play loop capture (decision 0010). A step drives the real client through {@link PlayLoop}, takes
+ * One step of the play loop capture (decision 0009). A step drives the real client through {@link PlayLoop}, takes
  * screenshots with {@link PlayLoop#shot(String)} and throws {@link AssertionError} when something it needs did not
  * happen. It never judges whether the game is fun; a person does that from the screenshots.
  */

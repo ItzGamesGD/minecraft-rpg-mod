@@ -12,7 +12,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerCon
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 
 /**
- * Whole play loop with screenshots (decision 0010): a real client joins a dedicated server, runs every
+ * Whole play loop with screenshots (decision 0009): a real client joins a dedicated server, runs every
  * {@link PlayLoopSteps} step in order and leaves the world. Opt-in with {@code -Drpgmod.playloop=true}; pick steps
  * with {@code -Drpgmod.playloop.steps=join,walk} (default {@code all}). Log markers, one per line:
  * {@code RPG_PLAYLOOP_STEP_START <id> <description>}, {@code RPG_PLAYLOOP_SHOT <id> <file>},

@@ -1,6 +1,6 @@
 name: Play loop capture
 
-# Decision 0010: the whole play loop through a real client on a dedicated server, with screenshots, a step index and
+# Decision 0009: the whole play loop through a real client on a dedicated server, with screenshots, a step index and
 # one contact sheet. It records what the client shows; a person judges it. Adapted from MoreMinecrafts'
 # release-validation-eyes.yml. Runs on demand, and on pull requests that change the play loop itself.
 on:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the play loop index and one contact sheet from a PlayLoopClientCapture run (decision 0010).
+"""Build the play loop index and one contact sheet from a PlayLoopClientCapture run (decision 0009).
 
 Usage: playloop_index.py <client.log> <screenshot dir> <out dir>
 Writes <out>/index.tsv, <out>/index.md and <out>/contact-sheet.png (when Pillow is available).
