@@ -37,3 +37,4 @@ This file tells you which document is the current authority for a design questio
 | 0010 | Structure tools (mcbuild, blueprints) carried over; AGENTS.md body on hold |
 | 0011 | Ideas and logs go in monthly `history/`; they become authority only through a decision record |
 | 0012 | Whole-game structure: region liberation (C) + breakthrough hunting (A) + build mastery (B); 5 regions (plains, volcano, winter, desert around a central forest); 6 classes; shared world, personal rewards; `RPG` world preset with JSON region layout; first slice = swordsman + forest |
+| 0013 | World skeleton: `rpgmod:rpg` world type; region layout set by one map radius (equal-area center circle + ring sectors), stored in each world; river and ridge borders; zone registry of reserved places; region levels from JSON (forest = 1) |

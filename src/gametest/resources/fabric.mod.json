@@ -6,10 +6,12 @@
   "environment": "*",
   "entrypoints": {
     "fabric-gametest": [
-      "dev.itzgamesgd.rpgmod.gametest.SkeletonGameTests"
+      "dev.itzgamesgd.rpgmod.gametest.SkeletonGameTests",
+      "dev.itzgamesgd.rpgmod.gametest.world.RpgWorldGameTests"
     ],
     "fabric-client-gametest": [
-      "dev.itzgamesgd.rpgmod.gametest.playloop.PlayLoopClientCapture"
+      "dev.itzgamesgd.rpgmod.gametest.playloop.PlayLoopClientCapture",
+      "dev.itzgamesgd.rpgmod.gametest.world.RegionCaptureClientTest"
     ]
   },
   "depends": {
