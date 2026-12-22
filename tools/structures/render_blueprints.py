@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Render every mcbuild blueprint under tools/structures/blueprints/.
 
-Each `<name>/blueprint.py` is run in mcbuild's DSL sandbox, then written to
+Each `<name>/blueprint.py` is run in mcbuild's DSL sandbox (a block name that
+mcbuild has to auto-correct fails the run), then written to
 out/structures/<relative path>/ as render.png (four-view contact sheet),
 structure.schem (Sponge Schematic v3) and report.json. A summary of all
 blueprints goes to out/structures/summary.json.
@@ -53,6 +54,11 @@ def render(src_path: Path) -> dict:
     run_blueprint(code, grid, seed=SEED)
     if len(grid) == 0 or grid.bounds is None:
         raise AssertionError(f"{name}: blueprint placed no blocks")
+    # mcbuild silently swaps a near-miss block name for the closest real one; treat that as an error
+    # so the author fixes the name instead of shipping a structure with a different material.
+    palette_warnings = [str(w) for w in (getattr(grid, "palette_warnings", None) or [])]
+    if palette_warnings:
+        raise AssertionError(f"{name}: block names were auto-corrected: " + "; ".join(palette_warnings))
 
     out = OUTPUT / name
     out.mkdir(parents=True, exist_ok=True)
