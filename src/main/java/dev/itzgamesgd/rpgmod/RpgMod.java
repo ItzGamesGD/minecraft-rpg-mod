@@ -1,0 +1,36 @@
+package dev.itzgamesgd.rpgmod;
+
+import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.RpgModule;
+import dev.itzgamesgd.rpgmod.core.RpgServices;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import net.fabricmc.api.ModInitializer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class RpgMod implements ModInitializer {
+    public static final Logger LOGGER = LoggerFactory.getLogger(RpgIds.MOD_ID);
+
+    private static final RpgServices SERVICES = new RpgServices();
+    private static final List<String> INITIALIZED = new ArrayList<>();
+
+    @Override
+    public void onInitialize() {
+        for (RpgModule module : RpgModules.all()) {
+            module.initialize(SERVICES);
+            INITIALIZED.add(module.id());
+            LOGGER.info("rpgmod module ready: {}", module.id());
+        }
+        LOGGER.info("rpgmod common initialization complete.");
+    }
+
+    public static RpgServices services() {
+        return SERVICES;
+    }
+
+    public static List<String> initializedModuleIds() {
+        return Collections.unmodifiableList(INITIALIZED);
+    }
+}

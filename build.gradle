@@ -1,0 +1,142 @@
+plugins {
+    id "net.fabricmc.fabric-loom" version "${loom_version}"
+    id "maven-publish"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    mavenCentral()
+}
+
+loom {
+    splitEnvironmentSourceSets()
+
+    mods {
+        "rpgmod" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "rpgmod-gametest"
+        enableGameTests = true
+        enableClientGameTests = false
+        eula = true
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    testLogging {
+        events "failed"
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showCauses = true
+        showStackTraces = true
+    }
+}
+
+processResources {
+    inputs.property "version", project.version
+
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+
+// Decision 0004: content lives in datapack JSON. Every JSON file in the mod's resources must parse,
+// so a broken file fails the build before it ever reaches a game run.
+tasks.register("validateResourceJson") {
+    group = "verification"
+    description = "Parses every JSON file under src/*/resources."
+    def roots = ["src/main/resources", "src/client/resources", "src/gametest/resources"]
+    roots.each { root -> if (file(root).exists()) inputs.dir(root) }
+    doLast {
+        def json = new groovy.json.JsonSlurper()
+        def count = 0
+        roots.each { root ->
+            if (!file(root).exists()) return
+            fileTree(root).matching { include "**/*.json" }.files.each { f ->
+                try {
+                    json.parse(f)
+                    count++
+                } catch (Exception e) {
+                    throw new GradleException("Invalid JSON: ${f}: ${e.message}")
+                }
+            }
+        }
+        logger.lifecycle("validateResourceJson: ${count} JSON files parsed")
+    }
+}
+
+// Decision 0003: feature packages talk to each other only through dev.itzgamesgd.rpgmod.core.
+// A feature package (zone, level, ...) may import core and itself, never another feature package.
+tasks.register("validatePackageBoundaries") {
+    group = "verification"
+    description = "Fails when a feature package imports another feature package instead of going through core."
+    def features = ["zone", "level", "waypoint", "npc", "quest", "combat", "gear"]
+    def roots = ["src/main/java", "src/client/java"]
+    roots.each { root -> if (file(root).exists()) inputs.dir(root) }
+    doLast {
+        def base = "dev/itzgamesgd/rpgmod"
+        def violations = []
+        roots.each { root ->
+            features.each { feature ->
+                def dir = file("${root}/${base}/${feature}")
+                if (!dir.exists()) return
+                fileTree(dir).matching { include "**/*.java" }.files.each { f ->
+                    f.eachLine { line ->
+                        def m = line =~ /^\s*import\s+(?:static\s+)?dev\.itzgamesgd\.rpgmod\.([a-z_]+)\./
+                        if (m.find()) {
+                            def target = m.group(1)
+                            if (target != feature && features.contains(target)) {
+                                violations << "${f}: ${feature} imports ${target} (use a core interface)"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (!violations.isEmpty()) {
+            throw new GradleException("Package boundary violations:\n  " + violations.join("\n  "))
+        }
+    }
+}
+
+tasks.named("check") {
+    dependsOn tasks.named("validateResourceJson")
+    dependsOn tasks.named("validatePackageBoundaries")
+}
+
+// Carried over from MoreMinecrafts CI: the GameTest server can run out of heap while saving at shutdown.
+tasks.named("runGameTest") {
+    maxHeapSize = "6G"
+    jvmArgs "-XX:+ExitOnOutOfMemoryError"
+}
