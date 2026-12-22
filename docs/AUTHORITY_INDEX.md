@@ -33,6 +33,7 @@ This file tells you which document is the current authority for a design questio
 | 0006 | Phases and the fun gate |
 | 0007 | Claude Code session rules |
 | 0008 | MIT license and repository governance carried over from MoreMinecrafts |
-| 0009 | Game systems tried first as small gray-box experiments (E1–E5); play loop capture on demand |
+| 0009 | Game systems tried first as small gray-box experiments (E1–E5); play loop capture on demand. Order and E4 superseded in part by 0012, which also allows minimal feedback |
 | 0010 | Structure tools (mcbuild, blueprints) carried over; AGENTS.md body on hold |
 | 0011 | Ideas and logs go in monthly `history/`; they become authority only through a decision record |
+| 0012 | Whole-game structure: region liberation (C) + breakthrough hunting (A) + build mastery (B); 5 regions around a central forest; 6 classes; shared world, personal rewards; `RPG` world preset with JSON region layout; first slice = swordsman + forest |

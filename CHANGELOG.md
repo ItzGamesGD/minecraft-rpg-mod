@@ -7,3 +7,4 @@
 - Structure tools: vendored mcbuild, blueprint renderer and the MoreMinecrafts Ancient City example blueprints (`tools/structures/`). Minecraft textures and block states are not committed; `tools/structures/extract_assets.py` extracts them from a client jar before rendering.
 - AGENTS.md body put on hold until the game concept is settled.
 - Decision 0011: monthly `docs/history/` for ideas and logs (reference only); adopted ideas are promoted through decision records into `AUTHORITY_INDEX.md`.
+- Decision 0012: whole-game structure (region liberation + breakthrough hunting + build mastery), five regions around a central forest, six classes, `RPG` world preset; first slice is the swordsman in the forest. Updates the order in decision 0009.
