@@ -77,6 +77,8 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
         properties.setProperty("spawn-monsters", "false");
         properties.setProperty("level-type", "rpgmod:rpg");
         properties.setProperty("level-seed", Long.toString(SEED));
+        // The test runs server and client in step, so one slow software-rendered frame looks like a hung server.
+        properties.setProperty("max-tick-time", "-1");
         properties.setProperty("view-distance", Integer.toString(VIEW_DISTANCE));
         // The test world is made by the client's world-creation screen before the server starts, so level-type in the
         // server properties is never read. Pick the 'RPG' preset and the seed on that screen instead. The consistent

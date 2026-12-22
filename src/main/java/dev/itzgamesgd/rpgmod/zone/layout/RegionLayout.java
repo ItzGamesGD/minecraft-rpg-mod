@@ -246,7 +246,7 @@ public final class RegionLayout {
                 throw new IllegalArgumentException(name + " center falls in " + hit.region() + ", not " + slot.region());
             }
             double clear = clearOfBorders(c);
-            if (clear < slot.radius()) {
+            if (clear <= slot.radius()) {
                 throw new IllegalArgumentException(name + " (radius " + slot.radius() + ") touches a border: only "
                         + Math.round(clear) + " blocks clear");
             }
