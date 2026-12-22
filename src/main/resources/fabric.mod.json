@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "rpgmod",
+  "version": "${version}",
+  "name": "Minecraft RPG mod",
+  "description": "An open-world action RPG mod. Working title until the concept is settled.",
+  "authors": [
+    "ItzGamesGD"
+  ],
+  "contact": {
+    "homepage": "https://github.com/ItzGamesGD/minecraft-rpg-mod",
+    "sources": "https://github.com/ItzGamesGD/minecraft-rpg-mod",
+    "issues": "https://github.com/ItzGamesGD/minecraft-rpg-mod/issues"
+  },
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.itzgamesgd.rpgmod.RpgMod"
+    ],
+    "client": [
+      "dev.itzgamesgd.rpgmod.client.RpgModClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": ">=26.3 <26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

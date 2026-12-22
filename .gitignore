@@ -1,0 +1,59 @@
+# Gradle
+.gradle/
+build/
+out/
+
+# Minecraft / Fabric development runtime
+run/
+runs/
+logs/
+crash-reports/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# VS Code
+.vscode/
+
+# Eclipse
+.classpath
+.project
+.settings/
+bin/
+
+# Java build products
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.war
+*.nar
+*.ear
+
+# Local environment / secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Key material and machine-local credentials (not a substitute for secret scanning)
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.asc
+id_rsa*
+id_ed25519*
+**/*credentials*.json
+**/*secrets*.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# JVM crash logs
+hs_err_pid*
+replay_pid*
+__pycache__/
