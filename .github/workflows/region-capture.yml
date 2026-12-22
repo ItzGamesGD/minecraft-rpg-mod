@@ -1,10 +1,15 @@
 name: Region capture
 
-# Decision 0013: a real client on a dedicated server running the 'RPG' world type flies to the middle of each region
-# and to each kind of border and takes a slanted and a straight-down screenshot at each. It records what the client
-# shows; a person judges it. Runs on demand, and on pull requests that change world generation.
+# Decisions 0013 and 0014: a real client on a dedicated server running the 'RPG' world type flies to the middle of each
+# region, to each landmark (volcano, snow peak, ...) and to each kind of border, and takes a slanted and a straight-down
+# screenshot at each. It also draws the biome map and the height map of the same world, to compare the photos with.
+# It records what the client shows; a person judges it. Runs on demand, and on pull requests that change world generation.
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: 'Only spots whose name contains one of these words, comma separated (empty: all)'
+        default: ''
   pull_request:
     paths:
       - 'src/main/java/dev/itzgamesgd/rpgmod/zone/**'
@@ -44,12 +49,14 @@ jobs:
           PY
       - name: Fly over the regions and capture
         shell: bash
+        env:
+          ONLY: ${{ inputs.only }}
         run: |
           set -euo pipefail
           OUT=build/regions
           mkdir -p "$OUT/screenshots"
           export LIBGL_ALWAYS_SOFTWARE=1 MESA_LOADER_DRIVER_OVERRIDE=llvmpipe
-          export JAVA_TOOL_OPTIONS="-Drpgmod.regions=true"
+          export JAVA_TOOL_OPTIONS="-Drpgmod.regions=true -Drpgmod.regions.only=${ONLY//[^a-z0-9_,-]/}"
           icd=$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)
           if [[ -n "$icd" ]]; then export VK_ICD_FILENAMES="$icd"; fi
           set +e
@@ -64,6 +71,9 @@ jobs:
             base=${f##*/}
             cp "$f" "$OUT/screenshots/${base#*_}"
           done < <(find . -path '*/screenshots/*_regions-*.png' -not -path "./$OUT/*")
+          while IFS= read -r f; do
+            cp "$f" "$OUT/"
+          done < <(find . \( -name rpg-worldmap.png -o -name rpg-heightmap.png \) -not -path "./$OUT/*")
           grep -E 'RPG_REGION_SHOT|RPG_REGIONS_COMPLETE|\[CHAT\]' "$OUT/client.log" || true
           if [[ $run_status -ne 0 ]]; then echo "runClientGameTest exited with $run_status"; exit "$run_status"; fi
           grep -q RPG_REGIONS_COMPLETE "$OUT/client.log"

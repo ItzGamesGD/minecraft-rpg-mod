@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:cache",
+  "input": {
+    "type": "rpgmod:map_edge_blend",
+    "width": 96,
+    "inside": {
+      "type": "minecraft:max",
+      "left": "minecraft:overworld/continents",
+      "right": 0.12
+    },
+    "outside": "minecraft:overworld/continents"
+  }
+}

@@ -23,30 +23,31 @@ import net.minecraft.world.level.biome.Climate;
 
 /**
  * Biome source of the 'RPG' world type (decisions 0012, 0013). Inside the map it gives each column a biome of its
- * region; outside the map it hands over to {@code outside} (vanilla overworld biomes). The layout is stored inside
+ * region, or of the landmark standing there (decision 0014); outside the map it hands over to {@code outside} (vanilla overworld biomes). The layout is stored inside
  * the world's own settings, so editing the preset file later never moves the regions of a world that already exists.
  */
 public final class RegionBiomeSource extends BiomeSource {
-    /** Ocean where vanilla's continentalness is below this, as vanilla does for its shores (gray box). */
-    private static final float OCEAN_BELOW = -0.19F;
-
     static final Codec<RegionLayout> LAYOUT_CODEC = Codec.PASSTHROUGH.comapFlatMap(RegionBiomeSource::readLayout,
             layout -> new Dynamic<>(JsonOps.INSTANCE, layout.toJson()));
 
     public static final MapCodec<RegionBiomeSource> CODEC = RecordCodecBuilder.<RegionBiomeSource>mapCodec(i -> i.group(
                     LAYOUT_CODEC.fieldOf("layout").forGetter(RegionBiomeSource::layout),
                     Codec.unboundedMap(Codec.STRING, RegionPalette.CODEC).fieldOf("biomes").forGetter(RegionBiomeSource::palettes),
+                    Codec.unboundedMap(Codec.STRING, Biome.CODEC).optionalFieldOf("landmark_biomes", Map.of()).forGetter(RegionBiomeSource::landmarkBiomes),
                     BiomeSource.CODEC.fieldOf("outside").forGetter(RegionBiomeSource::outside))
             .apply(i, RegionBiomeSource::new))
             .validate(RegionBiomeSource::check);
 
     private final RegionLayout layout;
     private final Map<String, RegionPalette> palettes;
+    private final Map<String, Holder<Biome>> landmarkBiomes;
     private final BiomeSource outside;
 
-    public RegionBiomeSource(RegionLayout layout, Map<String, RegionPalette> palettes, BiomeSource outside) {
+    public RegionBiomeSource(RegionLayout layout, Map<String, RegionPalette> palettes, Map<String, Holder<Biome>> landmarkBiomes,
+                             BiomeSource outside) {
         this.layout = layout;
         this.palettes = Map.copyOf(palettes);
+        this.landmarkBiomes = Map.copyOf(landmarkBiomes);
         this.outside = outside;
     }
 
@@ -67,6 +68,11 @@ public final class RegionBiomeSource extends BiomeSource {
         for (String id : source.palettes.keySet()) {
             if (source.layout.region(id).isEmpty()) return DataResult.error(() -> "biomes given for unknown region " + id);
         }
+        for (String id : source.landmarkBiomes.keySet()) {
+            if (source.layout.landmarks().stream().noneMatch(l -> l.id().equals(id))) {
+                return DataResult.error(() -> "biome given for unknown landmark " + id);
+            }
+        }
         return DataResult.success(source);
     }
 
@@ -76,6 +82,11 @@ public final class RegionBiomeSource extends BiomeSource {
 
     public Map<String, RegionPalette> palettes() {
         return palettes;
+    }
+
+    /** The biome of each landmark that has its own; the others keep their region's biomes. */
+    public Map<String, Holder<Biome>> landmarkBiomes() {
+        return landmarkBiomes;
     }
 
     public BiomeSource outside() {
@@ -89,7 +100,8 @@ public final class RegionBiomeSource extends BiomeSource {
 
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
-        return Stream.concat(palettes.values().stream().flatMap(RegionPalette::all), outside.possibleBiomes().stream());
+        return Stream.of(palettes.values().stream().flatMap(RegionPalette::all), landmarkBiomes.values().stream(),
+                outside.possibleBiomes().stream()).flatMap(s -> s);
     }
 
     @Override
@@ -99,14 +111,17 @@ public final class RegionBiomeSource extends BiomeSource {
     }
 
     private Holder<Biome> pick(Climate.Sampler sampler, BiomeResolver outsideResolver, int quartX, int quartY, int quartZ) {
-        RegionHit hit = layout.at(QuartPos.toBlock(quartX) + 2.0, QuartPos.toBlock(quartZ) + 2.0);
+        double x = QuartPos.toBlock(quartX) + 2.0;
+        double z = QuartPos.toBlock(quartZ) + 2.0;
+        RegionHit hit = layout.at(x, z);
         if (!hit.inside()) return outsideResolver.getNoiseBiome(quartX, quartY, quartZ);
         RegionPalette palette = palettes.get(hit.region());
         if (hit.onBorder()) {
             return hit.style().kind() == BorderStyle.Kind.RIVER ? palette.river() : palette.peaks();
         }
+        Holder<Biome> own = layout.landmarkAt(x, z).map(l -> landmarkBiomes.get(l.id())).orElse(null);
+        if (own != null) return own;
         Climate.TargetPoint climate = sampler.sample(quartX, quartY, quartZ);
-        if (Climate.unquantizeCoord(climate.continentalness()) < OCEAN_BELOW) return palette.ocean();
         float humidity = Climate.unquantizeCoord(climate.humidity());
         int size = palette.land().size();
         int index = Math.max(0, Math.min(size - 1, (int) ((humidity + 1.0F) * 0.5F * size)));

@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:max",
+  "left": "minecraft:overworld/caves/pillars",
+  "right": "rpgmod:terrain/solid_core"
+}

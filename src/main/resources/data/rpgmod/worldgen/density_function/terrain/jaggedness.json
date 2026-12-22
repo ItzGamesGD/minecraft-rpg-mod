@@ -1,0 +1,63 @@
+{
+  "type": "minecraft:cache",
+  "input": {
+    "type": "rpgmod:map_edge_blend",
+    "width": 96,
+    "inside": {
+      "type": "rpgmod:region_blend",
+      "width": 64,
+      "regions": {
+        "forest": 0,
+        "plains": 0,
+        "volcano": 0,
+        "winter": {
+          "type": "minecraft:mul",
+          "left": {
+            "type": "minecraft:spline",
+            "spline": {
+              "coordinate": {
+                "type": "rpgmod:slot_distance",
+                "slot": "winter_lake"
+              },
+              "points": [
+                {
+                  "location": 0.9,
+                  "value": 0,
+                  "derivative": 0.0
+                },
+                {
+                  "location": 1.4,
+                  "value": 0.14,
+                  "derivative": 0.0
+                }
+              ]
+            }
+          },
+          "right": {
+            "type": "minecraft:spline",
+            "spline": {
+              "coordinate": {
+                "type": "rpgmod:slot_distance",
+                "slot": "winter_peak"
+              },
+              "points": [
+                {
+                  "location": 0,
+                  "value": 0.2,
+                  "derivative": 0.0
+                },
+                {
+                  "location": 0.4,
+                  "value": 1,
+                  "derivative": 0.0
+                }
+              ]
+            }
+          }
+        },
+        "desert": 0
+      }
+    },
+    "outside": "minecraft:overworld/jaggedness"
+  }
+}

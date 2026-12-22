@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "rpgmod:volcanic_waste",
+    "rpgmod:volcano",
+    "rpgmod:dunes",
+    "rpgmod:snow_range"
+  ]
+}

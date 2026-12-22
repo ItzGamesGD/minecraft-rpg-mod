@@ -1,0 +1,248 @@
+{
+  "type": "minecraft:lerp",
+  "alpha": {
+    "type": "minecraft:spline",
+    "spline": {
+      "coordinate": {
+        "type": "rpgmod:slot_distance",
+        "slot": "desert_mesa"
+      },
+      "points": [
+        {
+          "location": 0.82,
+          "value": 0,
+          "derivative": 0.0
+        },
+        {
+          "location": 1.0,
+          "value": 1,
+          "derivative": 0.0
+        }
+      ]
+    }
+  },
+  "first": {
+    "type": "minecraft:spline",
+    "spline": {
+      "coordinate": {
+        "type": "rpgmod:slot_distance",
+        "slot": "desert_mesa"
+      },
+      "points": [
+        {
+          "location": 0,
+          "value": 114,
+          "derivative": 0.0
+        },
+        {
+          "location": 0.52,
+          "value": 113,
+          "derivative": 0.0
+        },
+        {
+          "location": 0.58,
+          "value": 101,
+          "derivative": 0.0
+        },
+        {
+          "location": 0.66,
+          "value": 100,
+          "derivative": 0.0
+        },
+        {
+          "location": 0.71,
+          "value": 88,
+          "derivative": 0.0
+        },
+        {
+          "location": 0.8,
+          "value": 87,
+          "derivative": 0.0
+        },
+        {
+          "location": 0.88,
+          "value": 76,
+          "derivative": 0.0
+        },
+        {
+          "location": 1.0,
+          "value": 72,
+          "derivative": 0.0
+        }
+      ]
+    }
+  },
+  "second": {
+    "type": "minecraft:lerp",
+    "alpha": {
+      "type": "minecraft:spline",
+      "spline": {
+        "coordinate": {
+          "type": "rpgmod:slot_distance",
+          "slot": "desert_great_dune"
+        },
+        "points": [
+          {
+            "location": 0.6,
+            "value": 0,
+            "derivative": 0.0
+          },
+          {
+            "location": 1.0,
+            "value": 1,
+            "derivative": 0.0
+          }
+        ]
+      }
+    },
+    "first": {
+      "type": "minecraft:add",
+      "left": {
+        "type": "minecraft:spline",
+        "spline": {
+          "coordinate": {
+            "type": "rpgmod:slot_distance",
+            "slot": "desert_great_dune"
+          },
+          "points": [
+            {
+              "location": 0,
+              "value": 132,
+              "derivative": -60
+            },
+            {
+              "location": 0.12,
+              "value": 122,
+              "derivative": -105
+            },
+            {
+              "location": 0.5,
+              "value": 88,
+              "derivative": -70
+            },
+            {
+              "location": 1.0,
+              "value": 72,
+              "derivative": 0.0
+            }
+          ]
+        }
+      },
+      "right": {
+        "type": "minecraft:spline",
+        "spline": {
+          "coordinate": {
+            "type": "minecraft:abs",
+            "input": {
+              "type": "minecraft:noise",
+              "noise": "rpgmod:desert_dunes",
+              "xz_scale": 1.0,
+              "y_scale": 0.0,
+              "shift_x": {
+                "type": "minecraft:mul",
+                "left": {
+                  "type": "minecraft:noise",
+                  "noise": "rpgmod:terrain_broad",
+                  "xz_scale": 1.0,
+                  "y_scale": 0.0
+                },
+                "right": 40
+              },
+              "shift_z": {
+                "type": "minecraft:gradient",
+                "axis": "z",
+                "from_coordinate": -30000,
+                "from_value": 19500,
+                "to_coordinate": 30000,
+                "to_value": -19500
+              }
+            }
+          },
+          "points": [
+            {
+              "location": 0,
+              "value": 6,
+              "derivative": 0.0
+            },
+            {
+              "location": 0.3,
+              "value": 0,
+              "derivative": 0.0
+            }
+          ]
+        }
+      }
+    },
+    "second": {
+      "type": "minecraft:add",
+      "left": {
+        "type": "minecraft:add",
+        "left": 70,
+        "right": {
+          "type": "minecraft:mul",
+          "left": {
+            "type": "minecraft:noise",
+            "noise": "rpgmod:terrain_broad",
+            "xz_scale": 1.0,
+            "y_scale": 0.0
+          },
+          "right": 6
+        }
+      },
+      "right": {
+        "type": "minecraft:spline",
+        "spline": {
+          "coordinate": {
+            "type": "minecraft:abs",
+            "input": {
+              "type": "minecraft:noise",
+              "noise": "rpgmod:desert_dunes",
+              "xz_scale": 1.0,
+              "y_scale": 0.0,
+              "shift_x": {
+                "type": "minecraft:mul",
+                "left": {
+                  "type": "minecraft:noise",
+                  "noise": "rpgmod:terrain_broad",
+                  "xz_scale": 1.0,
+                  "y_scale": 0.0
+                },
+                "right": 40
+              },
+              "shift_z": {
+                "type": "minecraft:gradient",
+                "axis": "z",
+                "from_coordinate": -30000,
+                "from_value": 19500,
+                "to_coordinate": 30000,
+                "to_value": -19500
+              }
+            }
+          },
+          "points": [
+            {
+              "location": 0,
+              "value": 18,
+              "derivative": -20
+            },
+            {
+              "location": 0.12,
+              "value": 12,
+              "derivative": -55
+            },
+            {
+              "location": 0.35,
+              "value": 3,
+              "derivative": 0.0
+            },
+            {
+              "location": 0.7,
+              "value": 0,
+              "derivative": 0.0
+            }
+          ]
+        }
+      }
+    }
+  }
+}

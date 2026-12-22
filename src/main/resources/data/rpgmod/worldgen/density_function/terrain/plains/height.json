@@ -1,0 +1,66 @@
+{
+  "type": "minecraft:min",
+  "left": {
+    "type": "minecraft:add",
+    "left": {
+      "type": "minecraft:add",
+      "left": 68,
+      "right": {
+        "type": "minecraft:mul",
+        "left": {
+          "type": "minecraft:noise",
+          "noise": "rpgmod:terrain_broad",
+          "xz_scale": 1.0,
+          "y_scale": 0.0
+        },
+        "right": 4
+      }
+    },
+    "right": {
+      "type": "minecraft:mul",
+      "left": {
+        "type": "minecraft:noise",
+        "noise": "rpgmod:terrain_detail",
+        "xz_scale": 1.0,
+        "y_scale": 0.0
+      },
+      "right": 1.5
+    }
+  },
+  "right": {
+    "type": "minecraft:spline",
+    "spline": {
+      "coordinate": {
+        "type": "minecraft:abs",
+        "input": {
+          "type": "minecraft:noise",
+          "noise": "rpgmod:plains_river",
+          "xz_scale": 1.0,
+          "y_scale": 0.0
+        }
+      },
+      "points": [
+        {
+          "location": 0,
+          "value": 60,
+          "derivative": 0.0
+        },
+        {
+          "location": 0.02,
+          "value": 60.5,
+          "derivative": 0.0
+        },
+        {
+          "location": 0.05,
+          "value": 66,
+          "derivative": 150
+        },
+        {
+          "location": 0.1,
+          "value": 90,
+          "derivative": 0.0
+        }
+      ]
+    }
+  }
+}

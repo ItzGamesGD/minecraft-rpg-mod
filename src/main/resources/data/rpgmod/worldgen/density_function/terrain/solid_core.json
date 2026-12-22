@@ -1,0 +1,87 @@
+{
+  "type": "minecraft:cache",
+  "input": {
+    "type": "minecraft:max",
+    "left": {
+      "type": "minecraft:max",
+      "left": {
+        "type": "minecraft:spline",
+        "spline": {
+          "coordinate": {
+            "type": "rpgmod:slot_distance",
+            "slot": "volcano_peak"
+          },
+          "points": [
+            {
+              "location": 0,
+              "value": 1,
+              "derivative": 0.0
+            },
+            {
+              "location": 0.5,
+              "value": 1,
+              "derivative": 0.0
+            },
+            {
+              "location": 0.7,
+              "value": -10,
+              "derivative": 0.0
+            }
+          ]
+        }
+      },
+      "right": {
+        "type": "minecraft:spline",
+        "spline": {
+          "coordinate": {
+            "type": "rpgmod:slot_distance",
+            "slot": "winter_lake"
+          },
+          "points": [
+            {
+              "location": 0,
+              "value": 1,
+              "derivative": 0.0
+            },
+            {
+              "location": 0.85,
+              "value": 1,
+              "derivative": 0.0
+            },
+            {
+              "location": 1.1,
+              "value": -10,
+              "derivative": 0.0
+            }
+          ]
+        }
+      }
+    },
+    "right": {
+      "type": "minecraft:spline",
+      "spline": {
+        "coordinate": {
+          "type": "rpgmod:slot_distance",
+          "slot": "forest_town"
+        },
+        "points": [
+          {
+            "location": 0,
+            "value": 1,
+            "derivative": 0.0
+          },
+          {
+            "location": 1.1,
+            "value": 1,
+            "derivative": 0.0
+          },
+          {
+            "location": 1.5,
+            "value": -10,
+            "derivative": 0.0
+          }
+        ]
+      }
+    }
+  }
+}

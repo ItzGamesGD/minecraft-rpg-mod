@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:cache",
+  "input": {
+    "type": "rpgmod:map_edge_blend",
+    "width": 96,
+    "inside": {
+      "type": "minecraft:mul",
+      "left": {
+        "type": "minecraft:add",
+        "left": "rpgmod:terrain/height",
+        "right": -128
+      },
+      "right": 0.0078125
+    },
+    "outside": "minecraft:overworld/offset"
+  }
+}
