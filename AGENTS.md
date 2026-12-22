@@ -1,5 +1,11 @@
 # AGENTS.md
 
+> **보류 중 (On hold):** 아래 본문은 게임 콘셉트가 확정되면 다시 검토합니다. 그때까지 주석으로 막아 두었으니 에이전트는 이 본문을 따르지 않습니다. 내용은 검토용으로 그대로 남겨 둡니다.
+>
+> The body below is commented out until the game concept is settled and this file is reviewed again. Agents must not follow it. Until then, follow the owner's instructions and the settled records in `docs/decisions/`.
+
+<!-- ON HOLD: review again once the game concept is settled. Do not follow the text below.
+
 ## Purpose
 
 This file defines how coding agents should behave while working in this repository.
@@ -328,3 +334,5 @@ These come from the decision records in `docs/decisions/` and apply to every tas
 - **Phase gate (0006).** Do not start a new region or content family before the owner has played the current one and said it is fun.
 - **Validation command.** Before opening a PR, `./gradlew clean test build compileGametestJava runGameTest` must pass. A new `@GameTest` class must be registered in `src/gametest/resources/fabric.mod.json` (`scripts/tooling/gametest_coverage.py` checks this).
 - **Development workflow.** Follow `docs/DEVELOPMENT_RULES.md` for test layers, placeholder assets and restart policy.
+
+-->
