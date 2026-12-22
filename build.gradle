@@ -105,6 +105,7 @@ tasks.register("validatePackageBoundaries") {
     def roots = ["src/main/java", "src/client/java"]
     roots.each { root -> if (file(root).exists()) inputs.dir(root) }
     doLast {
+        def nonCode = java.util.regex.Pattern.compile($/(?s)//[^\n]*|/\*.*?\*/|"""(?:.*?)"""|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/$)
         def base = "dev/itzgamesgd/rpgmod"
         def violations = []
         roots.each { root ->
@@ -113,7 +114,11 @@ tasks.register("validatePackageBoundaries") {
                 if (!dir.exists()) return
                 fileTree(dir).matching { include "**/*.java" }.files.each { f ->
                     // Imports and fully qualified names both count; only the package declaration is skipped.
-                    f.eachLine { line, lineNo ->
+                    // Comments, string, text-block and char literals are blanked first (newlines kept, so
+                    // line numbers still match), so prose that names another feature does not fail the build.
+                    def code = f.text.replaceAll(nonCode) { String hit -> hit.replaceAll(/[^\n]/, " ") }
+                    code.readLines().eachWithIndex { line, idx ->
+                        def lineNo = idx + 1
                         if (line ==~ /^\s*package\s+.*/) return
                         def m = line =~ /dev\.itzgamesgd\.rpgmod\.([a-z_]+)\./
                         while (m.find()) {
