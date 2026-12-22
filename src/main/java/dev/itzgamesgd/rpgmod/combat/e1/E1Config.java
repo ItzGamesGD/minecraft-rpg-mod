@@ -190,11 +190,27 @@ public record E1Config(Settings settings, Map<String, Style> styles, Map<String,
 
     public record Elite(String name, String entity, String heldItem, double maxHealth, double moveSpeed,
             int idleTicksMin, int idleTicksMax, List<Pattern> patterns) {
+        /** Minecraft caps a mob's max health attribute here. */
+        public static final double MOB_HEALTH_CAP = 1024.0;
+
+        /** The health the mob itself gets: {@code max_health}, or the cap when the elite is tougher than that. */
+        public double mobHealth() {
+            return Math.min(maxHealth, MOB_HEALTH_CAP);
+        }
+
+        /**
+         * What a hit is multiplied by before it reaches the mob, so an elite above the cap still takes exactly
+         * {@code max_health} worth of hits: 1.0 up to the cap, below 1.0 past it.
+         */
+        public double damageScale() {
+            return mobHealth() / maxHealth;
+        }
+
         static Elite parse(JsonFields f) {
             String name = f.string("name");
             String entity = f.string("entity");
             String held = f.string("held_item", "minecraft:air");
-            double health = f.number("max_health", 1, 1024);
+            double health = f.number("max_health", 1, 100_000);
             double speed = f.number("move_speed", 0, 1);
             int idleMin = f.ticks("idle_ticks_min", 0, 200);
             int idleMax = f.ticks("idle_ticks_max", 0, 200);

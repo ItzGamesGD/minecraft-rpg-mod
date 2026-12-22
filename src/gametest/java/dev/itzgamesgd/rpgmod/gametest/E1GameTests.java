@@ -35,9 +35,9 @@ public final class E1GameTests {
         EliteActor elite = EliteActor.spawn(ctx.getLevel(), config.elite(), at, 0.0f, at, 8.0);
         Mob mob = elite.mob();
         ctx.assertTrue(mob.isNoAi(), "the elite's own AI must be off");
-        ctx.assertTrue(Math.abs(mob.getMaxHealth() - config.elite().maxHealth()) < 0.01,
-                "max health " + mob.getMaxHealth() + " should be " + config.elite().maxHealth());
-        ctx.assertTrue(Math.abs(mob.getHealth() - config.elite().maxHealth()) < 0.01, "the elite starts at full health");
+        ctx.assertTrue(Math.abs(mob.getMaxHealth() - config.elite().mobHealth()) < 0.01,
+                "max health " + mob.getMaxHealth() + " should be " + config.elite().mobHealth());
+        ctx.assertTrue(Math.abs(mob.getHealth() - config.elite().mobHealth()) < 0.01, "the elite starts at full health");
         elite.moveForward(3.0);
         ctx.assertTrue(Math.abs(mob.getZ() - (at.z + 3.0)) < 0.01, "yaw 0 moves the elite toward +z");
         elite.remove();

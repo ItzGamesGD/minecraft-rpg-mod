@@ -391,7 +391,9 @@ final class E1Session {
         if (brain.phase() == EliteBrain.Phase.GROGGY && style.groggy() != null) {
             amount *= style.groggy().damageTakenMultiplier();
         }
-        elite.mob().hurtServer(level, E1Damage.source(level, E1Damage.PLAYER_STRIKE, player), (float) amount);
+        // Past Minecraft's 1024 health cap the mob gets the cap and every hit is scaled down to match max_health.
+        elite.mob().hurtServer(level, E1Damage.source(level, E1Damage.PLAYER_STRIKE, player),
+                (float) (amount * config.elite().damageScale()));
         return amount;
     }
 

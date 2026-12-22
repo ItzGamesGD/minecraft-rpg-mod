@@ -91,4 +91,16 @@ class E1ConfigTest {
                         E1TestData.folder("styles"), Map.of("duelist", duelist)));
         assertTrue(e.getMessage().contains("beyond what the pattern can hit"), e.getMessage());
     }
+
+    @Test
+    void anEliteAboveTheMobHealthCapTakesScaledHits() {
+        E1Config.Elite elite = E1TestData.load().elite();
+        assertEquals(3000.0, elite.maxHealth());
+        assertEquals(E1Config.Elite.MOB_HEALTH_CAP, elite.mobHealth());
+        // Hits are scaled so the mob's 1024 health lasts exactly 3000 worth of player damage.
+        assertEquals(1024.0, 3000.0 * elite.damageScale(), 1e-9);
+        E1Config.Elite small = new E1Config.Elite("x", "minecraft:zombie", "minecraft:air", 650.0, 0.1, 0, 0, List.of());
+        assertEquals(650.0, small.mobHealth());
+        assertEquals(1.0, small.damageScale());
+    }
 }

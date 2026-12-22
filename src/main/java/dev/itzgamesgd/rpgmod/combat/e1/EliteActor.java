@@ -50,13 +50,13 @@ public final class EliteActor {
         mob.setPersistenceRequired();
         AttributeInstance health = mob.getAttribute(Attributes.MAX_HEALTH);
         if (health != null) {
-            health.setBaseValue(elite.maxHealth());
+            health.setBaseValue(elite.mobHealth());
         }
         AttributeInstance knockback = mob.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
         if (knockback != null) {
             knockback.setBaseValue(1.0);
         }
-        mob.setHealth((float) elite.maxHealth());
+        mob.setHealth((float) elite.mobHealth());
         Item held = BuiltInRegistries.ITEM.getValue(Identifier.parse(elite.heldItem()));
         mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(held));
         mob.setCustomName(Component.literal(elite.name()));

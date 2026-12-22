@@ -2,7 +2,7 @@
   "name": "정예 검사",
   "entity": "minecraft:wither_skeleton",
   "held_item": "minecraft:stone_sword",
-  "max_health": 650.0,
+  "max_health": 3000.0,
   "move_speed": 0.16,
   "idle_ticks_min": 8,
   "idle_ticks_max": 24,
