@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -38,7 +39,10 @@ public final class E1Runtime {
 
     private final RpgServices services;
     private final Map<UUID, E1Session> sessions = new HashMap<>();
+    private final Map<UUID, RunLog.Summary> lastResults = new HashMap<>();
     private MinecraftServer server;
+
+    private static volatile E1Runtime current;
 
     private E1Runtime(RpgServices services) {
         this.services = services;
@@ -47,6 +51,7 @@ public final class E1Runtime {
     /** Registers E1's events and commands. Called once by the combat module. */
     public static E1Runtime install(RpgServices services) {
         E1Runtime runtime = new E1Runtime(services);
+        current = runtime;
         ServerTickEvents.END_SERVER_TICK.register(runtime::tick);
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
             if (!(player instanceof ServerPlayer serverPlayer)) {
@@ -62,6 +67,35 @@ public final class E1Runtime {
         });
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, selection) -> E1Commands.register(dispatcher, runtime));
         return runtime;
+    }
+
+    /** The installed runtime, for automated play tests (decision 0009's play loop). */
+    public static Optional<E1Runtime> current() {
+        return Optional.ofNullable(current);
+    }
+
+    /** A read-only view of the player's running E1 session, if any. For automated play tests. */
+    public Optional<E1Snapshot> snapshot(ServerPlayer player) {
+        E1Session session = sessions.get(player.getUUID());
+        if (session == null || session.ended()) {
+            return Optional.empty();
+        }
+        return Optional.of(session.snapshot(player, player.level().getServer().getTickCount()));
+    }
+
+    /** The summary of the player's last finished run, if any. For automated play tests. */
+    public Optional<RunLog.Summary> lastResult(ServerPlayer player) {
+        return Optional.ofNullable(lastResults.get(player.getUUID()));
+    }
+
+    /**
+     * The same basic attack a left click on the elite makes, for automated play tests that cannot aim the client.
+     * The caller keeps to melee reach; returns false when the press was ignored.
+     */
+    public boolean basicAttack(ServerPlayer player) {
+        E1Session session = sessions.get(player.getUUID());
+        return session != null && !session.ended()
+                && session.basicAttack(player, player.level().getServer().getTickCount());
     }
 
     double attackMultiplier(ServerPlayer player) {
@@ -88,7 +122,7 @@ public final class E1Runtime {
     }
 
     /** Builds the arena around the player, spawns the elite and starts a run. Returns the start message. */
-    String start(ServerPlayer player, String requestedStyle) {
+    String start(ServerPlayer player, String requestedStyle, Long seed) {
         MinecraftServer srv = player.level().getServer();
         int now = srv.getTickCount();
         stop(player);
@@ -118,8 +152,10 @@ public final class E1Runtime {
                 center, radius);
         int run = logFiles(srv).nextRunNumber(styleId);
         String startedAt = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS).toString();
-        sessions.put(player.getUUID(), new E1Session(this, player, config, styleId, run, startedAt, elite, now));
-        LOGGER.info("E1 run started: player={} style={} run={}", player.getName().getString(), styleId, run);
+        long brainSeed = seed != null ? seed : new java.util.Random().nextLong();
+        sessions.put(player.getUUID(), new E1Session(this, player, config, styleId, run, startedAt, elite, brainSeed, now));
+        LOGGER.info("E1 run started: player={} style={} run={} seed={}", player.getName().getString(), styleId, run,
+                seed == null ? "random" : seed);
         return "[E1] " + style.name() + " " + run + "판째를 시작해요. " + (config.settings().countdownTicks() / 20) + "초 뒤 시작.";
     }
 
@@ -138,6 +174,7 @@ public final class E1Runtime {
             String startedAt) {
         E1LogFiles files = logFiles(server);
         RunLog.Summary summary = log.summarize();
+        lastResults.put(session.playerId(), summary);
         String finishedAt = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS).toString();
         String where;
         try {

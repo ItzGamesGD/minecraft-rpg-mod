@@ -53,7 +53,7 @@ final class E1Session {
     private boolean ended;
 
     E1Session(E1Runtime runtime, ServerPlayer player, E1Config config, String styleId, int run, String startedAt,
-            EliteActor elite, int now) {
+            EliteActor elite, long seed, int now) {
         this.runtime = runtime;
         this.playerId = player.getUUID();
         this.level = (ServerLevel) player.level();
@@ -64,7 +64,7 @@ final class E1Session {
         this.startedAt = startedAt;
         this.weapon = BuiltInRegistries.ITEM.getValue(Identifier.parse(config.settings().weaponItem()));
         this.elite = elite;
-        this.brain = new EliteBrain(config.elite(), new Random());
+        this.brain = new EliteBrain(config.elite(), new Random(seed));
         this.combo = new ComboTracker(config.settings().combo());
         this.defense = new DefenseState(config.settings().dodge(), style);
         this.fightStartTick = now + config.settings().countdownTicks();
@@ -92,6 +92,23 @@ final class E1Session {
 
     boolean ended() {
         return ended;
+    }
+
+    /** What an automated play test may read about this run. Changes nothing. */
+    E1Snapshot snapshot(ServerPlayer player, int now) {
+        Vec3 e = elite.position();
+        Vec3 p = player.position();
+        int ready = 0;
+        for (int i = 0; i < E1Config.SKILL_COUNT; i++) {
+            if (now >= skillReadyTick[i]) {
+                ready |= 1 << i;
+            }
+        }
+        E1Config.Pattern pattern = brain.pattern();
+        return new E1Snapshot(styleId, run, fighting(now), brain.phase().name(), pattern == null ? "" : pattern.id(),
+                brain.ticksLeft(), e.x, e.z, Math.hypot(p.x - e.x, p.z - e.z), glideTicksLeft > 0, pendingSkill >= 0,
+                defense.counterOpen(now), defense.dodgeReady(now), defense.parryReady(now), ready,
+                Math.max(0, now - fightStartTick), elite.healthFraction());
     }
 
     private boolean fighting(int now) {

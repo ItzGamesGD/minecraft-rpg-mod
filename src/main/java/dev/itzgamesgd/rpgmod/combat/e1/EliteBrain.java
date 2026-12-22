@@ -50,6 +50,16 @@ public final class EliteBrain {
         return phase;
     }
 
+    /** The pattern being telegraphed, active or recovered from; null when idle, approaching, stunned or groggy. */
+    public E1Config.Pattern pattern() {
+        return pattern;
+    }
+
+    /** Ticks left in the current phase before the next {@link #tick} moves on (0 = this was the last one). */
+    public int ticksLeft() {
+        return Math.max(0, length - tick);
+    }
+
     /** Advances one tick given the current horizontal distance to the player. */
     public Step tick(double distance) {
         switch (phase) {

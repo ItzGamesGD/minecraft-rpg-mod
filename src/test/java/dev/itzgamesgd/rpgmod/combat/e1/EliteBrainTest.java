@@ -102,4 +102,21 @@ class EliteBrainTest {
         assertEquals(EliteBrain.Phase.IDLE, step.phase());
         assertTrue(pattern.recoveryTicks() > 0);
     }
+
+    @Test
+    void sameSeedPlaysTheSameFightAndTicksLeftCountsDown() {
+        EliteBrain a = new EliteBrain(elite, new Random(7));
+        EliteBrain b = new EliteBrain(elite, new Random(7));
+        for (int i = 0; i < 600; i++) {
+            double distance = (i / 50) % 2 == 0 ? 2.0 : 8.0;
+            EliteBrain.Step sa = a.tick(distance);
+            EliteBrain.Step sb = b.tick(distance);
+            assertEquals(sa.phase(), sb.phase(), "tick " + i);
+            assertEquals(sa.pattern(), sb.pattern(), "tick " + i);
+            if (sa.phase() == EliteBrain.Phase.TELEGRAPH) {
+                assertEquals(sa.pattern().telegraphTicks() - 1 - sa.tick(), a.ticksLeft(), "tick " + i);
+                assertEquals(sa.pattern(), a.pattern());
+            }
+        }
+    }
 }

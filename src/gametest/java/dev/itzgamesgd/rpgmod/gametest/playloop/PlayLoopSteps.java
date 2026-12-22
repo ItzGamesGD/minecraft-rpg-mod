@@ -15,6 +15,7 @@ public final class PlayLoopSteps {
                 new JoinWorldStep(),
                 new WalkStep(),
                 new LookAroundStep(),
-                new InventoryStep());
+                new InventoryStep(),
+                new E1BotStep());
     }
 }
