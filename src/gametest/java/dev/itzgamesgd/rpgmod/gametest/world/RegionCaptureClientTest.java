@@ -15,12 +15,18 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Relative;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.presets.WorldPreset;
 
 /**
  * Decision 0013 visual check: a real client joins a dedicated server running the 'RPG' world type, flies to the middle
@@ -29,6 +35,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * {@code RPG_REGION_SHOT <name> <x> <z> <surface y>} and {@code RPG_REGION_THUMB <name> <n>/<total> <base64 jpeg>}.
  */
 public final class RegionCaptureClientTest implements FabricClientGameTest {
+    private static final long SEED = 20261222L;
+
     private record Spot(String name, double x, double z, float yaw) {
     }
 
@@ -43,11 +51,21 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
         properties.setProperty("difficulty", "peaceful");
         properties.setProperty("spawn-monsters", "false");
         properties.setProperty("level-type", "rpgmod:rpg");
-        properties.setProperty("level-seed", "20261222");
+        properties.setProperty("level-seed", Long.toString(SEED));
         properties.setProperty("view-distance", "8");
+        // The test world is made by the client's world-creation screen before the server starts, so level-type in the
+        // server properties is never read. Pick the 'RPG' preset and the seed on that screen instead. The consistent
+        // test settings would switch it back to a flat world.
+        ResourceKey<WorldPreset> rpg = ResourceKey.create(Registries.WORLD_PRESET,
+            Identifier.fromNamespaceAndPath("rpgmod", "rpg"));
         try (TestDedicatedServerContext server = context.worldBuilder()
-                // the consistent test settings force a flat world and override level-type
                 .setUseConsistentSettings(false)
+                .adjustSettings(creator -> {
+                    Holder<WorldPreset> preset = creator.getSettings().worldgenLoadContext()
+                        .lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(rpg);
+                    creator.setWorldType(new WorldCreationUiState.WorldTypeEntry(preset));
+                    creator.setSeed(Long.toString(SEED));
+                })
                 .createServer(properties);
              TestDedicatedServerConnection connection = server.connect()) {
             context.waitFor(c -> c.player != null && c.level != null);
