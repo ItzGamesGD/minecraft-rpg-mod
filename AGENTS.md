@@ -4,6 +4,10 @@
 >
 > The body below is commented out until the game concept is settled and this file is reviewed again. Agents must not follow it. Until then, follow the owner's instructions and the settled records in `docs/decisions/`.
 
+## 지금 유효한 규칙 (In force now)
+
+- `docs/history/`는 참고용이다. 따를 것은 `docs/AUTHORITY_INDEX.md`가 가리키는 문서에 있는 것만이다 (결정 0011). `docs/history/` is reference only; follow only what `docs/AUTHORITY_INDEX.md` routes to.
+
 <!-- ON HOLD: review again once the game concept is settled. Do not follow the text below.
 
 ## Purpose

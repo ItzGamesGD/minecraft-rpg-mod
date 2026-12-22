@@ -1,4 +1,5 @@
 {
+  "generator.rpgmod.rpg": "RPG",
   "key.category.rpgmod.e1": "RPG mod: E1 combat experiment",
   "key.rpgmod.dodge": "Dodge",
   "key.rpgmod.parry": "Parry",
