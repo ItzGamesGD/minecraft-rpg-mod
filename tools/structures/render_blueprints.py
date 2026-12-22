@@ -7,7 +7,11 @@ out/structures/<relative path>/ as render.png (four-view contact sheet),
 structure.schem (Sponge Schematic v3) and report.json. A summary of all
 blueprints goes to out/structures/summary.json.
 
+Minecraft's textures and block states are not in this repository. Extract
+them from a client jar first (see tools/structures/extract_assets.py).
+
 Run from the repository root:
+    python tools/structures/extract_assets.py
     uv run --project vendor/mcbuild python tools/structures/render_blueprints.py
     uv run --project vendor/mcbuild python tools/structures/render_blueprints.py examples/ancient-city/camp_1
 
@@ -32,6 +36,7 @@ from mcbuild.voxel import VoxelGrid
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "tools" / "structures" / "blueprints"
 OUTPUT = ROOT / "out" / "structures"
+ASSETS = ROOT / "vendor" / "mcbuild" / "src" / "mcbuild" / "assets"
 VIEWS = [{"yaw": 0}, {"yaw": 1}, {"yaw": 2}, {"yaw": 3}]
 SEED = 20261222
 
@@ -92,6 +97,14 @@ def render(src_path: Path) -> dict:
 
 
 def main(argv: list[str]) -> int:
+    missing = [d for d in ("textures/block", "blockstates") if not any((ASSETS / d).glob("*"))]
+    if missing:
+        print(
+            "Minecraft assets are missing (" + ", ".join(missing) + "). "
+            "Run `python tools/structures/extract_assets.py` first.",
+            flush=True,
+        )
+        return 1
     blueprints = find_blueprints(argv)
     if not blueprints:
         print(f"No blueprint.py files under {SOURCE.relative_to(ROOT)}", flush=True)

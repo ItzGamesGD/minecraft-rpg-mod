@@ -7,6 +7,7 @@ on:
       - "tools/structures/**"
       - "vendor/mcbuild/**"
       - ".github/workflows/structures.yml"
+      - "gradle.properties"
 
 permissions:
   contents: read
@@ -21,6 +22,14 @@ jobs:
       - name: Install pinned mcbuild environment
         working-directory: vendor/mcbuild
         run: uv sync --frozen
+      - name: Cache Minecraft client jar
+        uses: actions/cache@v4
+        with:
+          path: out/minecraft-client/
+          key: minecraft-client-${{ hashFiles('gradle.properties') }}
+      # Mojang's textures and block states are not in the repository; take them from the client jar.
+      - name: Extract block textures and block states
+        run: python3 tools/structures/extract_assets.py --download
       - name: Render every blueprint
         run: uv run --project vendor/mcbuild python tools/structures/render_blueprints.py
       - name: Upload renders
@@ -30,3 +39,4 @@ jobs:
           name: structure-renders
           path: out/structures/
           if-no-files-found: ignore
+          retention-days: 14
