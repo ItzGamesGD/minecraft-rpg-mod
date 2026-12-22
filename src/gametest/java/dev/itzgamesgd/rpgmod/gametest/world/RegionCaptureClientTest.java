@@ -45,14 +45,18 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
         properties.setProperty("level-type", "rpgmod:rpg");
         properties.setProperty("level-seed", "20261222");
         properties.setProperty("view-distance", "8");
-        try (TestDedicatedServerContext server = context.worldBuilder().createServer(properties);
+        try (TestDedicatedServerContext server = context.worldBuilder()
+                // the consistent test settings force a flat world and override level-type
+                .setUseConsistentSettings(false)
+                .createServer(properties);
              TestDedicatedServerConnection connection = server.connect()) {
             context.waitFor(c -> c.player != null && c.level != null);
             connection.waitForClientboundPackets();
             context.waitTicks(20);
             RegionLayout layout = server.computeOnServer(s -> {
                 if (!(s.overworld().getChunkSource().getGenerator().getBiomeSource() instanceof RegionBiomeSource source)) {
-                    throw new AssertionError("the server world is not the RPG world type");
+                    throw new AssertionError("the server world is not the RPG world type: "
+                        + s.overworld().getChunkSource().getGenerator().getBiomeSource().getClass().getName());
                 }
                 command(s, "time set 6000");
                 command(s, "gamerule advance_time false");
