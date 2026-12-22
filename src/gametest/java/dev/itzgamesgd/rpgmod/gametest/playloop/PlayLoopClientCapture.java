@@ -37,6 +37,8 @@ public final class PlayLoopClientCapture implements FabricClientGameTest {
             connection.waitForClientboundPackets();
             context.waitTicks(20);
             PlayLoop loop = new PlayLoop(context, server, connection);
+            loop.setUpWorld();
+            System.out.println("RPG_PLAYLOOP_WORLD_READY");
             for (PlayLoopStep step : steps) {
                 System.out.println("RPG_PLAYLOOP_STEP_START " + step.id() + " " + step.description());
                 long started = System.nanoTime();

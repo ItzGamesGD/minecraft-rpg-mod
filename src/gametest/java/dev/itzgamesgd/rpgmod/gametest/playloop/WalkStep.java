@@ -26,8 +26,13 @@ final class WalkStep implements PlayLoopStep {
         loop.client().getInput().releaseKey(o -> o.keyUp);
         loop.client().waitTicks(10);
         Vec3 end = loop.server().computeOnServer(s -> PlayLoop.player(s).position());
-        double moved = end.distanceTo(start);
-        System.out.printf("RPG_PLAYLOOP_WALK from=%s to=%s moved=%.2f%n", start, end, moved);
+        // Horizontal distance only, so a fall can never count as walking.
+        double moved = Math.hypot(end.x - start.x, end.z - start.z);
+        double dropped = start.y - end.y;
+        System.out.printf("RPG_PLAYLOOP_WALK from=%s to=%s moved=%.2f dropped=%.2f%n", start, end, moved, dropped);
+        if (dropped > 0.5D) {
+            throw new AssertionError("the player fell " + dropped + " blocks while walking: the platform is missing");
+        }
         if (moved < MIN_DISTANCE) {
             throw new AssertionError("walking forward for " + WALK_TICKS + " ticks moved only " + moved + " blocks");
         }

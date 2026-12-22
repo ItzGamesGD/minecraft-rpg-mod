@@ -11,9 +11,11 @@
 
 ## 지금 있는 단계
 
+어떤 단계를 고르든 먼저 월드 준비(낮 고정, 맑음, 몹 스폰 끔, 서바이벌, 회색 시험장)를 한 번 합니다.
+
 | id | 하는 일 |
 |---|---|
-| `join` | 접속 직후 모드와 기능 모듈이 켜졌는지 확인, 회색 시험장 만들고 서기, 한 장 |
+| `join` | 접속 직후 모드와 기능 모듈이 켜졌는지 확인, 한 장 |
 | `walk` | 앞으로 걷기 키 2초, 서버에서 3블록 이상 움직였는지 확인, 한 장 |
 | `look` | 시험장 가운데에서 네 방향, 네 장 |
 | `inventory` | 인벤토리 화면 열고 한 장, 닫기 |
@@ -24,7 +26,7 @@
 
 1. `PlayLoopStep`을 구현하는 클래스 하나를 `playloop` 패키지에 만듭니다. `loop.shot("무엇")`으로 찍고, 꼭 일어나야 하는 일이 안 일어나면 `AssertionError`를 던집니다.
 2. `PlayLoopSteps.all()`의 알맞은 자리에 한 줄을 넣습니다.
-3. 시험장 옆에 필요한 회색 블록 구역은 그 단계 안에서 만듭니다 (`PlayLoop.buildPlatform()` 참고).
+3. 시험장 옆에 필요한 회색 블록 구역은 그 단계 안에서 만듭니다 (`PlayLoop.buildPlatform()` 참고). 단계는 혼자 골라 돌려도 되게, 앞 단계가 남긴 상태에 기대지 않습니다.
 
 로그 표식: `RPG_PLAYLOOP_STEP_START <id> <설명>`, `RPG_PLAYLOOP_SHOT <id> <파일>`, `RPG_PLAYLOOP_STEP_OK <id> <ms>`, `RPG_PLAYLOOP_COMPLETE steps=<n> shots=<n>`. `playloop_index.py`가 이 줄로 색인과 모음 이미지를 만듭니다.
 

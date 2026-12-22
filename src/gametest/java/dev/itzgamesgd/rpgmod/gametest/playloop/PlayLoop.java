@@ -9,6 +9,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Relative;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 
 /** What a {@link PlayLoopStep} gets: the client, the dedicated server, the connection and shared helpers. */
@@ -64,6 +65,21 @@ public final class PlayLoop {
         client.takeScreenshot(name);
         totalShots++;
         System.out.println("RPG_PLAYLOOP_SHOT " + currentStep + " " + name + ".png");
+    }
+
+    /**
+     * World setup that every run needs, whichever steps are selected: fixed daytime and weather, no mob spawning,
+     * survival mode, and the gray platform. Runs once before the first step.
+     */
+    void setUpWorld() {
+        command("time set 6000");
+        command("gamerule advance_time false");
+        command("gamerule spawn_mobs false");
+        command("weather clear");
+        server.runOnServer(s -> player(s).setGameMode(GameType.SURVIVAL));
+        buildPlatform();
+        teleportToPlatform(0.0F);
+        client.waitTicks(20);
     }
 
     /** Runs a command on the server as the server itself (permission level 4). */
