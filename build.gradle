@@ -100,7 +100,7 @@ tasks.register("validateResourceJson") {
 // A feature package (zone, level, ...) may import core and itself, never another feature package.
 tasks.register("validatePackageBoundaries") {
     group = "verification"
-    description = "Fails when a feature package imports another feature package instead of going through core."
+    description = "Fails when a feature package references another feature package (import or fully qualified name) instead of going through core."
     def features = ["zone", "level", "waypoint", "npc", "quest", "combat", "gear"]
     def roots = ["src/main/java", "src/client/java"]
     roots.each { root -> if (file(root).exists()) inputs.dir(root) }
@@ -112,12 +112,14 @@ tasks.register("validatePackageBoundaries") {
                 def dir = file("${root}/${base}/${feature}")
                 if (!dir.exists()) return
                 fileTree(dir).matching { include "**/*.java" }.files.each { f ->
-                    f.eachLine { line ->
-                        def m = line =~ /^\s*import\s+(?:static\s+)?dev\.itzgamesgd\.rpgmod\.([a-z_]+)\./
-                        if (m.find()) {
+                    // Imports and fully qualified names both count; only the package declaration is skipped.
+                    f.eachLine { line, lineNo ->
+                        if (line ==~ /^\s*package\s+.*/) return
+                        def m = line =~ /dev\.itzgamesgd\.rpgmod\.([a-z_]+)\./
+                        while (m.find()) {
                             def target = m.group(1)
                             if (target != feature && features.contains(target)) {
-                                violations << "${f}: ${feature} imports ${target} (use a core interface)"
+                                violations << "${f}:${lineNo}: ${feature} references ${target} (use a core interface)"
                             }
                         }
                     }

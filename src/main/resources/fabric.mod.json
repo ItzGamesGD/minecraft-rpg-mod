@@ -12,6 +12,7 @@
     "sources": "https://github.com/ItzGamesGD/minecraft-rpg-mod",
     "issues": "https://github.com/ItzGamesGD/minecraft-rpg-mod/issues"
   },
+  "license": "MIT",
   "environment": "*",
   "entrypoints": {
     "main": [
