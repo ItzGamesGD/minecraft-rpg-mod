@@ -1,0 +1,251 @@
+{
+  "dimensions": {
+    "minecraft:overworld": {
+      "type": "minecraft:overworld",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "rpgmod:region_layout",
+          "layout": {
+            "radius": 2048,
+            "center": {
+              "region": "forest"
+            },
+            "ring": {
+              "start_angle": -45,
+              "regions": [
+                "plains",
+                "volcano",
+                "winter",
+                "desert"
+              ]
+            },
+            "borders": {
+              "center": {
+                "kind": "river",
+                "half_width": 12,
+                "size": 6
+              },
+              "ring": {
+                "kind": "ridge",
+                "half_width": 24,
+                "size": 28
+              },
+              "edge": {
+                "kind": "ridge",
+                "half_width": 48,
+                "size": 60
+              }
+            },
+            "regions": {
+              "forest": {},
+              "plains": {},
+              "volcano": {},
+              "winter": {},
+              "desert": {}
+            },
+            "places": [
+              {
+                "id": "forest_town",
+                "region": "forest",
+                "kind": "town",
+                "along": 0.0,
+                "depth": 0.0,
+                "radius": 96
+              },
+              {
+                "id": "forest_tower",
+                "region": "forest",
+                "kind": "tower",
+                "along": 0.25,
+                "depth": 0.55,
+                "radius": 24
+              },
+              {
+                "id": "forest_boss",
+                "region": "forest",
+                "kind": "boss",
+                "along": 0.6,
+                "depth": 0.6,
+                "radius": 64
+              },
+              {
+                "id": "plains_town",
+                "region": "plains",
+                "kind": "town",
+                "along": 0.5,
+                "depth": 0.25,
+                "radius": 96
+              },
+              {
+                "id": "plains_tower",
+                "region": "plains",
+                "kind": "tower",
+                "along": 0.3,
+                "depth": 0.6,
+                "radius": 24
+              },
+              {
+                "id": "plains_boss",
+                "region": "plains",
+                "kind": "boss",
+                "along": 0.5,
+                "depth": 0.8,
+                "radius": 96
+              },
+              {
+                "id": "volcano_town",
+                "region": "volcano",
+                "kind": "town",
+                "along": 0.5,
+                "depth": 0.25,
+                "radius": 96
+              },
+              {
+                "id": "volcano_tower",
+                "region": "volcano",
+                "kind": "tower",
+                "along": 0.3,
+                "depth": 0.6,
+                "radius": 24
+              },
+              {
+                "id": "volcano_boss",
+                "region": "volcano",
+                "kind": "boss",
+                "along": 0.5,
+                "depth": 0.8,
+                "radius": 96
+              },
+              {
+                "id": "winter_town",
+                "region": "winter",
+                "kind": "town",
+                "along": 0.5,
+                "depth": 0.25,
+                "radius": 96
+              },
+              {
+                "id": "winter_tower",
+                "region": "winter",
+                "kind": "tower",
+                "along": 0.3,
+                "depth": 0.6,
+                "radius": 24
+              },
+              {
+                "id": "winter_boss",
+                "region": "winter",
+                "kind": "boss",
+                "along": 0.5,
+                "depth": 0.8,
+                "radius": 96
+              },
+              {
+                "id": "desert_town",
+                "region": "desert",
+                "kind": "town",
+                "along": 0.5,
+                "depth": 0.25,
+                "radius": 96
+              },
+              {
+                "id": "desert_tower",
+                "region": "desert",
+                "kind": "tower",
+                "along": 0.3,
+                "depth": 0.6,
+                "radius": 24
+              },
+              {
+                "id": "desert_boss",
+                "region": "desert",
+                "kind": "boss",
+                "along": 0.5,
+                "depth": 0.8,
+                "radius": 96
+              }
+            ]
+          },
+          "biomes": {
+            "forest": {
+              "land": [
+                "minecraft:birch_forest",
+                "minecraft:forest",
+                "minecraft:flower_forest",
+                "minecraft:dark_forest"
+              ],
+              "peaks": "minecraft:windswept_forest",
+              "river": "minecraft:river",
+              "ocean": "minecraft:lukewarm_ocean"
+            },
+            "plains": {
+              "land": [
+                "minecraft:plains",
+                "minecraft:sunflower_plains",
+                "minecraft:meadow"
+              ],
+              "peaks": "minecraft:stony_peaks",
+              "river": "minecraft:river",
+              "ocean": "minecraft:ocean"
+            },
+            "volcano": {
+              "land": [
+                "minecraft:badlands",
+                "minecraft:eroded_badlands",
+                "minecraft:windswept_gravelly_hills"
+              ],
+              "peaks": "minecraft:stony_peaks",
+              "river": "minecraft:river",
+              "ocean": "minecraft:warm_ocean"
+            },
+            "winter": {
+              "land": [
+                "minecraft:snowy_plains",
+                "minecraft:snowy_taiga",
+                "minecraft:grove"
+              ],
+              "peaks": "minecraft:frozen_peaks",
+              "river": "minecraft:frozen_river",
+              "ocean": "minecraft:frozen_ocean"
+            },
+            "desert": {
+              "land": [
+                "minecraft:desert"
+              ],
+              "peaks": "minecraft:stony_peaks",
+              "river": "minecraft:river",
+              "ocean": "minecraft:warm_ocean"
+            }
+          },
+          "outside": {
+            "type": "minecraft:multi_noise",
+            "preset": "minecraft:overworld"
+          }
+        },
+        "settings": "minecraft:overworld"
+      }
+    },
+    "minecraft:the_end": {
+      "type": "minecraft:the_end",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "minecraft:the_end"
+        },
+        "settings": "minecraft:end"
+      }
+    },
+    "minecraft:the_nether": {
+      "type": "minecraft:the_nether",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "minecraft:multi_noise",
+          "preset": "minecraft:nether"
+        },
+        "settings": "minecraft:nether"
+      }
+    }
+  }
+}
