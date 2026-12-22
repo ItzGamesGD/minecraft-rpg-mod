@@ -49,7 +49,7 @@ class E1ConfigTest {
                 {"default_style": "missing", "elite": "nobody", "weapon_item": "minecraft:iron_sword",
                  "arena_radius": 12, "countdown_ticks": 60,
                  "combo": {"hits": [], "min_interval_ticks": 6, "reset_after_ticks": 3},
-                 "dodge": {"horizontal_speed": 1, "vertical_speed": 0, "invulnerable_ticks": 8, "cooldown_ticks": 10},
+                 "dodge": {"distance": 3, "travel_ticks": 4, "invulnerable_ticks": 8, "cooldown_ticks": 10},
                  "skills": []}
                 """).getAsJsonObject();
         JsonObject style = JsonParser.parseString("{\"name\": \"x\", \"defense\": \"block\"}").getAsJsonObject();

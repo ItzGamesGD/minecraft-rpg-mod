@@ -96,9 +96,10 @@ public record E1Config(Settings settings, Map<String, Style> styles, Map<String,
         }
     }
 
-    public record Dodge(double horizontalSpeed, double verticalSpeed, int invulnerableTicks, int cooldownTicks) {
+    /** {@code distance} blocks covered evenly over {@code travelTicks} ticks. */
+    public record Dodge(double distance, int travelTicks, int invulnerableTicks, int cooldownTicks) {
         static Dodge parse(JsonFields f) {
-            return new Dodge(f.number("horizontal_speed", 0, 4), f.number("vertical_speed", 0, 2),
+            return new Dodge(f.number("distance", 0, 8), f.ticks("travel_ticks", 1, 10),
                     f.ticks("invulnerable_ticks", 0, 40), f.ticks("cooldown_ticks", 0, 200));
         }
     }
@@ -106,7 +107,7 @@ public record E1Config(Settings settings, Map<String, Style> styles, Map<String,
     public enum SkillShape { DASH, CIRCLE, CONE }
 
     public record Skill(String id, String name, SkillShape shape, double damage, int cooldownTicks, int windupTicks,
-            double range, double width, double halfAngleDegrees, double speed, String particle, String sound) {
+            double range, double width, double halfAngleDegrees, double dashDistance, int dashTicks, String particle, String sound) {
         static Skill parse(JsonFields f) {
             String shapeName = f.string("shape");
             SkillShape shape = switch (shapeName) {
@@ -121,7 +122,7 @@ public record E1Config(Settings settings, Map<String, Style> styles, Map<String,
             return new Skill(f.string("id"), f.string("name"), shape, f.number("damage", 0, 500),
                     f.ticks("cooldown_ticks", 0, 2400), f.ticks("windup_ticks", 0, 100), f.number("range", 0.5, 16),
                     f.number("width", 0.2, 8, 1.0), f.number("half_angle_degrees", 5, 180, 60),
-                    f.number("speed", 0, 4, 0), f.string("particle"), f.string("sound"));
+                    f.number("dash_distance", 0, 8, 0), f.ticks("dash_ticks", 1, 10, 4), f.string("particle"), f.string("sound"));
         }
     }
 

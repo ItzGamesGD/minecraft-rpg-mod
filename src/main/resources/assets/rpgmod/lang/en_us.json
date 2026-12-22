@@ -4,5 +4,9 @@
   "key.rpgmod.parry": "Parry",
   "key.rpgmod.skill_1": "Skill 1 (dash slash)",
   "key.rpgmod.skill_2": "Skill 2 (area slash)",
-  "key.rpgmod.skill_3": "Skill 3 (heavy strike)"
+  "key.rpgmod.skill_3": "Skill 3 (heavy strike)",
+  "death.attack.rpgmod.e1_elite_strike": "%1$s was cut down by %2$s",
+  "death.attack.rpgmod.e1_elite_strike.item": "%1$s was cut down by %2$s using %3$s",
+  "death.attack.rpgmod.e1_player_strike": "%1$s was cut down by %2$s",
+  "death.attack.rpgmod.e1_player_strike.item": "%1$s was cut down by %2$s using %3$s"
 }

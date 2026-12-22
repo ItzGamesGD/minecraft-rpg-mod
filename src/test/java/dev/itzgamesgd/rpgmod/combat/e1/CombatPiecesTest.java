@@ -84,4 +84,14 @@ class CombatPiecesTest {
         assertTrue(Shapes.inCone(0, 0, 0f, 1, 2, 3.8, 55, 0.3));
         assertFalse(Shapes.inCone(0, 0, 0f, 3, 0, 3.8, 55, 0.3), "90 degrees off");
     }
+
+    @Test
+    void glidesStayOnTheArenaFloor() {
+        double[] inside = Shapes.clampToDisc(3, 4, 0, 0, 10);
+        assertEquals(3, inside[0], 1e-9);
+        assertEquals(4, inside[1], 1e-9);
+        double[] pulled = Shapes.clampToDisc(30, 40, 0, 0, 10);
+        assertEquals(6, pulled[0], 1e-9);
+        assertEquals(8, pulled[1], 1e-9);
+    }
 }

@@ -4,15 +4,17 @@ import dev.itzgamesgd.rpgmod.core.CombatInput;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.BossEvent;
-import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Relative;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.Vec3;
 
@@ -43,6 +45,9 @@ final class E1Session {
 
     private int pendingSkill = -1;
     private int pendingFireTick;
+    private double glideStepX;
+    private double glideStepZ;
+    private int glideTicksLeft;
     private boolean attackResolved;
     private double stagger;
     private boolean ended;
@@ -64,11 +69,11 @@ final class E1Session {
         this.defense = new DefenseState(config.settings().dodge(), style);
         this.fightStartTick = now + config.settings().countdownTicks();
         this.log = new RunLog(fightStartTick);
-        this.healthBar = new ServerBossEvent(Component.literal(config.elite().name()), BossEvent.BossBarColor.RED,
+        this.healthBar = new ServerBossEvent(UUID.randomUUID(), Component.literal(config.elite().name()), BossEvent.BossBarColor.RED,
                 BossEvent.BossBarOverlay.PROGRESS);
         this.healthBar.addPlayer(player);
         if (style.defense() == E1Config.Defense.PARRY) {
-            this.staggerBar = new ServerBossEvent(Component.literal("그로기 게이지"), BossEvent.BossBarColor.YELLOW,
+            this.staggerBar = new ServerBossEvent(UUID.randomUUID(), Component.literal("그로기 게이지"), BossEvent.BossBarColor.YELLOW,
                     BossEvent.BossBarOverlay.NOTCHED_10);
             this.staggerBar.setProgress(0f);
             this.staggerBar.addPlayer(player);
@@ -119,10 +124,11 @@ final class E1Session {
             elite.faceToward(player.position());
             int left = (fightStartTick - now + 19) / 20;
             if ((fightStartTick - now) % 20 == 0) {
-                player.displayClientMessage(Component.literal("시작까지 " + left + "초"), true);
+                actionBar(player, "시작까지 " + left + "초");
             }
             return;
         }
+        tickGlide(player);
         if (pendingSkill >= 0 && now >= pendingFireTick) {
             int skill = pendingSkill;
             pendingSkill = -1;
@@ -140,7 +146,7 @@ final class E1Session {
             staggerBar.setProgress((float) Math.min(1.0, stagger / style.groggy().staggerMax()));
         }
         if (now % 2 == 0) {
-            player.displayClientMessage(Component.literal(hud(now)), true);
+            actionBar(player, hud(now));
         }
     }
 
@@ -170,7 +176,8 @@ final class E1Session {
             }
             case ACTIVE -> {
                 if (step.started()) {
-                    elite.swing();
+                    Vec3 blade = e.add(Shapes.forwardX(elite.yaw()) * 1.2, 1.1, Shapes.forwardZ(elite.yaw()) * 1.2);
+                    E1Effects.particles(level, "minecraft:sweep_attack", blade, 1, 0.0);
                     E1Effects.sound(level, "minecraft:entity.player.attack.sweep", e, 1.0f, 0.7f);
                 }
                 elite.moveForward(pattern.moveSpeed());
@@ -203,8 +210,8 @@ final class E1Session {
         switch (outcome) {
             case HIT -> {
                 log.add(now, RunLog.Kind.DEFENSE, detail, pattern.damage());
-                player.invulnerableTime = 0;
-                player.hurtServer(level, elite.mob().damageSources().mobAttack(elite.mob()), (float) pattern.damage());
+                player.hurtServer(level, E1Damage.source(level, E1Damage.ELITE_STRIKE, elite.mob()),
+                        (float) pattern.damage());
                 if (player.isDeadOrDying()) {
                     end(player, now, RunLog.Outcome.DEATH, pattern.id());
                 }
@@ -217,7 +224,7 @@ final class E1Session {
                 log.add(now, RunLog.Kind.DEFENSE, detail, 0);
                 E1Effects.sound(level, "minecraft:block.amethyst_block.chime", at, 1.0f, 1.4f);
                 E1Effects.particles(level, "minecraft:end_rod", at, 12, 0.5);
-                player.displayClientMessage(Component.literal("반격 기회!"), true);
+                actionBar(player, "반격 기회!");
             }
             case PARRIED -> {
                 log.add(now, RunLog.Kind.DEFENSE, detail, 0);
@@ -302,8 +309,7 @@ final class E1Session {
         }
         double length = Math.hypot(x, z);
         E1Config.Dodge dodge = config.settings().dodge();
-        player.setDeltaMovement(x / length * dodge.horizontalSpeed(), dodge.verticalSpeed(), z / length * dodge.horizontalSpeed());
-        player.hurtMarked = true;
+        startGlide(x / length, z / length, dodge.distance(), dodge.travelTicks());
         log.add(now, RunLog.Kind.DODGE, forward + "," + strafe, 0);
         E1Effects.sound(level, "minecraft:entity.player.attack.nodamage", player.position(), 0.6f, 1.8f);
         E1Effects.particles(level, "minecraft:cloud", player.position().add(0, 0.2, 0), 6, 0.3);
@@ -314,7 +320,6 @@ final class E1Session {
             return;
         }
         log.add(now, RunLog.Kind.PARRY_PRESS, "", 0);
-        player.swing(InteractionHand.MAIN_HAND, true);
         E1Effects.sound(level, "minecraft:item.armor.equip_iron", player.position(), 0.7f, 1.5f);
     }
 
@@ -328,7 +333,6 @@ final class E1Session {
         if (skill.windupTicks() > 0) {
             pendingSkill = index;
             pendingFireTick = now + skill.windupTicks();
-            player.swing(InteractionHand.MAIN_HAND, true);
             E1Effects.sound(level, "minecraft:item.armor.equip_netherite", player.position(), 0.8f, 0.7f);
         } else {
             fireSkill(player, index, now);
@@ -347,11 +351,9 @@ final class E1Session {
             case CIRCLE -> Shapes.inCircleAhead(p.x, p.z, yaw, e.x, e.z, 0, skill.range(), eliteRadius);
             case CONE -> Shapes.inCone(p.x, p.z, yaw, e.x, e.z, skill.range(), skill.halfAngleDegrees(), eliteRadius);
         };
-        if (skill.shape() == E1Config.SkillShape.DASH && skill.speed() > 0) {
-            player.setDeltaMovement(Shapes.forwardX(yaw) * skill.speed(), 0.1, Shapes.forwardZ(yaw) * skill.speed());
-            player.hurtMarked = true;
+        if (skill.shape() == E1Config.SkillShape.DASH && skill.dashDistance() > 0) {
+            startGlide(Shapes.forwardX(yaw), Shapes.forwardZ(yaw), skill.dashDistance(), skill.dashTicks());
         }
-        player.swing(InteractionHand.MAIN_HAND, true);
         Vec3 effectAt = skill.shape() == E1Config.SkillShape.CIRCLE
                 ? p.add(0, 1, 0)
                 : p.add(Shapes.forwardX(yaw) * 1.5, 1, Shapes.forwardZ(yaw) * 1.5);
@@ -369,8 +371,7 @@ final class E1Session {
         if (brain.phase() == EliteBrain.Phase.GROGGY && style.groggy() != null) {
             amount *= style.groggy().damageTakenMultiplier();
         }
-        elite.mob().invulnerableTime = 0;
-        elite.mob().hurtServer(level, player.damageSources().playerAttack(player), (float) amount);
+        elite.mob().hurtServer(level, E1Damage.source(level, E1Damage.PLAYER_STRIKE, player), (float) amount);
         return amount;
     }
 
@@ -423,5 +424,34 @@ final class E1Session {
                 player.sendSystemMessage(Component.literal(line));
             }
         }
+    }
+
+    // ---- player movement and action bar -------------------------------------------------------------------
+
+    /**
+     * Moves the player {@code distance} blocks along the unit direction, evenly over {@code ticks} ticks. Done with
+     * small teleports, which the client always follows; the arena is flat and open, so the player keeps their
+     * height and is only kept inside the floor's edge.
+     */
+    private void startGlide(double dirX, double dirZ, double distance, int ticks) {
+        glideStepX = dirX * distance / ticks;
+        glideStepZ = dirZ * distance / ticks;
+        glideTicksLeft = ticks;
+    }
+
+    private void tickGlide(ServerPlayer player) {
+        if (glideTicksLeft <= 0) {
+            return;
+        }
+        glideTicksLeft--;
+        Vec3 p = player.position();
+        Vec3 c = elite.center();
+        double[] inside = Shapes.clampToDisc(p.x + glideStepX, p.z + glideStepZ, c.x, c.z, elite.radius() - 1.0);
+        player.teleportTo(level, inside[0], p.y, inside[1], Set.<Relative>of(), player.getYRot(), player.getXRot(),
+                true);
+    }
+
+    private static void actionBar(ServerPlayer player, String text) {
+        player.connection.send(new ClientboundSetActionBarTextPacket(Component.literal(text)));
     }
 }

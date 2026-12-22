@@ -67,4 +67,18 @@ public final class Shapes {
             case CIRCLE -> inCircleAhead(ox, oz, yaw, px, pz, shape.offset(), shape.radius(), targetRadius);
         };
     }
+
+    /**
+     * Pulls the point back inside the disc of radius {@code limit} around the center, keeping its direction.
+     * Returns {x, z}.
+     */
+    public static double[] clampToDisc(double x, double z, double centerX, double centerZ, double limit) {
+        double dx = x - centerX;
+        double dz = z - centerZ;
+        double fromCenter = Math.hypot(dx, dz);
+        if (fromCenter <= limit || fromCenter == 0) {
+            return new double[] {x, z};
+        }
+        return new double[] {centerX + dx / fromCenter * limit, centerZ + dz / fromCenter * limit};
+    }
 }

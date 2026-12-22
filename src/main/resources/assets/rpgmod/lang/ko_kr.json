@@ -4,5 +4,9 @@
   "key.rpgmod.parry": "패링",
   "key.rpgmod.skill_1": "스킬 1 (돌진 베기)",
   "key.rpgmod.skill_2": "스킬 2 (범위 베기)",
-  "key.rpgmod.skill_3": "스킬 3 (강타)"
+  "key.rpgmod.skill_3": "스킬 3 (강타)",
+  "death.attack.rpgmod.e1_elite_strike": "%1$s님이 %2$s에게 쓰러졌습니다",
+  "death.attack.rpgmod.e1_elite_strike.item": "%1$s님이 %3$s을(를) 든 %2$s에게 쓰러졌습니다",
+  "death.attack.rpgmod.e1_player_strike": "%1$s이(가) %2$s에게 쓰러졌습니다",
+  "death.attack.rpgmod.e1_player_strike.item": "%1$s이(가) %3$s을(를) 든 %2$s에게 쓰러졌습니다"
 }

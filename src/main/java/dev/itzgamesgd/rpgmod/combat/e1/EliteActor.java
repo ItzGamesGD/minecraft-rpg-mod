@@ -4,7 +4,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -100,19 +99,19 @@ public final class EliteActor {
         Vec3 p = mob.position();
         double x = p.x + Shapes.forwardX(yaw) * distance;
         double z = p.z + Shapes.forwardZ(yaw) * distance;
-        double dx = x - center.x;
-        double dz = z - center.z;
-        double fromCenter = Math.hypot(dx, dz);
-        double limit = radius - 1.0;
-        if (fromCenter > limit) {
-            x = center.x + dx / fromCenter * limit;
-            z = center.z + dz / fromCenter * limit;
-        }
+        double[] inside = Shapes.clampToDisc(x, z, center.x, center.z, radius - 1.0);
+        x = inside[0];
+        z = inside[1];
         mob.setPos(x, floorY, z);
     }
 
-    public void swing() {
-        mob.swing(InteractionHand.MAIN_HAND);
+    /** Arena center, shared with the player's dodge and dash so they stay on the floor too. */
+    public Vec3 center() {
+        return center;
+    }
+
+    public double radius() {
+        return radius;
     }
 
     public boolean alive() {
