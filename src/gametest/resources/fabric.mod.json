@@ -7,6 +7,9 @@
   "entrypoints": {
     "fabric-gametest": [
       "dev.itzgamesgd.rpgmod.gametest.SkeletonGameTests"
+    ],
+    "fabric-client-gametest": [
+      "dev.itzgamesgd.rpgmod.gametest.playloop.PlayLoopClientCapture"
     ]
   },
   "depends": {
