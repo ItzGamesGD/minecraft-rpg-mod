@@ -25,6 +25,7 @@ bin/
 # Java build products
 *.class
 *.jar
+!gradle/wrapper/gradle-wrapper.jar
 *.war
 *.nar
 *.ear
