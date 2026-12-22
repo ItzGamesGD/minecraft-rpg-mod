@@ -1,0 +1,67 @@
+name: Vendor mcbuild upstream
+
+# Run by hand on a topic branch, then open a PR from it (main takes changes only through PRs).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout tooling repository
+        uses: actions/checkout@v4
+        with:
+          path: tooling
+
+      - name: Checkout upstream mcbuild
+        uses: actions/checkout@v4
+        with:
+          repository: harrynull/mcbuild
+          path: upstream
+          fetch-depth: 1
+
+      - name: Vendor upstream snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp tooling/vendor/mcbuild/src/mcbuild/assets/NOTICE.md "$RUNNER_TEMP/mcbuild-assets-NOTICE.md"
+          rm -rf tooling/vendor/mcbuild
+          mkdir -p tooling/vendor/mcbuild
+          rsync -a --delete --exclude='.git' upstream/ tooling/vendor/mcbuild/
+          # Mojang's textures and block states never enter this repository; renders extract
+          # them from a client jar (tools/structures/extract_assets.py). Upstream's screenshots
+          # are dropped too because they show those textures.
+          rm -rf tooling/vendor/mcbuild/src/mcbuild/assets/textures \
+                 tooling/vendor/mcbuild/src/mcbuild/assets/blockstates \
+                 tooling/vendor/mcbuild/docs/images
+          cp "$RUNNER_TEMP/mcbuild-assets-NOTICE.md" tooling/vendor/mcbuild/src/mcbuild/assets/NOTICE.md
+          git -C upstream rev-parse HEAD > tooling/vendor/mcbuild/UPSTREAM_COMMIT
+          {
+            echo "# Vendored mcbuild"
+            echo
+            echo "Source: https://github.com/harrynull/mcbuild"
+            echo
+            echo "This directory is an upstream snapshot so agents do not need to clone external source at task runtime."
+            echo
+            echo "Removed from the snapshot: src/mcbuild/assets/textures/, src/mcbuild/assets/blockstates/ (Minecraft client resources, extracted at render time by tools/structures/extract_assets.py) and docs/images/ (upstream screenshots of those textures)."
+            echo
+            echo "Upstream commit: $(git -C upstream rev-parse HEAD)"
+          } > tooling/vendor/mcbuild/UPSTREAM.md
+
+      - name: Commit snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd tooling
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vendor/mcbuild
+          if git diff --cached --quiet; then
+            echo "mcbuild snapshot already current."
+            exit 0
+          fi
+          git commit -m "vendor: sync upstream mcbuild"
+          git push

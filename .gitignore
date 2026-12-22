@@ -57,3 +57,8 @@ Thumbs.db
 hs_err_pid*
 replay_pid*
 __pycache__/
+
+# Minecraft client assets extracted by tools/structures/extract_assets.py (Mojang's, never committed)
+vendor/mcbuild/src/mcbuild/assets/textures/
+vendor/mcbuild/src/mcbuild/assets/blockstates/
+vendor/mcbuild/src/mcbuild/assets/.extracted-from.json
