@@ -1,0 +1,97 @@
+name: Play loop capture
+
+# Decision 0010: the whole play loop through a real client on a dedicated server, with screenshots, a step index and
+# one contact sheet. It records what the client shows; a person judges it. Adapted from MoreMinecrafts'
+# release-validation-eyes.yml. Runs on demand, and on pull requests that change the play loop itself.
+on:
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: "Steps to run, comma separated (all, or e.g. join,walk)"
+        required: false
+        default: "all"
+  pull_request:
+    paths:
+      - 'src/gametest/java/dev/itzgamesgd/rpgmod/gametest/playloop/**'
+      - 'scripts/playloop/**'
+      - '.github/workflows/playloop-capture.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install software renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb openbox x11-utils mesa-utils libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers libvulkan1
+      - name: Index script tests
+        run: python3 -m unittest discover -s scripts/playloop -p 'test_*.py' -v
+      - name: Check the steps input
+        env:
+          STEPS: ${{ github.event.inputs.steps || 'all' }}
+        run: |
+          if ! [[ "$STEPS" =~ ^[a-z0-9,-]+$ ]]; then
+            echo "steps must be 'all' or lowercase step ids separated by commas"
+            exit 1
+          fi
+          echo "PLAYLOOP_STEPS=$STEPS" >> "$GITHUB_ENV"
+      - name: Run only the play loop client test
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path('src/gametest/resources/fabric.mod.json')
+          d = json.loads(p.read_text())
+          d['entrypoints']['fabric-client-gametest'] = ['dev.itzgamesgd.rpgmod.gametest.playloop.PlayLoopClientCapture']
+          p.write_text(json.dumps(d, indent=2) + '\n')
+          PY
+      - name: Play the loop and capture
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT=build/playloop
+          mkdir -p "$OUT/screenshots"
+          export LIBGL_ALWAYS_SOFTWARE=1 MESA_LOADER_DRIVER_OVERRIDE=llvmpipe
+          export JAVA_TOOL_OPTIONS="-Drpgmod.playloop=true -Drpgmod.playloop.steps=${PLAYLOOP_STEPS}"
+          icd=$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)
+          if [[ -n "$icd" ]]; then export VK_ICD_FILENAMES="$icd"; fi
+          set +e
+          xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render -noreset' bash -euo pipefail -c '
+            openbox --sm-disable > build/playloop/openbox.log 2>&1 &
+            trap "kill $! 2>/dev/null || true" EXIT
+            ./gradlew runClientGameTest --args="--width 1280 --height 720" --no-daemon --max-workers=2 2>&1 | tee build/playloop/client.log
+          '
+          run_status=$?
+          set -e
+          # Fabric prefixes each screenshot with a counter ("0000_<name>.png"); strip it so the index matches the log.
+          while IFS= read -r f; do
+            base=${f##*/}
+            cp "$f" "$OUT/screenshots/${base#*_}"
+          done < <(find . -path '*/screenshots/*_playloop-*.png' -not -path "./$OUT/*")
+          python3 -m venv build/playloop-venv && build/playloop-venv/bin/pip install -q pillow
+          index_status=0
+          build/playloop-venv/bin/python -I scripts/playloop/playloop_index.py "$OUT/client.log" "$OUT/screenshots" "$OUT" || index_status=$?
+          cat "$OUT/index.md"
+          if [[ $run_status -ne 0 ]]; then echo "runClientGameTest exited with $run_status"; exit "$run_status"; fi
+          if [[ $index_status -ne 0 ]]; then echo "play loop index reported problems"; exit "$index_status"; fi
+          grep -q RPG_PLAYLOOP_COMPLETE "$OUT/client.log"
+      - name: Upload screenshots, index and contact sheet
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playloop-capture-${{ github.run_id }}
+          path: build/playloop/
+          if-no-files-found: warn
+          retention-days: 14
