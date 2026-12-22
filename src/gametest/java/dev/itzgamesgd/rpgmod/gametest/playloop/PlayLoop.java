@@ -84,7 +84,7 @@ public final class PlayLoop {
     }
 
     /**
-     * Builds the gray-box test platform at the world origin: gray concrete floor, air above it, and a white wool
+     * Builds the gray-box test platform at the world origin: smooth stone floor, air above it, and a glowstone
      * post every 8 blocks so movement is visible in screenshots. Experiments build their own areas next to it.
      */
     public void buildPlatform() {
@@ -92,14 +92,14 @@ public final class PlayLoop {
             ServerLevel level = s.overworld();
             for (int x = -PLATFORM_RADIUS; x <= PLATFORM_RADIUS; x++) {
                 for (int z = -PLATFORM_RADIUS; z <= PLATFORM_RADIUS; z++) {
-                    level.setBlockAndUpdate(new BlockPos(x, FLOOR_Y, z), Blocks.GRAY_CONCRETE.defaultBlockState());
+                    level.setBlockAndUpdate(new BlockPos(x, FLOOR_Y, z), Blocks.SMOOTH_STONE.defaultBlockState());
                     for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 6; y++) {
                         level.setBlockAndUpdate(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
                     }
                     boolean post = x % 8 == 0 && z % 8 == 0 && (x != 0 || z != 0);
                     if (post) {
-                        level.setBlockAndUpdate(new BlockPos(x, FLOOR_Y + 1, z), Blocks.WHITE_WOOL.defaultBlockState());
-                        level.setBlockAndUpdate(new BlockPos(x, FLOOR_Y + 2, z), Blocks.WHITE_WOOL.defaultBlockState());
+                        level.setBlockAndUpdate(new BlockPos(x, FLOOR_Y + 1, z), Blocks.GLOWSTONE.defaultBlockState());
+                        level.setBlockAndUpdate(new BlockPos(x, FLOOR_Y + 2, z), Blocks.GLOWSTONE.defaultBlockState());
                     }
                 }
             }
