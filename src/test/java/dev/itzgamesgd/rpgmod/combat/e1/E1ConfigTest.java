@@ -1,0 +1,64 @@
+package dev.itzgamesgd.rpgmod.combat.e1;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+class E1ConfigTest {
+    @Test
+    void realDataMatchesTheAgreedScope() {
+        E1Config config = E1TestData.load();
+        // Two styles that differ only in the defense reward.
+        assertEquals(2, config.styles().size());
+        E1Config.Style parry = config.style("parry_groggy").orElseThrow();
+        E1Config.Style dodge = config.style("dodge_counter").orElseThrow();
+        assertEquals(E1Config.Defense.PARRY, parry.defense());
+        assertNotNull(parry.parry());
+        assertNotNull(parry.groggy());
+        assertNull(parry.counter());
+        assertEquals(E1Config.Defense.DODGE_COUNTER, dodge.defense());
+        assertNotNull(dodge.perfectDodge());
+        assertNotNull(dodge.counter());
+        assertNull(dodge.parry());
+
+        // One sword, a 3-hit chain, 3 shared skills.
+        assertEquals(3, config.settings().combo().hits().size());
+        assertEquals(List.of("dash_slash", "area_slash", "heavy_strike"),
+                config.settings().skills().stream().map(E1Config.Skill::id).toList());
+        assertTrue(config.settings().dodge().invulnerableTicks() > 0);
+
+        // One elite with thrust, slam and charge, each telegraphed for 0.5 s.
+        E1Config.Elite elite = config.elite();
+        assertEquals(List.of("thrust", "slam", "charge"), elite.patterns().stream().map(E1Config.Pattern::id).toList());
+        for (E1Config.Pattern p : elite.patterns()) {
+            assertEquals(10, p.telegraphTicks(), p.id() + " telegraph should be 0.5 s");
+        }
+    }
+
+    @Test
+    void everyProblemIsListed() {
+        JsonObject settings = JsonParser.parseString("""
+                {"default_style": "missing", "elite": "nobody", "weapon_item": "minecraft:iron_sword",
+                 "arena_radius": 12, "countdown_ticks": 60,
+                 "combo": {"hits": [], "min_interval_ticks": 6, "reset_after_ticks": 3},
+                 "dodge": {"horizontal_speed": 1, "vertical_speed": 0, "invulnerable_ticks": 8, "cooldown_ticks": 10},
+                 "skills": []}
+                """).getAsJsonObject();
+        JsonObject style = JsonParser.parseString("{\"name\": \"x\", \"defense\": \"block\"}").getAsJsonObject();
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> E1Config.parse(settings, Map.of("s", style), Map.of()));
+        String message = e.getMessage();
+        for (String expected : List.of("hits: at least one hit", "reset_after_ticks must be longer", "exactly 3 skills",
+                "defense must be parry or dodge_counter", "no style named 'missing'", "no elite named 'nobody'")) {
+            assertTrue(message.contains(expected), "missing '" + expected + "' in:\n" + message);
+        }
+    }
+}

@@ -49,7 +49,7 @@
 ## 6. 데이터
 
 - 콘텐츠는 datapack JSON, 코드는 엔진만 (결정 0004).
-- 예약된 폴더 (`core/RpgContent.java`): `data/rpgmod/zones`, `region_levels`, `waypoints`, `npcs`, `quests`, `smithing`.
+- 예약된 폴더 (`core/RpgContent.java`): `data/rpgmod/zones`, `region_levels`, `waypoints`, `npcs`, `quests`, `smithing`, `combat` (실험 E1 데이터는 `combat/e1/`).
 - 검증: Gradle `validateResourceJson`(모든 JSON 파싱)과 GameTest `SkeletonGameTests.contentJsonLoadsAsObjects`(실제 서버가 읽은 JSON 확인). 폴더별 스키마 검사는 그 폴더를 읽는 엔진을 만들 때 추가.
 
 ## 7. 단계

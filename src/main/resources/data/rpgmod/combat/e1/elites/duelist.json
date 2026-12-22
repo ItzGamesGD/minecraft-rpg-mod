@@ -1,0 +1,56 @@
+{
+  "name": "정예 검사",
+  "entity": "minecraft:wither_skeleton",
+  "held_item": "minecraft:stone_sword",
+  "max_health": 650.0,
+  "move_speed": 0.16,
+  "idle_ticks_min": 8,
+  "idle_ticks_max": 24,
+  "patterns": [
+    {
+      "id": "thrust",
+      "name": "빠른 찌르기",
+      "weight": 3,
+      "min_range": 0.0,
+      "max_range": 3.6,
+      "telegraph_ticks": 10,
+      "active_ticks": 3,
+      "recovery_ticks": 14,
+      "damage": 4.0,
+      "parryable": true,
+      "shape": { "type": "line", "length": 3.8, "half_width": 0.9 },
+      "move_speed": 0.4,
+      "telegraph": { "particle": "minecraft:crit", "sound": "minecraft:entity.arrow.shoot", "pitch": 1.8 }
+    },
+    {
+      "id": "slam",
+      "name": "느린 내려찍기",
+      "weight": 2,
+      "min_range": 0.0,
+      "max_range": 3.2,
+      "telegraph_ticks": 10,
+      "active_ticks": 1,
+      "recovery_ticks": 30,
+      "damage": 8.0,
+      "parryable": true,
+      "shape": { "type": "circle", "offset": 2.0, "radius": 2.4 },
+      "move_speed": 0.0,
+      "telegraph": { "particle": "minecraft:large_smoke", "sound": "minecraft:entity.ravager.attack", "pitch": 0.6 }
+    },
+    {
+      "id": "charge",
+      "name": "돌진",
+      "weight": 2,
+      "min_range": 5.0,
+      "max_range": 12.0,
+      "telegraph_ticks": 10,
+      "active_ticks": 12,
+      "recovery_ticks": 24,
+      "damage": 6.0,
+      "parryable": true,
+      "shape": { "type": "line", "length": 1.4, "half_width": 1.0 },
+      "move_speed": 0.75,
+      "telegraph": { "particle": "minecraft:flame", "sound": "minecraft:entity.ravager.roar", "pitch": 1.2 }
+    }
+  ]
+}

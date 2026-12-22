@@ -1,0 +1,14 @@
+{
+  "name": "패링·그로기",
+  "defense": "parry",
+  "parry": {
+    "window_ticks": 5,
+    "miss_cooldown_ticks": 16,
+    "stagger_per_parry": 34.0
+  },
+  "groggy": {
+    "stagger_max": 100.0,
+    "duration_ticks": 80,
+    "damage_taken_multiplier": 1.5
+  }
+}

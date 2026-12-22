@@ -13,7 +13,8 @@ public final class RpgContent {
             "waypoints",
             "npcs",
             "quests",
-            "smithing");
+            "smithing",
+            "combat");
 
     private RpgContent() {
     }

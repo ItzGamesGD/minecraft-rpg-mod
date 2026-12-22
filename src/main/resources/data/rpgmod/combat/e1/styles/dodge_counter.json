@@ -1,0 +1,12 @@
+{
+  "name": "회피·반격",
+  "defense": "dodge_counter",
+  "perfect_dodge": {
+    "window_ticks": 4
+  },
+  "counter": {
+    "window_ticks": 30,
+    "damage": 24.0,
+    "stun_ticks": 30
+  }
+}
