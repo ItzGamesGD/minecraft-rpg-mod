@@ -52,7 +52,7 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
         properties.setProperty("spawn-monsters", "false");
         properties.setProperty("level-type", "rpgmod:rpg");
         properties.setProperty("level-seed", Long.toString(SEED));
-        properties.setProperty("view-distance", "8");
+        properties.setProperty("view-distance", "12");
         // The test world is made by the client's world-creation screen before the server starts, so level-type in the
         // server properties is never read. Pick the 'RPG' preset and the seed on that screen instead. The consistent
         // test settings would switch it back to a flat world.
@@ -93,7 +93,7 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
                     return level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
                 });
                 shots += capture(context, server, connection, spot, surface + 45, 25.0F, "view");
-                shots += capture(context, server, connection, spot, surface + 140, 90.0F, "top");
+                shots += capture(context, server, connection, spot, surface + 90, 90.0F, "top");
             }
             System.out.println("RPG_REGIONS_COMPLETE shots=" + shots);
         }
@@ -110,7 +110,7 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
         spots.add(new Spot("border-river-forest-plains", river.x(), river.z(), 180.0F));
         // The ridge between the plains and the volcano, seen from the plains side.
         RegionLayout.Point ridge = layout.ringLine(1, layout.centerRadius() + (layout.radius() - layout.centerRadius()) * 0.45);
-        RegionLayout.Point plainsSide = RegionLayout.polar(layout.startAngle() + layout.sectorAngle() * 0.9,
+        RegionLayout.Point plainsSide = RegionLayout.polar(layout.startAngle() + layout.sectorAngle() * 0.96,
                 Math.hypot(ridge.x(), ridge.z()));
         spots.add(new Spot("border-ridge-plains-volcano", plainsSide.x(), plainsSide.z(), yawToward(plainsSide, ridge)));
         // The edge of the map, north of the plains, looking out.
