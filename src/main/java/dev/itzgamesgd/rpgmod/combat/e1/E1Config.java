@@ -16,6 +16,8 @@ import java.util.Set;
  */
 public record E1Config(Settings settings, Map<String, Style> styles, Map<String, Elite> elites) {
     public static final int SKILL_COUNT = 3;
+    /** The player's half width for hit checks, in blocks. */
+    public static final double PLAYER_RADIUS = 0.3;
 
     public Optional<Style> style(String id) {
         return Optional.ofNullable(styles.get(id));
@@ -51,6 +53,16 @@ public record E1Config(Settings settings, Map<String, Style> styles, Map<String,
 
     public record Settings(String defaultStyle, String elite, String weaponItem, int arenaRadius, int countdownTicks,
             Combo combo, Dodge dodge, List<Skill> skills) {
+        /** How far south (player) and north (elite) of the arena center each side starts. */
+        public double startGap() {
+            return Math.min(6.0, arenaRadius - 3.0);
+        }
+
+        /** Distance between the player and the elite when a run starts. */
+        public double startDistance() {
+            return 2 * startGap();
+        }
+
         static Settings parse(JsonFields f) {
             String defaultStyle = f.string("default_style");
             String elite = f.string("elite");
@@ -249,7 +261,21 @@ public record E1Config(Settings settings, Map<String, Style> styles, Map<String,
             if (p.maxRange() < p.minRange()) {
                 f.error("max_range must be at least min_range");
             }
+            if (p.maxRange() > p.reach() + PLAYER_RADIUS + 1e-9) {
+                f.error(String.format(java.util.Locale.ROOT,
+                        "max_range %.2f is beyond what the pattern can hit (%.2f): a player standing there is never hit",
+                        p.maxRange(), p.reach() + PLAYER_RADIUS));
+            }
             return p;
+        }
+
+        /** How far ahead of where the attack starts the shape can reach, counting the elite's travel while active. */
+        public double reach() {
+            double travel = activeTicks * moveSpeed;
+            return travel + switch (shape.type()) {
+                case LINE -> shape.length();
+                case CIRCLE -> shape.offset() + shape.radius();
+            };
         }
     }
 }

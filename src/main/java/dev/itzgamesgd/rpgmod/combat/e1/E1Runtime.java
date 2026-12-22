@@ -107,7 +107,7 @@ public final class E1Runtime {
         int floorY = feet.getY() - 1;
         buildArena(level, feet.getX(), floorY, feet.getZ(), radius);
         Vec3 center = new Vec3(feet.getX() + 0.5, floorY + 1, feet.getZ() + 0.5);
-        double gap = Math.min(6.0, radius - 3.0);
+        double gap = config.settings().startGap();
         player.teleportTo(level, center.x, center.y, center.z - gap, Set.<Relative>of(), 0.0f, 0.0f, true);
         player.setGameMode(GameType.SURVIVAL);
         player.setHealth(player.getMaxHealth());

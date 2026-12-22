@@ -44,7 +44,7 @@
       "min_range": 5.0,
       "max_range": 12.0,
       "telegraph_ticks": 10,
-      "active_ticks": 12,
+      "active_ticks": 16,
       "recovery_ticks": 24,
       "damage": 6.0,
       "parryable": true,

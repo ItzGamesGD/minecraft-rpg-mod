@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.util.List;
@@ -60,5 +61,34 @@ class E1ConfigTest {
                 "defense must be parry or dodge_counter", "no style named 'missing'", "no elite named 'nobody'")) {
             assertTrue(message.contains(expected), "missing '" + expected + "' in:\n" + message);
         }
+    }
+
+    @Test
+    void everyPatternCanHitAtItsLongestRange() {
+        E1Config config = E1TestData.load();
+        double start = config.settings().startDistance();
+        boolean openerFits = false;
+        for (E1Config.Pattern p : config.elite().patterns()) {
+            assertTrue(p.reach() + E1Config.PLAYER_RADIUS >= p.maxRange(), p.id() + " cannot hit at its max_range");
+            if (p.minRange() <= start && start <= p.maxRange()) {
+                openerFits = true;
+            }
+        }
+        assertTrue(openerFits, "some pattern must hit a player standing at the start distance " + start);
+    }
+
+    @Test
+    void aPatternThatCannotReachItsRangeIsRejected() {
+        Map<String, JsonElement> elites = E1TestData.folder("elites");
+        JsonObject duelist = elites.get("duelist").getAsJsonObject().deepCopy();
+        for (JsonElement p : duelist.getAsJsonArray("patterns")) {
+            if (p.getAsJsonObject().get("id").getAsString().equals("charge")) {
+                p.getAsJsonObject().addProperty("active_ticks", 12);
+            }
+        }
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> E1Config.parse(E1TestData.read(E1TestData.ROOT.resolve("settings.json")).getAsJsonObject(),
+                        E1TestData.folder("styles"), Map.of("duelist", duelist)));
+        assertTrue(e.getMessage().contains("beyond what the pattern can hit"), e.getMessage());
     }
 }

@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** One player's E1 run: the elite, the player's combat state and the log. Ticked by {@link E1Runtime}. */
 final class E1Session {
-    private static final double PLAYER_RADIUS = 0.3;
+    private static final double PLAYER_RADIUS = E1Config.PLAYER_RADIUS;
     private static final double MAX_HEIGHT_GAP = 2.0;
     private static final double APPROACH_STOP = 1.6;
 
@@ -209,9 +209,12 @@ final class E1Session {
         Vec3 at = player.position().add(0, 1, 0);
         switch (outcome) {
             case HIT -> {
-                log.add(now, RunLog.Kind.DEFENSE, detail, pattern.damage());
+                // Log what the player actually lost after armor and effects, not the pattern's base damage.
+                float before = player.getHealth() + player.getAbsorptionAmount();
                 player.hurtServer(level, E1Damage.source(level, E1Damage.ELITE_STRIKE, elite.mob()),
                         (float) pattern.damage());
+                float lost = before - (player.getHealth() + player.getAbsorptionAmount());
+                log.add(now, RunLog.Kind.DEFENSE, detail, Math.max(0f, lost));
                 if (player.isDeadOrDying()) {
                     end(player, now, RunLog.Outcome.DEATH, pattern.id());
                 }
