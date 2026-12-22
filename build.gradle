@@ -105,7 +105,7 @@ tasks.register("validatePackageBoundaries") {
     def roots = ["src/main/java", "src/client/java"]
     roots.each { root -> if (file(root).exists()) inputs.dir(root) }
     doLast {
-        def nonCode = java.util.regex.Pattern.compile($/(?s)//[^\n]*|/\*.*?\*/|"""(?:.*?)"""|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/$)
+        def nonCode = java.util.regex.Pattern.compile($/(?s)//[^\n]*|/\*.*?\*/|"""(?:\\.|[^\\])*?"""|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/$)
         def base = "dev/itzgamesgd/rpgmod"
         def violations = []
         roots.each { root ->
