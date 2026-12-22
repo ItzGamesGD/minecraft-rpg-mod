@@ -18,6 +18,8 @@ This file tells you which document is the current authority for a design questio
 - If `DESIGN.md` and a settled decision record disagree, that is a conflict: stop and ask the owner. Do not pick the newer file by date.
 - "아직 정하지 않은 것" in `DESIGN.md` lists open questions. Nothing on that list may be decided by an agent.
 - Conversation, PR descriptions, issue comments and code are not design authority until the owner's decision is written into `DESIGN.md` or a decision record.
+- [`history/`](history/) (monthly `YYYY-MM.md`) keeps ideas, agreements from conversation, experiment results, play loop logs and reasons for dropping things. It is reference only, never authority, even where an entry says something was decided (decision 0011).
+- Promotion path: a history entry becomes authority only when the owner adopts it. Then add the next numbered decision record (`확정`), update `DESIGN.md` in the same PR if the design changes, and add the number to the table below. Agents do not promote history entries on their own.
 
 ## Settled decisions
 
@@ -33,3 +35,4 @@ This file tells you which document is the current authority for a design questio
 | 0008 | MIT license and repository governance carried over from MoreMinecrafts |
 | 0009 | Game systems tried first as small gray-box experiments (E1–E5); play loop capture on demand |
 | 0010 | Structure tools (mcbuild, blueprints) carried over; AGENTS.md body on hold |
+| 0011 | Ideas and logs go in monthly `history/`; they become authority only through a decision record |
