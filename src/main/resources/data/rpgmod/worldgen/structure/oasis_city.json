@@ -1,0 +1,160 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "desert"
+  ],
+  "min": [
+    -92,
+    -4,
+    -92
+  ],
+  "size": [
+    185,
+    48,
+    185
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/oasis_city/0_0",
+      "offset": [
+        -92,
+        -4,
+        -92
+      ]
+    },
+    {
+      "template": "rpgmod:site/oasis_city/0_1",
+      "offset": [
+        -92,
+        -4,
+        -44
+      ]
+    },
+    {
+      "template": "rpgmod:site/oasis_city/0_2",
+      "offset": [
+        -92,
+        -4,
+        4
+      ]
+    },
+    {
+      "template": "rpgmod:site/oasis_city/0_3",
+      "offset": [
+        -92,
+        -4,
+        52
+      ]
+    },
+    {
+      "template": "rpgmod:site/oasis_city/1_0",
+      "offset": [
+        -44,
+        -4,
+        -92
+      ]
+    },
+    {
+      "template": "rpgmod:site/oasis_city/1_1",
+      "offset": [
+        -44,
+        -4,
+        -44
+      ]
+    },
+    {
+      "template": "rpgmod:site/oasis_city/1_2",
+      "offset": [
+        -44,
+        -4,
+        4
+      ]
+    },
+    {
+      "template": "rpgmod:site/oasis_city/1_3",
+      "offset": [
+        -44,
+        -4,
+        52
+      ]
+    },
+    {
+      "template": "rpgmod:site/oasis_city/2_0",
+      "offset": [
+        4,
+        -4,
+        -92
+      ]
+    },
+    {
+      "template": "rpgmod:site/oasis_city/2_1",
+      "offset": [
+        4,
+        -4,
+        -44
+      ]
+    },
+    {
+      "template": "rpgmod:site/oasis_city/2_2",
+      "offset": [
+        4,
+        -4,
+        4
+      ]
+    },
+    {
+      "template": "rpgmod:site/oasis_city/2_3",
+      "offset": [
+        4,
+        -4,
+        52
+      ]
+    },
+    {
+      "template": "rpgmod:site/oasis_city/3_0",
+      "offset": [
+        52,
+        -4,
+        -92
+      ]
+    },
+    {
+      "template": "rpgmod:site/oasis_city/3_1",
+      "offset": [
+        52,
+        -4,
+        -44
+      ]
+    },
+    {
+      "template": "rpgmod:site/oasis_city/3_2",
+      "offset": [
+        52,
+        -4,
+        4
+      ]
+    },
+    {
+      "template": "rpgmod:site/oasis_city/3_3",
+      "offset": [
+        52,
+        -4,
+        52
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/oasis_city/foundation",
+    "offset": [
+      -92,
+      -5,
+      -92
+    ],
+    "block": "minecraft:sandstone"
+  },
+  "place": "desert_town"
+}

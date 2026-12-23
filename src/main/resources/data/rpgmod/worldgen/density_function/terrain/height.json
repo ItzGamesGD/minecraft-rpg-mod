@@ -3,14 +3,79 @@
   "input": {
     "type": "minecraft:min",
     "left": {
-      "type": "rpgmod:region_blend",
-      "width": 96,
-      "regions": {
-        "forest": "rpgmod:terrain/forest/height",
-        "plains": "rpgmod:terrain/plains/height",
-        "volcano": "rpgmod:terrain/volcano/height",
-        "winter": "rpgmod:terrain/winter/height",
-        "desert": "rpgmod:terrain/desert/height"
+      "type": "rpgmod:at_places",
+      "input": {
+        "type": "rpgmod:region_blend",
+        "width": 96,
+        "regions": {
+          "forest": "rpgmod:terrain/forest/height",
+          "plains": "rpgmod:terrain/plains/height",
+          "volcano": "rpgmod:terrain/volcano/height",
+          "winter": "rpgmod:terrain/winter/height",
+          "desert": "rpgmod:terrain/desert/height"
+        }
+      },
+      "places": {
+        "forest_town": {
+          "value": 70,
+          "reach": 2.4
+        },
+        "forest_tower": {
+          "value": 68,
+          "reach": 4
+        },
+        "forest_boss": {
+          "value": 74,
+          "reach": 2
+        },
+        "plains_town": {
+          "value": 67,
+          "reach": 1.8
+        },
+        "plains_tower": {
+          "value": 67,
+          "reach": 4
+        },
+        "plains_boss": {
+          "value": 69,
+          "reach": 1.8
+        },
+        "volcano_town": {
+          "value": 80,
+          "reach": 1.7
+        },
+        "volcano_tower": {
+          "value": 72,
+          "reach": 4
+        },
+        "volcano_boss": {
+          "value": 80,
+          "reach": 1.7
+        },
+        "winter_town": {
+          "value": 108,
+          "reach": 1.8
+        },
+        "winter_tower": {
+          "value": 104,
+          "reach": 4
+        },
+        "winter_boss": {
+          "value": 134,
+          "reach": 2
+        },
+        "desert_town": {
+          "value": 84,
+          "reach": 1.8
+        },
+        "desert_tower": {
+          "value": 84,
+          "reach": 4
+        },
+        "desert_boss": {
+          "value": 77,
+          "reach": 1.8
+        }
       }
     },
     "right": {

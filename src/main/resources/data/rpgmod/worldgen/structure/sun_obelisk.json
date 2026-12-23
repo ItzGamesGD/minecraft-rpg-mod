@@ -1,0 +1,40 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "desert"
+  ],
+  "min": [
+    -18,
+    -1,
+    -18
+  ],
+  "size": [
+    37,
+    64,
+    37
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/sun_obelisk/0_0",
+      "offset": [
+        -18,
+        -1,
+        -18
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/sun_obelisk/foundation",
+    "offset": [
+      -18,
+      -2,
+      -18
+    ],
+    "block": "minecraft:sandstone"
+  },
+  "place": "desert_tower"
+}

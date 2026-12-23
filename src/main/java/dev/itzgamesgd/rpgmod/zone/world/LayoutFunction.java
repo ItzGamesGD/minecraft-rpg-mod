@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Interval;
@@ -39,6 +40,7 @@ public sealed interface LayoutFunction extends DensityFunction {
         register("map_edge_blend", MapEdgeBlend.CODEC);
         register("slot_distance", SlotDistance.CODEC);
         register("border_distance", BorderDistance.CODEC);
+        register("at_places", AtPlaces.CODEC);
     }
 
     private static void register(String name, MapCodec<? extends DensityFunction> codec) {
@@ -274,6 +276,113 @@ public sealed interface LayoutFunction extends DensityFunction {
         public DensitySampler compileSampler(CompileContext context) {
             RegionGeometry g = bound(geometry);
             return (ColumnSampler) (x, z) -> (float) g.borderDistance(border, x, z);
+        }
+    }
+
+    /**
+     * {@code input}, but a fixed value on each named place slot, fading back to the input between the slot's rim and
+     * {@code reach} times its radius (decision 0015). It levels the ground that towns, towers and boss grounds stand on.
+     */
+    record AtPlaces(DensityFunction input, Map<String, Level> places, List<Spot> spots) implements LayoutFunction {
+        record Level(float value, float reach) {
+            static final Codec<Level> CODEC = RecordCodecBuilder.create(i -> i.group(
+                            Codec.FLOAT.fieldOf("value").forGetter(Level::value),
+                            Codec.floatRange(1.01F, 16.0F).fieldOf("reach").forGetter(Level::reach))
+                    .apply(i, Level::new));
+        }
+
+        record Spot(double x, double z, double inner, double outer, float value) {
+            static final Codec<Spot> CODEC = RecordCodecBuilder.create(i -> i.group(
+                            Codec.DOUBLE.fieldOf("x").forGetter(Spot::x),
+                            Codec.DOUBLE.fieldOf("z").forGetter(Spot::z),
+                            Codec.DOUBLE.fieldOf("inner").forGetter(Spot::inner),
+                            Codec.DOUBLE.fieldOf("outer").forGetter(Spot::outer),
+                            Codec.FLOAT.fieldOf("value").forGetter(Spot::value))
+                    .apply(i, Spot::new));
+
+            float weight(int blockX, int blockZ) {
+                double t = (outer - Math.hypot(blockX - x, blockZ - z)) / (outer - inner);
+                if (t <= 0.0) return 0.0F;
+                if (t >= 1.0) return 1.0F;
+                return (float) (t * t * (3.0 - 2.0 * t));
+            }
+        }
+
+        static final MapCodec<AtPlaces> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                        DensityFunction.CODEC.fieldOf("input").forGetter(AtPlaces::input),
+                        Codec.unboundedMap(Codec.STRING, Level.CODEC).fieldOf("places").forGetter(AtPlaces::places),
+                        Spot.CODEC.listOf().optionalFieldOf("spots", List.of()).forGetter(AtPlaces::spots))
+                .apply(i, AtPlaces::new));
+
+        @Override
+        public DensityFunction bind(RegionLayout layout) {
+            List<Spot> bound = new ArrayList<>();
+            new TreeMap<>(places).forEach((id, level) -> {
+                Slot slot = layout.places().stream().filter(s -> s.id().equals(id)).findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException("at_places names unknown place " + id));
+                RegionLayout.Point c = layout.centerOf(slot);
+                bound.add(new Spot(c.x(), c.z(), slot.radius(), slot.radius() * (double) level.reach(), level.value()));
+            });
+            return new AtPlaces(input, places, List.copyOf(bound));
+        }
+
+        @Override
+        public DensityFunction rewriteChildren(DfRewriteRule rule) {
+            DensityFunction rewritten = rule.rewrite(input);
+            return rewritten == input ? this : new AtPlaces(rewritten, places, spots);
+        }
+
+        @Override
+        public Interval range() {
+            List<Interval> ranges = new ArrayList<>(List.of(input.range()));
+            places.values().forEach(l -> ranges.add(Interval.of(l.value(), l.value())));
+            return Interval.encapsulating(ranges);
+        }
+
+        @Override
+        public int domainAxes() {
+            return AXIS_X | AXIS_Z | input.domainAxes();
+        }
+
+        @Override
+        public MapCodec<AtPlaces> codec() {
+            return CODEC;
+        }
+
+        @Override
+        public DensitySampler compileSampler(CompileContext context) {
+            if (spots.size() != places.size()) bound(Optional.empty());
+            return new PlaceSampler(input.compileSampler(context), spots);
+        }
+    }
+
+    record PlaceSampler(DensitySampler input, List<AtPlaces.Spot> spots) implements DensitySampler {
+        @Override
+        public float sampleValue(SamplerContext context, int blockX, int blockY, int blockZ) {
+            float value = input.sampleValue(context, blockX, blockY, blockZ);
+            for (AtPlaces.Spot spot : spots) {
+                float w = spot.weight(blockX, blockZ);
+                if (w > 0.0F) value += (spot.value() - value) * w;
+            }
+            return value;
+        }
+
+        @Override
+        public void sampleVolume(SamplerContext context, DensityBuffer output, DensityVolume volume) {
+            input.sampleVolume(context, output, volume);
+            for (AtPlaces.Spot spot : spots) {
+                int index = 0;
+                for (int z = 0; z < volume.sizeZ(); z++) {
+                    for (int x = 0; x < volume.sizeX(); x++, index += volume.sizeY()) {
+                        float w = spot.weight(volume.blockX(x), volume.blockZ(z));
+                        if (w <= 0.0F) continue;
+                        for (int y = 0; y < volume.sizeY(); y++) {
+                            float value = output.get(index + y);
+                            output.addTo(index + y, (spot.value() - value) * w);
+                        }
+                    }
+                }
+            }
         }
     }
 

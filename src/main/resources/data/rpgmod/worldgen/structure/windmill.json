@@ -1,0 +1,40 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "plains"
+  ],
+  "min": [
+    -13,
+    -3,
+    -11
+  ],
+  "size": [
+    27,
+    31,
+    24
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/windmill/0_0",
+      "offset": [
+        -13,
+        -3,
+        -11
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/windmill/foundation",
+    "offset": [
+      -13,
+      -4,
+      -11
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 9
+}

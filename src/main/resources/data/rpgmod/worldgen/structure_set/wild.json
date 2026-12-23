@@ -1,0 +1,206 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 12,
+    "separation": 7,
+    "salt": 26122301,
+    "exclusion_zone": {
+      "other_set": "minecraft:villages",
+      "chunk_count": 5
+    }
+  },
+  "structures": [
+    {
+      "structure": "rpgmod:wizard_tower",
+      "weight": 4
+    },
+    {
+      "structure": "rpgmod:hermit_tower",
+      "weight": 2
+    },
+    {
+      "structure": "rpgmod:goblin_den",
+      "weight": 4
+    },
+    {
+      "structure": "rpgmod:bandit_camp",
+      "weight": 3
+    },
+    {
+      "structure": "rpgmod:standing_stones",
+      "weight": 2
+    },
+    {
+      "structure": "rpgmod:graveyard",
+      "weight": 3
+    },
+    {
+      "structure": "rpgmod:shrine",
+      "weight": 3
+    },
+    {
+      "structure": "rpgmod:colossus",
+      "weight": 2
+    },
+    {
+      "structure": "rpgmod:ruined_watchtower",
+      "weight": 3
+    },
+    {
+      "structure": "rpgmod:airship_wreck",
+      "weight": 1
+    },
+    {
+      "structure": "rpgmod:floating_isle",
+      "weight": 2
+    },
+    {
+      "structure": "rpgmod:meteor",
+      "weight": 2
+    },
+    {
+      "structure": "rpgmod:elf_waystation",
+      "weight": 3
+    },
+    {
+      "structure": "rpgmod:treehouse_village",
+      "weight": 2
+    },
+    {
+      "structure": "rpgmod:witch_hut",
+      "weight": 3
+    },
+    {
+      "structure": "rpgmod:mushroom_village",
+      "weight": 3
+    },
+    {
+      "structure": "rpgmod:spider_nest",
+      "weight": 2
+    },
+    {
+      "structure": "rpgmod:dryad_grove",
+      "weight": 3
+    },
+    {
+      "structure": "rpgmod:vampire_manor",
+      "weight": 1
+    },
+    {
+      "structure": "rpgmod:windmill",
+      "weight": 3
+    },
+    {
+      "structure": "rpgmod:farmstead",
+      "weight": 4
+    },
+    {
+      "structure": "rpgmod:roadside_inn",
+      "weight": 3
+    },
+    {
+      "structure": "rpgmod:imperial_watchtower",
+      "weight": 3
+    },
+    {
+      "structure": "rpgmod:border_fort",
+      "weight": 4
+    },
+    {
+      "structure": "rpgmod:hobbit_burrows",
+      "weight": 5
+    },
+    {
+      "structure": "rpgmod:broken_aqueduct",
+      "weight": 2
+    },
+    {
+      "structure": "rpgmod:merchant_caravan",
+      "weight": 3
+    },
+    {
+      "structure": "rpgmod:griffin_nest",
+      "weight": 2
+    },
+    {
+      "structure": "rpgmod:orc_camp",
+      "weight": 4
+    },
+    {
+      "structure": "rpgmod:demon_gate",
+      "weight": 2
+    },
+    {
+      "structure": "rpgmod:dwarf_mine",
+      "weight": 3
+    },
+    {
+      "structure": "rpgmod:dwarf_outpost",
+      "weight": 3
+    },
+    {
+      "structure": "rpgmod:salamander_nest",
+      "weight": 2
+    },
+    {
+      "structure": "rpgmod:fire_shrine",
+      "weight": 2
+    },
+    {
+      "structure": "rpgmod:dragon_nest",
+      "weight": 1
+    },
+    {
+      "structure": "rpgmod:viking_village",
+      "weight": 6
+    },
+    {
+      "structure": "rpgmod:ice_fisher",
+      "weight": 3
+    },
+    {
+      "structure": "rpgmod:mammoth_bones",
+      "weight": 2
+    },
+    {
+      "structure": "rpgmod:frozen_ship",
+      "weight": 4
+    },
+    {
+      "structure": "rpgmod:ice_spire_shrine",
+      "weight": 3
+    },
+    {
+      "structure": "rpgmod:hunter_lodge",
+      "weight": 3
+    },
+    {
+      "structure": "rpgmod:nomad_camp",
+      "weight": 4
+    },
+    {
+      "structure": "rpgmod:small_oasis",
+      "weight": 4
+    },
+    {
+      "structure": "rpgmod:sandworm_bones",
+      "weight": 2
+    },
+    {
+      "structure": "rpgmod:lone_sphinx",
+      "weight": 2
+    },
+    {
+      "structure": "rpgmod:buried_temple",
+      "weight": 2
+    },
+    {
+      "structure": "rpgmod:desert_watch",
+      "weight": 3
+    },
+    {
+      "structure": "rpgmod:scorpion_pit",
+      "weight": 3
+    }
+  ]
+}

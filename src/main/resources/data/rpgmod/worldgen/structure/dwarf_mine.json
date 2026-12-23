@@ -1,0 +1,41 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "volcano",
+    "winter"
+  ],
+  "min": [
+    -16,
+    -8,
+    -16
+  ],
+  "size": [
+    33,
+    22,
+    33
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/dwarf_mine/0_0",
+      "offset": [
+        -16,
+        -8,
+        -16
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/dwarf_mine/foundation",
+    "offset": [
+      -16,
+      -9,
+      -16
+    ],
+    "block": "minecraft:deepslate"
+  },
+  "max_slope": 9
+}

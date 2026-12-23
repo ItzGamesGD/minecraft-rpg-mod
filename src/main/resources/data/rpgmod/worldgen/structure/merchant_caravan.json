@@ -1,0 +1,42 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "plains",
+    "desert",
+    "forest"
+  ],
+  "min": [
+    -12,
+    -3,
+    -11
+  ],
+  "size": [
+    24,
+    9,
+    24
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/merchant_caravan/0_0",
+      "offset": [
+        -12,
+        -3,
+        -11
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/merchant_caravan/foundation",
+    "offset": [
+      -12,
+      -4,
+      -11
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 9
+}

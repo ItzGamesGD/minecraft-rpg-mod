@@ -1,0 +1,41 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "volcano",
+    "winter"
+  ],
+  "min": [
+    -22,
+    -5,
+    -21
+  ],
+  "size": [
+    42,
+    28,
+    40
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/dragon_nest/0_0",
+      "offset": [
+        -22,
+        -5,
+        -21
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/dragon_nest/foundation",
+    "offset": [
+      -22,
+      -6,
+      -21
+    ],
+    "block": "minecraft:blackstone"
+  },
+  "max_slope": 12
+}

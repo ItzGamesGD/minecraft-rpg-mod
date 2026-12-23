@@ -1,0 +1,40 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "forest"
+  ],
+  "min": [
+    -19,
+    -3,
+    -20
+  ],
+  "size": [
+    38,
+    21,
+    39
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/mushroom_village/0_0",
+      "offset": [
+        -19,
+        -3,
+        -20
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/mushroom_village/foundation",
+    "offset": [
+      -19,
+      -4,
+      -20
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 9
+}

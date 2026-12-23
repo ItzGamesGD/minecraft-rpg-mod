@@ -23,7 +23,7 @@ import net.minecraft.world.level.biome.Climate;
 
 /**
  * Biome source of the 'RPG' world type (decisions 0012, 0013). Inside the map it gives each column a biome of its
- * region, or of the landmark standing there (decision 0014); outside the map it hands over to {@code outside} (vanilla overworld biomes). The layout is stored inside
+ * region, or of the landmark or place standing there (decisions 0014, 0015); outside the map it hands over to {@code outside} (vanilla overworld biomes). The layout is stored inside
  * the world's own settings, so editing the preset file later never moves the regions of a world that already exists.
  */
 public final class RegionBiomeSource extends BiomeSource {
@@ -34,20 +34,43 @@ public final class RegionBiomeSource extends BiomeSource {
                     LAYOUT_CODEC.fieldOf("layout").forGetter(RegionBiomeSource::layout),
                     Codec.unboundedMap(Codec.STRING, RegionPalette.CODEC).fieldOf("biomes").forGetter(RegionBiomeSource::palettes),
                     Codec.unboundedMap(Codec.STRING, Biome.CODEC).optionalFieldOf("landmark_biomes", Map.of()).forGetter(RegionBiomeSource::landmarkBiomes),
+                    Codec.unboundedMap(Codec.STRING, PlaceBiome.CODEC).optionalFieldOf("place_biomes", Map.of()).forGetter(RegionBiomeSource::placeBiomes),
                     BiomeSource.CODEC.fieldOf("outside").forGetter(RegionBiomeSource::outside))
             .apply(i, RegionBiomeSource::new))
             .validate(RegionBiomeSource::check);
 
+    /**
+     * The biome on and around a place slot, out to {@code reach} times its radius (decision 0015). A biome without trees
+     * keeps the forest out of the elves' town, and vanilla villages do not start in the mod's own biomes.
+     */
+    public record PlaceBiome(Holder<Biome> biome, double reach) {
+        static final Codec<PlaceBiome> CODEC = RecordCodecBuilder.create(i -> i.group(
+                        Biome.CODEC.fieldOf("biome").forGetter(PlaceBiome::biome),
+                        Codec.doubleRange(1.0, 16.0).fieldOf("reach").forGetter(PlaceBiome::reach))
+                .apply(i, PlaceBiome::new));
+    }
+
+    private record PlaceCircle(double x, double z, double radius, Holder<Biome> biome) {
+    }
+
     private final RegionLayout layout;
     private final Map<String, RegionPalette> palettes;
     private final Map<String, Holder<Biome>> landmarkBiomes;
+    private final Map<String, PlaceBiome> placeBiomes;
+    private final List<PlaceCircle> placeCircles;
     private final BiomeSource outside;
 
     public RegionBiomeSource(RegionLayout layout, Map<String, RegionPalette> palettes, Map<String, Holder<Biome>> landmarkBiomes,
-                             BiomeSource outside) {
+                             Map<String, PlaceBiome> placeBiomes, BiomeSource outside) {
         this.layout = layout;
         this.palettes = Map.copyOf(palettes);
         this.landmarkBiomes = Map.copyOf(landmarkBiomes);
+        this.placeBiomes = Map.copyOf(placeBiomes);
+        this.placeCircles = layout.places().stream().filter(p -> placeBiomes.containsKey(p.id())).map(p -> {
+            RegionLayout.Point c = layout.centerOf(p);
+            PlaceBiome own = placeBiomes.get(p.id());
+            return new PlaceCircle(c.x(), c.z(), p.radius() * own.reach(), own.biome());
+        }).toList();
         this.outside = outside;
     }
 
@@ -73,6 +96,11 @@ public final class RegionBiomeSource extends BiomeSource {
                 return DataResult.error(() -> "biome given for unknown landmark " + id);
             }
         }
+        for (String id : source.placeBiomes.keySet()) {
+            if (source.layout.places().stream().noneMatch(p -> p.id().equals(id))) {
+                return DataResult.error(() -> "biome given for unknown place " + id);
+            }
+        }
         return DataResult.success(source);
     }
 
@@ -89,6 +117,11 @@ public final class RegionBiomeSource extends BiomeSource {
         return landmarkBiomes;
     }
 
+    /** The biome of each place that has its own. */
+    public Map<String, PlaceBiome> placeBiomes() {
+        return placeBiomes;
+    }
+
     public BiomeSource outside() {
         return outside;
     }
@@ -101,7 +134,7 @@ public final class RegionBiomeSource extends BiomeSource {
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
         return Stream.of(palettes.values().stream().flatMap(RegionPalette::all), landmarkBiomes.values().stream(),
-                outside.possibleBiomes().stream()).flatMap(s -> s);
+                placeCircles.stream().map(PlaceCircle::biome), outside.possibleBiomes().stream()).flatMap(s -> s);
     }
 
     @Override
@@ -118,6 +151,9 @@ public final class RegionBiomeSource extends BiomeSource {
         RegionPalette palette = palettes.get(hit.region());
         if (hit.onBorder()) {
             return hit.style().kind() == BorderStyle.Kind.RIVER ? palette.river() : palette.peaks();
+        }
+        for (PlaceCircle place : placeCircles) {
+            if (Math.hypot(x - place.x(), z - place.z()) <= place.radius()) return place.biome();
         }
         Holder<Biome> own = layout.landmarkAt(x, z).map(l -> landmarkBiomes.get(l.id())).orElse(null);
         if (own != null) return own;

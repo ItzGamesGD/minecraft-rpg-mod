@@ -1,0 +1,40 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "volcano"
+  ],
+  "min": [
+    -12,
+    -3,
+    -11
+  ],
+  "size": [
+    23,
+    22,
+    24
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/fire_shrine/0_0",
+      "offset": [
+        -12,
+        -3,
+        -11
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/fire_shrine/foundation",
+    "offset": [
+      -12,
+      -4,
+      -11
+    ],
+    "block": "minecraft:blackstone"
+  },
+  "max_slope": 9
+}

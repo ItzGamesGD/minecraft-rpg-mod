@@ -1,0 +1,44 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "forest",
+    "plains",
+    "volcano",
+    "winter",
+    "desert"
+  ],
+  "min": [
+    -15,
+    -3,
+    -14
+  ],
+  "size": [
+    30,
+    35,
+    33
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/colossus/0_0",
+      "offset": [
+        -15,
+        -3,
+        -14
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/colossus/foundation",
+    "offset": [
+      -15,
+      -4,
+      -14
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 9
+}

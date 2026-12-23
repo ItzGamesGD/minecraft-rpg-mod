@@ -1,0 +1,42 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "forest",
+    "plains",
+    "winter"
+  ],
+  "min": [
+    -13,
+    -7,
+    -16
+  ],
+  "size": [
+    27,
+    20,
+    33
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/graveyard/0_0",
+      "offset": [
+        -13,
+        -7,
+        -16
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/graveyard/foundation",
+    "offset": [
+      -13,
+      -8,
+      -16
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 9
+}

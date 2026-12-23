@@ -166,6 +166,11 @@
                 "radius": 96
               }
             ],
+            "start": {
+              "place": "forest_town",
+              "x": 0,
+              "z": 70
+            },
             "landmarks": [
               {
                 "id": "volcano_peak",
@@ -259,6 +264,32 @@
           "landmark_biomes": {
             "volcano_peak": "rpgmod:volcano",
             "desert_mesa": "minecraft:badlands"
+          },
+          "place_biomes": {
+            "forest_town": {
+              "biome": "rpgmod:elven_glade",
+              "reach": 1.25
+            },
+            "forest_tower": {
+              "biome": "rpgmod:elven_glade",
+              "reach": 1.6
+            },
+            "forest_boss": {
+              "biome": "rpgmod:elven_glade",
+              "reach": 1.2
+            },
+            "plains_town": {
+              "biome": "rpgmod:heartland",
+              "reach": 1.9
+            },
+            "plains_tower": {
+              "biome": "rpgmod:heartland",
+              "reach": 4
+            },
+            "plains_boss": {
+              "biome": "rpgmod:heartland",
+              "reach": 1.9
+            }
           },
           "outside": {
             "type": "minecraft:multi_noise",

@@ -1,0 +1,40 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "plains"
+  ],
+  "min": [
+    -21,
+    -3,
+    -21
+  ],
+  "size": [
+    43,
+    18,
+    43
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/border_fort/0_0",
+      "offset": [
+        -21,
+        -3,
+        -21
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/border_fort/foundation",
+    "offset": [
+      -21,
+      -4,
+      -21
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 9
+}

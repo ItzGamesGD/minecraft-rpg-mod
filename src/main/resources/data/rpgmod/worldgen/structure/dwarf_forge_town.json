@@ -1,0 +1,160 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "volcano"
+  ],
+  "min": [
+    -91,
+    -3,
+    -91
+  ],
+  "size": [
+    183,
+    44,
+    183
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/dwarf_forge_town/0_0",
+      "offset": [
+        -91,
+        -3,
+        -91
+      ]
+    },
+    {
+      "template": "rpgmod:site/dwarf_forge_town/0_1",
+      "offset": [
+        -91,
+        -3,
+        -43
+      ]
+    },
+    {
+      "template": "rpgmod:site/dwarf_forge_town/0_2",
+      "offset": [
+        -91,
+        -3,
+        5
+      ]
+    },
+    {
+      "template": "rpgmod:site/dwarf_forge_town/0_3",
+      "offset": [
+        -91,
+        -3,
+        53
+      ]
+    },
+    {
+      "template": "rpgmod:site/dwarf_forge_town/1_0",
+      "offset": [
+        -43,
+        -3,
+        -91
+      ]
+    },
+    {
+      "template": "rpgmod:site/dwarf_forge_town/1_1",
+      "offset": [
+        -43,
+        -3,
+        -43
+      ]
+    },
+    {
+      "template": "rpgmod:site/dwarf_forge_town/1_2",
+      "offset": [
+        -43,
+        -3,
+        5
+      ]
+    },
+    {
+      "template": "rpgmod:site/dwarf_forge_town/1_3",
+      "offset": [
+        -43,
+        -3,
+        53
+      ]
+    },
+    {
+      "template": "rpgmod:site/dwarf_forge_town/2_0",
+      "offset": [
+        5,
+        -3,
+        -91
+      ]
+    },
+    {
+      "template": "rpgmod:site/dwarf_forge_town/2_1",
+      "offset": [
+        5,
+        -3,
+        -43
+      ]
+    },
+    {
+      "template": "rpgmod:site/dwarf_forge_town/2_2",
+      "offset": [
+        5,
+        -3,
+        5
+      ]
+    },
+    {
+      "template": "rpgmod:site/dwarf_forge_town/2_3",
+      "offset": [
+        5,
+        -3,
+        53
+      ]
+    },
+    {
+      "template": "rpgmod:site/dwarf_forge_town/3_0",
+      "offset": [
+        53,
+        -3,
+        -91
+      ]
+    },
+    {
+      "template": "rpgmod:site/dwarf_forge_town/3_1",
+      "offset": [
+        53,
+        -3,
+        -43
+      ]
+    },
+    {
+      "template": "rpgmod:site/dwarf_forge_town/3_2",
+      "offset": [
+        53,
+        -3,
+        5
+      ]
+    },
+    {
+      "template": "rpgmod:site/dwarf_forge_town/3_3",
+      "offset": [
+        53,
+        -3,
+        53
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/dwarf_forge_town/foundation",
+    "offset": [
+      -91,
+      -4,
+      -91
+    ],
+    "block": "minecraft:deepslate"
+  },
+  "place": "volcano_town"
+}

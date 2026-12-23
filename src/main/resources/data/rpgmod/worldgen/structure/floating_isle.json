@@ -1,0 +1,43 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "forest",
+    "plains",
+    "winter",
+    "desert"
+  ],
+  "min": [
+    -18,
+    -3,
+    -13
+  ],
+  "size": [
+    37,
+    61,
+    27
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/floating_isle/0_0",
+      "offset": [
+        -18,
+        -3,
+        -13
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/floating_isle/foundation",
+    "offset": [
+      -18,
+      -4,
+      -13
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 12
+}

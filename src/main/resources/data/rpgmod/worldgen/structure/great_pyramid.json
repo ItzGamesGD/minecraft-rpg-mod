@@ -1,0 +1,160 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "desert"
+  ],
+  "min": [
+    -88,
+    -1,
+    -89
+  ],
+  "size": [
+    177,
+    56,
+    182
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/great_pyramid/0_0",
+      "offset": [
+        -88,
+        -1,
+        -89
+      ]
+    },
+    {
+      "template": "rpgmod:site/great_pyramid/0_1",
+      "offset": [
+        -88,
+        -1,
+        -41
+      ]
+    },
+    {
+      "template": "rpgmod:site/great_pyramid/0_2",
+      "offset": [
+        -88,
+        -1,
+        7
+      ]
+    },
+    {
+      "template": "rpgmod:site/great_pyramid/0_3",
+      "offset": [
+        -88,
+        -1,
+        55
+      ]
+    },
+    {
+      "template": "rpgmod:site/great_pyramid/1_0",
+      "offset": [
+        -40,
+        -1,
+        -89
+      ]
+    },
+    {
+      "template": "rpgmod:site/great_pyramid/1_1",
+      "offset": [
+        -40,
+        -1,
+        -41
+      ]
+    },
+    {
+      "template": "rpgmod:site/great_pyramid/1_2",
+      "offset": [
+        -40,
+        -1,
+        7
+      ]
+    },
+    {
+      "template": "rpgmod:site/great_pyramid/1_3",
+      "offset": [
+        -40,
+        -1,
+        55
+      ]
+    },
+    {
+      "template": "rpgmod:site/great_pyramid/2_0",
+      "offset": [
+        8,
+        -1,
+        -89
+      ]
+    },
+    {
+      "template": "rpgmod:site/great_pyramid/2_1",
+      "offset": [
+        8,
+        -1,
+        -41
+      ]
+    },
+    {
+      "template": "rpgmod:site/great_pyramid/2_2",
+      "offset": [
+        8,
+        -1,
+        7
+      ]
+    },
+    {
+      "template": "rpgmod:site/great_pyramid/2_3",
+      "offset": [
+        8,
+        -1,
+        55
+      ]
+    },
+    {
+      "template": "rpgmod:site/great_pyramid/3_0",
+      "offset": [
+        56,
+        -1,
+        -89
+      ]
+    },
+    {
+      "template": "rpgmod:site/great_pyramid/3_1",
+      "offset": [
+        56,
+        -1,
+        -41
+      ]
+    },
+    {
+      "template": "rpgmod:site/great_pyramid/3_2",
+      "offset": [
+        56,
+        -1,
+        7
+      ]
+    },
+    {
+      "template": "rpgmod:site/great_pyramid/3_3",
+      "offset": [
+        56,
+        -1,
+        55
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/great_pyramid/foundation",
+    "offset": [
+      -88,
+      -2,
+      -89
+    ],
+    "block": "minecraft:sandstone"
+  },
+  "place": "desert_boss"
+}

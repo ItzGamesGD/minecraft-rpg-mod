@@ -1,0 +1,48 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "desert"
+  ],
+  "min": [
+    -15,
+    -6,
+    -27
+  ],
+  "size": [
+    28,
+    21,
+    53
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/sandworm_bones/0_0",
+      "offset": [
+        -15,
+        -6,
+        -27
+      ]
+    },
+    {
+      "template": "rpgmod:site/sandworm_bones/0_1",
+      "offset": [
+        -15,
+        -6,
+        21
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/sandworm_bones/foundation",
+    "offset": [
+      -15,
+      -7,
+      -27
+    ],
+    "block": "minecraft:sandstone"
+  },
+  "max_slope": 10
+}

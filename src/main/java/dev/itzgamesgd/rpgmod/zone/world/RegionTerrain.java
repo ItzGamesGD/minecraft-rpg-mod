@@ -70,7 +70,7 @@ public record RegionTerrain(BiomeSource biomeSource, Holder<NoiseGeneratorSettin
                 swap.rewrite(a.exclusion()), swap.rewrite(a.surfaceLevel())));
         List<NoiseGeneratorSettings.DebugFunctionEntry> debug = base.debugFunctions().functions().stream()
                 .map(e -> new NoiseGeneratorSettings.DebugFunctionEntry(e.label(), swap.rewrite(e.function()))).toList();
-        // No spawn target: the world starts at 0, 0, the start town in the middle of the center region.
+        // No spawn target: the game starts a world at 0, 0, and ZoneModule then moves the start to the layout's own spot.
         return new NoiseGeneratorSettings(base.noiseSettings(), base.defaultBlock(), base.defaultFluid(), router, materialRule,
                 List.of(), base.seaLevel(), base.disableMobGeneration(), aquifers, base.useLegacyRandomSource(),
                 new NoiseGeneratorSettings.DebugFunctions(debug));

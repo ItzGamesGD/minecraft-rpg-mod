@@ -1,0 +1,40 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "plains"
+  ],
+  "min": [
+    -18,
+    -3,
+    -18
+  ],
+  "size": [
+    37,
+    55,
+    37
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/beacon_tower/0_0",
+      "offset": [
+        -18,
+        -3,
+        -18
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/beacon_tower/foundation",
+    "offset": [
+      -18,
+      -4,
+      -18
+    ],
+    "block": "minecraft:cobblestone"
+  },
+  "place": "plains_tower"
+}

@@ -1,0 +1,43 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "forest",
+    "plains",
+    "volcano",
+    "winter"
+  ],
+  "min": [
+    -21,
+    -6,
+    -20
+  ],
+  "size": [
+    44,
+    19,
+    43
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/goblin_den/0_0",
+      "offset": [
+        -21,
+        -6,
+        -20
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/goblin_den/foundation",
+    "offset": [
+      -21,
+      -7,
+      -20
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 9
+}
