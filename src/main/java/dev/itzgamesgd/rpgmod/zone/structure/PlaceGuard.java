@@ -13,6 +13,9 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
  * and the ground levelled for them, reserved places included (decision 0016), and off the trails (decision 0032). Elsewhere on the map they are left alone.
  */
 public final class PlaceGuard {
+    /** A road is never lower than the sea, so nothing whose top is under this comes near it. */
+    private static final int UNDER_ANY_TRAIL = 48;
+
     private PlaceGuard() {
     }
 
@@ -35,6 +38,8 @@ public final class PlaceGuard {
             double dz = c.z() - Math.clamp(c.z(), minZ, maxZ + 1.0);
             if (Math.hypot(dx, dz) <= slot.range()) return true;
         }
+        // Far under the ground a trail is nothing to it.
+        if (box.maxY() < UNDER_ANY_TRAIL) return false;
         for (Trail trail : layout.trails()) {
             double wide = trail.width() / 2 + Trail.STEP;
             for (RegionLayout.Point p : trail.way()) {

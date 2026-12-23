@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -25,8 +26,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 
 /**
- * Draws the layout's trails (decision 0032): a dirt road that is dug into rises and banked over dips so that it never
- * climbs more than a block at a time, a plank bridge over water, and a lantern every so often. Runs once per chunk after the borders,
+ * Draws the layout's trails (decision 0032): a dirt road that is dug into rises and banked over dips so that it climbs
+ * gently, a plank bridge over water, and a lantern every so often. Runs once per chunk after the borders,
  * so rivers are there already, and before the trees, which find no soil on it. A second time, {@code clearing}, it runs
  * after the trees and cuts away the leaves that hang into the road.
  */
@@ -181,7 +182,7 @@ public record TrailFeature(boolean clearing) implements Feature {
                 int road = profile.at(spot.along());
                 for (int y = road; y < road + HEADROOM; y++) {
                     BlockState state = level.getBlockState(pos.set(x, y, z));
-                    if (state.is(BlockTags.LOGS)) {
+                    if (state.is(BlockTags.LOGS) || mushroom(state)) {
                         fell(level, layout, chunk, pos.immutable());
                         placed = true;
                         continue;
@@ -195,18 +196,29 @@ public record TrailFeature(boolean clearing) implements Feature {
         return placed;
     }
 
-    /** Takes out a tree that stands in the road, all of its wood and nothing built of another; the leaves wither by themselves. */
+    private static boolean mushroom(BlockState state) {
+        return state.is(Blocks.RED_MUSHROOM_BLOCK) || state.is(Blocks.BROWN_MUSHROOM_BLOCK) || state.is(Blocks.MUSHROOM_STEM);
+    }
+
+    /** Takes out a tree or huge mushroom that stands in the road, all of its wood and nothing built of another; the leaves wither by themselves. */
     private static void fell(WorldGenLevel level, RegionLayout layout, ChunkPos chunk, BlockPos trunk) {
-        Block wood = level.getBlockState(trunk).getBlock();
+        BlockState first = level.getBlockState(trunk);
+        Block wood = first.getBlock();
         Deque<BlockPos> next = new ArrayDeque<>(List.of(trunk));
         for (int cut = 0; !next.isEmpty() && cut < 200; ) {
             BlockPos at = next.poll();
             // No farther than the neighbouring chunks, which is as far as a feature may write.
             if (Math.abs((at.getX() >> 4) - chunk.x()) > 1 || Math.abs((at.getZ() >> 4) - chunk.z()) > 1) continue;
             // A tree may lean on the bridge or on the fence of a place.
-            if (!level.getBlockState(at).is(wood) || layout.placeAt(at.getX() + 0.5, at.getZ() + 0.5).isPresent()) continue;
+            BlockState here = level.getBlockState(at);
+            if (!(mushroom(first) ? mushroom(here) : here.is(wood)) || layout.placeAt(at.getX() + 0.5, at.getZ() + 0.5).isPresent()) continue;
             level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
             cut++;
+            // Nothing tells the leaves while the world is made; told once the chunk is there, they wither.
+            for (Direction side : Direction.values()) {
+                BlockPos leaf = at.relative(side);
+                if (level.getBlockState(leaf).is(BlockTags.LEAVES)) level.getChunk(leaf.getX() >> 4, leaf.getZ() >> 4).markPosForPostProcessing(leaf);
+            }
             for (BlockPos near : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 1, 1))) next.add(near.immutable());
         }
     }

@@ -24,13 +24,16 @@ public record Trail(String id, double width, List<RegionLayout.Point> way) {
         if (width < 1.0 || width > 16.0) throw new IllegalArgumentException("trail " + id + ": width must be in [1, 16]");
     }
 
-    /** The road through these spots, in order. */
+    /** The road through these spots, in order. They are in world directions: a place turned by its facing needs them moved by hand. */
     static Trail through(String id, double width, List<RegionLayout.Point> spots) {
+        if (spots.size() < 2) throw new IllegalArgumentException("trail " + id + " needs at least two spots");
         List<RegionLayout.Point> way = new ArrayList<>();
         for (int i = 0; i + 1 < spots.size(); i++) {
             RegionLayout.Point a = spots.get(i);
             RegionLayout.Point b = spots.get(i + 1);
             double length = Math.hypot(b.x() - a.x(), b.z() - a.z());
+            // The same spot twice in a row is once.
+            if (length == 0.0) continue;
             int steps = Math.max(1, (int) Math.round(length / STEP));
             // Straight where it leaves and arrives, so that it meets the gates.
             double sway = Math.min(SWAY, length / 14.0);

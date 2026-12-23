@@ -110,6 +110,8 @@
   "dialogue.rpgmod.city_guard.smith.say": "Left at the fountain. Follow the hammering.",
   "dialogue.rpgmod.city_guard.news": "Anything going on?",
   "dialogue.rpgmod.city_guard.news.say": "Forest's loud. Goblins going about in packs, they say. Last year they were too busy fighting each other.",
+  "sign.rpgmod.camp.kingdom.0": "Kingdom ↑",
+  "sign.rpgmod.camp.kingdom.1": "Leave before dusk",
   "sign.rpgmod.camp.name.0": "Wayfarers' Camp",
   "sign.rpgmod.camp.name.1": "The fire is always lit",
   "npc.rpgmod.village_chief": "Village Chief",
