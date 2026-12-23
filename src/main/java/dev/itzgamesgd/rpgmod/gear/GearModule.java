@@ -1,7 +1,9 @@
 package dev.itzgamesgd.rpgmod.gear;
 
+import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
+import dev.itzgamesgd.rpgmod.core.interact.Interactions;
 import dev.itzgamesgd.rpgmod.gear.bound.BoundItems;
 import dev.itzgamesgd.rpgmod.gear.smithing.Smithing;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingCommands;
@@ -26,6 +28,7 @@ public final class GearModule implements RpgModule {
         SmithingWindow opened = new SmithingWindow(rules);
         smithing = rules;
         BoundItems.install();
+        Interactions.register(RpgIds.id("smithing"), opened::open);
         window = opened;
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> SmithingCommands.register(dispatcher, rules, opened));
         // A weapon taken from a chest, handed over or copied shows its holder's level within a second.

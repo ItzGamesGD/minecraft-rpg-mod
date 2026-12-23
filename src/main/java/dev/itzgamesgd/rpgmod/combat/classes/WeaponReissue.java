@@ -1,0 +1,48 @@
+package dev.itzgamesgd.rpgmod.combat.classes;
+
+import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
+import java.util.List;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * Gives the class weapon again to someone who no longer has it (decision 0026). It cannot be thrown away (0025), so this
+ * only happens through commands, creative mode or a world from before that rule. The level is in the profile, so
+ * nothing is lost but the item.
+ */
+public final class WeaponReissue {
+    private WeaponReissue() {
+    }
+
+    public static void reissue(ServerPlayer player, ClassChoice choice) {
+        String classId = choice.classOf(player.level().getServer(), player.getUUID()).orElse(null);
+        ClassDefinition definition = classId == null ? null : choice.roster().get(classId).orElse(null);
+        if (definition == null || definition.weapon().isEmpty()) {
+            say(player, "message.rpgmod.reissue.no_class");
+        } else if (holds(player.getInventory()) || isWeapon(player.containerMenu.getCarried())) {
+            say(player, "message.rpgmod.reissue.have");
+        } else if (holds(player.getEnderChestInventory())) {
+            say(player, "message.rpgmod.reissue.ender_chest");
+        } else {
+            ClassSelection.give(player, List.of(ClassChoice.kit(definition, player.registryAccess()).getFirst()));
+            say(player, "message.rpgmod.reissue.given");
+        }
+    }
+
+    private static boolean holds(Container container) {
+        for (int slot = 0; slot < container.getContainerSize(); slot++) {
+            if (isWeapon(container.getItem(slot))) return true;
+        }
+        return false;
+    }
+
+    private static boolean isWeapon(ItemStack stack) {
+        return !stack.isEmpty() && ItemMarks.classWeapon(stack).isPresent();
+    }
+
+    private static void say(ServerPlayer player, String key) {
+        player.sendOverlayMessage(Component.translatable(key));
+    }
+}

@@ -15,6 +15,7 @@ public final class PlayLoopSteps {
                 new ClassStep(),
                 new HuntStep(),
                 new SmithStep(),
+                new SmithNpcStep(),
                 new KeepStep(),
                 new JoinWorldStep(),
                 new WalkStep(),

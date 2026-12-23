@@ -1,0 +1,7 @@
+{
+  "name": "npc.rpgmod.royal_smith",
+  "place": "plains_town",
+  "offset": [-50, -6],
+  "yaw": -90,
+  "dialogue": "royal_smith"
+}

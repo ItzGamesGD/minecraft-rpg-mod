@@ -1,0 +1,7 @@
+{
+  "text": "dialogue.rpgmod.royal_smith.text",
+  "options": [
+    { "label": "dialogue.rpgmod.royal_smith.smith", "action": "rpgmod:smithing" },
+    { "label": "dialogue.rpgmod.royal_smith.lost", "action": "rpgmod:reissue_weapon" }
+  ]
+}
