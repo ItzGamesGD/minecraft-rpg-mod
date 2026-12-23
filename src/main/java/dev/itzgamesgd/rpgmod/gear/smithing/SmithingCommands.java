@@ -74,7 +74,7 @@ public final class SmithingCommands {
         int level = smithing.state(player).level();
         if (level >= track.get().maxLevel()) return fail(c, Smithing.Outcome.MAX_LEVEL);
         SmithingTrack.Step step = track.get().next(level);
-        PlayerProfiles.of(c.getSource().getServer()).update(player.getUUID(), p -> p.withMoney(p.money() + step.money()));
+        PlayerProfiles.of(c.getSource().getServer()).update(player.getUUID(), p -> p.addMoney(step.money()));
         step.materials().forEach((id, count) -> player.getInventory().placeItemBackInInventory(Materials.stack(id, count), Prediction.SERVER_ONLY));
         return status(c, smithing);
     }

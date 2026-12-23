@@ -7,6 +7,7 @@ import dev.itzgamesgd.rpgmod.core.RegionLookup;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
+import dev.itzgamesgd.rpgmod.core.data.Json;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.OptionalInt;
@@ -25,7 +26,7 @@ final class RegionLevels implements RegionLevelLookup {
             if (!element.isJsonObject()) throw new IllegalArgumentException("not a JSON object");
             JsonObject json = element.getAsJsonObject();
             if (!json.has("region") || !json.has("level")) throw new IllegalArgumentException("region and level are both needed");
-            int level = json.get("level").getAsInt();
+            int level = Json.integer(json.get("level"), "level");
             if (level < 1) throw new IllegalArgumentException("level must be at least 1");
             return new RegionLevel(json.get("region").getAsString(), level);
         }
