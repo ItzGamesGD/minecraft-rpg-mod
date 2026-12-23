@@ -1,8 +1,13 @@
 package dev.itzgamesgd.rpgmod.gametest.world;
 
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.tree.CommandNode;
+import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import dev.itzgamesgd.rpgmod.zone.layout.PlaceSlot;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionHit;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
+import dev.itzgamesgd.rpgmod.zone.layout.SlotGround;
+import dev.itzgamesgd.rpgmod.zone.structure.EveryChunkPlacement;
 import dev.itzgamesgd.rpgmod.zone.structure.SiteStructure;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -15,7 +20,9 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -27,6 +34,7 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -35,8 +43,11 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
@@ -46,13 +57,30 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 
 /**
  * Decision 0015 checks, in the RPG dimension of the GameTest server: every template holds only blocks this version has,
- * each reserved place gets its structure, scattered ones keep to their regions and clear of borders, places and
+ * each place gets its structure, reserved ones stay empty and other structures keep off them (decision 0016), scattered ones keep to their regions and clear of borders, places and
  * landmarks, and what stands in the world is what the templates say.
  */
 public final class RpgStructureGameTests {
     /** One structure standing in the world. */
     record Standing(String id, SiteStructure structure, BlockPos middle, Rotation rotation) {
     }
+
+    /** What stands where on the shipped map. Decision 0016 must not move anything that was already there. */
+    private static final Map<String, String> STANDS = Map.ofEntries(
+            Map.entry("forest_town", "world_tree 0, 70, 0 NONE"),
+            Map.entry("forest_tower", "moon_tower 503, 68, -1 NONE"),
+            Map.entry("forest_boss", "lost_temple -324, 76, 444 NONE"),
+            Map.entry("plains_town", "imperial_capital -1, 68, -1199 NONE"),
+            Map.entry("plains_tower", "beacon_tower -493, 68, -1518 NONE"),
+            Map.entry("plains_boss", "orc_fortress -1, 69, -1822 NONE"),
+            Map.entry("volcano_tower", "ember_spire 1517, 71, -493 NONE"),
+            Map.entry("volcano_boss", "demon_citadel 1821, 79, -1 NONE"),
+            Map.entry("winter_town", "wizard_town 0, 108, 1198 NONE"),
+            Map.entry("winter_tower", "frost_tower 492, 104, 1517 NONE"),
+            Map.entry("winter_boss", "ice_palace 0, 134, 1821 NONE"),
+            Map.entry("desert_town", "oasis_city -1199, 84, 0 NONE"),
+            Map.entry("desert_tower", "sun_obelisk -1518, 84, 492 NONE"),
+            Map.entry("desert_boss", "great_pyramid -1822, 77, 0 NONE"));
 
     private static final Set<Block> VEINED = Set.of(Blocks.STONE, Blocks.ANDESITE, Blocks.DIORITE, Blocks.GRANITE, Blocks.TUFF,
             Blocks.DEEPSLATE, Blocks.DIRT);
@@ -199,28 +227,22 @@ public final class RpgStructureGameTests {
         Map<String, SiteStructure> sites = sites(w);
         Map<String, Integer> lost = new HashMap<>();
         List<String> faults = new ArrayList<>();
+        Set<String> built = built(w);
+        ctx.assertTrue(built.size() == 14 && !built.contains("volcano_town"), "built places are " + built);
         for (PlaceSlot slot : w.layout().places()) {
             RegionLayout.Point c = w.layout().centerOf(slot);
             List<Standing> here = startsAt(w, sites, new ChunkPos(c.blockX() >> 4, c.blockZ() >> 4));
-            // The dwarven forge town is shelved; its place stays reserved and empty.
-            if (slot.id().equals("volcano_town")) {
-                ctx.assertTrue(here.isEmpty(), "volcano_town should be empty for now");
+            if (!built.contains(slot.id())) {
+                ctx.assertTrue(here.isEmpty(), slot.id() + " is only reserved but has " + here.stream().map(Standing::id).toList());
                 continue;
             }
             ctx.assertTrue(here.size() == 1, slot.id() + " has " + here.stream().map(Standing::id).toList());
             Standing s = here.getFirst();
             ctx.assertTrue(s.structure().place().orElse("").equals(slot.id()), slot.id() + " got " + s.id());
             ctx.assertTrue(s.structure().reach() <= slot.radius(), s.id() + " is wider than its place");
-            int low = Integer.MAX_VALUE;
-            int high = Integer.MIN_VALUE;
-            for (int a = 0; a < 360; a += 15) {
-                RegionLayout.Point o = RegionLayout.polar(a, slot.radius() * (a % 30 == 0 ? 0.95 : 0.5));
-                int y = w.ground(c.x() + o.x(), c.z() + o.z()) - 1;
-                low = Math.min(low, y - s.middle().getY());
-                high = Math.max(high, y - s.middle().getY());
-            }
-            System.out.println("RPG_STRUCTURE ground of " + slot.id() + ": y " + s.middle().getY() + ", " + low + " to " + high);
-            ctx.assertTrue(low >= -3 && high <= 3, "the ground of " + slot.id() + " is not level: " + low + " to " + high);
+            levelGround(ctx, w, slot, s.middle().getY());
+            String stands = s.id() + " " + s.middle().toShortString() + " " + s.rotation();
+            ctx.assertTrue(stands.equals(STANDS.get(slot.id())), slot.id() + " has " + stands + ", not " + STANDS.get(slot.id()));
             compare(w, s, lost, faults);
         }
         print(lost);
@@ -228,7 +250,161 @@ public final class RpgStructureGameTests {
         ctx.succeed();
     }
 
-    /** The structure standing on each reserved place. */
+    /** Places added to the map with one line each: the ground follows, the structure turns, and what is only reserved stays land. */
+    @GameTest
+    public void addedPlacesNeedOnlyALineInTheLayout(GameTestHelper ctx) {
+        RpgTerrainGameTests.World w = RpgTerrainGameTests.World.of(ctx, RpgTerrainGameTests.PLACES_LEVEL);
+        RpgTerrainGameTests.World without = RpgTerrainGameTests.World.of(ctx);
+        Map<String, SiteStructure> sites = sites(w);
+        Set<String> built = built(w);
+        Map<String, Rotation> turned = Map.of("test_auto", Rotation.NONE, "test_east", Rotation.CLOCKWISE_90,
+                // It stands west of the middle of the map, so its south front has to look east.
+                "test_center", Rotation.COUNTERCLOCKWISE_90);
+        List<String> faults = new ArrayList<>();
+        int checked = 0;
+        for (PlaceSlot slot : w.layout().places()) {
+            if (!slot.id().startsWith("test_")) continue;
+            checked++;
+            RegionLayout.Point c = w.layout().centerOf(slot);
+            int median = SlotGround.median(without::plannedHeight, c.x(), c.z(), slot.radius());
+            float level = w.plannedHeight(c.blockX(), c.blockZ());
+            System.out.println("RPG_STRUCTURE added " + slot.id() + ": median of the ground " + median + ", now " + level);
+            List<Standing> here = startsAt(w, sites, new ChunkPos(c.blockX() >> 4, c.blockZ() >> 4));
+            if (!turned.containsKey(slot.id())) {
+                ctx.assertTrue(!built.contains(slot.id()) && here.isEmpty(), slot.id() + " should be reserved but has " + here);
+                staysLand(ctx, w, slot);
+            }
+            if (!slot.isLevelled(built.contains(slot.id()))) {
+                for (int a = 0; a < 360; a += 15) {
+                    RegionLayout.Point o = RegionLayout.polar(a, slot.radius() * 0.8);
+                    ctx.assertTrue(w.ground(c.x() + o.x(), c.z() + o.z()) == without.ground(c.x() + o.x(), c.z() + o.z()), slot.id() + " changed the ground");
+                }
+                continue;
+            }
+            // The planned height goes through the game's own height scale, which costs a little precision.
+            ctx.assertTrue(Math.abs(level - median) < 0.1F, slot.id() + " is levelled to " + level + ", not the median " + median);
+            levelGround(ctx, w, slot, median);
+            if (!turned.containsKey(slot.id())) continue;
+            ctx.assertTrue(here.size() == 1, slot.id() + " has " + here.stream().map(Standing::id).toList());
+            Standing s = here.getFirst();
+            ctx.assertTrue(s.id().startsWith("moved_") && s.structure().place().orElse("").equals(slot.id()), slot.id() + " got " + s.id());
+            ctx.assertTrue(s.middle().getX() == c.blockX() && s.middle().getZ() == c.blockZ(), s.id() + " is not in the middle of its place");
+            ctx.assertTrue(s.rotation() == turned.get(slot.id()), slot.id() + " is turned " + s.rotation());
+            // The templates are turned the same way for this, so the blocks have to be turned in the world.
+            compare(w, s, new HashMap<>(), faults);
+        }
+        ctx.assertTrue(checked == 5, "only " + checked + " test places");
+        ctx.assertTrue(faults.isEmpty(), String.join("; ", faults));
+        ctx.succeed();
+    }
+
+    @GameTest
+    public void reservedPlaceIsLeftAsLand(GameTestHelper ctx) {
+        RpgTerrainGameTests.World w = RpgTerrainGameTests.World.of(ctx);
+        PlaceSlot slot = w.layout().places().stream().filter(p -> p.id().equals("volcano_town")).findFirst().orElseThrow();
+        ctx.assertTrue(slot.level().isEmpty() && !slot.isLevelled(false), "a reserved place is not levelled unless it says so");
+        staysLand(ctx, w, slot);
+        ctx.succeed();
+    }
+
+    /** Vanilla villages, outposts, mineshafts and the like keep off places and their levelled ground, and only there. */
+    @GameTest
+    public void otherStructuresKeepOffPlaces(GameTestHelper ctx) {
+        RpgTerrainGameTests.World w = RpgTerrainGameTests.World.of(ctx);
+        ChunkGeneratorStructureState state = w.level().getChunkSource().getGeneratorState();
+        Map<String, Integer> elsewhere = new TreeMap<>();
+        int tried = 0;
+        for (PlaceSlot slot : w.layout().places()) {
+            RegionLayout.Point c = w.layout().centerOf(slot);
+            int around = (int) (slot.range() / 16) + 6;
+            for (int x = (c.blockX() >> 4) - around; x <= (c.blockX() >> 4) + around; x++) {
+                for (int z = (c.blockZ() >> 4) - around; z <= (c.blockZ() >> 4) + around; z++) {
+                    int cx = x;
+                    int cz = z;
+                    // Making every chunk would take minutes; the game itself only looks at those the structure sets pick.
+                    if (state.possibleStructureSets().stream().map(Holder::value).noneMatch(set -> !(set.placement() instanceof EveryChunkPlacement)
+                            && set.structures().stream().noneMatch(e -> e.structure().value() instanceof SiteStructure)
+                            && set.placement().isStructureChunk(state, cx, cz))) continue;
+                    ChunkAccess chunk = w.level().getChunk(x, z, ChunkStatus.STRUCTURE_STARTS);
+                    ChunkPos pos = chunk.getPos();
+                    boolean inside = Math.hypot(pos.getMiddleBlockX() - c.x(), pos.getMiddleBlockZ() - c.z()) <= slot.range();
+                    if (inside) tried++;
+                    for (StructureStart start : chunk.getAllStarts().values()) {
+                        if (!start.isValid() || start.getStructure() instanceof SiteStructure) continue;
+                        String id = String.valueOf(w.level().registryAccess().lookupOrThrow(Registries.STRUCTURE).getKey(start.getStructure()));
+                        BoundingBox box = start.getBoundingBox();
+                        double dx = c.x() - Math.clamp(c.x(), box.minX(), box.maxX() + 1.0);
+                        double dz = c.z() - Math.clamp(c.z(), box.minZ(), box.maxZ() + 1.0);
+                        ctx.assertTrue(!inside && Math.hypot(dx, dz) > slot.range(), id + " at " + pos + " comes onto " + slot.id());
+                        elsewhere.merge(id, 1, Integer::sum);
+                    }
+                }
+            }
+        }
+        System.out.println("RPG_STRUCTURE kept off places: " + tried + " chunks where one could start, near them stand " + elsewhere);
+        ctx.assertTrue(tried >= 10, "only " + tried + " chunks on places could have a structure");
+        ctx.assertTrue(!elsewhere.isEmpty(), "no vanilla structure near any place, so this shows nothing");
+        ctx.succeed();
+    }
+
+    @GameTest
+    public void commandsTellAboutPlacesAndGoThere(GameTestHelper ctx) {
+        RpgTerrainGameTests.World w = RpgTerrainGameTests.World.of(ctx);
+        for (PlaceSlot slot : w.layout().places()) {
+            RegionLayout.Point c = w.layout().centerOf(slot);
+            BlockPos to = RpgWorld.standingSpot(w.level(), c.blockX(), c.blockZ(), slot.radius());
+            System.out.println("RPG_STRUCTURE standing spot of " + slot.id() + ": " + to.toShortString());
+            ctx.assertTrue(Math.hypot(to.getX() - c.x(), to.getZ() - c.z()) <= slot.radius() + 1.0, "the spot is off " + slot.id());
+            ctx.assertTrue(Math.abs(to.getY() - w.ground(c.x(), c.z())) <= 3, "the spot on " + slot.id() + " is not on its ground: " + to);
+            for (BlockPos p : List.of(to, to.above())) {
+                ctx.assertTrue(w.level().getBlockState(p).getCollisionShape(w.level(), p).isEmpty(), "no room at " + p + " on " + slot.id());
+            }
+            ctx.assertTrue(w.level().getBlockState(to.below()).isSolidRender(), "nothing to stand on at " + to);
+        }
+        CommandDispatcher<CommandSourceStack> commands = w.level().getServer().getCommands().getDispatcher();
+        CommandSourceStack operator = w.level().getServer().createCommandSourceStack();
+        CommandNode<CommandSourceStack> tp = commands.getRoot().getChild("rpgmod").getChild("zone").getChild("tp");
+        ctx.assertTrue(tp.canUse(operator) && !tp.canUse(operator.withPermission(PermissionSet.NO_PERMISSIONS)), "only operators may use /rpgmod zone tp");
+        ctx.succeed();
+    }
+
+    private static Set<String> built(RpgTerrainGameTests.World w) {
+        return SiteStructure.placesBuiltBy(w.level().registryAccess().lookupOrThrow(Registries.STRUCTURE_SET).listElements()).stream()
+                .filter(id -> w.layout().places().stream().anyMatch(p -> p.id().equals(id))).collect(Collectors.toSet());
+    }
+
+    private static void levelGround(GameTestHelper ctx, RpgTerrainGameTests.World w, PlaceSlot slot, int height) {
+        RegionLayout.Point c = w.layout().centerOf(slot);
+        int low = Integer.MAX_VALUE;
+        int high = Integer.MIN_VALUE;
+        for (int a = 0; a < 360; a += 15) {
+            RegionLayout.Point o = RegionLayout.polar(a, slot.radius() * (a % 30 == 0 ? 0.95 : 0.5));
+            int y = w.ground(c.x() + o.x(), c.z() + o.z()) - 1;
+            low = Math.min(low, y - height);
+            high = Math.max(high, y - height);
+        }
+        System.out.println("RPG_STRUCTURE ground of " + slot.id() + ": y " + height + ", " + low + " to " + high);
+        ctx.assertTrue(low >= -3 && high <= 3, "the ground of " + slot.id() + " is not level: " + low + " to " + high);
+    }
+
+    /** Nothing is built on the place: no structure reaches into it, and no block stands on its ground. For regions without trees. */
+    private static void staysLand(GameTestHelper ctx, RpgTerrainGameTests.World w, PlaceSlot slot) {
+        RegionLayout.Point c = w.layout().centerOf(slot);
+        int r = slot.radius();
+        for (int x = c.blockX() - r; x <= c.blockX() + r; x += 4) {
+            for (int z = c.blockZ() - r; z <= c.blockZ() + r; z += 4) {
+                if (Math.hypot(x - c.x(), z - c.z()) > r) continue;
+                ChunkAccess chunk = w.level().getChunk(x >> 4, z >> 4);
+                // A neighbour may reach into a chunk at the rim without reaching the place.
+                ctx.assertTrue(Math.hypot(x - c.x(), z - c.z()) > r - 24 || chunk.getAllReferences().entrySet().stream().allMatch(e -> e.getValue().isEmpty()), slot.id() + " is under a structure at " + x + " " + z);
+                // The floor under water: a flooded cave mouth is land too.
+                int above = w.level().getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) - w.ground(x, z);
+                ctx.assertTrue(above <= 1, "a block stands " + above + " over the ground of " + slot.id() + " at " + x + " " + z);
+            }
+        }
+    }
+
+    /** The structure standing on each place that has one. */
     static List<Standing> placed(RpgTerrainGameTests.World w) {
         Map<String, SiteStructure> sites = sites(w);
         return w.layout().places().stream().map(w.layout()::centerOf)

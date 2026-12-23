@@ -7,16 +7,18 @@ import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.zone.layout.Border;
 import dev.itzgamesgd.rpgmod.zone.layout.Landmark;
 import dev.itzgamesgd.rpgmod.zone.layout.LavaFlow;
+import dev.itzgamesgd.rpgmod.zone.layout.PlaceSlot;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionGeometry;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
 import dev.itzgamesgd.rpgmod.zone.layout.Slot;
+import dev.itzgamesgd.rpgmod.zone.layout.SlotGround;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicReferenceArray;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Interval;
@@ -34,8 +36,8 @@ import net.minecraft.world.level.levelgen.densityfunction.ScopedDensityBuffer;
  * write the numbers of the world's own layout into them. Only bound functions can be sampled.
  */
 public sealed interface LayoutFunction extends DensityFunction {
-    /** This function with the layout's coordinates written in. Children are left alone. */
-    DensityFunction bind(RegionLayout layout);
+    /** This function with the layout's coordinates, and the places whose ground is levelled, written in. Children are left alone. */
+    DensityFunction bind(RegionLayout layout, List<PlaceSlot> levelled);
 
     static void register() {
         register("region_blend", RegionBlend.CODEC);
@@ -100,7 +102,7 @@ public sealed interface LayoutFunction extends DensityFunction {
                 .apply(i, RegionBlend::new));
 
         @Override
-        public DensityFunction bind(RegionLayout layout) {
+        public DensityFunction bind(RegionLayout layout, List<PlaceSlot> levelled) {
             for (String id : layout.regionIds()) {
                 if (!regions.containsKey(id)) throw new IllegalArgumentException("region_blend has no entry for region " + id);
             }
@@ -158,7 +160,7 @@ public sealed interface LayoutFunction extends DensityFunction {
                 .apply(i, MapEdgeBlend::new));
 
         @Override
-        public DensityFunction bind(RegionLayout layout) {
+        public DensityFunction bind(RegionLayout layout, List<PlaceSlot> levelled) {
             return new MapEdgeBlend(inside, outside, width, Optional.of(layout.geometry()));
         }
 
@@ -210,7 +212,7 @@ public sealed interface LayoutFunction extends DensityFunction {
                 .apply(i, SlotDistance::new));
 
         @Override
-        public DensityFunction bind(RegionLayout layout) {
+        public DensityFunction bind(RegionLayout layout, List<PlaceSlot> levelled) {
             Slot found = layout.slots().filter(s -> s.id().equals(slot)).findFirst()
                     .orElseThrow(() -> new IllegalArgumentException("slot_distance names unknown slot " + slot));
             RegionLayout.Point c = layout.centerOf(found);
@@ -266,7 +268,7 @@ public sealed interface LayoutFunction extends DensityFunction {
                 .apply(i, SlotFlow::new));
 
         @Override
-        public DensityFunction bind(RegionLayout layout) {
+        public DensityFunction bind(RegionLayout layout, List<PlaceSlot> levelled) {
             Landmark landmark = layout.landmarks().stream().filter(l -> l.id().equals(slot)).findFirst()
                     .orElseThrow(() -> new IllegalArgumentException("slot_flow names unknown landmark " + slot));
             List<LavaFlow> bound = flows.stream().map(id -> landmark.flows().stream().filter(f -> f.id().equals(id)).findFirst()
@@ -323,8 +325,8 @@ public sealed interface LayoutFunction extends DensityFunction {
                 .apply(i, SlotRidges::new));
 
         @Override
-        public DensityFunction bind(RegionLayout layout) {
-            return new SlotRidges(slot, count, stretch, salt, ((SlotDistance) new SlotDistance(slot, Optional.empty()).bind(layout)).circle());
+        public DensityFunction bind(RegionLayout layout, List<PlaceSlot> levelled) {
+            return new SlotRidges(slot, count, stretch, salt, ((SlotDistance) new SlotDistance(slot, Optional.empty()).bind(layout, levelled)).circle());
         }
 
         @Override
@@ -384,7 +386,7 @@ public sealed interface LayoutFunction extends DensityFunction {
                 .apply(i, BorderDistance::new));
 
         @Override
-        public DensityFunction bind(RegionLayout layout) {
+        public DensityFunction bind(RegionLayout layout, List<PlaceSlot> levelled) {
             return new BorderDistance(border, Optional.of(layout.geometry()));
         }
 
@@ -416,24 +418,24 @@ public sealed interface LayoutFunction extends DensityFunction {
     }
 
     /**
-     * {@code input}, but a fixed value on each named place slot, fading back to the input between the slot's rim and
-     * {@code reach} times its radius (decision 0015). It levels the ground that towns, towers and boss grounds stand on.
+     * {@code input}, but level on each place whose ground is levelled, fading back to the input between the slot's rim and
+     * the end of its range (decisions 0015, 0016). A place takes its own value from {@code places}, or else {@code value}.
+     * With neither it takes the median of the input inside its circle, which depends only on the layout and the seed.
      */
-    record AtPlaces(DensityFunction input, Map<String, Level> places, List<Spot> spots) implements LayoutFunction {
-        record Level(float value, float reach) {
+    record AtPlaces(DensityFunction input, Optional<Float> value, Map<String, Level> places, Optional<List<Spot>> spots) implements LayoutFunction {
+        record Level(float value) {
             static final Codec<Level> CODEC = RecordCodecBuilder.create(i -> i.group(
-                            Codec.FLOAT.fieldOf("value").forGetter(Level::value),
-                            Codec.floatRange(1.01F, 16.0F).fieldOf("reach").forGetter(Level::reach))
+                            Codec.FLOAT.fieldOf("value").forGetter(Level::value))
                     .apply(i, Level::new));
         }
 
-        record Spot(double x, double z, double inner, double outer, float value) {
+        record Spot(double x, double z, double inner, double outer, Optional<Float> value) {
             static final Codec<Spot> CODEC = RecordCodecBuilder.create(i -> i.group(
                             Codec.DOUBLE.fieldOf("x").forGetter(Spot::x),
                             Codec.DOUBLE.fieldOf("z").forGetter(Spot::z),
                             Codec.DOUBLE.fieldOf("inner").forGetter(Spot::inner),
                             Codec.DOUBLE.fieldOf("outer").forGetter(Spot::outer),
-                            Codec.FLOAT.fieldOf("value").forGetter(Spot::value))
+                            Codec.FLOAT.optionalFieldOf("value").forGetter(Spot::value))
                     .apply(i, Spot::new));
 
             float weight(int blockX, int blockZ) {
@@ -444,34 +446,43 @@ public sealed interface LayoutFunction extends DensityFunction {
             }
         }
 
+        // Worlds saved before decision 0016 also carry the reach of each place here; their spots already have it in them.
         static final MapCodec<AtPlaces> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                         DensityFunction.CODEC.fieldOf("input").forGetter(AtPlaces::input),
-                        Codec.unboundedMap(Codec.STRING, Level.CODEC).fieldOf("places").forGetter(AtPlaces::places),
-                        Spot.CODEC.listOf().optionalFieldOf("spots", List.of()).forGetter(AtPlaces::spots))
+                        Codec.FLOAT.optionalFieldOf("value").forGetter(AtPlaces::value),
+                        Codec.unboundedMap(Codec.STRING, Level.CODEC).optionalFieldOf("places", Map.of()).forGetter(AtPlaces::places),
+                        Spot.CODEC.listOf().optionalFieldOf("spots").forGetter(AtPlaces::spots))
                 .apply(i, AtPlaces::new));
 
         @Override
-        public DensityFunction bind(RegionLayout layout) {
+        public DensityFunction bind(RegionLayout layout, List<PlaceSlot> levelled) {
+            for (String id : places.keySet()) {
+                if (layout.places().stream().noneMatch(s -> s.id().equals(id))) {
+                    throw new IllegalArgumentException("at_places names unknown place " + id);
+                }
+            }
             List<Spot> bound = new ArrayList<>();
-            new TreeMap<>(places).forEach((id, level) -> {
-                Slot slot = layout.places().stream().filter(s -> s.id().equals(id)).findFirst()
-                        .orElseThrow(() -> new IllegalArgumentException("at_places names unknown place " + id));
+            for (PlaceSlot slot : levelled) {
+                if (slot.range() <= slot.radius()) throw new IllegalArgumentException("place " + slot.id() + " is levelled but has no reach");
                 RegionLayout.Point c = layout.centerOf(slot);
-                bound.add(new Spot(c.x(), c.z(), slot.radius(), slot.radius() * (double) level.reach(), level.value()));
-            });
-            return new AtPlaces(input, places, List.copyOf(bound));
+                Optional<Float> own = Optional.ofNullable(places.get(slot.id())).map(Level::value).or(() -> value);
+                bound.add(new Spot(c.x(), c.z(), slot.radius(), slot.range(), own));
+            }
+            return new AtPlaces(input, Optional.empty(), Map.of(), Optional.of(List.copyOf(bound)));
         }
 
         @Override
         public DensityFunction rewriteChildren(DfRewriteRule rule) {
             DensityFunction rewritten = rule.rewrite(input);
-            return rewritten == input ? this : new AtPlaces(rewritten, places, spots);
+            return rewritten == input ? this : new AtPlaces(rewritten, value, places, spots);
         }
 
         @Override
         public Interval range() {
             List<Interval> ranges = new ArrayList<>(List.of(input.range()));
+            value.ifPresent(v -> ranges.add(Interval.of(v, v)));
             places.values().forEach(l -> ranges.add(Interval.of(l.value(), l.value())));
+            spots.orElse(List.of()).forEach(s -> s.value().ifPresent(v -> ranges.add(Interval.of(v, v))));
             return Interval.encapsulating(ranges);
         }
 
@@ -487,18 +498,38 @@ public sealed interface LayoutFunction extends DensityFunction {
 
         @Override
         public DensitySampler compileSampler(CompileContext context) {
-            if (spots.size() != places.size()) bound(Optional.empty());
-            return new PlaceSampler(input.compileSampler(context), spots);
+            return new PlaceSampler(input.compileSampler(context), bound(spots));
         }
     }
 
-    record PlaceSampler(DensitySampler input, List<AtPlaces.Spot> spots) implements DensitySampler {
+    final class PlaceSampler implements DensitySampler {
+        private final DensitySampler input;
+        private final List<AtPlaces.Spot> spots;
+        /** The value on each spot. Those found from the ground are empty until a column near them is asked for. */
+        private final AtomicReferenceArray<Float> values;
+
+        PlaceSampler(DensitySampler input, List<AtPlaces.Spot> spots) {
+            this.input = input;
+            this.spots = spots;
+            this.values = new AtomicReferenceArray<>(spots.stream().map(s -> s.value().orElse(null)).toArray(Float[]::new));
+        }
+
+        private float value(int index) {
+            Float known = values.get(index);
+            if (known != null) return known;
+            AtPlaces.Spot spot = spots.get(index);
+            // Two threads may both work this out; they get the same answer.
+            float found = SlotGround.median((x, z) -> input.sampleValue(SamplerContext.EMPTY_UNCACHED, x, 0, z), spot.x(), spot.z(), spot.inner());
+            values.set(index, found);
+            return found;
+        }
+
         @Override
         public float sampleValue(SamplerContext context, int blockX, int blockY, int blockZ) {
             float value = input.sampleValue(context, blockX, blockY, blockZ);
-            for (AtPlaces.Spot spot : spots) {
-                float w = spot.weight(blockX, blockZ);
-                if (w > 0.0F) value += (spot.value() - value) * w;
+            for (int i = 0; i < spots.size(); i++) {
+                float w = spots.get(i).weight(blockX, blockZ);
+                if (w > 0.0F) value += (value(i) - value) * w;
             }
             return value;
         }
@@ -506,7 +537,8 @@ public sealed interface LayoutFunction extends DensityFunction {
         @Override
         public void sampleVolume(SamplerContext context, DensityBuffer output, DensityVolume volume) {
             input.sampleVolume(context, output, volume);
-            for (AtPlaces.Spot spot : spots) {
+            for (int i = 0; i < spots.size(); i++) {
+                AtPlaces.Spot spot = spots.get(i);
                 int index = 0;
                 for (int z = 0; z < volume.sizeZ(); z++) {
                     for (int x = 0; x < volume.sizeX(); x++, index += volume.sizeY()) {
@@ -514,7 +546,7 @@ public sealed interface LayoutFunction extends DensityFunction {
                         if (w <= 0.0F) continue;
                         for (int y = 0; y < volume.sizeY(); y++) {
                             float value = output.get(index + y);
-                            output.addTo(index + y, (spot.value() - value) * w);
+                            output.addTo(index + y, (value(i) - value) * w);
                         }
                     }
                 }

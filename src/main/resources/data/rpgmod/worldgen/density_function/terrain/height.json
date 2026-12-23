@@ -17,60 +17,46 @@
       },
       "places": {
         "forest_town": {
-          "value": 70,
-          "reach": 2.4
+          "value": 70
         },
         "forest_tower": {
-          "value": 68,
-          "reach": 4
+          "value": 68
         },
         "forest_boss": {
-          "value": 74,
-          "reach": 2
+          "value": 74
         },
         "plains_town": {
-          "value": 67,
-          "reach": 1.8
+          "value": 67
         },
         "plains_tower": {
-          "value": 67,
-          "reach": 4
+          "value": 67
         },
         "plains_boss": {
-          "value": 69,
-          "reach": 1.8
+          "value": 69
         },
         "volcano_tower": {
-          "value": 72,
-          "reach": 4
+          "value": 72
         },
         "volcano_boss": {
-          "value": 80,
-          "reach": 1.7
+          "value": 80
         },
         "winter_town": {
-          "value": 108,
-          "reach": 1.8
+          "value": 108
         },
         "winter_tower": {
-          "value": 104,
-          "reach": 4
+          "value": 104
         },
         "winter_boss": {
-          "value": 134,
-          "reach": 2
+          "value": 134
         },
         "desert_town": {
-          "value": 84,
-          "reach": 1.8
+          "value": 84
         },
         "desert_tower": {
-          "value": 84,
-          "reach": 4
+          "value": 84
         },
         "desert_boss": {
-          "value": 77,
-          "reach": 1.8
+          "value": 77
         }
       }
     },

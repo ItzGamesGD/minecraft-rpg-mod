@@ -17,6 +17,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Stream;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import org.junit.jupiter.api.Test;
 
 /** Decision 0015: the structure files the tools write agree with each other and with the shipped region layout. */
@@ -42,29 +46,62 @@ class StructureDataTest {
         return ids;
     }
 
-    /** Reserved, but without a building for now: the dwarven forge town is shelved. */
-    private static final Set<String> EMPTY = Set.of("volcano_town");
+    /** Only reserved for now: the dwarven forge town is shelved. */
+    private static final Set<String> RESERVED = Set.of("volcano_town");
 
     @Test
-    void everyReservedPlaceHasExactlyOneStructure() throws Exception {
+    void everyPlaceThatIsNotReservedHasExactlyOneStructure() throws Exception {
         RegionLayout layout = RegionLayout.parse(RegionLayoutTest.shipped());
         Map<String, String> builtOn = new TreeMap<>();
         for (Map.Entry<String, JsonObject> e : structures().entrySet()) {
             if (!e.getValue().has("place")) continue;
             assertEquals(null, builtOn.put(e.getValue().get("place").getAsString(), e.getKey()), "two structures on one place");
         }
-        assertEquals(Set.copyOf(layout.places().stream().map(PlaceSlot::id).filter(id -> !EMPTY.contains(id)).toList()), builtOn.keySet());
-        for (PlaceSlot slot : layout.places()) {
-            if (EMPTY.contains(slot.id())) continue;
-            JsonObject s = structures().get(builtOn.get(slot.id()));
-            JsonArray min = s.getAsJsonArray("min");
-            JsonArray size = s.getAsJsonArray("size");
-            for (int axis : new int[] {0, 2}) {
-                int low = min.get(axis).getAsInt();
-                assertTrue(low >= -slot.radius() && low + size.get(axis).getAsInt() - 1 <= slot.radius(), slot.id() + " is too small for its structure");
+        assertEquals(Set.copyOf(layout.places().stream().map(PlaceSlot::id).filter(id -> !RESERVED.contains(id)).toList()), builtOn.keySet());
+        assertEquals(Set.copyOf(builtOn.values()), inSet("places"));
+    }
+
+    @Test
+    void structuresAndTheirFoundationsStayOnTheirPlaceAnyWayRound() throws Exception {
+        for (int radius : new int[] {2048, 4096, 8192}) {
+            Map<String, PlaceSlot> slots = new TreeMap<>();
+            for (PlaceSlot slot : RegionLayoutTest.layout(radius).places()) slots.put(slot.id(), slot);
+            for (Map.Entry<String, JsonObject> e : structures().entrySet()) {
+                if (!e.getValue().has("place")) continue;
+                PlaceSlot slot = slots.get(e.getValue().get("place").getAsString());
+                Set<Long> columns = new HashSet<>();
+                for (JsonElement part : e.getValue().getAsJsonArray("parts")) addColumns(part.getAsJsonObject(), columns);
+                addColumns(e.getValue().getAsJsonObject("foundation"), columns);
+                assertFalse(columns.isEmpty(), e.getKey());
+                for (long column : columns) {
+                    int x = (int) (column >> 32);
+                    int z = (int) column;
+                    for (int turn = 0; turn < 4; turn++) {
+                        // The middle of the place is a point in the middle column, so half a block either way does not count.
+                        assertTrue(Math.hypot(x, z) <= slot.radius(), e.getKey() + " sticks out of " + slot.id() + " at " + x + " " + z);
+                        int turned = -z;
+                        z = x;
+                        x = turned;
+                    }
+                }
             }
         }
-        assertEquals(Set.copyOf(builtOn.values()), inSet("places"));
+    }
+
+    /** The columns in which a template has blocks, seen from the middle of its structure. */
+    private static void addColumns(JsonObject part, Set<Long> columns) throws IOException {
+        Path file = DATA.resolve("structure/" + part.get("template").getAsString().replace("rpgmod:", "") + ".nbt");
+        CompoundTag tag = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
+        ListTag palette = tag.getListOrEmpty("palette");
+        ListTag blocks = tag.getListOrEmpty("blocks");
+        JsonArray offset = part.getAsJsonArray("offset");
+        for (int i = 0; i < blocks.size(); i++) {
+            CompoundTag block = blocks.getCompoundOrEmpty(i);
+            if (palette.getCompoundOrEmpty(block.getIntOr("state", 0)).getStringOr("id", "").equals("minecraft:air")) continue;
+            ListTag pos = block.getListOrEmpty("pos");
+            long x = offset.get(0).getAsInt() + pos.getIntOr(0, 0);
+            columns.add(x << 32 | (offset.get(2).getAsInt() + pos.getIntOr(2, 0)) & 0xFFFFFFFFL);
+        }
     }
 
     @Test
