@@ -1,7 +1,7 @@
 package dev.itzgamesgd.rpgmod.gametest.playloop;
 
-import dev.itzgamesgd.rpgmod.combat.classes.ClassChoice;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassSelection;
+import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -47,7 +47,7 @@ final class ClassStep implements PlayLoopStep {
         loop.client().setScreen(() -> null);
         loop.connection().waitForClientboundPackets();
         loop.client().waitTicks(10);
-        Optional<String> inHand = loop.client().computeOnClient(c -> ClassChoice.classWeaponOf(c.player.getMainHandItem()));
+        Optional<String> inHand = loop.client().computeOnClient(c -> ItemMarks.classWeapon(c.player.getMainHandItem()));
         if (!inHand.equals(Optional.of("swordsman"))) {
             throw new AssertionError("the swordsman's class weapon should be in the main hand, got " + inHand);
         }

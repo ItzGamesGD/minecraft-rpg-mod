@@ -11,7 +11,8 @@
       "dev.itzgamesgd.rpgmod.gametest.world.RpgWorldGameTests",
       "dev.itzgamesgd.rpgmod.gametest.world.RpgTerrainGameTests",
       "dev.itzgamesgd.rpgmod.gametest.world.RpgStructureGameTests",
-      "dev.itzgamesgd.rpgmod.gametest.start.StartFlowGameTests"
+      "dev.itzgamesgd.rpgmod.gametest.start.StartFlowGameTests",
+      "dev.itzgamesgd.rpgmod.gametest.gear.SmithingGameTests"
     ],
     "fabric-client-gametest": [
       "dev.itzgamesgd.rpgmod.gametest.playloop.PlayLoopClientCapture",
