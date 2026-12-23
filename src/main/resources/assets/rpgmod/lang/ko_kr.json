@@ -43,6 +43,7 @@
   "screen.rpgmod.smithing.money": "돈",
   "screen.rpgmod.smithing.mends": "강화하면 금이 고쳐져요",
   "screen.rpgmod.smithing.never_fails": "강화는 실패하지 않아요",
+  "message.rpgmod.bound": "직업 무기는 버리거나 맡길 수 없어요.",
   "key.category.rpgmod.e1": "RPG 모드: E1 전투 실험",
   "key.rpgmod.dodge": "회피",
   "key.rpgmod.parry": "패링",

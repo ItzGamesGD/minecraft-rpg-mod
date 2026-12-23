@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "dev.itzgamesgd.rpgmod.gear.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "BundleContentsMixin",
+    "ContainerMenuMixin",
+    "InventoryMixin",
+    "ServerPlayerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

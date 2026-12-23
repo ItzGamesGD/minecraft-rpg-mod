@@ -2,13 +2,14 @@ package dev.itzgamesgd.rpgmod.gear;
 
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
+import dev.itzgamesgd.rpgmod.gear.bound.BoundItems;
 import dev.itzgamesgd.rpgmod.gear.smithing.Smithing;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingCommands;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingWindow;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
-/** Gear: the class weapon and how it grows. Smithing for now; enchanting and breakthrough come later (decision 0020). */
+/** Gear: the class weapon and how it grows. Smithing and the weapon staying with its owner; enchanting and breakthrough come later (decision 0020). */
 public final class GearModule implements RpgModule {
     private static final int SHOW_EVERY_TICKS = 20;
     private static volatile Smithing smithing;
@@ -24,6 +25,7 @@ public final class GearModule implements RpgModule {
         Smithing rules = new Smithing();
         SmithingWindow opened = new SmithingWindow(rules);
         smithing = rules;
+        BoundItems.install();
         window = opened;
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> SmithingCommands.register(dispatcher, rules, opened));
         // A weapon taken from a chest, handed over or copied shows its holder's level within a second.

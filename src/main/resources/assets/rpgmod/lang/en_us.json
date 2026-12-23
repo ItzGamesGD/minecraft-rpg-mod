@@ -43,6 +43,7 @@
   "screen.rpgmod.smithing.money": "Money",
   "screen.rpgmod.smithing.mends": "Smithing mends the crack",
   "screen.rpgmod.smithing.never_fails": "Smithing never fails",
+  "message.rpgmod.bound": "You cannot throw away or hand over your class weapon.",
   "key.category.rpgmod.e1": "RPG mod: E1 combat experiment",
   "key.rpgmod.dodge": "Dodge",
   "key.rpgmod.parry": "Parry",
