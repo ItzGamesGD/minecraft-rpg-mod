@@ -17,6 +17,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -24,8 +25,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 
 /**
- * Draws the layout's trails (decision 0032): a dirt road that is dug into rises and banked over dips so that it can be
- * walked without jumping, a plank bridge over water, and a lantern every so often. Runs once per chunk after the borders,
+ * Draws the layout's trails (decision 0032): a dirt road that is dug into rises and banked over dips so that it never
+ * climbs more than a block at a time, a plank bridge over water, and a lantern every so often. Runs once per chunk after the borders,
  * so rivers are there already, and before the trees, which find no soil on it. A second time, {@code clearing}, it runs
  * after the trees and cuts away the leaves that hang into the road.
  */
@@ -142,8 +143,7 @@ public record TrailFeature(boolean clearing) implements Feature {
                     continue;
                 }
                 boolean onRoad = spot.distance() <= half;
-                double blend = onRoad ? 1.0 : 1.0 - (spot.distance() - half) / SHOULDER;
-                int top = (int) Math.round(floor + (road - floor) * blend);
+                int top = top(spot, half, road, floor);
                 BlockState surface = level.getBlockState(pos.set(x, floor - 1, z));
                 BlockState under = level.getBlockState(pos.set(x, floor - 2, z));
                 for (int y = top; y < floor; y++) level.setBlock(pos.set(x, y, z), Blocks.AIR.defaultBlockState(), 2);
@@ -158,9 +158,15 @@ public record TrailFeature(boolean clearing) implements Feature {
         }
         for (int point = LAMP_EVERY; point < trail.way().size(); point += LAMP_EVERY) {
             int side = point / LAMP_EVERY % 2 == 0 ? 1 : -1;
-            placed |= lamp(level, layout, trail, chunk, pos, trail.beside(point, side * (half + 1.6)));
+            placed |= lamp(level, profile, layout, trail, chunk, pos, trail.beside(point, side * (half + 1.6)));
         }
         return placed;
+    }
+
+    /** The first free layer of a column: the road's on it, and beside it on the way back to the land's own. */
+    private static int top(Trail.Spot spot, double half, int road, int floor) {
+        double blend = spot.distance() <= half ? 1.0 : 1.0 - (spot.distance() - half) / SHOULDER;
+        return (int) Math.round(floor + (road - floor) * blend);
     }
 
     private static boolean clear(WorldGenLevel level, Profile profile, RegionLayout layout, Trail trail, ChunkPos chunk) {
@@ -176,7 +182,7 @@ public record TrailFeature(boolean clearing) implements Feature {
                 for (int y = road; y < road + HEADROOM; y++) {
                     BlockState state = level.getBlockState(pos.set(x, y, z));
                     if (state.is(BlockTags.LOGS)) {
-                        fell(level, chunk, pos.immutable());
+                        fell(level, layout, chunk, pos.immutable());
                         placed = true;
                         continue;
                     }
@@ -189,14 +195,16 @@ public record TrailFeature(boolean clearing) implements Feature {
         return placed;
     }
 
-    /** Takes out a tree that stands in the road, all of its wood; the leaves wither by themselves. */
-    private static void fell(WorldGenLevel level, ChunkPos chunk, BlockPos trunk) {
+    /** Takes out a tree that stands in the road, all of its wood and nothing built of another; the leaves wither by themselves. */
+    private static void fell(WorldGenLevel level, RegionLayout layout, ChunkPos chunk, BlockPos trunk) {
+        Block wood = level.getBlockState(trunk).getBlock();
         Deque<BlockPos> next = new ArrayDeque<>(List.of(trunk));
         for (int cut = 0; !next.isEmpty() && cut < 200; ) {
             BlockPos at = next.poll();
             // No farther than the neighbouring chunks, which is as far as a feature may write.
             if (Math.abs((at.getX() >> 4) - chunk.x()) > 1 || Math.abs((at.getZ() >> 4) - chunk.z()) > 1) continue;
-            if (!level.getBlockState(at).is(BlockTags.LOGS)) continue;
+            // A tree may lean on the bridge or on the fence of a place.
+            if (!level.getBlockState(at).is(wood) || layout.placeAt(at.getX() + 0.5, at.getZ() + 0.5).isPresent()) continue;
             level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
             cut++;
             for (BlockPos near : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 1, 1))) next.add(near.immutable());
@@ -227,7 +235,7 @@ public record TrailFeature(boolean clearing) implements Feature {
         return true;
     }
 
-    private static boolean lamp(WorldGenLevel level, RegionLayout layout, Trail trail, ChunkPos chunk, BlockPos.MutableBlockPos pos, RegionLayout.Point at) {
+    private static boolean lamp(WorldGenLevel level, Profile profile, RegionLayout layout, Trail trail, ChunkPos chunk, BlockPos.MutableBlockPos pos, RegionLayout.Point at) {
         int x = at.blockX();
         int z = at.blockZ();
         if (x >> 4 != chunk.x() || z >> 4 != chunk.z() || onRiver(layout, x, z)) return false;
@@ -237,9 +245,12 @@ public record TrailFeature(boolean clearing) implements Feature {
         if (layout.placeAt(x, z).isPresent()) return false;
         int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
         if (level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) > floor) return false;
-        level.setBlock(pos.set(x, floor, z), Blocks.SPRUCE_FENCE.defaultBlockState(), 2);
-        level.setBlock(pos.set(x, floor + 1, z), Blocks.SPRUCE_FENCE.defaultBlockState(), 2);
-        level.setBlock(pos.set(x, floor + 2, z), Blocks.LANTERN.defaultBlockState(), 2);
+        // On the bank as it is now, not on the land that was there before.
+        Trail.Spot spot = trail.nearest(x + 0.5, z + 0.5, trail.width() / 2 + SHOULDER);
+        int top = spot == null ? floor : top(spot, trail.width() / 2, profile.at(spot.along()), floor);
+        level.setBlock(pos.set(x, top, z), Blocks.SPRUCE_FENCE.defaultBlockState(), 2);
+        level.setBlock(pos.set(x, top + 1, z), Blocks.SPRUCE_FENCE.defaultBlockState(), 2);
+        level.setBlock(pos.set(x, top + 2, z), Blocks.LANTERN.defaultBlockState(), 2);
         return true;
     }
 

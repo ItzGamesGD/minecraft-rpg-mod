@@ -16,8 +16,10 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerCon
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * Decision 0032 in a real new 'RPG' world: a player wakes in the glade, and the road can be walked from there through the
@@ -49,9 +51,12 @@ public final class RouteViewClientTest implements FabricClientGameTest {
             int[] worst = {0, 0, 0};
             // In pieces, so that the server answers in between.
             List<Integer> heights = new ArrayList<>();
+            List<String> loose = new ArrayList<>();
+            int[] lamps = {0};
             for (int from = 0; from < road.way().size(); from += 20) {
                 int first = from;
                 heights.addAll(server.computeOnServer(s -> heights(s, layout, road, first, Math.min(first + 20, road.way().size()))));
+                server.runOnServer(s -> lamps[0] += lamps(s.overworld(), layout, road, first, Math.min(first + 20, road.way().size()), loose));
             }
             StringBuilder steps = new StringBuilder();
             for (int i = 1; i < heights.size(); i++) {
@@ -60,7 +65,8 @@ public final class RouteViewClientTest implements FabricClientGameTest {
                 if (step > 1) steps.append(' ').append(road.way().get(i / 4)).append(" by ").append(step);
                 worst[0] = Math.max(worst[0], step);
             }
-            System.out.println("RPG_ROUTEVIEW road " + road.way().size() * 4 + " blocks, highest step " + worst[0] + steps);
+            System.out.println("RPG_ROUTEVIEW road " + road.way().size() * 4 + " blocks, highest step " + worst[0] + steps
+                    + ", lamps " + lamps[0] + ", hanging in the air: " + loose);
 
             server.runOnServer(s -> RpgWorldView.player(s).setGameMode(GameType.SPECTATOR));
             PlaceLookup.Anchor camp = server.computeOnServer(s -> new RpgWorld().anchor(s, "forest_camp").orElseThrow());
@@ -75,6 +81,7 @@ public final class RouteViewClientTest implements FabricClientGameTest {
             if (!people.equals(Set.of("village_chief", "village_farmer"))) throw new AssertionError("the village has " + people);
             for (double part : new double[] {0.79, 0.805, 0.93}) shot = onTheRoad(context, server, connection, road, part, shot);
             if (worst[0] > 1) throw new AssertionError("the road has steps one cannot walk up:" + steps);
+            if (!loose.isEmpty() || lamps[0] < 15) throw new AssertionError(lamps[0] + " lamps, hanging in the air: " + loose);
             System.out.println("RPG_ROUTEVIEW_COMPLETE");
         }
     }
@@ -107,12 +114,36 @@ public final class RouteViewClientTest implements FabricClientGameTest {
                 int start = last == Integer.MIN_VALUE ? RpgWorld.standingSpot(level, column.getX(), column.getZ(), 0).getY() : last;
                 int before = last;
                 last = standing(level, column, start);
-                if (before != Integer.MIN_VALUE && Math.abs(last - before) > 1) System.out.println("RPG_ROUTEVIEW step at " + column.atY(before) + ": "
-                        + java.util.stream.IntStream.rangeClosed(-2, 4).mapToObj(y -> level.getBlockState(column.atY(before + y)).getBlock().toString()).toList());
+                if (before != Integer.MIN_VALUE && Math.abs(last - before) > 1) System.out.println("RPG_ROUTEVIEW step at " + column.atY(before) + " to "
+                        + last + ": " + java.util.stream.IntStream.rangeClosed(-9, 3).mapToObj(y -> level.getBlockState(column.atY(before + y)).getBlock()
+                        .getDescriptionId().replace("block.minecraft.", "")).toList());
                 heights.add(last);
             }
         }
         return heights;
+    }
+
+    /** Counts the lanterns beside the road, and notes the posts that stand on nothing or are sunk into the bank. */
+    private static int lamps(ServerLevel level, RegionLayout layout, Trail road, int from, int to, List<String> loose) {
+        int found = 0;
+        for (int i = from; i < to; i++) {
+            RegionLayout.Point p = road.way().get(i);
+            if (layout.placeAt(p.x(), p.z()).isPresent()) continue;
+            BlockPos middle = BlockPos.containing(p.x(), 0, p.z());
+            level.getChunk(middle.getX() >> 4, middle.getZ() >> 4);
+            int y = RpgWorld.standingSpot(level, middle.getX(), middle.getZ(), 0).getY();
+            for (int side : new int[] {-1, 1}) {
+                RegionLayout.Point beside = road.beside(i, side * (road.width() / 2 + 1.6));
+                for (int up = -8; up <= 12; up++) {
+                    BlockPos lantern = BlockPos.containing(beside.x(), y + up, beside.z());
+                    if (!level.getBlockState(lantern).is(Blocks.LANTERN)) continue;
+                    found++;
+                    BlockPos ground = lantern.below(3);
+                    if (level.getBlockState(ground).getCollisionShape(level, ground).isEmpty()) loose.add(lantern.toShortString());
+                }
+            }
+        }
+        return found;
     }
 
     /** Where one can stand in a column, nearest to a height: walks under gates and leaves rather than over them. */
@@ -120,6 +151,7 @@ public final class RouteViewClientTest implements FabricClientGameTest {
         for (int off = 0; off < 24; off++) {
             for (int y : new int[] {near + off, near - off}) {
                 BlockPos feet = column.atY(y);
+                if (level.getBlockState(feet.below()).is(BlockTags.LEAVES)) continue;
                 if (!level.getBlockState(feet.below()).getCollisionShape(level, feet.below()).isEmpty()
                         && level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
                         && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()) return y;
