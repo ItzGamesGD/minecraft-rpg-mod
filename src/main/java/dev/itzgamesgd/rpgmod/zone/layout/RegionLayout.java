@@ -8,6 +8,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -190,6 +191,11 @@ public final class RegionLayout {
         return relative(slot.region(), slot.along(), slot.depth());
     }
 
+    /** Clockwise quarter turns, 0 to 3, of the structure on a place. */
+    public int quarterTurns(PlaceSlot slot) {
+        return slot.facing().quarterTurns(centerOf(slot));
+    }
+
     /** A point given relative to a region, as {@link Slot} describes. */
     public Point relative(String id, double along, double depth) {
         if (id.equals(centerRegion)) return polar(along * 360.0, depth * centerRadius);
@@ -261,10 +267,11 @@ public final class RegionLayout {
             if (!slot.region().equals(hit.region())) {
                 throw new IllegalArgumentException(name + " center falls in " + hit.region() + ", not " + slot.region());
             }
-            double clear = clearOfBorders(c);
-            if (clear <= slot.radius()) {
-                throw new IllegalArgumentException(name + " (radius " + slot.radius() + ") touches a border: only "
-                        + Math.round(clear) + " blocks clear");
+            for (Border border : Border.values()) {
+                double clear = clearOf(border, c);
+                if (clear > slot.range()) continue;
+                throw new IllegalArgumentException(name + " (" + extent(slot, clear <= slot.radius()) + ") touches a border ("
+                        + border.name().toLowerCase(Locale.ROOT) + "): only " + Math.round(clear) + " blocks clear");
             }
         }
         for (int i = 0; i < slots.size(); i++) {
@@ -273,25 +280,32 @@ public final class RegionLayout {
                 Slot b = slots.get(j);
                 Point pa = centerOf(a);
                 Point pb = centerOf(b);
-                if (Math.hypot(pa.x() - pb.x(), pa.z() - pb.z()) < a.radius() + b.radius()) {
-                    throw new IllegalArgumentException(name(a) + " and " + name(b) + " overlap");
-                }
+                double apart = Math.hypot(pa.x() - pb.x(), pa.z() - pb.z());
+                if (apart >= a.range() + b.range()) continue;
+                boolean themselves = apart < a.radius() + b.radius();
+                throw new IllegalArgumentException(name(a) + " (" + extent(a, themselves) + ") and " + name(b) + " ("
+                        + extent(b, themselves) + ") overlap: only " + Math.round(apart) + " blocks apart");
             }
         }
     }
 
+    private static String extent(Slot slot, boolean itself) {
+        return itself || slot.range() == slot.radius() ? "radius " + slot.radius() : "levelled out to " + Math.round(slot.range());
+    }
+
     /** Blocks from a point inside the map to the nearest drawn border, whichever kind it is. */
     private double clearOfBorders(Point p) {
-        RegionGeometry geometry = geometry();
-        boolean inCenter = Math.hypot(p.x(), p.z()) < centerRadius;
         double clear = Double.POSITIVE_INFINITY;
-        for (Border border : Border.values()) {
-            if (inCenter && border != Border.CENTER) continue;
-            BorderStyle style = style(border);
-            int drawn = style.kind() == BorderStyle.Kind.NONE ? 0 : style.halfWidth();
-            clear = Math.min(clear, geometry.borderDistance(border, p.x(), p.z()) - drawn);
-        }
+        for (Border border : Border.values()) clear = Math.min(clear, clearOf(border, p));
         return clear;
+    }
+
+    /** Blocks from a point inside the map to where one kind of border is drawn. The center region only meets its own. */
+    private double clearOf(Border border, Point p) {
+        if (border != Border.CENTER && Math.hypot(p.x(), p.z()) < centerRadius) return Double.POSITIVE_INFINITY;
+        BorderStyle style = style(border);
+        int drawn = style.kind() == BorderStyle.Kind.NONE ? 0 : style.halfWidth();
+        return geometry().borderDistance(border, p.x(), p.z()) - drawn;
     }
 
     private static String name(Slot slot) {
@@ -323,8 +337,11 @@ public final class RegionLayout {
         if (json.has("places")) {
             for (JsonElement e : array(json, "places")) {
                 JsonObject p = e.getAsJsonObject();
-                places.add(new PlaceSlot(string(p, "id"), string(p, "region"), string(p, "kind"),
-                        number(p, "along"), number(p, "depth"), integer(p, "radius")));
+                String kind = string(p, "kind");
+                places.add(new PlaceSlot(string(p, "id"), string(p, "region"), kind,
+                        number(p, "along"), number(p, "depth"), integer(p, "radius"), reach(p, kind, json),
+                        p.has("facing") ? Facing.parse(string(p, "id"), string(p, "facing")) : Facing.NORTH,
+                        p.has("level") ? Optional.of(p.get("level").getAsBoolean()) : Optional.empty()));
             }
         }
         List<Landmark> landmarks = new ArrayList<>();
@@ -352,6 +369,15 @@ public final class RegionLayout {
         }
         layout.source = json.deepCopy();
         return layout;
+    }
+
+    /** A place's own {@code reach}, or that of its kind. Worlds made before decision 0016 have neither in their layout. */
+    private static double reach(JsonObject place, String kind, JsonObject layout) {
+        if (place.has("reach")) return number(place, "reach");
+        if (!layout.has("place_kinds")) return 1.0;
+        JsonObject kinds = object(layout, "place_kinds");
+        if (!kinds.has(kind)) throw new IllegalArgumentException("place " + string(place, "id") + " has no reach, and neither has its kind " + kind);
+        return number(object(kinds, kind), "reach");
     }
 
     private static List<LavaFlow> flows(JsonObject landmark) {
