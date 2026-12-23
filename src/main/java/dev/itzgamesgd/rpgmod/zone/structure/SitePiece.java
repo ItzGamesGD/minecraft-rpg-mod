@@ -59,7 +59,7 @@ public final class SitePiece extends StructurePiece {
     }
 
     /** Starts above the ground layer: the game shapes the terrain around a piece to meet the bottom of its box. */
-    private static BoundingBox box(SiteStructure structure, BlockPos middle, Rotation rotation) {
+    static BoundingBox box(SiteStructure structure, BlockPos middle, Rotation rotation) {
         Vec3i min = structure.min();
         Vec3i size = structure.size();
         BlockPos a = turn(new Vec3i(min.getX(), 1, min.getZ()), rotation).offset(middle);

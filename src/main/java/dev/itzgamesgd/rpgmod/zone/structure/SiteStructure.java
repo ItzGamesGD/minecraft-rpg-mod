@@ -11,8 +11,12 @@ import dev.itzgamesgd.rpgmod.zone.world.RegionBiomeSource;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -22,14 +26,18 @@ import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * A structure of the RPG world (decision 0015), written as data: which templates it is made of and where it may stand.
- * With a {@code place} it is built once, on that place slot of the region layout. Without one it is scattered over its
- * {@code regions} by a structure set, on ground that is flat enough and clear of borders, places and landmarks. It never
- * generates in a world without a region layout.
+ * With a {@code place} it is built once, on that place slot of the region layout, turned the way the slot
+ * faces. Without one it is scattered over its {@code regions} by a structure set, on ground that is flat enough and
+ * clear of borders, places and landmarks. It never generates in a world without a region layout.
  */
 public final class SiteStructure extends Structure {
     /** A template and the position of its low corner, seen from the middle of the structure's ground layer. */
@@ -64,6 +72,8 @@ public final class SiteStructure extends Structure {
     private static final int CLEARANCE = 8;
     /** How far from the middle of its chunk a scattered structure may move to find level ground. */
     private static final int SEARCH = 24;
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(RpgIds.MOD_ID + "/zone");
 
     private static StructureType<SiteStructure> type;
 
@@ -121,6 +131,13 @@ public final class SiteStructure extends Structure {
         return foundation;
     }
 
+    /** The places that the structures of these sets are built on. A place that is not among them is only reserved. */
+    public static Set<String> placesBuiltBy(Stream<? extends Holder<StructureSet>> sets) {
+        return sets.flatMap(set -> set.value().structures().stream())
+                .flatMap(entry -> entry.structure().value() instanceof SiteStructure site ? site.place().stream() : Stream.empty())
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
     /** Blocks from the middle to the furthest side. */
     public int reach() {
         int x = Math.max(-min.getX(), min.getX() + size.getX() - 1);
@@ -140,7 +157,18 @@ public final class SiteStructure extends Structure {
         if (slot == null) return Optional.empty();
         RegionLayout.Point c = layout.centerOf(slot);
         if (c.blockX() >> 4 != context.chunkPos().x() || c.blockZ() >> 4 != context.chunkPos().z()) return Optional.empty();
-        return stub(context, new BlockPos(c.blockX(), ground(context, c.blockX(), c.blockZ()), c.blockZ()), Rotation.NONE);
+        Rotation rotation = Rotation.values()[layout.quarterTurns(slot)];
+        if (!fits(slot, rotation)) {
+            LOGGER.error("The structure for place {} is wider than the place (radius {}) and is not built", id, slot.radius());
+            return Optional.empty();
+        }
+        return stub(context, new BlockPos(c.blockX(), ground(context, c.blockX(), c.blockZ()), c.blockZ()), rotation);
+    }
+
+    /** Whether the structure, turned that way, stays within the radius of the place on all four sides. */
+    private boolean fits(PlaceSlot slot, Rotation rotation) {
+        BoundingBox box = SitePiece.box(this, BlockPos.ZERO, rotation);
+        return Math.max(Math.max(-box.minX(), box.maxX()), Math.max(-box.minZ(), box.maxZ())) <= slot.radius();
     }
 
     /** Takes the first spot around the middle of the chunk that will do, so that hilly regions are not left empty. */

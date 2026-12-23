@@ -10,8 +10,10 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.itzgamesgd.rpgmod.zone.layout.BorderStyle;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionHit;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -63,9 +65,10 @@ public final class RegionBiomeSource extends BiomeSource {
     public RegionBiomeSource(RegionLayout layout, Map<String, RegionPalette> palettes, Map<String, Holder<Biome>> landmarkBiomes,
                              Map<String, PlaceBiome> placeBiomes, BiomeSource outside) {
         this.layout = layout;
-        this.palettes = Map.copyOf(palettes);
-        this.landmarkBiomes = Map.copyOf(landmarkBiomes);
-        this.placeBiomes = Map.copyOf(placeBiomes);
+        // Sorted, because the order of the biomes decides where grass and ores are put, and Map.copyOf shuffles on every launch.
+        this.palettes = Collections.unmodifiableMap(new TreeMap<>(palettes));
+        this.landmarkBiomes = Collections.unmodifiableMap(new TreeMap<>(landmarkBiomes));
+        this.placeBiomes = Collections.unmodifiableMap(new TreeMap<>(placeBiomes));
         this.placeCircles = layout.places().stream().filter(p -> placeBiomes.containsKey(p.id())).map(p -> {
             RegionLayout.Point c = layout.centerOf(p);
             PlaceBiome own = placeBiomes.get(p.id());

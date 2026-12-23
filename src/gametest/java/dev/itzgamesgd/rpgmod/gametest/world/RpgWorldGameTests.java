@@ -79,6 +79,9 @@ public final class RpgWorldGameTests {
                 "placed feature rpgmod:region_border should be registered");
         ctx.assertTrue(registries.lookupOrThrow(Registries.PLACED_FEATURE).get(ZoneModule.LAKE_FEATURE).isPresent(),
                 "placed feature rpgmod:landmark_lake should be registered");
+        // The game numbers grass and ores by the order of the biomes, so it must not differ from launch to launch.
+        ctx.assertTrue(source.possibleBiomes().stream().limit(3).map(b -> b.unwrapKey().orElseThrow().identifier().toString()).toList()
+                .equals(java.util.List.of("rpgmod:dunes", "minecraft:stony_peaks", "minecraft:river")), "biomes should start with those of desert, the first region by name");
         ctx.succeed();
     }
 

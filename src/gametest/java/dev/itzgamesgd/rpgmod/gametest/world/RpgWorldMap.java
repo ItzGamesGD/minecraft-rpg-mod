@@ -24,7 +24,7 @@ import net.minecraft.world.level.biome.BiomeResolver;
  * Draws the RPG world from above. The biome map comes from the real biome source and its climate noise: one pixel per
  * {@code blocksPerPixel} blocks, each region in its own color, lighter or darker by which of its biomes is there,
  * dark for landmarks with a biome of their own, pale blue for river borders, gray for ridge borders, white rings for
- * reserved places and black rings for landmarks. The height map ({@link #renderHeights}) shows the ground. Also prints
+ * places, purple ones for the ground levelled around them and black rings for landmarks. The height map ({@link #renderHeights}) shows the ground. Also prints
  * an ASCII version to the log, and the PNG as base64 lines so it can be read back from a CI log.
  */
 final class RpgWorldMap {
@@ -55,20 +55,25 @@ final class RpgWorldMap {
         return image;
     }
 
-    /** White rings for reserved places, black rings for landmarks. */
+    /** White rings for places, purple ones around the ground kept for levelling them, black rings for landmarks. */
     private static void drawSlots(BufferedImage image, RegionLayout layout, int blocksPerPixel, int half) {
         layout.slots().forEach(slot -> {
             RegionLayout.Point c = layout.centerOf(slot);
-            double r = Math.max(1.5, slot.radius() / (double) blocksPerPixel);
-            int steps = (int) Math.max(64, r * 8);
-            for (int a = 0; a < steps; a++) {
-                double t = a * Math.PI * 2 / steps;
-                int px = (int) Math.round(c.x() / blocksPerPixel + half + Math.cos(t) * r);
-                int pz = (int) Math.round(c.z() / blocksPerPixel + half + Math.sin(t) * r);
-                if (px < 0 || pz < 0 || px >= image.getWidth() || pz >= image.getHeight()) continue;
-                image.setRGB(px, pz, slot instanceof Landmark ? 0x000000 : 0xFFFFFF);
-            }
+            if (slot.range() > slot.radius()) drawRing(image, c, slot.range(), blocksPerPixel, half, 0xD02090);
+            drawRing(image, c, slot.radius(), blocksPerPixel, half, slot instanceof Landmark ? 0x000000 : 0xFFFFFF);
         });
+    }
+
+    private static void drawRing(BufferedImage image, RegionLayout.Point c, double radius, int blocksPerPixel, int half, int rgb) {
+        double r = Math.max(1.5, radius / blocksPerPixel);
+        int steps = (int) Math.max(64, r * 8);
+        for (int a = 0; a < steps; a++) {
+            double t = a * Math.PI * 2 / steps;
+            int px = (int) Math.round(c.x() / blocksPerPixel + half + Math.cos(t) * r);
+            int pz = (int) Math.round(c.z() / blocksPerPixel + half + Math.sin(t) * r);
+            if (px < 0 || pz < 0 || px >= image.getWidth() || pz >= image.getHeight()) continue;
+            image.setRGB(px, pz, rgb);
+        }
     }
 
     interface HeightAt {

@@ -44,6 +44,17 @@
               "winter": {},
               "desert": {}
             },
+            "place_kinds": {
+              "town": {
+                "reach": 1.8
+              },
+              "tower": {
+                "reach": 4
+              },
+              "boss": {
+                "reach": 1.8
+              }
+            },
             "places": [
               {
                 "id": "forest_town",
@@ -51,7 +62,8 @@
                 "kind": "town",
                 "along": 0.0,
                 "depth": 0.0,
-                "radius": 96
+                "radius": 96,
+                "reach": 2.4
               },
               {
                 "id": "forest_tower",
@@ -67,7 +79,8 @@
                 "kind": "boss",
                 "along": 0.6,
                 "depth": 0.6,
-                "radius": 64
+                "radius": 64,
+                "reach": 2
               },
               {
                 "id": "plains_town",
@@ -115,7 +128,8 @@
                 "kind": "boss",
                 "along": 0.5,
                 "depth": 0.8,
-                "radius": 96
+                "radius": 96,
+                "reach": 1.7
               },
               {
                 "id": "winter_town",
@@ -414,7 +428,8 @@
           "minecraft:overworld/caves/noodle": "rpgmod:terrain/caves/noodle",
           "minecraft:overworld/caves/pillars": "rpgmod:terrain/caves/pillars"
         },
-        "material_rule": "rpgmod:rpg"
+        "material_rule": "rpgmod:rpg",
+        "place_structures": "rpgmod:places"
       }
     },
     "minecraft:the_end": {

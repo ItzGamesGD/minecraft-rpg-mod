@@ -6,15 +6,20 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.zone.layout.PlaceSlot;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
+import dev.itzgamesgd.rpgmod.zone.structure.SiteStructure;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderOwner;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.codec.RegistryCodecs;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -28,24 +33,30 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 import net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule;
 import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
 
 /**
  * The generator type {@code rpgmod:regions} (decision 0014): the noise settings named by {@code settings} (vanilla's),
  * with some of the density functions inside them swapped for the mod's own ({@code density_functions}) and with the
- * mod's own surface rule. Naming what to swap keeps vanilla's caves, ores and water without copying any of its JSON.
+ * mod's own surface rule. {@code place_structures} are the structure sets that build on the layout's places, so that the
+ * ground is levelled where something will stand (decision 0016). Naming what to swap keeps vanilla's caves, ores and
+ * water without copying any of its JSON.
  *
  * <p>This type exists only in data files. Reading it gives an ordinary {@link NoiseBasedChunkGenerator} whose settings
  * are written out in full with the layout's coordinates in them, and that is what a world saves. So changing the
  * terrain files later never makes a world that already exists break at its next unexplored chunk.
  */
 public record RegionTerrain(BiomeSource biomeSource, Holder<NoiseGeneratorSettings> settings,
-                            Map<ResourceKey<DensityFunction>, DensityFunction> densityFunctions, Holder<MaterialRule> materialRule) {
+                            Map<ResourceKey<DensityFunction>, DensityFunction> densityFunctions, Holder<MaterialRule> materialRule,
+                            HolderSet<StructureSet> placeStructures) {
     private static final MapCodec<RegionTerrain> SPEC_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                     BiomeSource.CODEC.fieldOf("biome_source").forGetter(RegionTerrain::biomeSource),
                     NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(RegionTerrain::settings),
                     Codec.unboundedMap(ResourceKey.codec(Registries.DENSITY_FUNCTION), DensityFunction.CODEC)
                             .fieldOf("density_functions").forGetter(RegionTerrain::densityFunctions),
-                    MaterialRule.HOLDER_CODEC.fieldOf("material_rule").forGetter(RegionTerrain::materialRule))
+                    MaterialRule.HOLDER_CODEC.fieldOf("material_rule").forGetter(RegionTerrain::materialRule),
+                    RegistryCodecs.holderSet(Registries.STRUCTURE_SET).optionalFieldOf("place_structures", HolderSet.empty())
+                            .forGetter(RegionTerrain::placeStructures))
             .apply(i, RegionTerrain::new));
 
     public static final MapCodec<NoiseBasedChunkGenerator> CODEC = SPEC_CODEC.flatXmap(RegionTerrain::toGenerator,
@@ -60,7 +71,8 @@ public record RegionTerrain(BiomeSource biomeSource, Holder<NoiseGeneratorSettin
 
     private NoiseGeneratorSettings writeOut(RegionLayout layout) {
         NoiseGeneratorSettings base = settings.value();
-        DfRewriteRule swap = swap(layout);
+        Set<String> built = SiteStructure.placesBuiltBy(placeStructures.stream());
+        DfRewriteRule swap = swap(layout, layout.places().stream().filter(p -> p.isLevelled(built.contains(p.id()))).toList());
         NoiseRouter r = base.noiseRouter();
         NoiseRouter router = new NoiseRouter(swap.rewrite(r.temperature()), swap.rewrite(r.vegetation()), swap.rewrite(r.continents()),
                 swap.rewrite(r.erosion()), swap.rewrite(r.depth()), swap.rewrite(r.ridges()), swap.rewrite(r.chunkSurfaceLevel()),
@@ -77,7 +89,7 @@ public record RegionTerrain(BiomeSource biomeSource, Holder<NoiseGeneratorSettin
     }
 
     /** Swaps the named functions wherever the vanilla settings use them. A name that leads to no swap stays a name. */
-    private DfRewriteRule swap(RegionLayout layout) {
+    private DfRewriteRule swap(RegionLayout layout, List<PlaceSlot> levelled) {
         DfRewriteRule bind = new ByName() {
             @Override
             boolean keepsName(ResourceKey<DensityFunction> key) {
@@ -86,7 +98,7 @@ public record RegionTerrain(BiomeSource biomeSource, Holder<NoiseGeneratorSettin
 
             @Override
             DensityFunction rewriteOther(DensityFunction function) {
-                DensityFunction bound = function instanceof LayoutFunction own ? own.bind(layout) : function;
+                DensityFunction bound = function instanceof LayoutFunction own ? own.bind(layout, levelled) : function;
                 return bound.rewriteChildren(this);
             }
         };
