@@ -1,0 +1,37 @@
+"""What each structure is and where it may stand. build.py reads this."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Callable
+
+SITES: dict[str, "Site"] = {}
+SHELVED: dict[str, "Site"] = {}  # finished, but not put into the mod for now
+
+
+@dataclass
+class Site:
+    id: str
+    name: str
+    build: Callable
+    regions: tuple[str, ...]
+    weight: int = 0
+    slope: int = 7
+    foundation: str = "stone"
+    place: str | None = None
+
+
+def wild(id, name, *regions, weight=2, slope=9, foundation="stone"):
+    """A structure scattered over the named regions."""
+    def add(f):
+        # Little of the winter region is level, so its structures put up with more.
+        SITES[id] = Site(id, name, f, regions, weight, max(slope, 13) if regions[0] == "winter" else slope, foundation)
+        return f
+    return add
+
+
+def place(id, name, slot, foundation="stone", shelved=False):
+    """The one structure built on a place slot of the region layout. A shelved one leaves its slot empty."""
+    def add(f):
+        (SHELVED if shelved else SITES)[id] = Site(id, name, f, (slot.split("_")[0],), 0, 99, foundation, slot)
+        return f
+    return add

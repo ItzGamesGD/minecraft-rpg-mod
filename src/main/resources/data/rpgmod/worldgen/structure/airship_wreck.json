@@ -1,0 +1,43 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "plains",
+    "desert",
+    "winter",
+    "volcano"
+  ],
+  "min": [
+    -14,
+    -3,
+    -21
+  ],
+  "size": [
+    28,
+    30,
+    41
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/airship_wreck/0_0",
+      "offset": [
+        -14,
+        -3,
+        -21
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/airship_wreck/foundation",
+    "offset": [
+      -14,
+      -4,
+      -21
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 10
+}

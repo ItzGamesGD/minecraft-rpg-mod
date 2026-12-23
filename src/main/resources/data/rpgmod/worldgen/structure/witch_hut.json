@@ -1,0 +1,40 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "forest"
+  ],
+  "min": [
+    -13,
+    -3,
+    -12
+  ],
+  "size": [
+    24,
+    28,
+    25
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/witch_hut/0_0",
+      "offset": [
+        -13,
+        -3,
+        -12
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/witch_hut/foundation",
+    "offset": [
+      -13,
+      -4,
+      -12
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 9
+}

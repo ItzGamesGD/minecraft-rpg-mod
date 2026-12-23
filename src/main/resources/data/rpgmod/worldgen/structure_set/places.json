@@ -1,0 +1,63 @@
+{
+  "placement": {
+    "type": "rpgmod:every_chunk"
+  },
+  "structures": [
+    {
+      "structure": "rpgmod:world_tree",
+      "weight": 1
+    },
+    {
+      "structure": "rpgmod:moon_tower",
+      "weight": 1
+    },
+    {
+      "structure": "rpgmod:lost_temple",
+      "weight": 1
+    },
+    {
+      "structure": "rpgmod:imperial_capital",
+      "weight": 1
+    },
+    {
+      "structure": "rpgmod:beacon_tower",
+      "weight": 1
+    },
+    {
+      "structure": "rpgmod:orc_fortress",
+      "weight": 1
+    },
+    {
+      "structure": "rpgmod:ember_spire",
+      "weight": 1
+    },
+    {
+      "structure": "rpgmod:demon_citadel",
+      "weight": 1
+    },
+    {
+      "structure": "rpgmod:wizard_town",
+      "weight": 1
+    },
+    {
+      "structure": "rpgmod:frost_tower",
+      "weight": 1
+    },
+    {
+      "structure": "rpgmod:ice_palace",
+      "weight": 1
+    },
+    {
+      "structure": "rpgmod:oasis_city",
+      "weight": 1
+    },
+    {
+      "structure": "rpgmod:sun_obelisk",
+      "weight": 1
+    },
+    {
+      "structure": "rpgmod:great_pyramid",
+      "weight": 1
+    }
+  ]
+}

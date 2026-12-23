@@ -1,0 +1,160 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "winter"
+  ],
+  "min": [
+    -88,
+    -3,
+    -89
+  ],
+  "size": [
+    177,
+    93,
+    182
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/ice_palace/0_0",
+      "offset": [
+        -88,
+        -3,
+        -89
+      ]
+    },
+    {
+      "template": "rpgmod:site/ice_palace/0_1",
+      "offset": [
+        -88,
+        -3,
+        -41
+      ]
+    },
+    {
+      "template": "rpgmod:site/ice_palace/0_2",
+      "offset": [
+        -88,
+        -3,
+        7
+      ]
+    },
+    {
+      "template": "rpgmod:site/ice_palace/0_3",
+      "offset": [
+        -88,
+        -3,
+        55
+      ]
+    },
+    {
+      "template": "rpgmod:site/ice_palace/1_0",
+      "offset": [
+        -40,
+        -3,
+        -89
+      ]
+    },
+    {
+      "template": "rpgmod:site/ice_palace/1_1",
+      "offset": [
+        -40,
+        -3,
+        -41
+      ]
+    },
+    {
+      "template": "rpgmod:site/ice_palace/1_2",
+      "offset": [
+        -40,
+        -3,
+        7
+      ]
+    },
+    {
+      "template": "rpgmod:site/ice_palace/1_3",
+      "offset": [
+        -40,
+        -3,
+        55
+      ]
+    },
+    {
+      "template": "rpgmod:site/ice_palace/2_0",
+      "offset": [
+        8,
+        -3,
+        -89
+      ]
+    },
+    {
+      "template": "rpgmod:site/ice_palace/2_1",
+      "offset": [
+        8,
+        -3,
+        -41
+      ]
+    },
+    {
+      "template": "rpgmod:site/ice_palace/2_2",
+      "offset": [
+        8,
+        -3,
+        7
+      ]
+    },
+    {
+      "template": "rpgmod:site/ice_palace/2_3",
+      "offset": [
+        8,
+        -3,
+        55
+      ]
+    },
+    {
+      "template": "rpgmod:site/ice_palace/3_0",
+      "offset": [
+        56,
+        -3,
+        -89
+      ]
+    },
+    {
+      "template": "rpgmod:site/ice_palace/3_1",
+      "offset": [
+        56,
+        -3,
+        -41
+      ]
+    },
+    {
+      "template": "rpgmod:site/ice_palace/3_2",
+      "offset": [
+        56,
+        -3,
+        7
+      ]
+    },
+    {
+      "template": "rpgmod:site/ice_palace/3_3",
+      "offset": [
+        56,
+        -3,
+        55
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/ice_palace/foundation",
+    "offset": [
+      -88,
+      -4,
+      -89
+    ],
+    "block": "minecraft:packed_ice"
+  },
+  "place": "winter_boss"
+}

@@ -1,0 +1,40 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "plains"
+  ],
+  "min": [
+    -20,
+    -3,
+    -12
+  ],
+  "size": [
+    41,
+    13,
+    26
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/hobbit_burrows/0_0",
+      "offset": [
+        -20,
+        -3,
+        -12
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/hobbit_burrows/foundation",
+    "offset": [
+      -20,
+      -4,
+      -12
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 9
+}

@@ -3,14 +3,61 @@
   "input": {
     "type": "minecraft:min",
     "left": {
-      "type": "rpgmod:region_blend",
-      "width": 96,
-      "regions": {
-        "forest": "rpgmod:terrain/forest/height",
-        "plains": "rpgmod:terrain/plains/height",
-        "volcano": "rpgmod:terrain/volcano/height",
-        "winter": "rpgmod:terrain/winter/height",
-        "desert": "rpgmod:terrain/desert/height"
+      "type": "rpgmod:at_places",
+      "input": {
+        "type": "rpgmod:region_blend",
+        "width": 96,
+        "regions": {
+          "forest": "rpgmod:terrain/forest/height",
+          "plains": "rpgmod:terrain/plains/height",
+          "volcano": "rpgmod:terrain/volcano/height",
+          "winter": "rpgmod:terrain/winter/height",
+          "desert": "rpgmod:terrain/desert/height"
+        }
+      },
+      "places": {
+        "forest_town": {
+          "value": 70
+        },
+        "forest_tower": {
+          "value": 68
+        },
+        "forest_boss": {
+          "value": 74
+        },
+        "plains_town": {
+          "value": 67
+        },
+        "plains_tower": {
+          "value": 67
+        },
+        "plains_boss": {
+          "value": 69
+        },
+        "volcano_tower": {
+          "value": 72
+        },
+        "volcano_boss": {
+          "value": 80
+        },
+        "winter_town": {
+          "value": 108
+        },
+        "winter_tower": {
+          "value": 104
+        },
+        "winter_boss": {
+          "value": 134
+        },
+        "desert_town": {
+          "value": 84
+        },
+        "desert_tower": {
+          "value": 84
+        },
+        "desert_boss": {
+          "value": 77
+        }
       }
     },
     "right": {

@@ -1,0 +1,49 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "plains",
+    "desert"
+  ],
+  "min": [
+    -28,
+    -6,
+    -4
+  ],
+  "size": [
+    55,
+    24,
+    9
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/broken_aqueduct/0_0",
+      "offset": [
+        -28,
+        -6,
+        -4
+      ]
+    },
+    {
+      "template": "rpgmod:site/broken_aqueduct/1_0",
+      "offset": [
+        20,
+        -6,
+        -4
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/broken_aqueduct/foundation",
+    "offset": [
+      -28,
+      -7,
+      -4
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 12
+}

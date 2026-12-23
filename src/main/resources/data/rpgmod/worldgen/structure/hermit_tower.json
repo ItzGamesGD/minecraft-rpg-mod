@@ -1,0 +1,43 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "forest",
+    "plains",
+    "desert",
+    "volcano"
+  ],
+  "min": [
+    -9,
+    -3,
+    -10
+  ],
+  "size": [
+    19,
+    30,
+    21
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/hermit_tower/0_0",
+      "offset": [
+        -9,
+        -3,
+        -10
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/hermit_tower/foundation",
+    "offset": [
+      -9,
+      -4,
+      -10
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 9
+}

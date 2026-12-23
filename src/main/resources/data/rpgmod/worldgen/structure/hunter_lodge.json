@@ -1,0 +1,41 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "winter",
+    "forest"
+  ],
+  "min": [
+    -13,
+    -3,
+    -13
+  ],
+  "size": [
+    27,
+    19,
+    26
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/hunter_lodge/0_0",
+      "offset": [
+        -13,
+        -3,
+        -13
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/hunter_lodge/foundation",
+    "offset": [
+      -13,
+      -4,
+      -13
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 13
+}

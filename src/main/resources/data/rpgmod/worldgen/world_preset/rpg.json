@@ -44,6 +44,17 @@
               "winter": {},
               "desert": {}
             },
+            "place_kinds": {
+              "town": {
+                "reach": 1.8
+              },
+              "tower": {
+                "reach": 4
+              },
+              "boss": {
+                "reach": 1.8
+              }
+            },
             "places": [
               {
                 "id": "forest_town",
@@ -51,7 +62,8 @@
                 "kind": "town",
                 "along": 0.0,
                 "depth": 0.0,
-                "radius": 96
+                "radius": 96,
+                "reach": 2.4
               },
               {
                 "id": "forest_tower",
@@ -67,7 +79,8 @@
                 "kind": "boss",
                 "along": 0.6,
                 "depth": 0.6,
-                "radius": 64
+                "radius": 64,
+                "reach": 2
               },
               {
                 "id": "plains_town",
@@ -115,7 +128,8 @@
                 "kind": "boss",
                 "along": 0.5,
                 "depth": 0.8,
-                "radius": 96
+                "radius": 96,
+                "reach": 1.7
               },
               {
                 "id": "winter_town",
@@ -166,6 +180,11 @@
                 "radius": 96
               }
             ],
+            "start": {
+              "place": "forest_town",
+              "x": 0,
+              "z": 70
+            },
             "landmarks": [
               {
                 "id": "volcano_peak",
@@ -176,8 +195,115 @@
                 "lake": {
                   "block": "minecraft:lava",
                   "radius": 72,
-                  "level": 198
-                }
+                  "level": 212
+                },
+                "flows": [
+                  {
+                    "id": "main",
+                    "block": "minecraft:lava",
+                    "angle": 284,
+                    "from": 0.12,
+                    "to": 0.82,
+                    "width": 11,
+                    "bend": 9
+                  },
+                  {
+                    "id": "south",
+                    "block": "minecraft:lava",
+                    "angle": 158,
+                    "from": 0.25,
+                    "to": 0.76,
+                    "width": 7.5,
+                    "bend": 11
+                  },
+                  {
+                    "id": "north",
+                    "block": "minecraft:lava",
+                    "angle": 28,
+                    "from": 0.28,
+                    "to": 0.68,
+                    "width": 6.5,
+                    "bend": 10
+                  },
+                  {
+                    "id": "old_east",
+                    "block": "minecraft:blackstone",
+                    "angle": 92,
+                    "from": 0.24,
+                    "to": 0.78,
+                    "width": 10,
+                    "bend": 10
+                  },
+                  {
+                    "id": "old_west",
+                    "block": "minecraft:blackstone",
+                    "angle": 232,
+                    "from": 0.26,
+                    "to": 0.82,
+                    "width": 12,
+                    "bend": 8
+                  },
+                  {
+                    "id": "old_north",
+                    "block": "minecraft:blackstone",
+                    "angle": 338,
+                    "from": 0.24,
+                    "to": 0.7,
+                    "width": 8,
+                    "bend": 12
+                  },
+                  {
+                    "id": "old_south",
+                    "block": "minecraft:blackstone",
+                    "angle": 196,
+                    "from": 0.3,
+                    "to": 0.72,
+                    "width": 7,
+                    "bend": 9
+                  }
+                ],
+                "vents": [
+                  {
+                    "angle": 330,
+                    "at": 0.165
+                  },
+                  {
+                    "angle": 40,
+                    "at": 0.17
+                  },
+                  {
+                    "angle": 75,
+                    "at": 0.16
+                  },
+                  {
+                    "angle": 120,
+                    "at": 0.168
+                  },
+                  {
+                    "angle": 165,
+                    "at": 0.172
+                  },
+                  {
+                    "angle": 215,
+                    "at": 0.165
+                  },
+                  {
+                    "angle": 245,
+                    "at": 0.162
+                  },
+                  {
+                    "angle": 60,
+                    "at": 0.34
+                  },
+                  {
+                    "angle": 180,
+                    "at": 0.42
+                  },
+                  {
+                    "angle": 300,
+                    "at": 0.46
+                  }
+                ]
               },
               {
                 "id": "winter_peak",
@@ -260,6 +386,32 @@
             "volcano_peak": "rpgmod:volcano",
             "desert_mesa": "minecraft:badlands"
           },
+          "place_biomes": {
+            "forest_town": {
+              "biome": "rpgmod:elven_glade",
+              "reach": 1.25
+            },
+            "forest_tower": {
+              "biome": "rpgmod:elven_glade",
+              "reach": 1.6
+            },
+            "forest_boss": {
+              "biome": "rpgmod:elven_glade",
+              "reach": 1.2
+            },
+            "plains_town": {
+              "biome": "rpgmod:heartland",
+              "reach": 1.9
+            },
+            "plains_tower": {
+              "biome": "rpgmod:heartland",
+              "reach": 4
+            },
+            "plains_boss": {
+              "biome": "rpgmod:heartland",
+              "reach": 1.9
+            }
+          },
           "outside": {
             "type": "minecraft:multi_noise",
             "preset": "minecraft:overworld"
@@ -276,7 +428,8 @@
           "minecraft:overworld/caves/noodle": "rpgmod:terrain/caves/noodle",
           "minecraft:overworld/caves/pillars": "rpgmod:terrain/caves/pillars"
         },
-        "material_rule": "rpgmod:rpg"
+        "material_rule": "rpgmod:rpg",
+        "place_structures": "rpgmod:places"
       }
     },
     "minecraft:the_end": {

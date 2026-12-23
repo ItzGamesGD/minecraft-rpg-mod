@@ -9,7 +9,7 @@
       },
       "points": [
         {
-          "location": 0.7,
+          "location": 0.8,
           "value": 0,
           "derivative": 0.0
         },
@@ -22,65 +22,32 @@
     }
   },
   "first": {
-    "type": "minecraft:add",
-    "left": {
-      "type": "minecraft:spline",
-      "spline": {
-        "coordinate": {
-          "type": "rpgmod:slot_distance",
-          "slot": "volcano_peak"
-        },
-        "points": [
-          {
-            "location": 0,
-            "value": 184,
-            "derivative": 0.0
-          },
-          {
-            "location": 0.13,
-            "value": 184,
-            "derivative": 0.0
-          },
-          {
-            "location": 0.2,
-            "value": 214,
-            "derivative": 0.0
-          },
-          {
-            "location": 0.24,
-            "value": 213,
-            "derivative": -80
-          },
-          {
-            "location": 0.4,
-            "value": 168,
-            "derivative": -260
-          },
-          {
-            "location": 0.6,
-            "value": 124,
-            "derivative": -180
-          },
-          {
-            "location": 0.8,
-            "value": 95,
-            "derivative": -110
-          },
-          {
-            "location": 1.0,
-            "value": 80,
-            "derivative": 0.0
-          }
-        ]
-      }
-    },
-    "right": {
+    "type": "minecraft:lerp",
+    "alpha": {
       "type": "minecraft:mul",
       "left": {
-        "type": "minecraft:noise",
-        "noise": "rpgmod:terrain_detail",
-        "xz_scale": 1.0,
-        "y_scale": 0.0
+        "type": "minecraft:spline",
+        "spline": {
+          "coordinate": {
+            "type": "rpgmod:slot_flow",
+            "slot": "volcano_peak",
+            "flows": [
+              "main"
+            ]
+          },
+          "points": [
+            {
+              "location": 0,
+              "value": 1,
+              "derivative": 0.0
+            },
+            {
+              "location": 11,
+              "value": 0,
+              "derivative": 0.0
+            }
+          ]
+        }
       },
       "right": {
         "type": "minecraft:spline",
@@ -91,17 +58,439 @@
           },
           "points": [
             {
-              "location": 0.24,
-              "value": 0,
+              "location": 0.25,
+              "value": 1,
               "derivative": 0.0
             },
             {
-              "location": 0.45,
-              "value": 9,
+              "location": 0.3,
+              "value": 0,
               "derivative": 0.0
             }
           ]
         }
+      }
+    },
+    "first": {
+      "type": "minecraft:add",
+      "left": {
+        "type": "minecraft:add",
+        "left": {
+          "type": "minecraft:spline",
+          "spline": {
+            "coordinate": {
+              "type": "minecraft:add",
+              "left": {
+                "type": "rpgmod:slot_distance",
+                "slot": "volcano_peak"
+              },
+              "right": {
+                "type": "minecraft:mul",
+                "left": {
+                  "type": "minecraft:spline",
+                  "spline": {
+                    "coordinate": {
+                      "type": "rpgmod:slot_flow",
+                      "slot": "volcano_peak",
+                      "flows": [
+                        "main",
+                        "south",
+                        "north",
+                        "old_east",
+                        "old_west",
+                        "old_north",
+                        "old_south"
+                      ]
+                    },
+                    "points": [
+                      {
+                        "location": 4,
+                        "value": 0,
+                        "derivative": 0.0
+                      },
+                      {
+                        "location": 42,
+                        "value": 1,
+                        "derivative": 0.0
+                      }
+                    ]
+                  }
+                },
+                "right": {
+                  "type": "minecraft:add",
+                  "left": {
+                    "type": "minecraft:mul",
+                    "left": {
+                      "type": "minecraft:noise",
+                      "noise": "rpgmod:terrain_detail",
+                      "xz_scale": 1.0,
+                      "y_scale": 0.0
+                    },
+                    "right": 0.022
+                  },
+                  "right": {
+                    "type": "minecraft:mul",
+                    "left": {
+                      "type": "minecraft:noise",
+                      "noise": "rpgmod:terrain_broad",
+                      "xz_scale": 1.0,
+                      "y_scale": 0.0
+                    },
+                    "right": 0.03
+                  }
+                }
+              }
+            },
+            "points": [
+              {
+                "location": 0,
+                "value": 188,
+                "derivative": 0.0
+              },
+              {
+                "location": 0.07,
+                "value": 190,
+                "derivative": 53.988
+              },
+              {
+                "location": 0.115,
+                "value": 212,
+                "derivative": 583.982
+              },
+              {
+                "location": 0.155,
+                "value": 241,
+                "derivative": 0.0
+              },
+              {
+                "location": 0.185,
+                "value": 234,
+                "derivative": -315.897
+              },
+              {
+                "location": 0.23,
+                "value": 212,
+                "derivative": -440.0
+              },
+              {
+                "location": 0.3,
+                "value": 184,
+                "derivative": -349.296
+              },
+              {
+                "location": 0.4,
+                "value": 153,
+                "derivative": -255.063
+              },
+              {
+                "location": 0.52,
+                "value": 127,
+                "derivative": -177.273
+              },
+              {
+                "location": 0.66,
+                "value": 106,
+                "derivative": -120.0
+              },
+              {
+                "location": 0.82,
+                "value": 90,
+                "derivative": -75.862
+              },
+              {
+                "location": 1,
+                "value": 79,
+                "derivative": 0.0
+              }
+            ]
+          }
+        },
+        "right": {
+          "type": "minecraft:mul",
+          "left": {
+            "type": "minecraft:spline",
+            "spline": {
+              "coordinate": {
+                "type": "rpgmod:slot_flow",
+                "slot": "volcano_peak",
+                "flows": [
+                  "main",
+                  "south",
+                  "north",
+                  "old_east",
+                  "old_west",
+                  "old_north",
+                  "old_south"
+                ]
+              },
+              "points": [
+                {
+                  "location": 4,
+                  "value": 0,
+                  "derivative": 0.0
+                },
+                {
+                  "location": 42,
+                  "value": 1,
+                  "derivative": 0.0
+                }
+              ]
+            }
+          },
+          "right": {
+            "type": "minecraft:add",
+            "left": {
+              "type": "minecraft:add",
+              "left": {
+                "type": "minecraft:mul",
+                "left": {
+                  "type": "minecraft:add",
+                  "left": {
+                    "type": "rpgmod:slot_ridges",
+                    "slot": "volcano_peak",
+                    "count": 18,
+                    "stretch": 1.6,
+                    "salt": 3
+                  },
+                  "right": -0.55
+                },
+                "right": {
+                  "type": "minecraft:spline",
+                  "spline": {
+                    "coordinate": {
+                      "type": "rpgmod:slot_distance",
+                      "slot": "volcano_peak"
+                    },
+                    "points": [
+                      {
+                        "location": 0.13,
+                        "value": 0,
+                        "derivative": 0.0
+                      },
+                      {
+                        "location": 0.17,
+                        "value": 14,
+                        "derivative": 126.126
+                      },
+                      {
+                        "location": 0.3,
+                        "value": 24,
+                        "derivative": 14.493
+                      },
+                      {
+                        "location": 0.55,
+                        "value": 26,
+                        "derivative": 0.0
+                      },
+                      {
+                        "location": 0.8,
+                        "value": 14,
+                        "derivative": -48.98
+                      },
+                      {
+                        "location": 1,
+                        "value": 4,
+                        "derivative": 0.0
+                      }
+                    ]
+                  }
+                }
+              },
+              "right": {
+                "type": "minecraft:mul",
+                "left": {
+                  "type": "minecraft:add",
+                  "left": {
+                    "type": "rpgmod:slot_ridges",
+                    "slot": "volcano_peak",
+                    "count": 46,
+                    "stretch": 4.5,
+                    "salt": 7
+                  },
+                  "right": -0.55
+                },
+                "right": {
+                  "type": "minecraft:spline",
+                  "spline": {
+                    "coordinate": {
+                      "type": "rpgmod:slot_distance",
+                      "slot": "volcano_peak"
+                    },
+                    "points": [
+                      {
+                        "location": 0.18,
+                        "value": 0,
+                        "derivative": 0.0
+                      },
+                      {
+                        "location": 0.4,
+                        "value": 9,
+                        "derivative": 0.0
+                      },
+                      {
+                        "location": 0.75,
+                        "value": 9,
+                        "derivative": 0.0
+                      },
+                      {
+                        "location": 1,
+                        "value": 3,
+                        "derivative": 0.0
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "right": {
+              "type": "minecraft:mul",
+              "left": {
+                "type": "minecraft:noise",
+                "noise": "rpgmod:terrain_detail",
+                "xz_scale": 1.0,
+                "y_scale": 0.0
+              },
+              "right": {
+                "type": "minecraft:spline",
+                "spline": {
+                  "coordinate": {
+                    "type": "rpgmod:slot_distance",
+                    "slot": "volcano_peak"
+                  },
+                  "points": [
+                    {
+                      "location": 0.12,
+                      "value": 0,
+                      "derivative": 0.0
+                    },
+                    {
+                      "location": 0.4,
+                      "value": 5,
+                      "derivative": 9.709
+                    },
+                    {
+                      "location": 1,
+                      "value": 9,
+                      "derivative": 0.0
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "right": {
+        "type": "minecraft:add",
+        "left": {
+          "type": "minecraft:spline",
+          "spline": {
+            "coordinate": {
+              "type": "rpgmod:slot_flow",
+              "slot": "volcano_peak",
+              "flows": [
+                "main",
+                "south",
+                "north"
+              ]
+            },
+            "points": [
+              {
+                "location": -1.5,
+                "value": -4,
+                "derivative": 0.0
+              },
+              {
+                "location": 2.5,
+                "value": 1.5,
+                "derivative": 0.349
+              },
+              {
+                "location": 5,
+                "value": 2,
+                "derivative": 0.0
+              },
+              {
+                "location": 16,
+                "value": 0,
+                "derivative": 0.0
+              }
+            ]
+          }
+        },
+        "right": {
+          "type": "minecraft:spline",
+          "spline": {
+            "coordinate": {
+              "type": "rpgmod:slot_flow",
+              "slot": "volcano_peak",
+              "flows": [
+                "old_east",
+                "old_west",
+                "old_north",
+                "old_south"
+              ]
+            },
+            "points": [
+              {
+                "location": -5,
+                "value": 5,
+                "derivative": 0.0
+              },
+              {
+                "location": 0,
+                "value": 2.5,
+                "derivative": -0.417
+              },
+              {
+                "location": 7,
+                "value": 0,
+                "derivative": 0.0
+              }
+            ]
+          }
+        }
+      }
+    },
+    "second": {
+      "type": "minecraft:spline",
+      "spline": {
+        "coordinate": {
+          "type": "rpgmod:slot_distance",
+          "slot": "volcano_peak"
+        },
+        "points": [
+          {
+            "location": 0.1,
+            "value": 200,
+            "derivative": 0.0
+          },
+          {
+            "location": 0.17,
+            "value": 207,
+            "derivative": 127.273
+          },
+          {
+            "location": 0.19,
+            "value": 210.5,
+            "derivative": 0.0
+          },
+          {
+            "location": 0.215,
+            "value": 206,
+            "derivative": -211.765
+          },
+          {
+            "location": 0.25,
+            "value": 197,
+            "derivative": -292.823
+          },
+          {
+            "location": 0.3,
+            "value": 180,
+            "derivative": 0.0
+          }
+        ]
       }
     }
   },

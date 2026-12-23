@@ -1,0 +1,40 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "volcano"
+  ],
+  "min": [
+    -19,
+    -3,
+    -19
+  ],
+  "size": [
+    37,
+    66,
+    38
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/ember_spire/0_0",
+      "offset": [
+        -19,
+        -3,
+        -19
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/ember_spire/foundation",
+    "offset": [
+      -19,
+      -4,
+      -19
+    ],
+    "block": "minecraft:blackstone"
+  },
+  "place": "volcano_tower"
+}

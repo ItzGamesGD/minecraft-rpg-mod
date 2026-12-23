@@ -4,37 +4,29 @@
     "type": "rpgmod:map_edge_blend",
     "width": 96,
     "inside": {
-      "type": "rpgmod:region_blend",
-      "width": 96,
-      "regions": {
-        "forest": {
-          "type": "minecraft:add",
-          "left": "rpgmod:terrain/height",
-          "right": -14
-        },
-        "plains": {
-          "type": "minecraft:min",
-          "left": {
-            "type": "minecraft:add",
-            "left": "rpgmod:terrain/height",
-            "right": -14
+      "type": "minecraft:add",
+      "left": "rpgmod:terrain/height",
+      "right": {
+        "type": "rpgmod:region_blend",
+        "width": 96,
+        "regions": {
+          "forest": -14,
+          "plains": {
+            "type": "minecraft:min",
+            "left": -14,
+            "right": {
+              "type": "minecraft:add",
+              "left": 48,
+              "right": {
+                "type": "minecraft:mul",
+                "left": -1,
+                "right": "rpgmod:terrain/height"
+              }
+            }
           },
-          "right": 48
-        },
-        "volcano": {
-          "type": "minecraft:add",
-          "left": "rpgmod:terrain/height",
-          "right": -14
-        },
-        "winter": {
-          "type": "minecraft:add",
-          "left": "rpgmod:terrain/height",
-          "right": -14
-        },
-        "desert": {
-          "type": "minecraft:add",
-          "left": "rpgmod:terrain/height",
-          "right": -14
+          "volcano": -14,
+          "winter": -14,
+          "desert": -14
         }
       }
     },

@@ -1,0 +1,40 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "forest"
+  ],
+  "min": [
+    -16,
+    -3,
+    -15
+  ],
+  "size": [
+    33,
+    22,
+    33
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/dryad_grove/0_0",
+      "offset": [
+        -16,
+        -3,
+        -15
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/dryad_grove/foundation",
+    "offset": [
+      -16,
+      -4,
+      -15
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 9
+}

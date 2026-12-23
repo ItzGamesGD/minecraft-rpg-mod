@@ -79,6 +79,9 @@ public final class RpgWorldGameTests {
                 "placed feature rpgmod:region_border should be registered");
         ctx.assertTrue(registries.lookupOrThrow(Registries.PLACED_FEATURE).get(ZoneModule.LAKE_FEATURE).isPresent(),
                 "placed feature rpgmod:landmark_lake should be registered");
+        // The game numbers grass and ores by the order of the biomes, so it must not differ from launch to launch.
+        ctx.assertTrue(source.possibleBiomes().stream().limit(3).map(b -> b.unwrapKey().orElseThrow().identifier().toString()).toList()
+                .equals(java.util.List.of("rpgmod:dunes", "minecraft:stony_peaks", "minecraft:river")), "biomes should start with those of desert, the first region by name");
         ctx.succeed();
     }
 
@@ -101,7 +104,12 @@ public final class RpgWorldGameTests {
                     ctx.assertTrue(id.equals(hit.region()), id + " point " + p + " is in " + hit.region());
                     Holder<Biome> biome = biomeAt(resolver, p.x(), p.z());
                     Holder<Biome> landmark = layout.landmarkAt(p.x(), p.z()).map(l -> source.landmarkBiomes().get(l.id())).orElse(null);
-                    ctx.assertTrue(palette.contains(biome) || biome.equals(landmark), id + " at " + p.blockX() + " " + p.blockZ() + " has biome "
+                    boolean place = layout.places().stream().filter(s -> source.placeBiomes().containsKey(s.id())).anyMatch(s -> {
+                        RegionLayout.Point c = layout.centerOf(s);
+                        RegionBiomeSource.PlaceBiome own = source.placeBiomes().get(s.id());
+                        return Math.hypot(p.x() - c.x(), p.z() - c.z()) <= s.radius() * own.reach() && biome.equals(own.biome());
+                    });
+                    ctx.assertTrue(palette.contains(biome) || biome.equals(landmark) || place, id + " at " + p.blockX() + " " + p.blockZ() + " has biome "
                             + biome.unwrapKey().map(k -> k.identifier().toString()).orElse("?") + ", not one of its own");
                     checked++;
                 }

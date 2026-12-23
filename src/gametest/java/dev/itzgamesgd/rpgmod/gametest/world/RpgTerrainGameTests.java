@@ -2,8 +2,13 @@ package dev.itzgamesgd.rpgmod.gametest.world;
 
 import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.itzgamesgd.rpgmod.zone.layout.Facing;
 import dev.itzgamesgd.rpgmod.zone.layout.Landmark;
+import dev.itzgamesgd.rpgmod.zone.layout.LavaFlow;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionHit;
+import dev.itzgamesgd.rpgmod.zone.layout.PlaceSlot;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
 import dev.itzgamesgd.rpgmod.zone.world.RegionBiomeSource;
 import java.awt.image.BufferedImage;
@@ -31,6 +36,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 
 /**
@@ -43,11 +49,19 @@ public final class RpgTerrainGameTests {
     static final ResourceKey<Level> RPG_LEVEL = ResourceKey.create(Registries.DIMENSION,
             Identifier.fromNamespaceAndPath("rpgmod-gametest", "rpg"));
 
+    /** The same with a few more places, see build.gradle. */
+    static final ResourceKey<Level> PLACES_LEVEL = ResourceKey.create(Registries.DIMENSION,
+            Identifier.fromNamespaceAndPath("rpgmod-gametest", "places"));
+
     /** The RPG dimension with what is needed to ask about its ground without generating chunks. */
     record World(ServerLevel level, NoiseBasedChunkGenerator generator, RandomState random, RegionLayout layout) {
         static World of(GameTestHelper ctx) {
-            ServerLevel level = ctx.getLevel().getServer().getLevel(RPG_LEVEL);
-            if (level == null) throw new AssertionError("the GameTest server has no " + RPG_LEVEL.identifier() + " dimension");
+            return of(ctx, RPG_LEVEL);
+        }
+
+        static World of(GameTestHelper ctx, ResourceKey<Level> key) {
+            ServerLevel level = ctx.getLevel().getServer().getLevel(key);
+            if (level == null) throw new AssertionError("the GameTest server has no " + key.identifier() + " dimension");
             if (!(level.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator generator)
                     || !(generator.getBiomeSource() instanceof RegionBiomeSource source)) {
                 throw new AssertionError("the RPG dimension does not use the RPG generator");
@@ -107,6 +121,7 @@ public final class RpgTerrainGameTests {
         Landmark volcano = w.landmark("volcano_peak");
         RegionLayout.Point c = w.layout().centerOf(volcano);
         int level = volcano.lake().level();
+        LavaFlow main = volcano.flows().stream().filter(f -> f.id().equals("main")).findFirst().orElseThrow();
         int peak = 0;
         for (int a = 0; a < 360; a += 10) {
             int rim = 0;
@@ -114,7 +129,10 @@ public final class RpgTerrainGameTests {
                 RegionLayout.Point o = RegionLayout.polar(a, d * volcano.radius());
                 rim = Math.max(rim, w.ground(c.x() + o.x(), c.z() + o.z()));
             }
-            ctx.assertTrue(rim >= level, "the crater rim at " + a + " degrees is " + rim + ", below its lava at " + level);
+            // One side is breached on purpose: there the lava spills over and drops a step or two into its flow.
+            boolean breach = Math.abs(Math.IEEEremainder(a - main.angleAt(0.2), 360.0)) < 20.0;
+            int low = breach ? level - 3 : level;
+            ctx.assertTrue(rim >= low, "the crater rim at " + a + " degrees is " + rim + ", below " + low);
             peak = Math.max(peak, rim);
         }
         between(ctx, "volcano peak y", 180, 250, peak);
@@ -127,7 +145,29 @@ public final class RpgTerrainGameTests {
         double sx = c.x() + slope.x();
         double sz = c.z() + slope.z();
         isBlock(ctx, "volcano slope", w.block(sx, w.realSurface(sx, sz) - 1, sz), Blocks.BASALT, Blocks.SMOOTH_BASALT,
-                Blocks.BLACKSTONE, Blocks.MAGMA_BLOCK);
+                Blocks.BLACKSTONE, Blocks.MAGMA_BLOCK, Blocks.TUFF, Blocks.GRAVEL, Blocks.COBBLED_DEEPSLATE);
+
+        // Lava runs down the outside too.
+        for (LavaFlow flow : volcano.flows()) {
+            if (!flow.block().equals("minecraft:lava")) continue;
+            int lava = 0;
+            int first = 0;
+            int last = 0;
+            for (double d = Math.max(flow.from(), 0.24); d < flow.to(); d += 0.04) {
+                RegionLayout.Point o = RegionLayout.polar(flow.angleAt(d), d * volcano.radius());
+                int top = w.realSurface(c.x() + o.x(), c.z() + o.z());
+                if (first == 0) first = top;
+                last = top;
+                for (int dx = -2; dx <= 2; dx++) {
+                    double x = c.x() + o.x() + dx;
+                    double z = c.z() + o.z();
+                    if (w.block(x, w.realSurface(x, z) - 1, z).is(Blocks.LAVA)) lava++;
+                }
+            }
+            System.out.println("RPG_TERRAIN flow " + flow.id() + " from y " + first + " to " + last + ", lava blocks " + lava);
+            ctx.assertTrue(lava >= 10, "flow " + flow.id() + " has only " + lava + " lava blocks");
+            ctx.assertTrue(first - last >= 40, "flow " + flow.id() + " only drops from " + first + " to " + last);
+        }
         ctx.succeed();
     }
 
@@ -278,7 +318,13 @@ public final class RpgTerrainGameTests {
     /** A world saves its terrain written out in full, and reads back the same ground without the mod's terrain files. */
     @GameTest
     public void savedWorldKeepsItsTerrain(GameTestHelper ctx) {
-        World w = World.of(ctx);
+        savedWorldKeepsItsTerrain(ctx, World.of(ctx));
+        // Here some places have a height that was found and not written down.
+        savedWorldKeepsItsTerrain(ctx, World.of(ctx, PLACES_LEVEL));
+        ctx.succeed();
+    }
+
+    private static void savedWorldKeepsItsTerrain(GameTestHelper ctx, World w) {
         RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, w.level().registryAccess());
         JsonElement saved = ChunkGenerator.CODEC.encodeStart(ops, w.generator()).getOrThrow();
         String text = saved.toString();
@@ -295,6 +341,26 @@ public final class RpgTerrainGameTests {
             int y = read.getBaseHeight(p.blockX(), p.blockZ(), Heightmap.Types.OCEAN_FLOOR_WG, w.level(), random);
             ctx.assertTrue(y == w.ground(p.x(), p.z()), s.id() + " moved from " + w.ground(p.x(), p.z()) + " to " + y + " after saving");
         });
+    }
+
+    /** A world saved before decision 0016 has each place's reach in its terrain and none in its layout. It has to load unchanged. */
+    @GameTest
+    public void olderWorldsKeepTheirPlaces(GameTestHelper ctx) {
+        World w = World.of(ctx);
+        RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, w.level().registryAccess());
+        JsonElement old = JsonParser.parseString("""
+                {"type": "rpgmod:at_places", "input": 100.0, "places": {"winter_boss": {"value": 134.0, "reach": 2.0}},
+                 "spots": [{"x": 10.0, "z": 1822.0, "inner": 96.0, "outer": 192.0, "value": 134.0}]}""");
+        DensityFunction read = DensityFunction.CODEC.parse(ops, old).getOrThrow();
+        ctx.assertTrue(w.random().sampleBlockValueUncached(read, 10, 0, 1822) == 134.0F, "the place should be level");
+        ctx.assertTrue(w.random().sampleBlockValueUncached(read, 10 + 144, 0, 1822) == 117.0F, "halfway down its slope");
+        ctx.assertTrue(w.random().sampleBlockValueUncached(read, 10 + 192, 0, 1822) == 100.0F, "beyond it");
+        JsonObject layout = w.layout().toJson();
+        layout.remove("place_kinds");
+        layout.getAsJsonArray("places").forEach(p -> p.getAsJsonObject().remove("reach"));
+        for (PlaceSlot slot : RegionLayout.parse(layout).places()) {
+            ctx.assertTrue(slot.range() == slot.radius() && slot.facing() == Facing.NORTH, slot + " should be as it was");
+        }
         ctx.succeed();
     }
 

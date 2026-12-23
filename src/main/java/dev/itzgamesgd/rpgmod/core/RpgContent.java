@@ -14,6 +14,7 @@ public final class RpgContent {
             "npcs",
             "quests",
             "smithing",
+            "classes",
             "combat");
 
     private RpgContent() {

@@ -6,6 +6,10 @@ on:
     paths:
       - "tools/structures/**"
       - "vendor/mcbuild/**"
+      - "src/main/resources/data/rpgmod/structure/**"
+      - "src/main/resources/data/rpgmod/worldgen/structure/**"
+      - "src/main/resources/data/rpgmod/worldgen/structure_set/**"
+      - "src/main/resources/data/rpgmod/loot_table/chests/**"
       - ".github/workflows/structures.yml"
       - "gradle.properties"
 
@@ -13,6 +17,19 @@ permissions:
   contents: read
 
 jobs:
+  # Decision 0015: the structures in the mod are made by code and never edited by hand.
+  built:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install numpy==2.5.3
+      - name: The structures in the mod are what the builders make
+        run: python3 tools/structures/rpg/build.py --check
+
   render:
     runs-on: ubuntu-latest
     timeout-minutes: 15

@@ -1,0 +1,40 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "winter"
+  ],
+  "min": [
+    -23,
+    -3,
+    -21
+  ],
+  "size": [
+    46,
+    24,
+    43
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/viking_village/0_0",
+      "offset": [
+        -23,
+        -3,
+        -21
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/viking_village/foundation",
+    "offset": [
+      -23,
+      -4,
+      -21
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 13
+}

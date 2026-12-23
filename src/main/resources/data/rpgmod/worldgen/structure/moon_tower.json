@@ -1,0 +1,40 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "forest"
+  ],
+  "min": [
+    -19,
+    -3,
+    -20
+  ],
+  "size": [
+    40,
+    58,
+    39
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/moon_tower/0_0",
+      "offset": [
+        -19,
+        -3,
+        -20
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/moon_tower/foundation",
+    "offset": [
+      -19,
+      -4,
+      -20
+    ],
+    "block": "minecraft:dirt"
+  },
+  "place": "forest_tower"
+}
