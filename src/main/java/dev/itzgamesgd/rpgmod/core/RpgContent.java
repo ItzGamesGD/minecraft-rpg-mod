@@ -14,6 +14,7 @@ public final class RpgContent {
             "hunting",
             "waypoints",
             "npcs",
+            "dialogues",
             "quests",
             "materials",
             "smithing",

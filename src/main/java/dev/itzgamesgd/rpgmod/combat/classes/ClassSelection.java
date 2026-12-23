@@ -15,9 +15,9 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.dialog.Dialog;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -119,7 +119,8 @@ public final class ClassSelection {
                 continue;
             }
             if (!player.getInventory().add(stack) && !stack.isEmpty()) {
-                player.level().addFreshEntity(new ItemEntity(player.level(), player.getX(), player.getY(), player.getZ(), stack));
+                // Through the player's own drop, so that a bound weapon stays theirs while it lies there (decision 0025).
+                player.drop(stack, false, Prediction.SERVER_ONLY);
             }
         }
     }
