@@ -1,0 +1,40 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "forest"
+  ],
+  "min": [
+    -11,
+    -1,
+    -11
+  ],
+  "size": [
+    23,
+    14,
+    23
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/forest_glade/0_0",
+      "offset": [
+        -11,
+        -1,
+        -11
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/forest_glade/foundation",
+    "offset": [
+      -11,
+      -2,
+      -11
+    ],
+    "block": "minecraft:dirt"
+  },
+  "place": "forest_start"
+}

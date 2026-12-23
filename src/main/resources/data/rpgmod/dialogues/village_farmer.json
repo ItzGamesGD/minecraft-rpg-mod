@@ -1,0 +1,16 @@
+{
+  "text": [
+    "dialogue.rpgmod.village_farmer.hello.0",
+    "dialogue.rpgmod.village_farmer.hello.1"
+  ],
+  "options": [
+    {
+      "label": "dialogue.rpgmod.village_farmer.crops",
+      "say": "dialogue.rpgmod.village_farmer.crops.say"
+    },
+    {
+      "label": "dialogue.rpgmod.village_farmer.goblins",
+      "say": "dialogue.rpgmod.village_farmer.goblins.say"
+    }
+  ]
+}

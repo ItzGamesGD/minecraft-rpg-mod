@@ -50,7 +50,12 @@ public final class RegionLayout {
     private final Map<String, RegionSpec> regions;
     private final List<PlaceSlot> places;
     private final List<Landmark> landmarks;
+    /** Farther from a trail than this nobody asks; wider than any scattered structure. */
+    private static final double TRAIL_VIEW = 64.0;
+
     private Point start = new Point(0.0, 0.0);
+    private float startYaw = 180.0F;
+    private List<Trail> trails = List.of();
     private JsonObject source = new JsonObject();
 
     RegionLayout(int radius, String centerRegion, Double centerFraction, List<String> ring, double startAngle,
@@ -141,6 +146,16 @@ public final class RegionLayout {
         return start;
     }
 
+    /** Which way they look at first, as a yaw in degrees. */
+    public float startYaw() {
+        return startYaw;
+    }
+
+    /** The roads over the land (decision 0032). */
+    public List<Trail> trails() {
+        return trails;
+    }
+
     /** The JSON this layout was read from, so it can be written back unchanged. */
     public JsonObject toJson() {
         return source.deepCopy();
@@ -223,12 +238,16 @@ public final class RegionLayout {
         return Optional.empty();
     }
 
-    /** Blocks from a point inside the map to the nearest drawn border, place with its levelled ground, or landmark. Negative on one of them. */
+    /** Blocks from a point inside the map to the nearest drawn border, place with its levelled ground, landmark or trail. Negative on one of them. */
     public double clearAt(double x, double z) {
         double clear = clearOfBorders(new Point(x, z));
         for (Slot slot : (Iterable<Slot>) slots()::iterator) {
             Point c = centerOf(slot);
             clear = Math.min(clear, Math.hypot(x - c.x(), z - c.z()) - slot.range());
+        }
+        for (Trail trail : trails) {
+            Trail.Spot spot = trail.nearest(x, z, TRAIL_VIEW);
+            if (spot != null) clear = Math.min(clear, spot.distance() - trail.width() / 2);
         }
         return clear;
     }
@@ -366,9 +385,28 @@ public final class RegionLayout {
                     .orElseThrow(() -> new IllegalArgumentException("start names unknown place " + place));
             Point c = layout.centerOf(slot);
             layout.start = new Point(c.x() + number(s, "x"), c.z() + number(s, "z"));
+            if (s.has("yaw")) layout.startYaw = (float) number(s, "yaw");
+        }
+        if (json.has("trails")) {
+            List<Trail> trails = new ArrayList<>();
+            for (JsonElement e : array(json, "trails")) {
+                JsonObject t = e.getAsJsonObject();
+                List<Point> spots = new ArrayList<>();
+                for (JsonElement spot : array(t, "through")) spots.add(layout.beside(string(t, "id"), spot.getAsJsonObject()));
+                trails.add(Trail.through(string(t, "id"), number(t, "width"), spots));
+            }
+            layout.trails = List.copyOf(trails);
         }
         layout.source = json.deepCopy();
         return layout;
+    }
+
+    /** A spot given as a place and the blocks from its middle. */
+    private Point beside(String trail, JsonObject spot) {
+        String place = string(spot, "place");
+        Point c = places.stream().filter(p -> p.id().equals(place)).findFirst().map(this::centerOf)
+                .orElseThrow(() -> new IllegalArgumentException("trail " + trail + " goes to unknown place " + place));
+        return new Point(c.x() + number(spot, "x"), c.z() + number(spot, "z"));
     }
 
     /** A place's own {@code reach}, or that of its kind. Worlds made before decision 0016 have neither in their layout. */

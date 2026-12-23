@@ -1,0 +1,12 @@
+{
+  "name": "npc.rpgmod.village_farmer",
+  "place": "forest_village",
+  "offset": [
+    33,
+    25
+  ],
+  "yaw": 160,
+  "dialogue": "village_farmer",
+  "skin": "village_farmer",
+  "hand": "minecraft:wooden_hoe"
+}

@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.zone.structure;
 
 import dev.itzgamesgd.rpgmod.zone.layout.PlaceSlot;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
+import dev.itzgamesgd.rpgmod.zone.layout.Trail;
 import dev.itzgamesgd.rpgmod.zone.world.RegionBiomeSource;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -9,7 +10,7 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 
 /**
  * Keeps structures that are not the mod's own, such as vanilla villages and outposts, off the places of the region layout
- * and the ground levelled for them, reserved places included (decision 0016). Elsewhere on the map they are left alone.
+ * and the ground levelled for them, reserved places included (decision 0016), and off the trails (decision 0032). Elsewhere on the map they are left alone.
  */
 public final class PlaceGuard {
     private PlaceGuard() {
@@ -33,6 +34,12 @@ public final class PlaceGuard {
             double dx = c.x() - Math.clamp(c.x(), minX, maxX + 1.0);
             double dz = c.z() - Math.clamp(c.z(), minZ, maxZ + 1.0);
             if (Math.hypot(dx, dz) <= slot.range()) return true;
+        }
+        for (Trail trail : layout.trails()) {
+            double wide = trail.width() / 2 + Trail.STEP;
+            for (RegionLayout.Point p : trail.way()) {
+                if (p.x() > minX - wide && p.x() < maxX + wide && p.z() > minZ - wide && p.z() < maxZ + wide) return true;
+            }
         }
         return false;
     }
