@@ -43,7 +43,8 @@ final class RegionLevels implements RegionLevelLookup {
                 String region = json.get("region").getAsString();
                 int level = json.get("level").getAsInt();
                 if (level < 1) throw new IllegalArgumentException("level must be at least 1");
-                if (read.put(region, level) != null) throw new IllegalArgumentException("region " + region + " has two level files");
+                if (read.containsKey(region)) throw new IllegalArgumentException("region " + region + " has two level files");
+                read.put(region, level);
             } catch (Exception e) {
                 logger.error("region level file {} skipped: {}", entry.getKey(), e.getMessage());
             }

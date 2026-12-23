@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import dev.itzgamesgd.rpgmod.core.RegionLevelLookup;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
+import dev.itzgamesgd.rpgmod.zone.layout.Landmark;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionHit;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
 import java.util.Optional;
@@ -16,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Read-only developer commands: {@code /rpgmod zone where} (region, region level, border distance, nearest place)
- * and {@code /rpgmod zone list} (every region and reserved place with its coordinates).
+ * and {@code /rpgmod zone list} (every region, landmark and reserved place with its coordinates).
  */
 final class ZoneCommands {
     private ZoneCommands() {
@@ -66,6 +67,11 @@ final class ZoneCommands {
         for (String id : l.regionIds()) {
             RegionLayout.Point p = l.middleOf(id);
             source.sendSuccess(() -> Component.literal(" region " + id + " middle " + p.blockX() + " " + p.blockZ()), false);
+        }
+        for (Landmark landmark : l.landmarks()) {
+            RegionLayout.Point p = l.centerOf(landmark);
+            source.sendSuccess(() -> Component.literal(" landmark " + landmark.id() + " at " + p.blockX() + " " + p.blockZ()
+                    + " radius " + landmark.radius()), false);
         }
         for (ZoneRegistry.Place p : ZoneRegistry.of(server).places()) {
             source.sendSuccess(() -> Component.literal(" place " + p.id() + " " + p.kind() + " at " + p.x() + " " + p.z()

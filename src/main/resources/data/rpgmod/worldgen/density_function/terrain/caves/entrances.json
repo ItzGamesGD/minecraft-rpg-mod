@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:max",
+  "left": "minecraft:overworld/caves/entrances",
+  "right": "rpgmod:terrain/solid_core"
+}

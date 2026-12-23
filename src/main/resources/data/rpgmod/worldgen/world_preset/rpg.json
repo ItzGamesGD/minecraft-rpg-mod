@@ -3,7 +3,7 @@
     "minecraft:overworld": {
       "type": "minecraft:overworld",
       "generator": {
-        "type": "minecraft:noise",
+        "type": "rpgmod:regions",
         "biome_source": {
           "type": "rpgmod:region_layout",
           "layout": {
@@ -165,6 +165,53 @@
                 "depth": 0.8,
                 "radius": 96
               }
+            ],
+            "landmarks": [
+              {
+                "id": "volcano_peak",
+                "region": "volcano",
+                "along": 0.76,
+                "depth": 0.5,
+                "radius": 380,
+                "lake": {
+                  "block": "minecraft:lava",
+                  "radius": 72,
+                  "level": 198
+                }
+              },
+              {
+                "id": "winter_peak",
+                "region": "winter",
+                "along": 0.75,
+                "depth": 0.55,
+                "radius": 320
+              },
+              {
+                "id": "winter_lake",
+                "region": "winter",
+                "along": 0.2,
+                "depth": 0.35,
+                "radius": 150,
+                "lake": {
+                  "block": "minecraft:water",
+                  "radius": 88,
+                  "level": 104
+                }
+              },
+              {
+                "id": "desert_great_dune",
+                "region": "desert",
+                "along": 0.75,
+                "depth": 0.5,
+                "radius": 240
+              },
+              {
+                "id": "desert_mesa",
+                "region": "desert",
+                "along": 0.2,
+                "depth": 0.35,
+                "radius": 160
+              }
             ]
           },
           "biomes": {
@@ -176,8 +223,7 @@
                 "minecraft:dark_forest"
               ],
               "peaks": "minecraft:windswept_forest",
-              "river": "minecraft:river",
-              "ocean": "minecraft:lukewarm_ocean"
+              "river": "minecraft:river"
             },
             "plains": {
               "land": [
@@ -186,44 +232,51 @@
                 "minecraft:meadow"
               ],
               "peaks": "minecraft:stony_peaks",
-              "river": "minecraft:river",
-              "ocean": "minecraft:ocean"
+              "river": "minecraft:river"
             },
             "volcano": {
               "land": [
-                "minecraft:badlands",
-                "minecraft:eroded_badlands",
-                "minecraft:windswept_gravelly_hills"
+                "rpgmod:volcanic_waste"
               ],
               "peaks": "minecraft:stony_peaks",
-              "river": "minecraft:river",
-              "ocean": "minecraft:warm_ocean"
+              "river": "minecraft:river"
             },
             "winter": {
               "land": [
-                "minecraft:snowy_plains",
-                "minecraft:snowy_taiga",
-                "minecraft:grove"
+                "rpgmod:snow_range"
               ],
               "peaks": "minecraft:frozen_peaks",
-              "river": "minecraft:frozen_river",
-              "ocean": "minecraft:frozen_ocean"
+              "river": "minecraft:frozen_river"
             },
             "desert": {
               "land": [
-                "minecraft:desert"
+                "rpgmod:dunes"
               ],
               "peaks": "minecraft:stony_peaks",
-              "river": "minecraft:river",
-              "ocean": "minecraft:warm_ocean"
+              "river": "minecraft:river"
             }
+          },
+          "landmark_biomes": {
+            "volcano_peak": "rpgmod:volcano",
+            "desert_mesa": "minecraft:badlands"
           },
           "outside": {
             "type": "minecraft:multi_noise",
             "preset": "minecraft:overworld"
           }
         },
-        "settings": "minecraft:overworld"
+        "settings": "minecraft:overworld",
+        "density_functions": {
+          "minecraft:overworld/continents": "rpgmod:terrain/continents",
+          "minecraft:overworld/offset": "rpgmod:terrain/offset",
+          "minecraft:overworld/factor": "rpgmod:terrain/factor",
+          "minecraft:overworld/jaggedness": "rpgmod:terrain/jaggedness",
+          "minecraft:overworld/preliminary_surface_level": "rpgmod:terrain/surface_level",
+          "minecraft:overworld/caves/entrances": "rpgmod:terrain/caves/entrances",
+          "minecraft:overworld/caves/noodle": "rpgmod:terrain/caves/noodle",
+          "minecraft:overworld/caves/pillars": "rpgmod:terrain/caves/pillars"
+        },
+        "material_rule": "rpgmod:rpg"
       }
     },
     "minecraft:the_end": {

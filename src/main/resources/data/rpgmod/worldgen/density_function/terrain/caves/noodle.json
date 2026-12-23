@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:max",
+  "left": "minecraft:overworld/caves/noodle",
+  "right": "rpgmod:terrain/solid_core"
+}

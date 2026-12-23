@@ -1,0 +1,43 @@
+{
+  "type": "minecraft:cache",
+  "input": {
+    "type": "rpgmod:map_edge_blend",
+    "width": 96,
+    "inside": {
+      "type": "rpgmod:region_blend",
+      "width": 96,
+      "regions": {
+        "forest": {
+          "type": "minecraft:add",
+          "left": "rpgmod:terrain/height",
+          "right": -14
+        },
+        "plains": {
+          "type": "minecraft:min",
+          "left": {
+            "type": "minecraft:add",
+            "left": "rpgmod:terrain/height",
+            "right": -14
+          },
+          "right": 48
+        },
+        "volcano": {
+          "type": "minecraft:add",
+          "left": "rpgmod:terrain/height",
+          "right": -14
+        },
+        "winter": {
+          "type": "minecraft:add",
+          "left": "rpgmod:terrain/height",
+          "right": -14
+        },
+        "desert": {
+          "type": "minecraft:add",
+          "left": "rpgmod:terrain/height",
+          "right": -14
+        }
+      }
+    },
+    "outside": "minecraft:overworld/preliminary_surface_level"
+  }
+}

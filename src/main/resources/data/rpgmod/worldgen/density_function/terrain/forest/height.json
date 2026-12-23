@@ -1,0 +1,56 @@
+{
+  "type": "minecraft:lerp",
+  "alpha": {
+    "type": "minecraft:spline",
+    "spline": {
+      "coordinate": {
+        "type": "rpgmod:slot_distance",
+        "slot": "forest_town"
+      },
+      "points": [
+        {
+          "location": 1.0,
+          "value": 0,
+          "derivative": 0.0
+        },
+        {
+          "location": 2.4,
+          "value": 1,
+          "derivative": 0.0
+        }
+      ]
+    }
+  },
+  "first": 70,
+  "second": {
+    "type": "minecraft:max",
+    "left": {
+      "type": "minecraft:add",
+      "left": {
+        "type": "minecraft:add",
+        "left": 76,
+        "right": {
+          "type": "minecraft:mul",
+          "left": {
+            "type": "minecraft:noise",
+            "noise": "rpgmod:terrain_broad",
+            "xz_scale": 1.0,
+            "y_scale": 0.0
+          },
+          "right": 14
+        }
+      },
+      "right": {
+        "type": "minecraft:mul",
+        "left": {
+          "type": "minecraft:noise",
+          "noise": "rpgmod:terrain_detail",
+          "xz_scale": 1.0,
+          "y_scale": 0.0
+        },
+        "right": 4
+      }
+    },
+    "right": 65
+  }
+}
