@@ -21,7 +21,7 @@ PR에서 `tools/structures/**`나 `vendor/mcbuild/**`가 바뀌면 `.github/work
 
 `RPG` 세계의 구조물은 `tools/structures/rpg/`의 코드로 만듭니다(결정 0015). 위의 블루프린트와는 따로입니다.
 
-- `places.py`: 장소 자리에 서는 15곳. `wild.py`: 지역에 흩어지는 48종. `parts.py`, `kit.py`: 같이 쓰는 부품과 도구. `loot.py`: 상자 전리품(자리 표시).
+- `places.py`: 장소 자리에 서는 15곳(`shelved=True`인 것은 게임에 넣지 않음). `wild.py`: 지역에 흩어지는 48종. `parts.py`, `kit.py`: 같이 쓰는 부품과 도구. `loot.py`: 상자 전리품(자리 표시).
 - 좌표: 가운데가 (0, 0), y 0이 땅 표면 블록, 앞은 남쪽.
 - 새 구조물은 `wild.py`에 `@wild("id", "이름", "지역", ..., weight=2)` 함수를 하나 더하고 `build.py`를 돌리면 끝입니다. 자바 코드는 고치지 않습니다.
 - `build.py`가 쓰는 `src/main/resources/data/rpgmod/`의 `structure/`, `worldgen/structure/`, `worldgen/structure_set/`, `loot_table/chests/`는 손으로 고치지 않습니다. 돌릴 때마다 새로 씁니다.

@@ -337,7 +337,7 @@ public final class RegionLayout {
                     lake = new Landmark.Lake(string(k, "block"), integer(k, "radius"), integer(k, "level"));
                 }
                 landmarks.add(new Landmark(string(l, "id"), string(l, "region"), number(l, "along"), number(l, "depth"),
-                        integer(l, "radius"), lake));
+                        integer(l, "radius"), lake, flows(l), vents(l)));
             }
         }
         RegionLayout layout = new RegionLayout(radius, centerRegion, fraction, ring, start, centerBorder, ringBorder,
@@ -352,6 +352,26 @@ public final class RegionLayout {
         }
         layout.source = json.deepCopy();
         return layout;
+    }
+
+    private static List<LavaFlow> flows(JsonObject landmark) {
+        List<LavaFlow> flows = new ArrayList<>();
+        if (!landmark.has("flows")) return flows;
+        for (JsonElement e : array(landmark, "flows")) {
+            JsonObject f = e.getAsJsonObject();
+            flows.add(new LavaFlow(string(f, "id"), string(f, "block"), number(f, "angle"), number(f, "from"), number(f, "to"),
+                    number(f, "width"), number(f, "bend")));
+        }
+        return flows;
+    }
+
+    private static List<Landmark.Vent> vents(JsonObject landmark) {
+        List<Landmark.Vent> vents = new ArrayList<>();
+        if (!landmark.has("vents")) return vents;
+        for (JsonElement e : array(landmark, "vents")) {
+            vents.add(new Landmark.Vent(number(e.getAsJsonObject(), "angle"), number(e.getAsJsonObject(), "at")));
+        }
+        return vents;
     }
 
     private static BorderStyle border(JsonObject json) {

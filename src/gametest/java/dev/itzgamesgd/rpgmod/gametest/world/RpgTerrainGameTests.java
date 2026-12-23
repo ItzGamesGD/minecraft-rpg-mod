@@ -3,6 +3,7 @@ package dev.itzgamesgd.rpgmod.gametest.world;
 import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
 import dev.itzgamesgd.rpgmod.zone.layout.Landmark;
+import dev.itzgamesgd.rpgmod.zone.layout.LavaFlow;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionHit;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
 import dev.itzgamesgd.rpgmod.zone.world.RegionBiomeSource;
@@ -107,6 +108,7 @@ public final class RpgTerrainGameTests {
         Landmark volcano = w.landmark("volcano_peak");
         RegionLayout.Point c = w.layout().centerOf(volcano);
         int level = volcano.lake().level();
+        LavaFlow main = volcano.flows().stream().filter(f -> f.id().equals("main")).findFirst().orElseThrow();
         int peak = 0;
         for (int a = 0; a < 360; a += 10) {
             int rim = 0;
@@ -114,7 +116,10 @@ public final class RpgTerrainGameTests {
                 RegionLayout.Point o = RegionLayout.polar(a, d * volcano.radius());
                 rim = Math.max(rim, w.ground(c.x() + o.x(), c.z() + o.z()));
             }
-            ctx.assertTrue(rim >= level, "the crater rim at " + a + " degrees is " + rim + ", below its lava at " + level);
+            // One side is breached on purpose: there the lava spills over and drops a step or two into its flow.
+            boolean breach = Math.abs(Math.IEEEremainder(a - main.angleAt(0.2), 360.0)) < 20.0;
+            int low = breach ? level - 3 : level;
+            ctx.assertTrue(rim >= low, "the crater rim at " + a + " degrees is " + rim + ", below " + low);
             peak = Math.max(peak, rim);
         }
         between(ctx, "volcano peak y", 180, 250, peak);
@@ -127,7 +132,29 @@ public final class RpgTerrainGameTests {
         double sx = c.x() + slope.x();
         double sz = c.z() + slope.z();
         isBlock(ctx, "volcano slope", w.block(sx, w.realSurface(sx, sz) - 1, sz), Blocks.BASALT, Blocks.SMOOTH_BASALT,
-                Blocks.BLACKSTONE, Blocks.MAGMA_BLOCK);
+                Blocks.BLACKSTONE, Blocks.MAGMA_BLOCK, Blocks.TUFF, Blocks.GRAVEL, Blocks.COBBLED_DEEPSLATE);
+
+        // Lava runs down the outside too.
+        for (LavaFlow flow : volcano.flows()) {
+            if (!flow.block().equals("minecraft:lava")) continue;
+            int lava = 0;
+            int first = 0;
+            int last = 0;
+            for (double d = Math.max(flow.from(), 0.24); d < flow.to(); d += 0.04) {
+                RegionLayout.Point o = RegionLayout.polar(flow.angleAt(d), d * volcano.radius());
+                int top = w.realSurface(c.x() + o.x(), c.z() + o.z());
+                if (first == 0) first = top;
+                last = top;
+                for (int dx = -2; dx <= 2; dx++) {
+                    double x = c.x() + o.x() + dx;
+                    double z = c.z() + o.z();
+                    if (w.block(x, w.realSurface(x, z) - 1, z).is(Blocks.LAVA)) lava++;
+                }
+            }
+            System.out.println("RPG_TERRAIN flow " + flow.id() + " from y " + first + " to " + last + ", lava blocks " + lava);
+            ctx.assertTrue(lava >= 10, "flow " + flow.id() + " has only " + lava + " lava blocks");
+            ctx.assertTrue(first - last >= 40, "flow " + flow.id() + " only drops from " + first + " to " + last);
+        }
         ctx.succeed();
     }
 

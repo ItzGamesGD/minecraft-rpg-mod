@@ -42,6 +42,9 @@ class StructureDataTest {
         return ids;
     }
 
+    /** Reserved, but without a building for now: the dwarven forge town is shelved. */
+    private static final Set<String> EMPTY = Set.of("volcano_town");
+
     @Test
     void everyReservedPlaceHasExactlyOneStructure() throws Exception {
         RegionLayout layout = RegionLayout.parse(RegionLayoutTest.shipped());
@@ -50,8 +53,9 @@ class StructureDataTest {
             if (!e.getValue().has("place")) continue;
             assertEquals(null, builtOn.put(e.getValue().get("place").getAsString(), e.getKey()), "two structures on one place");
         }
-        assertEquals(Set.copyOf(layout.places().stream().map(PlaceSlot::id).toList()), builtOn.keySet());
+        assertEquals(Set.copyOf(layout.places().stream().map(PlaceSlot::id).filter(id -> !EMPTY.contains(id)).toList()), builtOn.keySet());
         for (PlaceSlot slot : layout.places()) {
+            if (EMPTY.contains(slot.id())) continue;
             JsonObject s = structures().get(builtOn.get(slot.id()));
             JsonArray min = s.getAsJsonArray("min");
             JsonArray size = s.getAsJsonArray("size");
@@ -105,6 +109,27 @@ class StructureDataTest {
             assertEquals(5.0, layout.clearAt(c.x() + slot.radius() + 5.0, c.z()), 1.0E-6);
         }
         assertTrue(layout.clearAt(0.0, -layout.centerRadius()) <= 0.0, "the river is a border");
+    }
+
+    @Test
+    void volcanoFlowsRunOutwardWithoutTouchingEachOther() throws Exception {
+        Landmark volcano = RegionLayout.parse(RegionLayoutTest.shipped()).landmarks().stream()
+                .filter(l -> l.id().equals("volcano_peak")).findFirst().orElseThrow();
+        double radius = volcano.radius();
+        assertTrue(volcano.flows().stream().anyMatch(f -> f.block().equals("minecraft:lava") && f.from() * radius < volcano.lake().radius()),
+                "one flow should start in the crater");
+        for (LavaFlow flow : volcano.flows()) {
+            for (double d = flow.from(); d <= flow.to(); d += 0.01) {
+                RegionLayout.Point p = RegionLayout.polar(flow.angleAt(d), d * radius);
+                assertTrue(flow.distance(p.x(), p.z(), radius) < 0.0, flow.id() + " should cover its own middle at " + d);
+                for (LavaFlow other : volcano.flows()) {
+                    assertTrue(other == flow || other.distance(p.x(), p.z(), radius) > 12.0, flow.id() + " runs into " + other.id() + " at " + d);
+                }
+            }
+            RegionLayout.Point behind = RegionLayout.polar(flow.angleAt(flow.to()) + 180.0, flow.to() * radius);
+            assertTrue(flow.distance(behind.x(), behind.z(), radius) > radius * 0.5);
+        }
+        assertThrows(IllegalArgumentException.class, () -> new LavaFlow("x", "minecraft:lava", 0, 0.5, 0.4, 3, 0));
     }
 
     @Test

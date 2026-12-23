@@ -494,7 +494,8 @@ def dwarf_house(n=0):
     return c
 
 
-@place("dwarf_forge_town", "드워프 대장장이 마을", "volcano_town", "deepslate")
+# Shelved (2026-12-23): a walled town looked forced into the volcano. It comes back when it has a fitting site.
+@place("dwarf_forge_town", "드워프 대장장이 마을", "volcano_town", "deepslate", shelved=True)
 def dwarf_forge_town():
     c = Canvas(92, 56, down=6)
     c.ground(88, "smooth_basalt", "basalt", "deepslate", clear=5, depth=3, rough=1)

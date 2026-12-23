@@ -60,14 +60,20 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
      */
     private static final int VIEW_DISTANCE = 12;
     private static final int WIDEST_VIEW = 15;
+    private static final int FARTHEST_VIEW = 28;
 
     /**
      * What to photograph. The straight-down photo is taken {@code above} blocks over (x, z). The slanted one is taken
-     * from {@code back} blocks away, {@code up} blocks over the ground of (x, z), looking at it.
+     * from {@code back} blocks away, {@code up} blocks over the ground of (x, z), looking at it. No straight-down photo
+     * if {@code above} is 0.
      */
-    private record Spot(String name, double x, double z, float yaw, int back, int up, int above) {
+    private record Spot(String name, double x, double z, float yaw, int back, int up, int above, int view) {
+        Spot(String name, double x, double z, float yaw, int back, int up, int above) {
+            this(name, x, z, yaw, back, up, above, VIEW_DISTANCE);
+        }
+
         Spot {
-            if (Math.max(Math.hypot(back, up), above) >= VIEW_DISTANCE * 16) {
+            if (Math.max(Math.hypot(back, up), above) >= view * 16) {
                 throw new IllegalArgumentException(name + " is photographed from beyond the view distance");
             }
         }
@@ -101,7 +107,7 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
         properties.setProperty("level-seed", Long.toString(SEED));
         // The test runs server and client in step, so one slow software-rendered frame looks like a hung server.
         properties.setProperty("max-tick-time", "-1");
-        properties.setProperty("view-distance", Integer.toString(WIDEST_VIEW));
+        properties.setProperty("view-distance", Integer.toString(ONLY.contains("far-") ? FARTHEST_VIEW : WIDEST_VIEW));
         // The test world is made by the client's world-creation screen before the server starts, so level-type in the
         // server properties is never read. Pick the 'RPG' preset and the seed on that screen instead. The consistent
         // test settings would switch it back to a flat world.
@@ -152,12 +158,15 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
                     level.getChunk(bx >> 4, bz >> 4);
                     return level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
                 });
+                see(context, connection, spot.view());
                 double yaw = Math.toRadians(spot.yaw());
                 RegionLayout.Point from = new RegionLayout.Point(spot.x() + Math.sin(yaw) * spot.back(), spot.z() - Math.cos(yaw) * spot.back());
                 float pitch = (float) Math.toDegrees(Math.atan2(spot.up(), spot.back()));
                 capture(context, server, connection, spot.name(), spot.yaw(), from, ground + spot.up(), pitch, "view");
+                shots++;
+                if (spot.above() == 0) continue;
                 capture(context, server, connection, spot.name(), spot.yaw(), new RegionLayout.Point(spot.x(), spot.z()), ground + spot.above(), 90.0F, "top");
-                shots += 2;
+                shots++;
             }
             List<StructureSpot> structures = server.computeOnServer(s -> structureSpots(world(s.overworld())));
             for (StructureSpot spot : structures) {
@@ -200,6 +209,15 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
         // The edge of the map, north of the plains, looking out.
         RegionLayout.Point edge = RegionLayout.polar(0.0, layout.radius());
         spots.add(new Spot("border-edge-north", edge.x(), edge.z(), 180.0F, 90, 40, 90));
+        // The whole volcano from outside its foot, on all four sides. That takes a lot of ground, so only when asked for.
+        if (ONLY.contains("far-")) {
+            for (Landmark landmark : layout.landmarks()) {
+                RegionLayout.Point p = layout.centerOf(landmark);
+                for (int yaw = 0; yaw < 360; yaw += 90) {
+                    spots.add(new Spot("far-" + landmark.id() + "-" + yaw, p.x(), p.z(), yaw, landmark.radius() + 20, 0, 0, FARTHEST_VIEW));
+                }
+            }
+        }
         if (!ONLY.isBlank()) spots.removeIf(spot -> !asked(spot.name()));
         return spots;
     }

@@ -18,12 +18,12 @@
               "derivative": 0.0
             },
             {
-              "location": 0.5,
+              "location": 0.85,
               "value": 1,
               "derivative": 0.0
             },
             {
-              "location": 0.7,
+              "location": 1.05,
               "value": -10,
               "derivative": 0.0
             }
@@ -81,10 +81,6 @@
       "plains_boss": {
         "value": 1,
         "reach": 1.8
-      },
-      "volcano_town": {
-        "value": 1,
-        "reach": 1.7
       },
       "volcano_tower": {
         "value": 1,

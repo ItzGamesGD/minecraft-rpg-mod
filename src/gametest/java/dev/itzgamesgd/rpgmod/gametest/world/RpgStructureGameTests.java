@@ -202,6 +202,11 @@ public final class RpgStructureGameTests {
         for (PlaceSlot slot : w.layout().places()) {
             RegionLayout.Point c = w.layout().centerOf(slot);
             List<Standing> here = startsAt(w, sites, new ChunkPos(c.blockX() >> 4, c.blockZ() >> 4));
+            // The dwarven forge town is shelved; its place stays reserved and empty.
+            if (slot.id().equals("volcano_town")) {
+                ctx.assertTrue(here.isEmpty(), "volcano_town should be empty for now");
+                continue;
+            }
             ctx.assertTrue(here.size() == 1, slot.id() + " has " + here.stream().map(Standing::id).toList());
             Standing s = here.getFirst();
             ctx.assertTrue(s.structure().place().orElse("").equals(slot.id()), slot.id() + " got " + s.id());

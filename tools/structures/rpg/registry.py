@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 SITES: dict[str, "Site"] = {}
+SHELVED: dict[str, "Site"] = {}  # finished, but not put into the mod for now
 
 
 @dataclass
@@ -28,9 +29,9 @@ def wild(id, name, *regions, weight=2, slope=9, foundation="stone"):
     return add
 
 
-def place(id, name, slot, foundation="stone"):
-    """The one structure built on a place slot of the region layout."""
+def place(id, name, slot, foundation="stone", shelved=False):
+    """The one structure built on a place slot of the region layout. A shelved one leaves its slot empty."""
     def add(f):
-        SITES[id] = Site(id, name, f, (slot.split("_")[0],), 0, 99, foundation, slot)
+        (SHELVED if shelved else SITES)[id] = Site(id, name, f, (slot.split("_")[0],), 0, 99, foundation, slot)
         return f
     return add
