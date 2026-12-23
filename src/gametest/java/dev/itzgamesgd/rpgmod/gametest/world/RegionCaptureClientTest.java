@@ -55,7 +55,7 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
     private static final int CHUNK_TIMEOUT = 20 * 240;
 
     /** Chunks the server sends and the client draws. Whatever a photo should show has to be within 16 times this. */
-    private static final int VIEW_DISTANCE = 12;
+    private static final int VIEW_DISTANCE = 15;
 
     /**
      * What to photograph. The straight-down photo is taken {@code above} blocks over (x, z). The slanted one is taken
@@ -200,7 +200,7 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
         List<StructureSpot> spots = new ArrayList<>();
         for (RpgStructureGameTests.Standing s : RpgStructureGameTests.placed(world)) {
             int reach = s.structure().reach();
-            spots.add(StructureSpot.of("place", s, reach > 40 ? reach * 3 / 2 : 55, reach > 40 ? reach * 4 / 5 : 35));
+            spots.add(StructureSpot.of("place", s, reach > 40 ? reach * 7 / 5 : 75, reach > 40 ? reach * 4 / 5 : 40));
         }
         if (ONLY.contains("wild")) {
             for (RpgStructureGameTests.Standing s : RpgStructureGameTests.firstOfEachKind(RpgStructureGameTests.scattered(world))) {

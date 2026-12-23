@@ -57,6 +57,17 @@ def world_tree():
         if abs(math.cos(a)) * r < 6 or abs(math.sin(a)) * r < 6:
             r = 24
         c.curve([(math.cos(a) * 12, 10, math.sin(a) * 12), (math.cos(a + .1) * 20, 5, math.sin(a + .1) * 20), (math.cos(a) * r, 1, math.sin(a) * r), (math.cos(a) * (r + 5), -3, math.sin(a) * (r + 5))], 3.6, 1.1, bark, steps=7)
+    # The crown keeps the daylight out, so the tree glows by itself: knots in the bark, and lamps among the roots.
+    def knots(X, Y, Z):
+        a = np.arctan2(Z, X)
+        turn = (a * 5 / math.pi + Y * 0.11) % 1.0
+        return trunk(X, Y, Z) & (np.hypot(X, Z) >= rad(Y) - 2.2) & (turn < 0.22) & (noise(X // 2, Y // 2, Z // 2, 77) > 0.55)
+    c.shape(-24, 2, -24, 24, 88, 24, knots, Mix(("shroomlight", 3), ("verdant_froglight[axis=y]", 1), seed=12))
+    for r, n in ((23, 12), (31, 16), (39, 20)):
+        for x, z in ring(r, n, r * 0.1):
+            if c.get(round(x), 1, round(z)) is None and c.get(round(x), 0, round(z)) != "water":
+                c.set(round(x), 1, round(z), "birch_fence")
+                c.put(round(x), 2, round(z), "lantern[hanging=false]", only="empty")
     c.cyl(0, 0, 7.5, 1, 74, "air")
     for y in range(0, 75, 12):
         c.cyl(0, 0, 7.5, y, y, "birch_planks")
