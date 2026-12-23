@@ -1,21 +1,16 @@
 name: Region capture
 
-# Decisions 0013 to 0015: a real client on a dedicated server running the 'RPG' world type flies to the middle of each
-# region, to each landmark (volcano, snow peak, ...) and to each kind of border, and takes a slanted and a straight-down
-# screenshot at each, and at each place, built or reserved. It also draws the biome map and the height map of the same world, to compare the photos with.
-# It records what the client shows; a person judges it. Runs on demand, and on pull requests that change world generation.
+# Decisions 0013 to 0016: a real client on a dedicated server running the 'RPG' world type flies to the middle of each
+# region, to each landmark (volcano, snow peak, ...), to each kind of border and to each place, built or reserved, and
+# takes a slanted and a straight-down screenshot at each. It also draws the biome map and the height map of the same
+# world, to compare the photos with. It records what the client shows; a person judges it. Runs only when started by
+# hand, because all of it takes about an hour. Fill in `only` for a few spots.
 on:
   workflow_dispatch:
     inputs:
       only:
         description: 'Only spots whose name contains one of these words, comma separated (empty: all; wild: one of each scattered structure)'
         default: ''
-  pull_request:
-    paths:
-      - 'src/main/java/dev/itzgamesgd/rpgmod/zone/**'
-      - 'src/main/resources/data/rpgmod/worldgen/**'
-      - 'src/gametest/java/dev/itzgamesgd/rpgmod/gametest/world/**'
-      - '.github/workflows/region-capture.yml'
 
 permissions:
   contents: read
