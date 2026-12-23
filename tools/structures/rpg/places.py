@@ -65,9 +65,9 @@ def world_tree():
     c.shape(-24, 2, -24, 24, 88, 24, knots, Mix(("shroomlight", 3), ("verdant_froglight[axis=y]", 1), seed=12))
     for r, n in ((23, 12), (31, 16), (39, 20)):
         for x, z in ring(r, n, r * 0.1):
-            if c.get(round(x), 1, round(z)) is None and c.get(round(x), 0, round(z)) != "water":
+            if c.get(round(x), 1, round(z)) in (None, "air") and c.get(round(x), 0, round(z)) not in (None, "air", "water"):
                 c.set(round(x), 1, round(z), "birch_fence")
-                c.put(round(x), 2, round(z), "lantern[hanging=false]", only="empty")
+                c.set(round(x), 2, round(z), "lantern[hanging=false]")
     c.cyl(0, 0, 7.5, 1, 74, "air")
     for y in range(0, 75, 12):
         c.cyl(0, 0, 7.5, y, y, "birch_planks")

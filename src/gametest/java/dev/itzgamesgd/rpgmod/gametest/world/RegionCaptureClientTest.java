@@ -54,8 +54,12 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
     /** Ticks to wait for new ground to be generated, sent and drawn; software rendering is slow. */
     private static final int CHUNK_TIMEOUT = 20 * 240;
 
-    /** Chunks the server sends and the client draws. Whatever a photo should show has to be within 16 times this. */
-    private static final int VIEW_DISTANCE = 15;
+    /**
+     * Chunks the server sends and the client draws. Whatever a photo should show has to be within 16 times this. Making
+     * the ground takes most of the time, so structures are photographed with no more than each needs, up to the widest.
+     */
+    private static final int VIEW_DISTANCE = 12;
+    private static final int WIDEST_VIEW = 15;
 
     /**
      * What to photograph. The straight-down photo is taken {@code above} blocks over (x, z). The slanted one is taken
@@ -74,11 +78,12 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
      * stands {@code back} blocks away and {@code up} blocks higher, or above the trees and hills there, and looks a third
      * of the way up the structure.
      */
-    private record StructureSpot(String name, BlockPos middle, float yaw, int back, int up, int height) {
+    private record StructureSpot(String name, BlockPos middle, float yaw, int back, int up, int height, int view) {
         static StructureSpot of(String kind, RpgStructureGameTests.Standing s, int back, int up) {
             Direction front = s.rotation().rotate(Direction.SOUTH);
             return new StructureSpot(kind + "-" + s.id(), s.middle(), front.getOpposite().toYRot(), back, up,
-                    s.structure().min().getY() + s.structure().size().getY());
+                    s.structure().min().getY() + s.structure().size().getY(),
+                    Math.clamp((back + s.structure().reach()) / 16 + 2, 7, WIDEST_VIEW));
         }
     }
 
@@ -96,7 +101,7 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
         properties.setProperty("level-seed", Long.toString(SEED));
         // The test runs server and client in step, so one slow software-rendered frame looks like a hung server.
         properties.setProperty("max-tick-time", "-1");
-        properties.setProperty("view-distance", Integer.toString(VIEW_DISTANCE));
+        properties.setProperty("view-distance", Integer.toString(WIDEST_VIEW));
         // The test world is made by the client's world-creation screen before the server starts, so level-type in the
         // server properties is never read. Pick the 'RPG' preset and the seed on that screen instead. The consistent
         // test settings would switch it back to a flat world.
@@ -116,12 +121,7 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
             // The test framework sets the client to 5 chunks, 80 blocks. Ground further below the camera than that is not
             // drawn, and a straight-down photo then shows the noon moon under the horizon.
             // The server has to be told as well, or it keeps sending 5 chunks.
-            context.runOnClient(c -> {
-                c.options.renderDistance().set(VIEW_DISTANCE);
-                c.options.broadcastOptions();
-            });
-            connection.waitForClientboundPackets();
-            context.waitTicks(20);
+            see(context, connection, VIEW_DISTANCE);
             RegionLayout layout = server.computeOnServer(s -> {
                 if (!(s.overworld().getChunkSource().getGenerator().getBiomeSource() instanceof RegionBiomeSource source)) {
                     throw new AssertionError("the server world is not the RPG world type: "
@@ -133,6 +133,14 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
                 command(s, "gamerule spawn_mobs false");
                 player(s).setGameMode(GameType.SPECTATOR);
                 return source.layout();
+            });
+            // Decision 0015: a new world starts on the plaza, not in the crown of the World Tree.
+            server.runOnServer(s -> {
+                BlockPos spawn = s.overworld().getRespawnData().pos();
+                System.out.println("RPG_REGION_START " + spawn.toShortString());
+                if (spawn.getX() != layout.start().blockX() || spawn.getZ() != layout.start().blockZ() || spawn.getY() > 80) {
+                    throw new AssertionError("a new world starts at " + spawn);
+                }
             });
             server.runOnServer(s -> drawMaps(s.overworld()));
             int shots = 0;
@@ -162,6 +170,7 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
                     return Math.max(spot.middle().getY() + spot.up(), top + 5);
                 });
                 float pitch = (float) Math.toDegrees(Math.atan2(y + 1.6 - spot.middle().getY() - spot.height() / 3.0, spot.back()));
+                see(context, connection, spot.view());
                 capture(context, server, connection, spot.name(), spot.yaw(), from, y, pitch, "view");
                 shots++;
             }
@@ -269,9 +278,18 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
         }
     }
 
+    private static void see(ClientGameTestContext context, TestDedicatedServerConnection connection, int chunks) {
+        context.runOnClient(c -> {
+            c.options.renderDistance().set(chunks);
+            c.options.broadcastOptions();
+        });
+        connection.waitForClientboundPackets();
+        context.waitTicks(20);
+    }
+
     private static boolean hasGroundInView(Minecraft client) {
         ChunkPos center = client.player.chunkPosition();
-        int radius = VIEW_DISTANCE - 1;
+        int radius = client.options.renderDistance().get() - 1;
         for (int x = -radius; x <= radius; x++) {
             for (int z = -radius; z <= radius; z++) {
                 if (x * x + z * z <= radius * radius && !client.level.getChunkSource().hasChunk(center.x() + x, center.z() + z)) return false;
