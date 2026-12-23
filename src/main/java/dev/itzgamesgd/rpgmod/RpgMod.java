@@ -4,6 +4,7 @@ import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
+import dev.itzgamesgd.rpgmod.core.event.KillCredits;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
 import java.util.ArrayList;
@@ -23,6 +24,7 @@ public final class RpgMod implements ModInitializer {
     public void onInitialize() {
         DataFolders.install();
         Materials.install();
+        KillCredits.install();
         RpgScreens.install();
         for (RpgModule module : RpgModules.all()) {
             module.initialize(SERVICES);

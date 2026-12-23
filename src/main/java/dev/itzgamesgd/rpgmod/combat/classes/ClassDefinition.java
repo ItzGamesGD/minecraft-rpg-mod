@@ -3,6 +3,7 @@ package dev.itzgamesgd.rpgmod.combat.classes;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.itzgamesgd.rpgmod.core.data.Json;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -64,7 +65,7 @@ public record ClassDefinition(String id, int order, String name, boolean selecta
         if (!json.has(field) || !json.get(field).isJsonPrimitive()) {
             throw new IllegalArgumentException("class " + id + ": " + field + " is missing");
         }
-        return json.get(field).getAsInt();
+        return Json.integer(json.get(field), "class " + id + ": " + field);
     }
 
     private static JsonObject object(JsonElement element, String id, String field) {

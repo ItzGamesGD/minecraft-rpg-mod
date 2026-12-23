@@ -1,0 +1,17 @@
+{
+  "mobs": [
+    "minecraft:pillager",
+    "minecraft:vindicator"
+  ],
+  "money": {
+    "min": 20,
+    "max": 30
+  },
+  "materials": {
+    "hard_steel": {
+      "chance": 0.6,
+      "min": 1,
+      "max": 2
+    }
+  }
+}
