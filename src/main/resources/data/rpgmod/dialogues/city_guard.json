@@ -1,0 +1,16 @@
+{
+  "text": [
+    "dialogue.rpgmod.city_guard.hello.0",
+    "dialogue.rpgmod.city_guard.hello.1"
+  ],
+  "options": [
+    {
+      "label": "dialogue.rpgmod.city_guard.smith",
+      "say": "dialogue.rpgmod.city_guard.smith.say"
+    },
+    {
+      "label": "dialogue.rpgmod.city_guard.news",
+      "say": "dialogue.rpgmod.city_guard.news.say"
+    }
+  ]
+}

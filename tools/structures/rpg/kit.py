@@ -398,7 +398,7 @@ class Canvas:
         for k in range(h + 2):
             t = k / (h + 1)
             if k >= 2:
-                self.cyl(x, z, max(0, r * (1 - t) * (1.0 if k % 2 else 0.6)), y + k, y + k, leaf, only="empty")
+                self.cyl(x, z, max(1 if k <= h else 0, r * (1 - t) * (1.0 if k % 2 else 0.6)), y + k, y + k, leaf, only="empty")
         self.box(x, y, z, x, y + h, z, log(wood))
         self.set(x, y + h + 1, z, leaf)
 

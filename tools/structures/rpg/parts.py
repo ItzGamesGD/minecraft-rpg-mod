@@ -177,6 +177,11 @@ def tent(w=5, d=7, cloth="red_wool", trim="white_wool", pole="oak_fence", loot=N
     c.bed(rx - 2, 1, -rz + 2, "north", "white")
     if loot:
         c.chest(-1, 1, -rz + 1, "south", loot, "barrel")
+    else:
+        c.set(-1, 1, -rz + 1, "barrel[facing=up,open=false]")
+    c.set(-1, 2, -rz + 1, "lantern[hanging=false]")
+    c.box(-1, 1, -rz + 3, 1, 1, rz - 1, "brown_carpet", only="empty")
+    c.box(0, 1, -rz + 2, 0, 1, rz - 1, trim.replace("_wool", "_carpet") if trim.endswith("_wool") else "white_carpet")
     return c
 
 

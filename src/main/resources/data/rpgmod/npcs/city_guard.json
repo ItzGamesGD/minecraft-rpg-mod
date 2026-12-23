@@ -1,0 +1,12 @@
+{
+  "name": "npc.rpgmod.city_guard",
+  "place": "plains_town",
+  "offset": [
+    4,
+    90
+  ],
+  "yaw": 0,
+  "dialogue": "city_guard",
+  "skin": "city_guard",
+  "hand": "minecraft:iron_spear"
+}

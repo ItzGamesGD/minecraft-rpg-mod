@@ -21,6 +21,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A goblin. It hops when it spots someone, runs at them, and winds up before it strikes: the blow lands only at the
@@ -118,6 +119,15 @@ public final class Goblin extends Monster {
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         if (hopLeft > 0) hopLeft--;
+        if (tickCount % 10 != 0) return;
+        // Whoever reaches the camp is left alone, and a goblin that ran in after them turns around.
+        LivingEntity target = getTarget();
+        if (target != null && Goblins.isSafe(level, target.getX(), target.getZ())) setTarget(null);
+        if (Goblins.isSafe(level, getX(), getZ())) {
+            setTarget(null);
+            Vec3 out = Goblins.wayOut(level, position());
+            getNavigation().moveTo(out.x, out.y, out.z, 1.2);
+        }
     }
 
     @Override

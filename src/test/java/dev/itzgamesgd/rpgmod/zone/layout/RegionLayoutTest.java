@@ -162,7 +162,7 @@ class RegionLayoutTest {
         assertEquals(Facing.NORTH, camp.facing());
         assertTrue(camp.isLevelled(true));
         assertFalse(camp.isLevelled(false));
-        json.getAsJsonArray("places").get(15).getAsJsonObject().addProperty("level", true);
+        json.getAsJsonArray("places").get(json.getAsJsonArray("places").size() - 1).getAsJsonObject().addProperty("level", true);
         assertTrue(RegionLayout.parse(json).places().getLast().isLevelled(false));
     }
 
