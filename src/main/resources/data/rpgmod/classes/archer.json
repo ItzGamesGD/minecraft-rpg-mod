@@ -1,5 +1,23 @@
 {
   "order": 6,
   "name": "class.rpgmod.archer",
-  "selectable": false
+  "selectable": false,
+  "health": 18,
+  "mana": 110,
+  "stats": {
+    "attack": 4,
+    "sustain": 2,
+    "defense": 1,
+    "mobility": 3,
+    "range": 5
+  },
+  "preview": {
+    "weapon": "minecraft:bow",
+    "outfit": [
+      "minecraft:leather_helmet",
+      "minecraft:chainmail_chestplate",
+      "minecraft:leather_leggings",
+      "minecraft:leather_boots"
+    ]
+  }
 }

@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import net.minecraft.resources.Identifier;
 
 /**
  * One class, read from {@code data/<namespace>/classes/<id>.json} (decision 0017). Plain Java, so the rules can be
@@ -19,6 +20,9 @@ import java.util.regex.Pattern;
  *   "order": 1,                       // place on the selection screen
  *   "name": "class.rpgmod.swordsman", // translation key
  *   "selectable": true,               // false: listed, but not open yet
+ *   "health": 20, "mana": 100,        // shown on the selection screen
+ *   "stats": { "attack": 4, ... },    // 1 to 5 for each of STATS, to compare classes; nothing in combat reads them
+ *   "preview": { "weapon": "minecraft:iron_sword", "outfit": [ "minecraft:iron_helmet" ] }, // on the screen's figure
  *   "kit": {                          // given once, when the class is picked
  *     "weapon": { item stack },       // the class weapon, the main gear (DESIGN §1)
  *     "items": [ { item stack }, ... ]
@@ -29,7 +33,18 @@ import java.util.regex.Pattern;
  * Item stacks use the game's own item stack format ({@code id}, {@code count}, {@code components}).
  */
 public record ClassDefinition(String id, int order, String name, boolean selectable, Optional<JsonObject> weapon,
-                              List<JsonObject> items) {
+                              List<JsonObject> items, Show show) {
+    /** The relative stats, in the order the screen lists them. */
+    public static final List<String> STATS = List.of("attack", "sustain", "defense", "mobility", "range");
+
+    /** What the selection screen shows besides the name. {@code stats} follows {@link #STATS}. */
+    public record Show(int health, int mana, List<Integer> stats, Optional<Identifier> weapon, List<Identifier> outfit) {
+        public Show {
+            stats = List.copyOf(stats);
+            outfit = List.copyOf(outfit);
+        }
+    }
+
     private static final Pattern ID = Pattern.compile("[a-z0-9_]+");
 
     public ClassDefinition {
@@ -58,7 +73,30 @@ public record ClassDefinition(String id, int order, String name, boolean selecta
         if (selectable && weapon.isEmpty()) {
             throw new IllegalArgumentException("class " + id + " is selectable but its kit has no weapon");
         }
-        return new ClassDefinition(id, order, name, selectable, weapon, items);
+        return new ClassDefinition(id, order, name, selectable, weapon, items, show(json, id));
+    }
+
+    private static Show show(JsonObject json, String id) {
+        List<Integer> stats = new ArrayList<>();
+        if (json.has("stats")) {
+            JsonObject given = object(json.get("stats"), id, "stats");
+            for (String stat : STATS) {
+                int value = integer(given, id, stat);
+                if (value < 1 || value > 5) throw new IllegalArgumentException("class " + id + ": " + stat + " must be from 1 to 5");
+                stats.add(value);
+            }
+        }
+        Optional<Identifier> weapon = Optional.empty();
+        List<Identifier> outfit = new ArrayList<>();
+        if (json.has("preview")) {
+            JsonObject preview = object(json.get("preview"), id, "preview");
+            if (preview.has("weapon")) weapon = Optional.of(Identifier.parse(preview.get("weapon").getAsString()));
+            if (preview.has("outfit")) {
+                for (JsonElement item : preview.getAsJsonArray("outfit")) outfit.add(Identifier.parse(item.getAsString()));
+            }
+        }
+        return new Show(json.has("health") ? integer(json, id, "health") : 20, json.has("mana") ? integer(json, id, "mana") : 100,
+                stats, weapon, outfit);
     }
 
     private static int integer(JsonObject json, String id, String field) {

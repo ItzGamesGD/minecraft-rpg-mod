@@ -4,6 +4,7 @@ import dev.itzgamesgd.rpgmod.combat.classes.ClassChoice;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassDefinition;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassRoster;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassSelection;
+import dev.itzgamesgd.rpgmod.combat.classes.ClassView;
 import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
@@ -13,7 +14,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
@@ -37,10 +37,14 @@ public final class StartFlowGameTests {
     }
 
     @GameTest
-    public void selectionScreenIsLoaded(GameTestHelper ctx) {
-        MinecraftServer server = ctx.getLevel().getServer();
-        ctx.assertTrue(server.registryAccess().lookupOrThrow(Registries.DIALOG).get(ClassSelection.DIALOG).isPresent(),
-                "the dialog " + ClassSelection.DIALOG + " should be loaded");
+    public void theScreenShowsEveryClassWithSomethingInItsHand(GameTestHelper ctx) {
+        ClassView view = ClassSelection.current().view();
+        ctx.assertTrue(view.classes().size() == 6, "six classes, got " + view.classes().size());
+        for (ClassView.Entry entry : view.classes()) {
+            ctx.assertTrue(!entry.weapon().isEmpty(), entry.id() + " names an item that does not exist as its weapon");
+            ctx.assertTrue(entry.outfit().size() == choice().roster().get(entry.id()).orElseThrow().show().outfit().size(),
+                    entry.id() + " names an item that does not exist in its outfit");
+        }
         ctx.succeed();
     }
 

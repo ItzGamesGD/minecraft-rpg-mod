@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.gametest.playloop;
 
 import dev.itzgamesgd.rpgmod.combat.classes.ClassSelection;
 import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
+import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -34,7 +35,15 @@ final class ClassStep implements PlayLoopStep {
         loop.client().waitTicks(20);
         loop.shot("select");
 
-        loop.client().runOnClient(c -> c.player.connection.sendCommand("rpgmod class choose swordsman"));
+        // Look at a class that is not open, come back, change your mind once, then start.
+        ScreenClicks.click(loop.client(), "창술사");
+        loop.shot("locked");
+        ScreenClicks.click(loop.client(), "기사");
+        ScreenClicks.click(loop.client(), "기사로 시작");
+        loop.shot("confirm");
+        ScreenClicks.click(loop.client(), "다시 고르기");
+        ScreenClicks.click(loop.client(), "기사로 시작");
+        ScreenClicks.click(loop.client(), "시작");
         Optional<String> chosen = Optional.empty();
         for (int i = 0; i < 40 && chosen.isEmpty(); i++) {
             loop.client().waitTicks(5);
@@ -44,8 +53,8 @@ final class ClassStep implements PlayLoopStep {
         if (!chosen.equals(Optional.of("swordsman"))) {
             throw new AssertionError("the server should record the swordsman after the pick, got " + chosen);
         }
-        loop.client().setScreen(() -> null);
         loop.connection().waitForClientboundPackets();
+        loop.client().waitFor(c -> c.gui.screen() == null);
         loop.client().waitTicks(10);
         Optional<String> inHand = loop.client().computeOnClient(c -> ItemMarks.classWeapon(c.player.getMainHandItem()));
         if (!inHand.equals(Optional.of("swordsman"))) {

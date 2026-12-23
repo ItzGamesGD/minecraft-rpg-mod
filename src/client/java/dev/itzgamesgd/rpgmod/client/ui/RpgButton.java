@@ -11,7 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
- * The two buttons mod screens use. {@link #primary}: the one thing the screen is for, with a centered label.
+ * The buttons mod screens use. {@link #primary}: the one thing the screen is for, with a centered label.
  * {@link #card}: one choice in a list, label on the left and a short note on the right; the chosen one is highlighted.
  */
 public final class RpgButton extends AbstractButton {
@@ -33,6 +33,11 @@ public final class RpgButton extends AbstractButton {
 
     public static RpgButton primary(int x, int y, int width, int height, Component label, Runnable onPress) {
         return new RpgButton(x, y, width, height, label, CommonComponents.EMPTY, false, true, onPress);
+    }
+
+    /** The way back, next to a primary button. */
+    public static RpgButton plain(int x, int y, int width, int height, Component label, Runnable onPress) {
+        return new RpgButton(x, y, width, height, label, CommonComponents.EMPTY, false, false, onPress);
     }
 
     public static RpgButton card(int x, int y, int width, int height, Component label, Component note, boolean selected,

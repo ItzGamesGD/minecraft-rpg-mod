@@ -51,3 +51,4 @@ This file tells you which document is the current authority for a design questio
 | 0024 | Smithing window (server-checked, no inventory in it, opened by operator command until the smith exists); iron scrap is the only smithing material and stronger mobs give more of it; window sprites drawn by `tools/ui/build.py`. Supersedes the three materials of 0022 and 0023 and the flat-color screens of 0021 |
 | 0025 | The class weapon is bound: no dropping, storing (own chests too), handing over or losing on death; only the class weapon; class reset takes it back |
 | 0026 | NPCs and dialogues from datapack JSON, actions registered in `core.interact`; the first is the smith at the forge of the plains capital, who opens the smithing window and re-forges a lost class weapon |
+| 0027 | Class selection screen: own window instead of the data dialog, figure in class gear, comparable stats in the class files, asked again until a class is picked |

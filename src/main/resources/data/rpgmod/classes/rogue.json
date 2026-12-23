@@ -1,5 +1,22 @@
 {
   "order": 4,
   "name": "class.rpgmod.rogue",
-  "selectable": false
+  "selectable": false,
+  "health": 18,
+  "mana": 110,
+  "stats": {
+    "attack": 4,
+    "sustain": 3,
+    "defense": 2,
+    "mobility": 5,
+    "range": 1
+  },
+  "preview": {
+    "weapon": "minecraft:golden_sword",
+    "outfit": [
+      "minecraft:leather_helmet",
+      "minecraft:leather_chestplate",
+      "minecraft:leather_boots"
+    ]
+  }
 }
