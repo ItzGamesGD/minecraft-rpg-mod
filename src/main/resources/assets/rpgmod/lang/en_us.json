@@ -18,5 +18,19 @@
   "message.rpgmod.class.unknown": "There is no class '%s'.",
   "message.rpgmod.class.current": "Your class: %s",
   "message.rpgmod.class.reset": "Cleared %s's class choice.",
-  "message.rpgmod.class.reset_none": "%s has not chosen a class yet."
+  "message.rpgmod.class.reset_none": "%s has not chosen a class yet.",
+  "item.rpgmod.weapon.level": "%s +%s",
+  "item.rpgmod.weapon.cracked": "Cracked %s",
+  "item.rpgmod.iron_scrap": "Iron Scrap",
+  "item.rpgmod.hard_steel": "Hard Steel",
+  "item.rpgmod.refined_steel": "Refined Steel",
+  "message.rpgmod.smith.level": "Weapon +%s (max +%s)",
+  "message.rpgmod.smith.cracked": "Your weapon is cracked. Smithing mends it. (+%s, max +%s)",
+  "message.rpgmod.smith.money": "Money: %s / %s",
+  "message.rpgmod.smith.material": "%s: %s / %s",
+  "message.rpgmod.smith.no_class": "You have no class weapon to smith. Pick a class first.",
+  "message.rpgmod.smith.no_weapon": "You need your class weapon with you.",
+  "message.rpgmod.smith.max_level": "This weapon can go no further.",
+  "message.rpgmod.smith.not_enough": "Not enough materials or money.",
+  "message.rpgmod.smith.out_of_date": "That step is already done."
 }

@@ -4,8 +4,10 @@ import dev.itzgamesgd.rpgmod.combat.classes.ClassChoice;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassDefinition;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassRoster;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassSelection;
+import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -53,7 +55,7 @@ public final class StartFlowGameTests {
         ctx.assertTrue(choice.classOf(server, player).equals(Optional.of("swordsman")), "the pick should be stored");
         ctx.assertTrue(!first.kit().isEmpty(), "the swordsman kit should not be empty");
         ItemStack weapon = first.kit().getFirst();
-        ctx.assertTrue(ClassChoice.classWeaponOf(weapon).equals(Optional.of("swordsman")),
+        ctx.assertTrue(ItemMarks.classWeapon(weapon).equals(Optional.of("swordsman")),
                 "the first kit stack should be the swordsman's class weapon, got " + weapon);
         ctx.assertTrue(PlayerProfiles.of(server).get(player).kitGiven(),
                 "the kit should be recorded as given in the profile");
@@ -90,7 +92,8 @@ public final class StartFlowGameTests {
         UUID b = UUID.randomUUID();
         PlayerProfiles before = new PlayerProfiles(Map.of(
                 a, PlayerProfile.EMPTY.withClass("swordsman").withKitGiven(true),
-                b, new PlayerProfile(Optional.of("swordsman"), false)));
+                b, PlayerProfile.EMPTY.withClass("swordsman").withMoney(70).withUnlock("weapon_max")
+                        .withSection(WeaponState.SECTION, new WeaponState(3, true))));
         Tag saved = PlayerProfiles.CODEC.encodeStart(NbtOps.INSTANCE, before).getOrThrow();
         PlayerProfiles after = PlayerProfiles.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
         ctx.assertTrue(after.get(a).equals(before.get(a)) && after.get(b).equals(before.get(b)),

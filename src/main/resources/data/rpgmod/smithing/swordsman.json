@@ -1,0 +1,77 @@
+{
+  "cracked_attack": -2.0,
+  "steps": [
+    {
+      "attack": 1.0,
+      "money": 50,
+      "materials": {
+        "iron_scrap": 5
+      }
+    },
+    {
+      "attack": 2.0,
+      "money": 100,
+      "materials": {
+        "iron_scrap": 8
+      }
+    },
+    {
+      "attack": 3.0,
+      "money": 150,
+      "materials": {
+        "iron_scrap": 12
+      }
+    },
+    {
+      "attack": 4.0,
+      "money": 250,
+      "materials": {
+        "iron_scrap": 16
+      }
+    },
+    {
+      "attack": 5.0,
+      "money": 400,
+      "materials": {
+        "iron_scrap": 8,
+        "hard_steel": 3
+      }
+    },
+    {
+      "attack": 6.0,
+      "money": 600,
+      "materials": {
+        "hard_steel": 5
+      }
+    },
+    {
+      "attack": 7.0,
+      "money": 800,
+      "materials": {
+        "hard_steel": 8
+      }
+    },
+    {
+      "attack": 8.0,
+      "money": 1100,
+      "materials": {
+        "hard_steel": 12
+      }
+    },
+    {
+      "attack": 9.5,
+      "money": 1500,
+      "materials": {
+        "hard_steel": 8,
+        "refined_steel": 3
+      }
+    },
+    {
+      "attack": 11.0,
+      "money": 2000,
+      "materials": {
+        "refined_steel": 6
+      }
+    }
+  ]
+}

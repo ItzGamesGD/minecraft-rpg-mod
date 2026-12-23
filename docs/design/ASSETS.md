@@ -17,6 +17,9 @@
 | id | 종류 | 상태 | 지금 대신 쓰는 것 | 쓰는 곳 |
 |---|---|---|---|---|
 | `rpgmod:swordsman_sword` | 아이템 (직업 무기) | 바닐라 대체 | 철 검 + `custom_data` 표시 | 기사의 시작 무기 "모험가의 검" (결정 0017, 이름은 0020) |
+| `rpgmod:iron_scrap` | 아이템 (강화 재료) | 바닐라 대체 | 철 조각 + `custom_data` 표시 | 강화 +1~+5 (결정 0022) |
+| `rpgmod:hard_steel` | 아이템 (강화 재료) | 바닐라 대체 | 철 원석 + `custom_data` 표시 | 강화 +5~+9 (결정 0022) |
+| `rpgmod:refined_steel` | 아이템 (강화 재료) | 바닐라 대체 | 메아리 조각 + `custom_data` 표시 | 강화 +9, +10 (결정 0022) |
 | `rpgmod:duelist` | 몹 (E1 정예) | 바닐라 대체 | 위더 스켈레톤 + 돌 검 | E1 전투 실험 (PR #7) |
 | `rpgmod:dash_slash` | 스킬 아이콘 | 바닐라 대체 | 아이콘 없음 | 기사 스킬 (E1) |
 | `rpgmod:area_slash` | 스킬 아이콘 | 바닐라 대체 | 아이콘 없음 | 기사 스킬 (E1) |

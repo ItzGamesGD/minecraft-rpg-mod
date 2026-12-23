@@ -12,11 +12,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import org.slf4j.Logger;
 
 /**
@@ -71,7 +69,7 @@ public final class ClassChoice {
         PlayerProfiles profiles = PlayerProfiles.of(server);
         PlayerProfile before = profiles.get(player);
         if (before.classId().isEmpty() && !before.kitGiven()) return false;
-        profiles.update(player, p -> new PlayerProfile(Optional.empty(), false));
+        profiles.update(player, PlayerProfile::withoutClass);
         return true;
     }
 
@@ -87,12 +85,5 @@ public final class ClassChoice {
     private static ItemStack stack(RegistryOps<JsonElement> ops, String classId, JsonObject json) {
         return ItemStack.CODEC.parse(ops, json).getOrThrow(error -> new IllegalArgumentException(
                 "class " + classId + ": bad kit item " + json + ": " + error));
-    }
-
-    /** The class an item is the class weapon of ({@code minecraft:custom_data} {@code {rpgmod: {class_weapon: <id>}}}). */
-    public static Optional<String> classWeaponOf(ItemStack stack) {
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        if (data == null) return Optional.empty();
-        return data.copyTag().getCompound("rpgmod").flatMap(tag -> tag.getString("class_weapon"));
     }
 }
