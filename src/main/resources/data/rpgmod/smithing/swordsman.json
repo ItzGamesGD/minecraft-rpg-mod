@@ -33,44 +33,42 @@
       "attack": 5.0,
       "money": 400,
       "materials": {
-        "iron_scrap": 8,
-        "hard_steel": 3
+        "iron_scrap": 24
       }
     },
     {
       "attack": 6.0,
       "money": 600,
       "materials": {
-        "hard_steel": 5
+        "iron_scrap": 32
       }
     },
     {
       "attack": 7.0,
       "money": 800,
       "materials": {
-        "hard_steel": 8
+        "iron_scrap": 40
       }
     },
     {
       "attack": 8.0,
       "money": 1100,
       "materials": {
-        "hard_steel": 12
+        "iron_scrap": 50
       }
     },
     {
       "attack": 9.5,
       "money": 1500,
       "materials": {
-        "hard_steel": 8,
-        "refined_steel": 3
+        "iron_scrap": 65
       }
     },
     {
       "attack": 11.0,
       "money": 2000,
       "materials": {
-        "refined_steel": 6
+        "iron_scrap": 80
       }
     }
   ]

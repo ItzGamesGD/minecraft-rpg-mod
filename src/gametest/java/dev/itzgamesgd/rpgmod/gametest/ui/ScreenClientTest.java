@@ -42,7 +42,7 @@ public final class ScreenClientTest implements FabricClientGameTest {
 
     private static final class SampleScreen extends RpgScreen<Sample> {
         SampleScreen(Sample values) {
-            super(type, values, Component.literal("공용 화면 시험"), 380, 214);
+            super(type, values, Component.literal("공용 화면 시험"), 380, 220);
         }
 
         Sample shown() {
@@ -70,7 +70,7 @@ public final class ScreenClientTest implements FabricClientGameTest {
             int column = (panelWidth - 3 * PADDING) / 2;
             int x = left + 2 * PADDING + column;
             int y = top + HEADER + PADDING;
-            RpgStyle.box(graphics, x, y, column, 48, RpgStyle.INSET, RpgStyle.LINE);
+            RpgStyle.inset(graphics, x, y, column, 48);
             graphics.text(font, Component.literal("서버가 센 횟수"), x + 6, y + 8, RpgStyle.TEXT_QUIET);
             graphics.text(font, Component.literal(Integer.toString(values().pressed())), x + 6, y + 26, RpgStyle.ACCENT);
         }
@@ -97,8 +97,8 @@ public final class ScreenClientTest implements FabricClientGameTest {
             expect(shown(context).equals(new Sample(0, "짧은 글")), "the first values should be on the screen");
             shot(context, "ui-01-open");
 
-            click(context, "잠긴 카드");
-            click(context, "누르기");
+            ScreenClicks.click(context, "잠긴 카드");
+            ScreenClicks.click(context, "누르기");
             context.waitFor(c -> c.gui.screen() instanceof SampleScreen s && s.shown().pressed() == 1);
             expect(HEARD.equals(List.of("add 1")), "the server should hear one press, heard " + HEARD);
             shot(context, "ui-02-pressed");
@@ -145,23 +145,6 @@ public final class ScreenClientTest implements FabricClientGameTest {
         context.waitTicks(4);
         context.runOnClient(c -> c.gui.toastManager().clear());
         context.takeScreenshot(name);
-    }
-
-    /** Moves the real cursor onto the widget and clicks; the test API's own button click knows only vanilla buttons. */
-    private static void click(ClientGameTestContext context, String label) {
-        double[] at = context.computeOnClient(c -> {
-            for (var child : c.gui.screen().children()) {
-                if (child instanceof RpgButton b && b.getMessage().getString().equals(label)) {
-                    double scale = c.getWindow().getGuiScale();
-                    return new double[] {(b.getX() + b.getWidth() / 2.0) * scale, (b.getY() + b.getHeight() / 2.0) * scale};
-                }
-            }
-            throw new AssertionError("no button " + label);
-        });
-        context.getInput().setCursorPos(at[0], at[1]);
-        context.waitTicks(2);
-        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
-        context.waitTicks(2);
     }
 
     private static void waitForServer(ClientGameTestContext context, TestDedicatedServerContext server, boolean open) {

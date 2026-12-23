@@ -14,10 +14,14 @@ import net.minecraft.network.chat.Component;
  * @param <T> the values it shows, as in its {@link ScreenType}
  */
 public abstract class RpgScreen<T> extends Screen {
-    private static final int MARGIN = 8;
-    /** Height of the title row; content starts below it. */
-    protected static final int HEADER = 24;
-    protected static final int PADDING = 10;
+    private static final int MARGIN = 9;
+    /** The title plate stands this far above the panel. */
+    private static final int PLATE_RISE = 8;
+    private static final int PLATE_HEIGHT = 24;
+    /** From the top of the panel to its content, below the title plate. */
+    protected static final int HEADER = 22;
+    /** From the other sides to the content, past the frame. */
+    protected static final int PADDING = 19;
 
     private final ScreenType<T> type;
     private final int maxWidth;
@@ -86,10 +90,14 @@ public abstract class RpgScreen<T> extends Screen {
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractBackground(graphics, mouseX, mouseY, delta);
-        RpgStyle.box(graphics, left, top, panelWidth, panelHeight, RpgStyle.PANEL, RpgStyle.PANEL_EDGE);
-        var name = RpgStyle.fit(font, title, panelWidth - 2 * PADDING);
-        graphics.text(font, name, left + (panelWidth - font.width(name)) / 2, top + (HEADER - font.lineHeight) / 2 + 1, RpgStyle.TEXT);
-        graphics.fill(left + PADDING, top + HEADER - 1, left + panelWidth - PADDING, top + HEADER, RpgStyle.LINE);
+        RpgStyle.sprite(graphics, "panel", left, top, panelWidth, panelHeight);
+        // Between the corner pieces of the frame.
+        int most = panelWidth - 70;
+        var name = RpgStyle.fit(font, title, most - 44);
+        int plate = Math.min(most, Math.max(100, font.width(name) + 60));
+        RpgStyle.sprite(graphics, "title", left + (panelWidth - plate) / 2, top - PLATE_RISE, plate, PLATE_HEIGHT);
+        graphics.text(font, name, left + (panelWidth - font.width(name)) / 2,
+                top - PLATE_RISE + (PLATE_HEIGHT - font.lineHeight) / 2 + 1, RpgStyle.ACCENT);
     }
 
     @Override

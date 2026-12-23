@@ -7,6 +7,7 @@ An open-world action RPG mod for Minecraft (Fabric). Working title until the con
 - Design: `docs/design/DESIGN.md`
 - Decisions: `docs/decisions/`
 - History (ideas and logs, reference only): `docs/history/`
+- Materials (mockups and research notes, reference only): `docs/자료/`
 - Agent rules: `AGENTS.md` (on hold until the game concept is settled), authority map: `docs/AUTHORITY_INDEX.md`
 - Structure tools (mcbuild, blueprints): `tools/structures/README.md`
 

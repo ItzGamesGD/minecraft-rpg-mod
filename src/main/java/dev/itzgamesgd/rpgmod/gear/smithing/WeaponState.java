@@ -12,8 +12,9 @@ import net.minecraft.util.ExtraCodecs;
 public record WeaponState(int level, boolean cracked) {
     public static final WeaponState NEW = new WeaponState(0, false);
 
-    public static final ProfileSection<WeaponState> SECTION = new ProfileSection<>("weapon",
-            RecordCodecBuilder.<WeaponState>create(i -> i.group(
-                    ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("level", 0).forGetter(WeaponState::level),
-                    Codec.BOOL.optionalFieldOf("cracked", false).forGetter(WeaponState::cracked)).apply(i, WeaponState::new)), NEW);
+    public static final Codec<WeaponState> CODEC = RecordCodecBuilder.create(i -> i.group(
+            ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("level", 0).forGetter(WeaponState::level),
+            Codec.BOOL.optionalFieldOf("cracked", false).forGetter(WeaponState::cracked)).apply(i, WeaponState::new));
+
+    public static final ProfileSection<WeaponState> SECTION = new ProfileSection<>("weapon", CODEC, NEW);
 }

@@ -1,11 +1,14 @@
 package dev.itzgamesgd.rpgmod.gametest.playloop;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.itzgamesgd.rpgmod.client.gear.SmithingScreen;
+import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 
-/** Smithing by command (decision 0021), until the window and the smith exist: crack the sword, mend it, raise it once more. */
+/** The smithing window (decision 0024), opened by command until the smith exists: crack the sword, mend it, raise it once more. */
 final class SmithStep implements PlayLoopStep {
     @Override
     public String id() {
@@ -14,23 +17,39 @@ final class SmithStep implements PlayLoopStep {
 
     @Override
     public String description() {
-        return "강화: 금 간 검을 첫 강화로 고치고 한 번 더 강화한다 (명령어)";
+        return "강화: 금 간 검을 첫 강화로 고치고 한 번 더 강화한다 (강화 창)";
     }
 
     @Override
     public void run(PlayLoop loop) {
         smith(loop, "crack");
         expect(loop, new WeaponState(0, true));
+        loop.command("execute as @a run clear @s minecraft:iron_nugget");
+        smith(loop, "open");
+        loop.client().waitForScreen(SmithingScreen.class);
         loop.shot("cracked");
+        // Too little: the button is off, so nothing may happen.
+        ScreenClicks.click(loop.client(), "고치고 +1 강화하기");
+        expect(loop, new WeaponState(0, true));
         smith(loop, "supply");
-        smith(loop, "up");
+        smith(loop, "open");
+        loop.shot("ready");
+        ScreenClicks.click(loop.client(), "고치고 +1 강화하기");
+        loop.connection().waitForServerboundPackets();
         expect(loop, new WeaponState(1, false));
         smith(loop, "supply");
-        smith(loop, "up");
+        smith(loop, "open");
+        ScreenClicks.click(loop.client(), "+2 강화하기");
+        loop.connection().waitForServerboundPackets();
         expect(loop, new WeaponState(2, false));
         loop.shot("raised");
+        smith(loop, "set 10");
+        smith(loop, "open");
+        loop.shot("maximum");
+        smith(loop, "set 2");
+        loop.client().getInput().pressKey(InputConstants.KEY_ESCAPE);
+        loop.client().waitFor(c -> c.gui.screen() == null);
 
-        smith(loop, "supply");
         loop.client().setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
         loop.client().waitForScreen(InventoryScreen.class);
         double[] sword = loop.client().computeOnClient(c -> {

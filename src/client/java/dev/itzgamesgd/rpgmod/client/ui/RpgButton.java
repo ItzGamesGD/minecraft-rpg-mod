@@ -15,7 +15,7 @@ import net.minecraft.util.FormattedCharSequence;
  * {@link #card}: one choice in a list, label on the left and a short note on the right; the chosen one is highlighted.
  */
 public final class RpgButton extends AbstractButton {
-    private static final int PADDING = 6;
+    private static final int PADDING = 7;
 
     private final boolean card;
     private final Component note;
@@ -55,9 +55,8 @@ public final class RpgButton extends AbstractButton {
     protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         Font font = Minecraft.getInstance().font;
         boolean lit = active && isHoveredOrFocused();
-        boolean strong = active && selected;
-        int fill = strong ? (lit ? RpgStyle.ACCENT_FILL_HOVER : RpgStyle.ACCENT_FILL) : (lit ? RpgStyle.INSET_HOVER : RpgStyle.INSET);
-        RpgStyle.box(graphics, getX(), getY(), getWidth(), getHeight(), fill, strong || lit ? RpgStyle.ACCENT : RpgStyle.LINE);
+        String sprite = !active ? "button_off" : (selected ? "button_main" : "button") + (lit ? "_hover" : "");
+        RpgStyle.sprite(graphics, sprite, getX(), getY(), getWidth(), getHeight());
         int color = active ? RpgStyle.TEXT : RpgStyle.TEXT_QUIET;
         int textY = getY() + (getHeight() - font.lineHeight) / 2 + 1;
         int inner = getWidth() - 2 * PADDING;
