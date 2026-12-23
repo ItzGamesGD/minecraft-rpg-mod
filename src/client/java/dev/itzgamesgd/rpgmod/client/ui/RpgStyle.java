@@ -1,34 +1,48 @@
 package dev.itzgamesgd.rpgmod.client.ui;
 
+import dev.itzgamesgd.rpgmod.core.RpgIds;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
-import net.minecraft.locale.Language;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
 
-/** Colors and small drawing helpers every mod screen shares. Flat colors only: no textures until there is final art. */
+/**
+ * The look every mod screen shares: text colors and the sprites in {@code textures/gui/sprites}, which
+ * {@code tools/ui/build.py} draws. A final set replaces the files under the same names.
+ */
 public final class RpgStyle {
-    public static final int PANEL = 0xF0151A22;
-    public static final int PANEL_EDGE = 0xFF4A5568;
-    public static final int INSET = 0xFF1F2632;
-    public static final int INSET_HOVER = 0xFF2A3342;
-    public static final int LINE = 0xFF313B4A;
-    public static final int ACCENT = 0xFFE0A93B;
-    public static final int ACCENT_FILL = 0xFF4A3A1A;
-    public static final int ACCENT_FILL_HOVER = 0xFF614C22;
-    public static final int TEXT = 0xFFF2F2F2;
-    public static final int TEXT_QUIET = 0xFFA3AEBD;
+    public static final int ACCENT = 0xFFFFD36B;
+    public static final int TEXT = 0xFFF7EFDC;
+    public static final int TEXT_QUIET = 0xFFC2B39A;
+    public static final int ENOUGH = 0xFF9BE07A;
+    public static final int LACKING = 0xFFFF7D6B;
+
+    /** Width and height of {@link #slot}. */
+    public static final int SLOT = 24;
 
     private static final String ELLIPSIS = "…";
 
     private RpgStyle() {
     }
 
-    /** A filled box with a one-pixel edge. */
-    public static void box(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int fill, int edge) {
-        graphics.fill(x, y, x + width, y + height, fill);
-        graphics.outline(x, y, width, height, edge);
+    /** Draws a sprite at this size. Frames keep their corners; pictures are meant for their own size. */
+    public static void sprite(GuiGraphicsExtractor graphics, String name, int x, int y, int width, int height) {
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, RpgIds.id(name), x, y, width, height);
+    }
+
+    /** A sunken field behind text or items. */
+    public static void inset(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
+        sprite(graphics, "inset", x, y, width, height);
+    }
+
+    /** A slot with the item in it. It only shows: nothing can be put in or taken out. */
+    public static void slot(GuiGraphicsExtractor graphics, int x, int y, ItemStack item) {
+        sprite(graphics, "slot", x, y, SLOT, SLOT);
+        graphics.fakeItem(item, x + 4, y + 4);
     }
 
     /** The text, cut with an ellipsis if it is wider than {@code width}, so no language runs over its box. */

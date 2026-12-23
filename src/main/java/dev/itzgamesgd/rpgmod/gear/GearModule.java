@@ -4,6 +4,7 @@ import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
 import dev.itzgamesgd.rpgmod.gear.smithing.Smithing;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingCommands;
+import dev.itzgamesgd.rpgmod.gear.smithing.SmithingWindow;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
@@ -11,6 +12,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 public final class GearModule implements RpgModule {
     private static final int SHOW_EVERY_TICKS = 20;
     private static volatile Smithing smithing;
+    private static volatile SmithingWindow window;
 
     @Override
     public String id() {
@@ -20,8 +22,10 @@ public final class GearModule implements RpgModule {
     @Override
     public void initialize(RpgServices services) {
         Smithing rules = new Smithing();
+        SmithingWindow opened = new SmithingWindow(rules);
         smithing = rules;
-        CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> SmithingCommands.register(dispatcher, rules));
+        window = opened;
+        CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> SmithingCommands.register(dispatcher, rules, opened));
         // A weapon taken from a chest, handed over or copied shows its holder's level within a second.
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTickCount() % SHOW_EVERY_TICKS == 0) server.getPlayerList().getPlayers().forEach(rules::showOnItems);
@@ -31,5 +35,10 @@ public final class GearModule implements RpgModule {
     /** The installed rules, for tests. */
     public static Smithing smithing() {
         return smithing;
+    }
+
+    /** The smithing window, for whoever opens it and for the client that draws it. */
+    public static SmithingWindow smithingWindow() {
+        return window;
     }
 }
