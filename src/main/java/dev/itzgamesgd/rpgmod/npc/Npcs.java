@@ -1,7 +1,6 @@
 package dev.itzgamesgd.rpgmod.npc;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -10,34 +9,34 @@ import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.interact.Interactions;
-import java.util.ArrayList;
+import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
+import dev.itzgamesgd.rpgmod.core.ui.ScreenType;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.function.Predicate;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.dialog.ActionButton;
-import net.minecraft.server.dialog.CommonButtonData;
-import net.minecraft.server.dialog.CommonDialogData;
-import net.minecraft.server.dialog.Dialog;
-import net.minecraft.server.dialog.DialogAction;
-import net.minecraft.server.dialog.MultiActionDialog;
-import net.minecraft.server.dialog.action.StaticAction;
-import net.minecraft.server.dialog.body.PlainMessage;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.Mannequin;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -52,17 +51,33 @@ public final class Npcs {
     public static final double REACH = 8.0;
     private static final String TAG = "rpgmod.npc.";
     private static final int CHECK_EVERY_TICKS = 40;
+    private static final int LOOK_EVERY_TICKS = 3;
+    /** How close someone has to come to be looked at. */
+    private static final double LOOK = 6.0;
+    /** The dialogue window's one action. Its argument is the number of the answer. */
+    public static final String ASK = "ask";
 
     private final PlaceLookup places;
-    private final DataFolder<NpcDefinition> npcs = DataFolders.register("npcs", (id, json) -> NpcDefinition.parse(json), (files, problem) -> {
-    });
+    private final DataFolder<NpcDefinition> npcs = DataFolders.register("npcs", (id, json) -> NpcDefinition.parse(json), (files, problem) ->
+            files.forEach((file, npc) -> {
+                if (!DataFolders.has("dialogues", npc.dialogue())) problem.accept(file + " says unknown dialogue " + npc.dialogue());
+            }));
     private final DataFolder<Dialogue> dialogues = DataFolders.register("dialogues", (id, json) -> Dialogue.parse(json), (files, problem) ->
-            files.forEach((file, dialogue) -> dialogue.options().forEach(option -> {
-                if (!Interactions.exists(option.action())) problem.accept(file + " offers unknown action " + option.action());
-            })));
+            files.forEach((file, dialogue) -> dialogue.options().forEach(option ->
+                option.action().filter(action -> !Interactions.exists(action))
+                        .ifPresent(action -> problem.accept(file + " offers unknown action " + action)))));
+
+    private final ScreenType<DialogueView> screen = RpgScreens.register(RpgIds.id("dialogue"), DialogueView.CODEC, this::pressed);
+    /** Whom each player last talked to. */
+    private final Map<UUID, String> talking = new HashMap<>();
 
     Npcs(PlaceLookup places) {
         this.places = places;
+    }
+
+    /** For the client, to say how it is drawn. */
+    public ScreenType<DialogueView> screen() {
+        return screen;
     }
 
     /** The npc an entity is, if it is one. */
@@ -72,6 +87,7 @@ public final class Npcs {
 
     /** Makes sure the npc stands at its place, if that part of the world is loaded. */
     void tick(MinecraftServer server) {
+        if (server.getTickCount() % LOOK_EVERY_TICKS == 0) look(server);
         if (server.getTickCount() % CHECK_EVERY_TICKS != 0) return;
         ServerLevel level = server.overworld();
         npcs.all().forEach((file, npc) -> places.anchor(server, npc.place()).ifPresent(anchor -> {
@@ -99,10 +115,17 @@ public final class Npcs {
         data.putBoolean("immovable", true);
         data.putBoolean("hide_description", true);
         data.putBoolean("Invulnerable", true);
+        npc.skin().ifPresent(skin -> {
+            CompoundTag profile = new CompoundTag();
+            profile.putString("texture", RpgIds.id("entity/npc/" + skin).toString());
+            profile.putString("model", "wide");
+            data.put("profile", profile);
+        });
         figure.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), data));
         figure.setCustomName(Component.translatable(npc.name()));
         figure.setCustomNameVisible(true);
         figure.addTag(TAG + id);
+        npc.hand().flatMap(BuiltInRegistries.ITEM::getOptional).ifPresent(item -> figure.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(item)));
         figure.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw, 0.0F);
         figure.setYHeadRot(yaw);
         figure.setYBodyRot(yaw);
@@ -112,36 +135,68 @@ public final class Npcs {
 
     /** Shows what the npc says. False if it has no readable dialogue. */
     boolean talk(ServerPlayer player, String id) {
-        NpcDefinition npc = npcs.get(RpgIds.id(id)).orElse(null);
-        Dialogue dialogue = npc == null ? null : dialogues.get(npc.dialogue()).orElse(null);
-        if (dialogue == null) return false;
-        List<ActionButton> buttons = new ArrayList<>();
-        for (int i = 0; i < dialogue.options().size(); i++) {
-            buttons.add(new ActionButton(new CommonButtonData(Component.translatable(dialogue.options().get(i).label()), 160),
-                    Optional.of(new StaticAction(new ClickEvent.RunCommand("rpgmod npc ask " + id + " " + i)))));
-        }
-        ActionButton leave = new ActionButton(new CommonButtonData(Component.translatable("dialog.rpgmod.npc.leave"), 160),
-                Optional.empty());
-        Dialog window = new MultiActionDialog(new CommonDialogData(Component.translatable(npc.name()), Optional.empty(), true,
-                false, DialogAction.CLOSE, List.of(new PlainMessage(Component.translatable(dialogue.text()), 240)), List.of()),
-                buttons, Optional.of(leave), 1);
-        player.openDialog(Holder.direct(window));
+        Dialogue dialogue = dialogueOf(id);
+        Mannequin figure = dialogue == null ? null : nearby(player, id).orElse(null);
+        if (figure == null) return false;
+        List<String> greetings = dialogue.text();
+        show(player, id, figure, dialogue, Component.translatable(greetings.get(player.getRandom().nextInt(greetings.size()))));
         return true;
     }
 
-    /** Runs what was picked in the dialogue, if the player is really next to that npc. */
-    private boolean ask(ServerPlayer player, String id, int option) {
-        NpcDefinition npc = npcs.get(RpgIds.id(id)).orElse(null);
-        Dialogue dialogue = npc == null ? null : dialogues.get(npc.dialogue()).orElse(null);
-        if (dialogue == null || option < 0 || option >= dialogue.options().size()) return false;
+    private Dialogue dialogueOf(String id) {
+        return npcs.get(RpgIds.id(id)).flatMap(npc -> dialogues.get(npc.dialogue())).orElse(null);
+    }
+
+    private void show(ServerPlayer player, String id, Mannequin figure, Dialogue dialogue, Component text) {
+        talking.put(player.getUUID(), id);
+        RpgScreens.open(player, screen, new DialogueView(figure.getId(), npcs.get(RpgIds.id(id)).<Component>map(n -> Component.translatable(n.name()))
+                .orElse(Component.empty()), text, dialogue.options().stream().<Component>map(o -> Component.translatable(o.label())).toList()));
+    }
+
+    private void pressed(ServerPlayer player, String action, String argument) {
+        String id = talking.get(player.getUUID());
+        if (!action.equals(ASK) || id == null) return;
+        try {
+            ask(player, id, Integer.parseInt(argument));
+        } catch (NumberFormatException e) {
+            // Not something the window sends.
+        }
+    }
+
+    /** Runs what was picked, if the player is really next to that npc, and shows the answer if there is one. */
+    public void ask(ServerPlayer player, String id, int option) {
+        Dialogue dialogue = dialogueOf(id);
+        if (dialogue == null || option < 0 || option >= dialogue.options().size()) return;
         Mannequin figure = nearby(player, id).orElse(null);
         if (figure == null) {
+            RpgScreens.close(player, screen);
             player.sendOverlayMessage(Component.translatable("message.rpgmod.npc.too_far"));
-            return false;
+            return;
         }
-        Identifier action = dialogue.options().get(option).action();
-        return Interactions.run(action, player, () -> !figure.isRemoved() && figure.level() == player.level()
-                && figure.distanceTo(player) <= REACH);
+        Dialogue.Option picked = dialogue.options().get(option);
+        Optional<Component> answer = picked.say().<Component>map(Component::translatable).or(() -> picked.action().flatMap(action ->
+                Interactions.run(action, player, () -> !figure.isRemoved() && figure.level() == player.level() && figure.distanceTo(player) <= REACH)));
+        answer.ifPresent(text -> show(player, id, figure, dialogue, text));
+    }
+
+    /** Figures turn their heads to whoever stands in front of them. */
+    private void look(MinecraftServer server) {
+        Set<Mannequin> done = new HashSet<>();
+        for (ServerPlayer near : server.getPlayerList().getPlayers()) {
+            for (Mannequin figure : near.level().getEntitiesOfClass(Mannequin.class, near.getBoundingBox().inflate(LOOK + 3), m -> idOf(m).isPresent())) {
+                if (!done.add(figure)) continue;
+                Player closest = near.level().getNearestPlayer(figure, LOOK);
+                float body = figure.yBodyRot;
+                float wanted = body;
+                if (closest != null) {
+                    float toward = (float) (Mth.atan2(closest.getZ() - figure.getZ(), closest.getX() - figure.getX()) * Mth.RAD_TO_DEG) - 90;
+                    float turn = Mth.wrapDegrees(toward - body);
+                    // Behind its back it does not notice.
+                    if (Math.abs(turn) < 100) wanted = body + Mth.clamp(turn, -70, 70);
+                }
+                figure.setYHeadRot(Mth.approachDegrees(figure.getYHeadRot(), wanted, 25));
+            }
+        }
     }
 
     private static Optional<Mannequin> nearby(ServerPlayer player, String id) {
@@ -149,22 +204,12 @@ public final class Npcs {
                 m -> m.distanceTo(player) <= REACH && idOf(m).filter(id::equals).isPresent()).stream().findFirst();
     }
 
-    /**
-     * {@code /rpgmod npc ask <id> <option>} is what the dialogue's buttons run; anyone may, next to that npc.
-     * {@code /rpgmod npc summon <id>} (operators) puts one where the command runs, for worlds without its place.
-     */
+    /** {@code /rpgmod npc summon <id>} (operators) puts one where the command runs, for worlds without its place. */
     void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         Predicate<CommandSourceStack> operator = Commands.hasPermission(Commands.LEVEL_GAMEMASTERS);
         dispatcher.register(Commands.literal("rpgmod").then(Commands.literal("npc")
-                .then(Commands.literal("ask").then(Commands.argument("id", StringArgumentType.word())
-                        .then(Commands.argument("option", IntegerArgumentType.integer(0)).executes(this::askCommand))))
                 .then(Commands.literal("summon").requires(operator).then(Commands.argument("id", StringArgumentType.word())
                         .executes(this::summonCommand)))));
-    }
-
-    private int askCommand(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-        return ask(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "id"),
-                IntegerArgumentType.getInteger(c, "option")) ? 1 : 0;
     }
 
     private int summonCommand(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {

@@ -2,6 +2,23 @@
   "order": 1,
   "name": "class.rpgmod.swordsman",
   "selectable": true,
+  "health": 20,
+  "mana": 100,
+  "stats": {
+    "attack": 4,
+    "sustain": 5,
+    "defense": 3,
+    "mobility": 2,
+    "range": 1
+  },
+  "preview": {
+    "weapon": "minecraft:iron_sword",
+    "outfit": [
+      "minecraft:iron_chestplate",
+      "minecraft:iron_leggings",
+      "minecraft:iron_boots"
+    ]
+  },
   "kit": {
     "weapon": {
       "id": "minecraft:iron_sword",

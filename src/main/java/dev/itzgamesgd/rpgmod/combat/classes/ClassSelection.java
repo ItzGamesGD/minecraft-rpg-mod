@@ -3,6 +3,8 @@ package dev.itzgamesgd.rpgmod.combat.classes;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
+import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
+import dev.itzgamesgd.rpgmod.core.ui.ScreenType;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -10,10 +12,10 @@ import java.util.UUID;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.dialog.Dialog;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
@@ -24,11 +26,12 @@ import org.slf4j.LoggerFactory;
 
 /**
  * The start flow (decision 0017): a player who has not picked a class sees the class selection screen shortly after
- * joining, picks, and gets the class kit. The screen is the data-driven dialog {@code rpgmod:class_select}; its buttons
- * run {@code /rpgmod class choose <id>}, and the server decides.
+ * joining, picks, and gets the class kit. The screen (decision 0027) only asks; the server decides. It comes back until
+ * a class is picked.
  */
 public final class ClassSelection {
-    public static final ResourceKey<Dialog> DIALOG = ResourceKey.create(Registries.DIALOG, RpgIds.id("class_select"));
+    /** The screen's one action. Its argument is the class id. */
+    public static final String CHOOSE = "choose";
     /** Ticks after the player appears before the screen opens, so it does not open over the loading screen. */
     static final int OPEN_DELAY_TICKS = 40;
 
@@ -36,7 +39,8 @@ public final class ClassSelection {
     private static volatile ClassSelection current;
 
     private final ClassChoice choice = new ClassChoice(LOGGER);
-    /** Players the screen was opened for since they joined; it opens once per visit, and again after a rejoin. */
+    private final ScreenType<ClassView> screen = RpgScreens.register(RpgIds.id("class_select"), ClassView.CODEC, this::pressed);
+    /** Players the screen has opened for since they joined. */
     private final Set<UUID> shown = new HashSet<>();
 
     private ClassSelection() {
@@ -86,22 +90,52 @@ public final class ClassSelection {
         if (!autoOpen()) return;
         PlayerProfiles profiles = PlayerProfiles.of(server);
         for (ServerPlayer player : players) {
-            if (player.tickCount < OPEN_DELAY_TICKS || shown.contains(player.getUUID())) continue;
+            if (player.tickCount < OPEN_DELAY_TICKS || RpgScreens.isOpen(player, screen)) continue;
             if (profiles.get(player.getUUID()).classId().isPresent()) continue;
             if (open(player)) shown.add(player.getUUID());
         }
     }
 
-    /** Opens the class selection screen for the player. False if the dialog is missing from the loaded data. */
+    /** For the client, to say how it is drawn. */
+    public ScreenType<ClassView> screen() {
+        return screen;
+    }
+
+    /** Opens the class selection screen for the player. False if their client cannot show it. */
     boolean open(ServerPlayer player) {
-        MinecraftServer server = player.level().getServer();
-        var dialog = server.registryAccess().lookupOrThrow(Registries.DIALOG).get(DIALOG);
-        if (dialog.isEmpty()) {
-            LOGGER.error("the class selection dialog {} is not loaded", DIALOG);
-            return false;
+        return RpgScreens.open(player, screen, view());
+    }
+
+    /** The screen's contents, the same for everyone. */
+    public ClassView view() {
+        return new ClassView(choice.roster().classes().stream().map(c -> new ClassView.Entry(c.id(), c.name(), c.selectable(),
+                c.show().weapon().map(ClassSelection::item).orElse(ItemStack.EMPTY),
+                c.show().outfit().stream().map(ClassSelection::item).filter(stack -> !stack.isEmpty()).toList(),
+                c.show().health(), c.show().mana(), c.show().stats())).toList());
+    }
+
+    private static ItemStack item(Identifier id) {
+        return BuiltInRegistries.ITEM.getOptional(id).map(ItemStack::new).orElse(ItemStack.EMPTY);
+    }
+
+    private void pressed(ServerPlayer player, String action, String classId) {
+        if (!action.equals(CHOOSE)) return;
+        if (choose(player, classId).outcome() == ClassChoice.Outcome.LOCKED) return;
+        RpgScreens.close(player, screen);
+    }
+
+    /** Records the pick, hands out the kit and tells the player, whichever way they asked. */
+    ClassChoice.Result choose(ServerPlayer player, String classId) {
+        ClassChoice.Result result = choice.choose(player.level().getServer(), player.getUUID(), classId);
+        if (result.outcome() == ClassChoice.Outcome.CHOSEN) {
+            give(player, result.kit());
+            player.sendSystemMessage(Component.translatable("message.rpgmod.class.chosen", name(classId)));
         }
-        player.openDialog(dialog.get());
-        return true;
+        return result;
+    }
+
+    Component name(String classId) {
+        return choice.roster().get(classId).<Component>map(d -> Component.translatable(d.name())).orElse(Component.literal(classId));
     }
 
     /** Hands the kit to the player: the weapon into an empty main hand, armor onto empty armor slots, the rest into the

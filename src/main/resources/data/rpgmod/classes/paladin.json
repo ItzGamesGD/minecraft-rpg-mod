@@ -1,5 +1,23 @@
 {
   "order": 5,
   "name": "class.rpgmod.paladin",
-  "selectable": false
+  "selectable": false,
+  "health": 24,
+  "mana": 90,
+  "stats": {
+    "attack": 3,
+    "sustain": 4,
+    "defense": 5,
+    "mobility": 2,
+    "range": 1
+  },
+  "preview": {
+    "weapon": "minecraft:mace",
+    "outfit": [
+      "minecraft:golden_helmet",
+      "minecraft:iron_chestplate",
+      "minecraft:iron_leggings",
+      "minecraft:iron_boots"
+    ]
+  }
 }

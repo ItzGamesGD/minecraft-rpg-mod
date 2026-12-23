@@ -2,10 +2,10 @@ package dev.itzgamesgd.rpgmod.gametest.playloop;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.itzgamesgd.rpgmod.client.gear.SmithingScreen;
+import dev.itzgamesgd.rpgmod.client.npc.DialogueScreen;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
-import net.minecraft.client.gui.screens.dialog.DialogScreen;
 
 /** The smith (decision 0026): right click, the dialogue, the window, and walking away from it. */
 final class SmithNpcStep implements PlayLoopStep {
@@ -31,12 +31,16 @@ final class SmithNpcStep implements PlayLoopStep {
         loop.client().waitTicks(20);
         loop.shot("smith");
         loop.client().getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
-        loop.client().waitFor(c -> c.gui.screen() instanceof DialogScreen<?>);
+        loop.client().waitFor(c -> c.gui.screen() instanceof DialogueScreen);
+        loop.client().waitTicks(30);
         loop.shot("dialogue");
-        ScreenClicks.clickDialog(loop.client(), "dialogue.rpgmod.royal_smith.smith");
+        ScreenClicks.click(loop.client(), "검을 잃어버렸다");
+        loop.client().waitTicks(60);
+        loop.shot("answer");
+        ScreenClicks.click(loop.client(), "검을 맡긴다");
         loop.client().waitFor(c -> c.gui.screen() instanceof SmithingScreen);
         loop.shot("window");
-        ScreenClicks.click(loop.client(), "+1 강화하기");
+        ScreenClicks.click(loop.client(), "+1 강화");
         loop.connection().waitForServerboundPackets();
         loop.client().waitTicks(4);
         WeaponState now = loop.server().computeOnServer(s -> GearModule.smithing().state(PlayLoop.player(s)));
@@ -49,13 +53,13 @@ final class SmithNpcStep implements PlayLoopStep {
         loop.client().waitFor(c -> c.gui.screen() == null);
         loop.client().waitTicks(4);
         loop.client().getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
-        loop.client().waitFor(c -> c.gui.screen() instanceof DialogScreen<?>);
-        ScreenClicks.clickDialog(loop.client(), "dialogue.rpgmod.royal_smith.smith");
+        loop.client().waitFor(c -> c.gui.screen() instanceof DialogueScreen);
+        ScreenClicks.click(loop.client(), "검을 맡긴다");
         loop.client().waitFor(c -> c.gui.screen() instanceof SmithingScreen);
         loop.command("tp @a 0.5 " + (PlayLoop.FLOOR_Y + 1) + " -14.5 0 0");
         loop.connection().waitForClientboundPackets();
         loop.client().waitTicks(10);
-        ScreenClicks.click(loop.client(), "+2 강화하기");
+        ScreenClicks.click(loop.client(), "+2 강화");
         loop.client().waitFor(c -> c.gui.screen() == null);
         now = loop.server().computeOnServer(s -> GearModule.smithing().state(PlayLoop.player(s)));
         if (now.level() != 1) throw new AssertionError("far from the smith nothing should happen, got " + now);

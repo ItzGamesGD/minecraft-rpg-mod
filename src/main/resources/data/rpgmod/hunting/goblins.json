@@ -1,0 +1,16 @@
+{
+  "mobs": [
+    "rpgmod:mossear_goblin"
+  ],
+  "money": {
+    "min": 6,
+    "max": 10
+  },
+  "materials": {
+    "iron_scrap": {
+      "chance": 0.7,
+      "min": 1,
+      "max": 2
+    }
+  }
+}

@@ -39,7 +39,7 @@ final class ClassCommands {
         ServerPlayer player = c.getSource().getPlayerOrException();
         Optional<String> picked = selection.choice().classOf(c.getSource().getServer(), player.getUUID());
         if (picked.isPresent()) {
-            c.getSource().sendSuccess(() -> Component.translatable("message.rpgmod.class.current", name(selection, picked.get())), false);
+            c.getSource().sendSuccess(() -> Component.translatable("message.rpgmod.class.current", selection.name(picked.get())), false);
             return 1;
         }
         selection.open(player);
@@ -51,21 +51,19 @@ final class ClassCommands {
         ServerPlayer player = c.getSource().getPlayerOrException();
         ClassChoice.Result result;
         try {
-            result = selection.choice().choose(c.getSource().getServer(), player.getUUID(), classId);
+            result = selection.choose(player, classId);
         } catch (IllegalArgumentException e) {
             c.getSource().sendFailure(Component.literal(e.getMessage()));
             return 0;
         }
         switch (result.outcome()) {
             case CHOSEN -> {
-                ClassSelection.give(player, result.kit());
-                c.getSource().sendSuccess(() -> Component.translatable("message.rpgmod.class.chosen", name(selection, classId)), false);
                 return 1;
             }
             case ALREADY_CHOSEN -> c.getSource().sendFailure(
-                    Component.translatable("message.rpgmod.class.already", name(selection, result.classId())));
+                    Component.translatable("message.rpgmod.class.already", selection.name(result.classId())));
             case LOCKED -> {
-                c.getSource().sendFailure(Component.translatable("message.rpgmod.class.locked", name(selection, classId)));
+                c.getSource().sendFailure(Component.translatable("message.rpgmod.class.locked", selection.name(classId)));
                 selection.open(player);
             }
             case UNKNOWN -> c.getSource().sendFailure(Component.translatable("message.rpgmod.class.unknown", classId));
@@ -88,11 +86,5 @@ final class ClassCommands {
             if (ItemMarks.classWeapon(inventory.getItem(slot)).isPresent()) inventory.setItem(slot, ItemStack.EMPTY);
         }
         if (ItemMarks.classWeapon(player.containerMenu.getCarried()).isPresent()) player.containerMenu.setCarried(ItemStack.EMPTY);
-    }
-
-    private static Component name(ClassSelection selection, String classId) {
-        return selection.choice().roster().get(classId)
-                .<Component>map(d -> Component.translatable(d.name()))
-                .orElse(Component.literal(classId));
     }
 }

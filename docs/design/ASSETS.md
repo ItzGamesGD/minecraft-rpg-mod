@@ -18,7 +18,8 @@
 |---|---|---|---|---|
 | `rpgmod:swordsman_sword` | 아이템 (직업 무기) | 바닐라 대체 | 철 검 + `custom_data` 표시 | 기사의 시작 무기 "모험가의 검" (결정 0017, 이름은 0020) |
 | `rpgmod:iron_scrap` | 아이템 (강화 재료) | 바닐라 대체 | 철 조각 + `custom_data` 표시 | 모든 강화 단계 (결정 0024) |
-| `rpgmod:royal_smith` | NPC (대장장이) | 바닐라 대체 | 마네킹, 기본 플레이어 모습 | 평원 수도 대장간 (결정 0026) |
+| `rpgmod:royal_smith`, `camp_keeper`, `camp_merchant`, `city_guard` | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 대장장이 (결정 0026), 야영지와 수도 (결정 0029) |
+| `rpgmod:mossear_goblin`, `oliveear_goblin`, `coinpouch_goblin` | 몹 | 완성 | 현서님이 준 Blockbench 모델 (`tools/mobs/source`). 소리는 바닐라 피글린 | 숲, 고블린의 소굴 (결정 0028) |
 | `rpgmod:panel`, `title`, `button*`, `inset`, `slot`, `pip*`, `arrow`, `coin` | 창 그림 (`textures/gui/sprites`) | 임시 | `tools/ui/build.py`가 그린 그림 | 모든 모드 창 (결정 0024) |
 | `rpgmod:duelist` | 몹 (E1 정예) | 바닐라 대체 | 위더 스켈레톤 + 돌 검 | E1 전투 실험 (PR #7) |
 | `rpgmod:dash_slash` | 스킬 아이콘 | 바닐라 대체 | 아이콘 없음 | 기사 스킬 (E1) |

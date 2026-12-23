@@ -1,0 +1,110 @@
+package dev.itzgamesgd.rpgmod.client.npc;
+
+import dev.itzgamesgd.rpgmod.client.ui.Portrait;
+import dev.itzgamesgd.rpgmod.client.ui.RpgButton;
+import dev.itzgamesgd.rpgmod.client.ui.RpgScreen;
+import dev.itzgamesgd.rpgmod.client.ui.RpgStyle;
+import dev.itzgamesgd.rpgmod.core.ui.ScreenType;
+import dev.itzgamesgd.rpgmod.npc.DialogueView;
+import dev.itzgamesgd.rpgmod.npc.Npcs;
+import java.util.List;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.Util;
+import net.minecraft.world.entity.LivingEntity;
+
+/**
+ * A conversation: a window along the bottom with whoever talks and what they say, and the answers above its right end.
+ * The world stays in sight. The words appear one after another; a click shows the rest at once.
+ */
+public final class DialogueScreen extends RpgScreen<DialogueView> {
+    private static final int HEIGHT = 92;
+    private static final int PORTRAIT = 52;
+    private static final int ANSWER_WIDTH = 168;
+    private static final int ANSWER_HEIGHT = 20;
+    private static final int LINE = 12;
+    private static final int MILLIS_PER_LETTER = 28;
+
+    private List<String> lines = List.of();
+    private Component shown;
+    private long since;
+
+    public DialogueScreen(ScreenType<DialogueView> type, DialogueView view) {
+        super(type, view, view.name(), 380, HEIGHT);
+    }
+
+    @Override
+    protected int panelTop() {
+        return height - panelHeight - 10;
+    }
+
+    @Override
+    protected int plateLeft(int plateWidth) {
+        return left + 34;
+    }
+
+    /** Talking does not blur the world away. */
+    @Override
+    protected void extractBlurredBackground(GuiGraphicsExtractor graphics) {
+    }
+
+    @Override
+    protected void extractMenuBackground(GuiGraphicsExtractor graphics) {
+        graphics.fillGradient(0, height / 2, width, height, 0x00000000, 0xA0000000);
+    }
+
+    private int textLeft() {
+        return left + PADDING + PORTRAIT + 10;
+    }
+
+    @Override
+    protected void build() {
+        lines = font.getSplitter().splitLines(values().text(), left + panelWidth - PADDING - textLeft(), Style.EMPTY).stream()
+                .map(FormattedText::getString).toList();
+        // Not again after a resize.
+        if (!values().text().equals(shown)) {
+            shown = values().text();
+            since = Util.getMillis();
+        }
+        List<Component> answers = values().answers();
+        int x = left + panelWidth - ANSWER_WIDTH - 6;
+        int y = top - 6 - (answers.size() + 1) * (ANSWER_HEIGHT + 3);
+        for (int i = 0; i < answers.size(); i++) {
+            String number = Integer.toString(i);
+            addRenderableWidget(RpgButton.card(x, y + i * (ANSWER_HEIGHT + 3), ANSWER_WIDTH, ANSWER_HEIGHT, answers.get(i), Component.empty(), true,
+                    () -> press(Npcs.ASK, number)));
+        }
+        addRenderableWidget(RpgButton.card(x, y + answers.size() * (ANSWER_HEIGHT + 3), ANSWER_WIDTH, ANSWER_HEIGHT,
+                Component.translatable("screen.rpgmod.dialogue.leave"), Component.empty(), false, this::onClose));
+    }
+
+    private int letters() {
+        return (int) ((Util.getMillis() - since) / MILLIS_PER_LETTER);
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (super.mouseClicked(event, doubleClick)) return true;
+        since = 0;
+        return true;
+    }
+
+    @Override
+    protected void drawContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        int x = left + PADDING - 2;
+        int y = top + HEADER - 3;
+        RpgStyle.inset(graphics, x, y, PORTRAIT, PORTRAIT);
+        if (minecraft.level != null && minecraft.level.getEntity(values().speaker()) instanceof LivingEntity speaker) {
+            Portrait.draw(graphics, x + 3, y + 3, PORTRAIT - 6, PORTRAIT - 6, 46, speaker);
+        }
+        int left = letters();
+        for (int i = 0; i < lines.size() && left > 0; i++) {
+            String line = lines.get(i);
+            graphics.text(font, line.substring(0, Math.min(left, line.length())), textLeft(), y + 3 + i * LINE, RpgStyle.TEXT);
+            left -= line.length();
+        }
+    }
+}

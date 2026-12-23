@@ -69,7 +69,8 @@ def hermit_tower():
     return c
 
 
-@wild("goblin_den", "고블린의 소굴", "forest", "plains", "volcano", "winter", weight=4)
+@wild("goblin_den", "고블린의 소굴", "forest", "plains", "volcano", "winter", weight=4,
+      mobs=(("rpgmod:mossear_goblin", 5, 2, 4), ("rpgmod:oliveear_goblin", 3, 1, 2), ("rpgmod:coinpouch_goblin", 2, 1, 1)))
 def goblin_den():
     c = Canvas(24, 20, down=8)
     c.ground(21, Mix(("coarse_dirt", 4), ("gravel", 2), ("dirt_path", 2), ("podzol", 1)), rough=1.5, clear=3)
