@@ -270,9 +270,6 @@ THEMES = {
     "great_pyramid": TOMB, "lone_sphinx": TOMB, "buried_temple": TOMB, "viking_village": NORTH, "hunter_lodge": NORTH, "ice_fisher": NORTH,
     "dwarf_mine": DWARF, "dwarf_outpost": DWARF, "dwarf_forge_town": DWARF, "airship_wreck": SHIP, "frozen_ship": SHIP,
 }
-CAMP = Theme("spruce", "cobblestone", ("green", "brown"), "green", "green", ("potted_fern", "potted_spruce_sapling", "potted_brown_mushroom"), small=("store", "barracks"),
-             middle=("barracks", "home"), large=("dining",))
-THEMES["forest_camp"] = CAMP
 THEMES["forest_village"] = VILLAGE
 # Left alone: nests, holes and what is meant to be bare.
 BARE = {"forest_glade", "sandworm_bones", "scorpion_pit", "spider_nest", "salamander_nest", "dragon_nest", "griffin_nest", "mammoth_bones", "meteor"}

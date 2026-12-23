@@ -27,8 +27,8 @@ import net.minecraft.world.phys.Vec3;
 public final class Goblins {
     /** Blocks around the world's start that stay free of them. */
     private static final int QUIET = 48;
-    /** Places goblins stay out of, and off anyone inside, with how far from the middle that holds (decisions 0031, 0032). */
-    private static final Map<String, Integer> SAFE = Map.of("forest_camp", 40, "forest_village", 58);
+    /** Places goblins stay out of, and off anyone inside, with how far from the middle that holds (decisions 0031 to 0033). */
+    private static final Map<String, Integer> SAFE = Map.of("forest_village", 58);
     /** They do not appear this close to such a place either. */
     private static final int MARGIN = 16;
     private static PlaceLookup places;
