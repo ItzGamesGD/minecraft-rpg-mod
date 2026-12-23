@@ -1087,7 +1087,12 @@ def lone_sphinx():
     c.shape(-6, 9, 3, 6, 20, 8, lambda X, Y, Z: abs(X) <= 6 - np.maximum(0, Y - 16) * 1.2, Mix(("smooth_sandstone", 3), ("lapis_block", 1), ("gold_block", .6)))
     c.box(-3, 10, 8, 3, 17, 9, "smooth_sandstone")
     for x in (-2, 2):
+        c.box(x - 1, 16, 10, x + 1, 16, 10, "lapis_block")  # brows, eyes, then nose, mouth and beard
+        c.box(x - 1, 15, 9, x + 1, 15, 9, "black_concrete")
         c.set(x, 15, 9, "ochre_froglight[axis=y]")
+    c.box(0, 13, 10, 0, 15, 10, "cut_sandstone")
+    c.box(-2, 11, 9, 2, 11, 9, "red_sandstone")
+    c.box(0, 6, 10, 0, 10, 10, "gold_block")
     c.box(-1, 1, 2, 1, 3, 10, "air")
     c.box(-3, 1, -10, 3, 4, 3, "air")
     c.box(-3, 0, -10, 3, 0, 9, "cut_sandstone")
