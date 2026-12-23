@@ -42,7 +42,6 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * Decisions 0013 to 0015 visual check: a real client joins a dedicated server running the 'RPG' world type, flies to
@@ -160,7 +159,7 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
                     throw new AssertionError("a new world starts at " + spawn);
                 }
             });
-            server.runOnServer(s -> checkPlaceCommands(s, layout));
+            server.runOnServer(s -> checkPlaceList(s, layout));
             server.runOnServer(s -> drawMaps(s.overworld()));
             int shots = 0;
             for (Spot spot : spots(layout)) {
@@ -199,6 +198,11 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
                 capture(context, server, connection, spot.name(), spot.yaw(), new RegionLayout.Point(spot.middle().getX() + 0.5, spot.middle().getZ() + 0.5),
                         spot.middle().getY() + spot.above(), 90.0F, "top");
                 shots++;
+            }
+            // One place at a time: making the ground of all of them in one go stops the server for so long that the player is dropped.
+            for (PlaceSlot slot : layout.places()) {
+                server.runOnServer(s -> checkTeleport(s, layout, slot));
+                connection.waitForClientboundPackets();
             }
             System.out.println("RPG_REGIONS_COMPLETE shots=" + shots);
         }
@@ -346,8 +350,8 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
         s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), command);
     }
 
-    /** {@code /rpgmod zone list} and {@code tp} need a running RPG world, which the GameTest server does not have. */
-    private static void checkPlaceCommands(MinecraftServer s, RegionLayout layout) {
+    /** {@code /rpgmod zone list} needs a running RPG world, which the GameTest server does not have. */
+    private static void checkPlaceList(MinecraftServer s, RegionLayout layout) {
         List<String> said = new ArrayList<>();
         CommandSource listener = new CommandSource() {
             @Override
@@ -378,12 +382,17 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
             if (said.stream().noneMatch(l -> l.startsWith("place " + slot.id() + " " + slot.kind() + " " + state) && l.endsWith("facing north"))) {
                 throw new AssertionError("/rpgmod zone list does not say that " + slot.id() + " is " + state + ": " + said);
             }
-            RegionLayout.Point c = layout.centerOf(slot);
-            s.getCommands().performPrefixedCommand(source, "rpgmod zone tp " + slot.id());
-            Vec3 at = player(s).position();
-            if (Math.hypot(at.x - c.x(), at.z - c.z()) > slot.radius() + 2.0 || !s.overworld().getBlockState(player(s).blockPosition().below()).isSolidRender()) {
-                throw new AssertionError("/rpgmod zone tp " + slot.id() + " went to " + at);
-            }
+        }
+    }
+
+    private static void checkTeleport(MinecraftServer s, RegionLayout layout, PlaceSlot slot) {
+        ServerPlayer player = player(s);
+        s.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(PermissionSet.ALL_PERMISSIONS), "rpgmod zone tp " + slot.id());
+        RegionLayout.Point c = layout.centerOf(slot);
+        System.out.println("RPG_REGION_TP " + slot.id() + " " + player.blockPosition().toShortString());
+        if (Math.hypot(player.getX() - c.x(), player.getZ() - c.z()) > slot.radius() + 2.0
+                || !s.overworld().getBlockState(player.blockPosition().below()).isSolidRender()) {
+            throw new AssertionError("/rpgmod zone tp " + slot.id() + " went to " + player.position());
         }
     }
 
