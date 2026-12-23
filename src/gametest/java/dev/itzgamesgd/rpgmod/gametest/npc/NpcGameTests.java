@@ -11,6 +11,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.decoration.Mannequin;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 
 /** Decision 0026: the smith on a real server. */
@@ -39,6 +43,18 @@ public final class NpcGameTests {
         ctx.getLevel().getEntitiesOfClass(Mannequin.class, new AABB(at).inflate(3)).forEach(Mannequin::discard);
     }
 
+    /** A swordsman two blocks from where the tests put the smith. */
+    private static ServerPlayer player(GameTestHelper ctx) {
+        ServerPlayer player = ctx.makeMockServerPlayerInLevel();
+        player.getInventory().clearContent();
+        PlayerProfiles.of(ctx.getLevel().getServer()).reset(player.getUUID());
+        BlockPos at = ctx.absolutePos(new BlockPos(1, 2, 1));
+        player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 2.5);
+        ClassSelection.give(player, ClassSelection.current().choice()
+                .choose(ctx.getLevel().getServer(), player.getUUID(), "swordsman").kit());
+        return player;
+    }
+
     @GameTest
     public void thereIsOneSmithHoweverOftenItIsChecked(GameTestHelper ctx) {
         BlockPos at = ctx.absolutePos(new BlockPos(1, 2, 1));
@@ -56,13 +72,8 @@ public final class NpcGameTests {
 
     @GameTest
     public void aLostSwordComesBackOnlyNextToTheSmith(GameTestHelper ctx) {
-        ServerPlayer player = ctx.makeMockServerPlayerInLevel();
-        player.getInventory().clearContent();
-        PlayerProfiles.of(ctx.getLevel().getServer()).reset(player.getUUID());
+        ServerPlayer player = player(ctx);
         BlockPos at = ctx.absolutePos(new BlockPos(1, 2, 1));
-        player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 2.5);
-        ClassSelection.give(player, ClassSelection.current().choice()
-                .choose(ctx.getLevel().getServer(), player.getUUID(), "swordsman").kit());
         var figure = NpcModule.npcs().spawn(ctx.getLevel(), SMITH, at, 0).orElseThrow();
         ask(player, 1);
         ctx.assertTrue(swords(player) == 1, "someone who has the sword gets no second one");
@@ -74,6 +85,34 @@ public final class NpcGameTests {
         ask(player, 1);
         ctx.assertTrue(swords(player) == 1, "next to the smith the sword comes back, got " + swords(player));
         figure.discard();
+        ctx.getLevel().getServer().getPlayerList().remove(player);
+        ctx.succeed();
+    }
+
+    @GameTest
+    public void aSwordForAFullInventoryWaitsForItsOwner(GameTestHelper ctx) {
+        ServerPlayer player = player(ctx);
+        ServerPlayer other = ctx.makeMockServerPlayerInLevel();
+        other.getInventory().clearContent();
+        // Mock players start in creative mode, where a full inventory swallows what does not fit.
+        player.setGameMode(GameType.SURVIVAL);
+        other.setGameMode(GameType.SURVIVAL);
+        for (int slot = 0; slot < 36; slot++) player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+        BlockPos at = ctx.absolutePos(new BlockPos(1, 2, 1));
+        var figure = NpcModule.npcs().spawn(ctx.getLevel(), SMITH, at, 0).orElseThrow();
+        ask(player, 1);
+        ItemEntity sword = ctx.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(8),
+                e -> ItemMarks.classWeapon(e.getItem()).isPresent()).stream().findFirst().orElse(null);
+        ctx.assertTrue(sword != null, "with no room the sword should lie on the ground");
+        ctx.assertTrue(sword.getAge() < 0, "it must not vanish with time");
+        sword.setNoPickUpDelay();
+        sword.playerTouch(other);
+        ctx.assertTrue(swords(other) == 0 && !sword.isRemoved(), "nobody else may pick it up");
+        player.getInventory().setItem(5, ItemStack.EMPTY);
+        sword.playerTouch(player);
+        ctx.assertTrue(swords(player) == 1, "its owner picks it up");
+        figure.discard();
+        ctx.getLevel().getServer().getPlayerList().remove(other);
         ctx.getLevel().getServer().getPlayerList().remove(player);
         ctx.succeed();
     }
