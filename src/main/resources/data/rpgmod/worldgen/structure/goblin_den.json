@@ -1,7 +1,36 @@
 {
   "type": "rpgmod:site",
   "biomes": "#minecraft:is_overworld",
-  "spawn_overrides": {},
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": [
+        {
+          "type": "rpgmod:mossear_goblin",
+          "weight": 5,
+          "count": {
+            "type": "minecraft:uniform",
+            "min_inclusive": 2,
+            "max_inclusive": 4
+          }
+        },
+        {
+          "type": "rpgmod:oliveear_goblin",
+          "weight": 3,
+          "count": {
+            "type": "minecraft:uniform",
+            "min_inclusive": 1,
+            "max_inclusive": 2
+          }
+        },
+        {
+          "type": "rpgmod:coinpouch_goblin",
+          "weight": 2,
+          "count": 1
+        }
+      ]
+    }
+  },
   "step": "vegetal_decoration",
   "terrain_adaptation": "beard_thin",
   "regions": [

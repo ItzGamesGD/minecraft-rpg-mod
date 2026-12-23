@@ -18,13 +18,14 @@ class Site:
     slope: int = 7
     foundation: str = "stone"
     place: str | None = None
+    mobs: tuple[tuple[str, int, int, int], ...] = ()  # id, weight, fewest, most: what appears here instead of the region's monsters
 
 
-def wild(id, name, *regions, weight=2, slope=9, foundation="stone"):
+def wild(id, name, *regions, weight=2, slope=9, foundation="stone", mobs=()):
     """A structure scattered over the named regions."""
     def add(f):
         # Little of the winter region is level, so its structures put up with more.
-        SITES[id] = Site(id, name, f, regions, weight, max(slope, 13) if regions[0] == "winter" else slope, foundation)
+        SITES[id] = Site(id, name, f, regions, weight, max(slope, 13) if regions[0] == "winter" else slope, foundation, mobs=mobs)
         return f
     return add
 
