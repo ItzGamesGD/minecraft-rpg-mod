@@ -1,7 +1,6 @@
 package dev.itzgamesgd.rpgmod.combat.classes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -19,7 +18,7 @@ import java.util.stream.Stream;
 import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 
-/** Decision 0017: the shipped classes, the selection screen and the translations agree with each other. */
+/** Decision 0017: the shipped classes and the translations agree with each other. */
 class ClassDataTest {
     private static final Path RESOURCES = Path.of("src/main/resources");
     private static final Path DATA = RESOURCES.resolve("data/rpgmod");
@@ -58,17 +57,12 @@ class ClassDataTest {
     }
 
     @Test
-    void theScreenHasOneButtonPerClassInOrderAndEachRunsTheChooseCommand() throws IOException {
-        ClassRoster roster = roster();
-        JsonObject dialog = json(Files.readString(DATA.resolve("dialog/class_select.json")));
-        assertFalse(dialog.get("can_close_with_escape").getAsBoolean(), "the screen must not close with Escape");
-        List<String> commands = new ArrayList<>();
-        for (JsonElement action : dialog.getAsJsonArray("actions")) {
-            JsonObject run = action.getAsJsonObject().getAsJsonObject("action");
-            assertEquals("run_command", run.get("type").getAsString());
-            commands.add(run.get("command").getAsString());
+    void everyClassHasComparableStatsThatAddUpToTheSame() throws IOException {
+        for (ClassDefinition c : roster().classes()) {
+            assertEquals(ClassDefinition.STATS.size(), c.show().stats().size(), c.id());
+            assertEquals(15, c.show().stats().stream().mapToInt(Integer::intValue).sum(), c.id() + " should be neither better nor worse");
+            assertTrue(c.show().weapon().isPresent(), c.id() + " needs a weapon for the figure on the screen");
         }
-        assertEquals(roster.ids().stream().map(id -> "rpgmod class choose " + id).toList(), commands);
     }
 
     @Test
@@ -76,10 +70,8 @@ class ClassDataTest {
         JsonObject ko = json(Files.readString(RESOURCES.resolve("assets/rpgmod/lang/ko_kr.json")));
         JsonObject en = json(Files.readString(RESOURCES.resolve("assets/rpgmod/lang/en_us.json")));
         List<String> keys = new ArrayList<>();
-        roster().classes().forEach(c -> keys.add(c.name()));
-        String dialog = Files.readString(DATA.resolve("dialog/class_select.json"));
-        var m = java.util.regex.Pattern.compile("\"translate\": \"([^\"]+)\"").matcher(dialog);
-        while (m.find()) keys.add(m.group(1));
+        roster().classes().forEach(c -> keys.addAll(List.of(c.name(), c.name() + ".weapon", c.name() + ".about")));
+        ClassDefinition.STATS.forEach(stat -> keys.add("screen.rpgmod.class.stat." + stat));
         String code = Files.readString(Path.of("src/main/java/dev/itzgamesgd/rpgmod/combat/classes/ClassCommands.java"));
         var c = java.util.regex.Pattern.compile("\"(message\\.rpgmod\\.class\\.[a-z_]+)\"").matcher(code);
         while (c.find()) keys.add(c.group(1));

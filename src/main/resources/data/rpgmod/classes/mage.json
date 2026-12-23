@@ -1,5 +1,22 @@
 {
   "order": 3,
   "name": "class.rpgmod.mage",
-  "selectable": false
+  "selectable": false,
+  "health": 16,
+  "mana": 160,
+  "stats": {
+    "attack": 5,
+    "sustain": 2,
+    "defense": 1,
+    "mobility": 3,
+    "range": 4
+  },
+  "preview": {
+    "weapon": "minecraft:blaze_rod",
+    "outfit": [
+      "minecraft:leather_chestplate",
+      "minecraft:leather_leggings",
+      "minecraft:leather_boots"
+    ]
+  }
 }
