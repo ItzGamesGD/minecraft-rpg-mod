@@ -12,6 +12,7 @@
       "dev.itzgamesgd.rpgmod.gametest.world.RpgStructureGameTests",
       "dev.itzgamesgd.rpgmod.gametest.start.StartFlowGameTests",
       "dev.itzgamesgd.rpgmod.gametest.gear.SmithingGameTests",
+      "dev.itzgamesgd.rpgmod.gametest.gear.BoundItemsGameTests",
       "dev.itzgamesgd.rpgmod.gametest.level.HuntingGameTests"
     ],
     "fabric-client-gametest": [

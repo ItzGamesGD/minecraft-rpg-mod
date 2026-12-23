@@ -42,5 +42,6 @@
   "screen.rpgmod.smithing.attack_change": "Attack %s → %s",
   "screen.rpgmod.smithing.money": "Money",
   "screen.rpgmod.smithing.mends": "Smithing mends the crack",
-  "screen.rpgmod.smithing.never_fails": "Smithing never fails"
+  "screen.rpgmod.smithing.never_fails": "Smithing never fails",
+  "message.rpgmod.bound": "You cannot throw away or hand over your class weapon."
 }

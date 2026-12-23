@@ -4,12 +4,15 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
 import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * {@code /rpgmod class} (your class, or the selection screen again if you have none),
@@ -72,9 +75,19 @@ final class ClassCommands {
 
     private static int reset(CommandContext<CommandSourceStack> c, ClassSelection selection, ServerPlayer target) {
         boolean had = selection.choice().reset(c.getSource().getServer(), target.getUUID());
+        // The weapon cannot be thrown away, so the reset has to take it, or the next pick would give a second one.
+        takeClassWeapons(target);
         c.getSource().sendSuccess(() -> Component.translatable(had ? "message.rpgmod.class.reset" : "message.rpgmod.class.reset_none",
                 target.getDisplayName()), true);
         return had ? 1 : 0;
+    }
+
+    private static void takeClassWeapons(ServerPlayer player) {
+        Inventory inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            if (ItemMarks.classWeapon(inventory.getItem(slot)).isPresent()) inventory.setItem(slot, ItemStack.EMPTY);
+        }
+        if (ItemMarks.classWeapon(player.containerMenu.getCarried()).isPresent()) player.containerMenu.setCarried(ItemStack.EMPTY);
     }
 
     private static Component name(ClassSelection selection, String classId) {
