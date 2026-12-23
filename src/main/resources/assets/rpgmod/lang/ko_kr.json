@@ -42,5 +42,6 @@
   "screen.rpgmod.smithing.attack_change": "공격력 %s → %s",
   "screen.rpgmod.smithing.money": "돈",
   "screen.rpgmod.smithing.mends": "강화하면 금이 고쳐져요",
-  "screen.rpgmod.smithing.never_fails": "강화는 실패하지 않아요"
+  "screen.rpgmod.smithing.never_fails": "강화는 실패하지 않아요",
+  "message.rpgmod.bound": "직업 무기는 버리거나 맡길 수 없어요."
 }
