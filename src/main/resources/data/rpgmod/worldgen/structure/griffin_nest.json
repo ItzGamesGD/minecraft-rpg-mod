@@ -1,0 +1,41 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "plains",
+    "winter"
+  ],
+  "min": [
+    -7,
+    -8,
+    -8
+  ],
+  "size": [
+    20,
+    38,
+    17
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/griffin_nest/0_0",
+      "offset": [
+        -7,
+        -8,
+        -8
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/griffin_nest/foundation",
+    "offset": [
+      -7,
+      -9,
+      -8
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 12
+}

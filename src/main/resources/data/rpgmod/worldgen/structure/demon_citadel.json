@@ -1,0 +1,160 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "volcano"
+  ],
+  "min": [
+    -90,
+    -4,
+    -89
+  ],
+  "size": [
+    181,
+    95,
+    181
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/demon_citadel/0_0",
+      "offset": [
+        -90,
+        -4,
+        -89
+      ]
+    },
+    {
+      "template": "rpgmod:site/demon_citadel/0_1",
+      "offset": [
+        -90,
+        -4,
+        -41
+      ]
+    },
+    {
+      "template": "rpgmod:site/demon_citadel/0_2",
+      "offset": [
+        -90,
+        -4,
+        7
+      ]
+    },
+    {
+      "template": "rpgmod:site/demon_citadel/0_3",
+      "offset": [
+        -90,
+        -4,
+        55
+      ]
+    },
+    {
+      "template": "rpgmod:site/demon_citadel/1_0",
+      "offset": [
+        -42,
+        -4,
+        -89
+      ]
+    },
+    {
+      "template": "rpgmod:site/demon_citadel/1_1",
+      "offset": [
+        -42,
+        -4,
+        -41
+      ]
+    },
+    {
+      "template": "rpgmod:site/demon_citadel/1_2",
+      "offset": [
+        -42,
+        -4,
+        7
+      ]
+    },
+    {
+      "template": "rpgmod:site/demon_citadel/1_3",
+      "offset": [
+        -42,
+        -4,
+        55
+      ]
+    },
+    {
+      "template": "rpgmod:site/demon_citadel/2_0",
+      "offset": [
+        6,
+        -4,
+        -89
+      ]
+    },
+    {
+      "template": "rpgmod:site/demon_citadel/2_1",
+      "offset": [
+        6,
+        -4,
+        -41
+      ]
+    },
+    {
+      "template": "rpgmod:site/demon_citadel/2_2",
+      "offset": [
+        6,
+        -4,
+        7
+      ]
+    },
+    {
+      "template": "rpgmod:site/demon_citadel/2_3",
+      "offset": [
+        6,
+        -4,
+        55
+      ]
+    },
+    {
+      "template": "rpgmod:site/demon_citadel/3_0",
+      "offset": [
+        54,
+        -4,
+        -89
+      ]
+    },
+    {
+      "template": "rpgmod:site/demon_citadel/3_1",
+      "offset": [
+        54,
+        -4,
+        -41
+      ]
+    },
+    {
+      "template": "rpgmod:site/demon_citadel/3_2",
+      "offset": [
+        54,
+        -4,
+        7
+      ]
+    },
+    {
+      "template": "rpgmod:site/demon_citadel/3_3",
+      "offset": [
+        54,
+        -4,
+        55
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/demon_citadel/foundation",
+    "offset": [
+      -90,
+      -5,
+      -89
+    ],
+    "block": "minecraft:blackstone"
+  },
+  "place": "volcano_boss"
+}

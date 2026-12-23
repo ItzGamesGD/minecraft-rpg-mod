@@ -9,7 +9,7 @@
   "effects": {
     "water_color": "#3f9fc4",
     "grass_color": "#b8a85a",
-    "foliage_color": "#b8a85a"
+    "foliage_color": "#7fae3c"
   },
   "carvers": [
     "minecraft:cave",

@@ -20,6 +20,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerCon
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -37,31 +39,57 @@ import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
 
 /**
- * Decisions 0013 and 0014 visual check: a real client joins a dedicated server running the 'RPG' world type, flies to
+ * Decisions 0013 to 0015 visual check: a real client joins a dedicated server running the 'RPG' world type, flies to
  * the middle of each region, to each landmark and to each kind of border, and takes a slanted view and a straight-down
- * view at each. It also draws the biome map and the height map of the same world into {@code rpg-world/}, to compare.
+ * view at each. Each structure on a reserved place gets a slanted view. It also draws the biome map and the height map of the same world into {@code rpg-world/}, to compare.
  * The chat in the corner shows {@code /rpgmod zone where} for that spot. Opt-in with {@code -Drpgmod.regions=true};
- * {@code -Drpgmod.regions.only=volcano,winter} keeps only the spots whose name contains one of the words. Log markers:
+ * {@code -Drpgmod.regions.only=volcano,winter} keeps only the spots whose name contains one of the words, and {@code only=wild} (or {@code wild-goblin_den}) photographs scattered structures. Log markers:
  * {@code RPG_REGION_SHOT <name> <x> <z> <camera y>} and {@code RPG_REGION_THUMB <name> <n>/<total> <base64 jpeg>}.
  */
 public final class RegionCaptureClientTest implements FabricClientGameTest {
     private static final long SEED = 20261222L;
 
+    private static final String ONLY = System.getProperty("rpgmod.regions.only", "");
+
     /** Ticks to wait for new ground to be generated, sent and drawn; software rendering is slow. */
     private static final int CHUNK_TIMEOUT = 20 * 240;
 
-    /** Chunks the server sends and the client draws. Whatever a photo should show has to be within 16 times this. */
+    /**
+     * Chunks the server sends and the client draws. Whatever a photo should show has to be within 16 times this. Making
+     * the ground takes most of the time, so structures are photographed with no more than each needs, up to the widest.
+     */
     private static final int VIEW_DISTANCE = 12;
+    private static final int WIDEST_VIEW = 15;
+    private static final int FARTHEST_VIEW = 28;
 
     /**
      * What to photograph. The straight-down photo is taken {@code above} blocks over (x, z). The slanted one is taken
-     * from {@code back} blocks away, {@code up} blocks over the ground of (x, z), looking at it.
+     * from {@code back} blocks away, {@code up} blocks over the ground of (x, z), looking at it. No straight-down photo
+     * if {@code above} is 0.
      */
-    private record Spot(String name, double x, double z, float yaw, int back, int up, int above) {
+    private record Spot(String name, double x, double z, float yaw, int back, int up, int above, int view) {
+        Spot(String name, double x, double z, float yaw, int back, int up, int above) {
+            this(name, x, z, yaw, back, up, above, VIEW_DISTANCE);
+        }
+
         Spot {
-            if (Math.max(Math.hypot(back, up), above) >= VIEW_DISTANCE * 16) {
+            if (Math.max(Math.hypot(back, up), above) >= view * 16) {
                 throw new IllegalArgumentException(name + " is photographed from beyond the view distance");
             }
+        }
+    }
+
+    /**
+     * A structure to photograph (decision 0015), from its front. {@code middle} is the middle of its ground; the camera
+     * stands {@code back} blocks away and {@code up} blocks higher, or above the trees and hills there, and looks a third
+     * of the way up the structure.
+     */
+    private record StructureSpot(String name, BlockPos middle, float yaw, int back, int up, int height, int view) {
+        static StructureSpot of(String kind, RpgStructureGameTests.Standing s, int back, int up) {
+            Direction front = s.rotation().rotate(Direction.SOUTH);
+            return new StructureSpot(kind + "-" + s.id(), s.middle(), front.getOpposite().toYRot(), back, up,
+                    s.structure().min().getY() + s.structure().size().getY(),
+                    Math.clamp((back + s.structure().reach()) / 16 + 2, 7, WIDEST_VIEW));
         }
     }
 
@@ -79,7 +107,7 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
         properties.setProperty("level-seed", Long.toString(SEED));
         // The test runs server and client in step, so one slow software-rendered frame looks like a hung server.
         properties.setProperty("max-tick-time", "-1");
-        properties.setProperty("view-distance", Integer.toString(VIEW_DISTANCE));
+        properties.setProperty("view-distance", Integer.toString(ONLY.contains("far-") ? FARTHEST_VIEW : WIDEST_VIEW));
         // The test world is made by the client's world-creation screen before the server starts, so level-type in the
         // server properties is never read. Pick the 'RPG' preset and the seed on that screen instead. The consistent
         // test settings would switch it back to a flat world.
@@ -99,12 +127,7 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
             // The test framework sets the client to 5 chunks, 80 blocks. Ground further below the camera than that is not
             // drawn, and a straight-down photo then shows the noon moon under the horizon.
             // The server has to be told as well, or it keeps sending 5 chunks.
-            context.runOnClient(c -> {
-                c.options.renderDistance().set(VIEW_DISTANCE);
-                c.options.broadcastOptions();
-            });
-            connection.waitForClientboundPackets();
-            context.waitTicks(20);
+            see(context, connection, VIEW_DISTANCE);
             RegionLayout layout = server.computeOnServer(s -> {
                 if (!(s.overworld().getChunkSource().getGenerator().getBiomeSource() instanceof RegionBiomeSource source)) {
                     throw new AssertionError("the server world is not the RPG world type: "
@@ -117,6 +140,14 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
                 player(s).setGameMode(GameType.SPECTATOR);
                 return source.layout();
             });
+            // Decision 0015: a new world starts on the plaza, not in the crown of the World Tree.
+            server.runOnServer(s -> {
+                BlockPos spawn = s.overworld().getRespawnData().pos();
+                System.out.println("RPG_REGION_START " + spawn.toShortString());
+                if (spawn.getX() != layout.start().blockX() || spawn.getZ() != layout.start().blockZ() || spawn.getY() > 80) {
+                    throw new AssertionError("a new world starts at " + spawn);
+                }
+            });
             server.runOnServer(s -> drawMaps(s.overworld()));
             int shots = 0;
             for (Spot spot : spots(layout)) {
@@ -127,12 +158,30 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
                     level.getChunk(bx >> 4, bz >> 4);
                     return level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
                 });
+                see(context, connection, spot.view());
                 double yaw = Math.toRadians(spot.yaw());
                 RegionLayout.Point from = new RegionLayout.Point(spot.x() + Math.sin(yaw) * spot.back(), spot.z() - Math.cos(yaw) * spot.back());
                 float pitch = (float) Math.toDegrees(Math.atan2(spot.up(), spot.back()));
-                capture(context, server, connection, spot, from, ground + spot.up(), pitch, "view");
-                capture(context, server, connection, spot, new RegionLayout.Point(spot.x(), spot.z()), ground + spot.above(), 90.0F, "top");
-                shots += 2;
+                capture(context, server, connection, spot.name(), spot.yaw(), from, ground + spot.up(), pitch, "view");
+                shots++;
+                if (spot.above() == 0) continue;
+                capture(context, server, connection, spot.name(), spot.yaw(), new RegionLayout.Point(spot.x(), spot.z()), ground + spot.above(), 90.0F, "top");
+                shots++;
+            }
+            List<StructureSpot> structures = server.computeOnServer(s -> structureSpots(world(s.overworld())));
+            for (StructureSpot spot : structures) {
+                double yaw = Math.toRadians(spot.yaw());
+                RegionLayout.Point from = new RegionLayout.Point(spot.middle().getX() + 0.5 + Math.sin(yaw) * spot.back(),
+                        spot.middle().getZ() + 0.5 - Math.cos(yaw) * spot.back());
+                int y = server.computeOnServer(s -> {
+                    s.overworld().getChunk(from.blockX() >> 4, from.blockZ() >> 4);
+                    int top = s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, from.blockX(), from.blockZ());
+                    return Math.max(spot.middle().getY() + spot.up(), top + 5);
+                });
+                float pitch = (float) Math.toDegrees(Math.atan2(y + 1.6 - spot.middle().getY() - spot.height() / 3.0, spot.back()));
+                see(context, connection, spot.view());
+                capture(context, server, connection, spot.name(), spot.yaw(), from, y, pitch, "view");
+                shots++;
             }
             System.out.println("RPG_REGIONS_COMPLETE shots=" + shots);
         }
@@ -160,9 +209,44 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
         // The edge of the map, north of the plains, looking out.
         RegionLayout.Point edge = RegionLayout.polar(0.0, layout.radius());
         spots.add(new Spot("border-edge-north", edge.x(), edge.z(), 180.0F, 90, 40, 90));
-        String only = System.getProperty("rpgmod.regions.only", "");
-        if (!only.isBlank()) spots.removeIf(spot -> Arrays.stream(only.split(",")).noneMatch(spot.name()::contains));
+        // The whole volcano from outside its foot, on all four sides. That takes a lot of ground, so only when asked for.
+        if (ONLY.contains("far-")) {
+            for (Landmark landmark : layout.landmarks()) {
+                RegionLayout.Point p = layout.centerOf(landmark);
+                for (int yaw = 0; yaw < 360; yaw += 90) {
+                    spots.add(new Spot("far-" + landmark.id() + "-" + yaw, p.x(), p.z(), yaw, landmark.radius() + 20, 0, 0, FARTHEST_VIEW));
+                }
+            }
+        }
+        if (!ONLY.isBlank()) spots.removeIf(spot -> !asked(spot.name()));
         return spots;
+    }
+
+    /** The structure on each reserved place, and, only when asked for by name, the first of each scattered kind. */
+    private static List<StructureSpot> structureSpots(RpgTerrainGameTests.World world) {
+        List<StructureSpot> spots = new ArrayList<>();
+        for (RpgStructureGameTests.Standing s : RpgStructureGameTests.placed(world)) {
+            int reach = s.structure().reach();
+            spots.add(StructureSpot.of("place", s, reach > 40 ? reach * 7 / 5 : 75, reach > 40 ? reach * 4 / 5 : 40));
+        }
+        if (ONLY.contains("wild")) {
+            for (RpgStructureGameTests.Standing s : RpgStructureGameTests.firstOfEachKind(RpgStructureGameTests.scattered(world))) {
+                int reach = Math.max(s.structure().reach(), s.structure().size().getY() / 2);
+                spots.add(StructureSpot.of("wild", s, reach * 2 + 6, reach + 6));
+            }
+        }
+        if (!ONLY.isBlank()) spots.removeIf(spot -> !asked(spot.name()));
+        return spots;
+    }
+
+    private static boolean asked(String name) {
+        return Arrays.stream(ONLY.split(",")).anyMatch(name::contains);
+    }
+
+    private static RpgTerrainGameTests.World world(ServerLevel level) {
+        NoiseBasedChunkGenerator generator = (NoiseBasedChunkGenerator) level.getChunkSource().getGenerator();
+        return new RpgTerrainGameTests.World(level, generator, level.getChunkSource().randomState(),
+                ((RegionBiomeSource) generator.getBiomeSource()).layout());
     }
 
     /** The biome map and the height map of this very world, next to the photos. */
@@ -170,7 +254,7 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
         NoiseBasedChunkGenerator generator = (NoiseBasedChunkGenerator) level.getChunkSource().getGenerator();
         RegionBiomeSource source = (RegionBiomeSource) generator.getBiomeSource();
         RandomState random = level.getChunkSource().randomState();
-        RpgTerrainGameTests.World world = new RpgTerrainGameTests.World(level, generator, random, source.layout());
+        RpgTerrainGameTests.World world = world(level);
         try {
             RpgWorldMap.write(RpgWorldMap.render(source, source.createResolver(random.createClimateSampler(SamplerContext.EMPTY_UNCACHED)), 16, 1.15), Path.of("rpg-world", "rpg-worldmap.png"));
             RpgWorldMap.write(RpgWorldMap.renderHeights(source.layout(), world::plannedHeight, 8, 1.1), Path.of("rpg-world", "rpg-heightmap.png"));
@@ -185,18 +269,18 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
     }
 
     private static void capture(ClientGameTestContext context, TestDedicatedServerContext server,
-                                                TestDedicatedServerConnection connection, Spot spot, RegionLayout.Point from, int y, float pitch,
-                                String kind) {
+                                                TestDedicatedServerConnection connection, String spot, float yaw, RegionLayout.Point from,
+                                int y, float pitch, String kind) {
         server.runOnServer(s -> {
             ServerPlayer player = player(s);
-            player.teleportTo(s.overworld(), from.x(), y, from.z(), Set.<Relative>of(), spot.yaw(), pitch, true);
+            player.teleportTo(s.overworld(), from.x(), y, from.z(), Set.<Relative>of(), yaw, pitch, true);
             s.getCommands().performPrefixedCommand(player.createCommandSourceStack(), "rpgmod zone where");
         });
         connection.waitForClientboundPackets();
         // The framework's own download wait asks for a square of chunks, but a server only sends a circle.
         context.waitFor(RegionCaptureClientTest::hasGroundInView, CHUNK_TIMEOUT);
         connection.waitForChunksRender(false, CHUNK_TIMEOUT);
-        String name = "regions-" + spot.name() + "-" + kind;
+        String name = "regions-" + spot + "-" + kind;
         Path file = context.takeScreenshot(name);
         System.out.printf("RPG_REGION_SHOT %s %d %d %d%n", name, (int) from.x(), (int) from.z(), y);
         try {
@@ -212,9 +296,18 @@ public final class RegionCaptureClientTest implements FabricClientGameTest {
         }
     }
 
+    private static void see(ClientGameTestContext context, TestDedicatedServerConnection connection, int chunks) {
+        context.runOnClient(c -> {
+            c.options.renderDistance().set(chunks);
+            c.options.broadcastOptions();
+        });
+        connection.waitForClientboundPackets();
+        context.waitTicks(20);
+    }
+
     private static boolean hasGroundInView(Minecraft client) {
         ChunkPos center = client.player.chunkPosition();
-        int radius = VIEW_DISTANCE - 1;
+        int radius = client.options.renderDistance().get() - 1;
         for (int x = -radius; x <= radius; x++) {
             for (int z = -radius; z <= radius; z++) {
                 if (x * x + z * z <= radius * radius && !client.level.getChunkSource().hasChunk(center.x() + x, center.z() + z)) return false;

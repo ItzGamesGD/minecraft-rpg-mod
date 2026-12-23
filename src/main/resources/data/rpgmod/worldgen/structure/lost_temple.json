@@ -1,0 +1,104 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "forest"
+  ],
+  "min": [
+    -57,
+    -5,
+    -60
+  ],
+  "size": [
+    117,
+    40,
+    117
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/lost_temple/0_0",
+      "offset": [
+        -57,
+        -5,
+        -60
+      ]
+    },
+    {
+      "template": "rpgmod:site/lost_temple/0_1",
+      "offset": [
+        -57,
+        -5,
+        -12
+      ]
+    },
+    {
+      "template": "rpgmod:site/lost_temple/0_2",
+      "offset": [
+        -57,
+        -5,
+        36
+      ]
+    },
+    {
+      "template": "rpgmod:site/lost_temple/1_0",
+      "offset": [
+        -9,
+        -5,
+        -60
+      ]
+    },
+    {
+      "template": "rpgmod:site/lost_temple/1_1",
+      "offset": [
+        -9,
+        -5,
+        -12
+      ]
+    },
+    {
+      "template": "rpgmod:site/lost_temple/1_2",
+      "offset": [
+        -9,
+        -5,
+        36
+      ]
+    },
+    {
+      "template": "rpgmod:site/lost_temple/2_0",
+      "offset": [
+        39,
+        -5,
+        -60
+      ]
+    },
+    {
+      "template": "rpgmod:site/lost_temple/2_1",
+      "offset": [
+        39,
+        -5,
+        -12
+      ]
+    },
+    {
+      "template": "rpgmod:site/lost_temple/2_2",
+      "offset": [
+        39,
+        -5,
+        36
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/lost_temple/foundation",
+    "offset": [
+      -57,
+      -6,
+      -60
+    ],
+    "block": "minecraft:stone"
+  },
+  "place": "forest_boss"
+}

@@ -4,58 +4,119 @@
     "type": "rpgmod:map_edge_blend",
     "width": 96,
     "inside": {
-      "type": "rpgmod:region_blend",
-      "width": 64,
-      "regions": {
-        "forest": 0,
-        "plains": 0,
-        "volcano": 0,
-        "winter": {
-          "type": "minecraft:mul",
-          "left": {
-            "type": "minecraft:spline",
-            "spline": {
-              "coordinate": {
-                "type": "rpgmod:slot_distance",
-                "slot": "winter_lake"
-              },
-              "points": [
-                {
-                  "location": 0.9,
-                  "value": 0,
-                  "derivative": 0.0
+      "type": "rpgmod:at_places",
+      "input": {
+        "type": "rpgmod:region_blend",
+        "width": 64,
+        "regions": {
+          "forest": 0,
+          "plains": 0,
+          "volcano": 0,
+          "winter": {
+            "type": "minecraft:mul",
+            "left": {
+              "type": "minecraft:spline",
+              "spline": {
+                "coordinate": {
+                  "type": "rpgmod:slot_distance",
+                  "slot": "winter_lake"
                 },
-                {
-                  "location": 1.4,
-                  "value": 0.14,
-                  "derivative": 0.0
-                }
-              ]
+                "points": [
+                  {
+                    "location": 0.9,
+                    "value": 0,
+                    "derivative": 0.0
+                  },
+                  {
+                    "location": 1.4,
+                    "value": 0.14,
+                    "derivative": 0.0
+                  }
+                ]
+              }
+            },
+            "right": {
+              "type": "minecraft:spline",
+              "spline": {
+                "coordinate": {
+                  "type": "rpgmod:slot_distance",
+                  "slot": "winter_peak"
+                },
+                "points": [
+                  {
+                    "location": 0,
+                    "value": 0.2,
+                    "derivative": 0.0
+                  },
+                  {
+                    "location": 0.4,
+                    "value": 1,
+                    "derivative": 0.0
+                  }
+                ]
+              }
             }
           },
-          "right": {
-            "type": "minecraft:spline",
-            "spline": {
-              "coordinate": {
-                "type": "rpgmod:slot_distance",
-                "slot": "winter_peak"
-              },
-              "points": [
-                {
-                  "location": 0,
-                  "value": 0.2,
-                  "derivative": 0.0
-                },
-                {
-                  "location": 0.4,
-                  "value": 1,
-                  "derivative": 0.0
-                }
-              ]
-            }
-          }
+          "desert": 0
+        }
+      },
+      "places": {
+        "forest_town": {
+          "value": 0,
+          "reach": 2.4
         },
-        "desert": 0
+        "forest_tower": {
+          "value": 0,
+          "reach": 4
+        },
+        "forest_boss": {
+          "value": 0,
+          "reach": 2
+        },
+        "plains_town": {
+          "value": 0,
+          "reach": 1.8
+        },
+        "plains_tower": {
+          "value": 0,
+          "reach": 4
+        },
+        "plains_boss": {
+          "value": 0,
+          "reach": 1.8
+        },
+        "volcano_tower": {
+          "value": 0,
+          "reach": 4
+        },
+        "volcano_boss": {
+          "value": 0,
+          "reach": 1.7
+        },
+        "winter_town": {
+          "value": 0,
+          "reach": 1.8
+        },
+        "winter_tower": {
+          "value": 0,
+          "reach": 4
+        },
+        "winter_boss": {
+          "value": 0,
+          "reach": 2
+        },
+        "desert_town": {
+          "value": 0,
+          "reach": 1.8
+        },
+        "desert_tower": {
+          "value": 0,
+          "reach": 4
+        },
+        "desert_boss": {
+          "value": 0,
+          "reach": 1.8
+        }
       }
     },
     "outside": "minecraft:overworld/jaggedness"

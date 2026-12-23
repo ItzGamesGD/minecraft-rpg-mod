@@ -1,0 +1,40 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "forest"
+  ],
+  "min": [
+    -13,
+    -5,
+    -11
+  ],
+  "size": [
+    29,
+    39,
+    28
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/elf_waystation/0_0",
+      "offset": [
+        -13,
+        -5,
+        -11
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/elf_waystation/foundation",
+    "offset": [
+      -13,
+      -6,
+      -11
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 9
+}

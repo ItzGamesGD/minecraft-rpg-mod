@@ -1,0 +1,40 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "volcano"
+  ],
+  "min": [
+    -14,
+    -4,
+    -16
+  ],
+  "size": [
+    30,
+    14,
+    30
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/salamander_nest/0_0",
+      "offset": [
+        -14,
+        -4,
+        -16
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/salamander_nest/foundation",
+    "offset": [
+      -14,
+      -5,
+      -16
+    ],
+    "block": "minecraft:blackstone"
+  },
+  "max_slope": 9
+}

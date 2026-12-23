@@ -1,0 +1,40 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "winter"
+  ],
+  "min": [
+    -13,
+    -3,
+    -12
+  ],
+  "size": [
+    25,
+    21,
+    25
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/ice_spire_shrine/0_0",
+      "offset": [
+        -13,
+        -3,
+        -12
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/ice_spire_shrine/foundation",
+    "offset": [
+      -13,
+      -4,
+      -12
+    ],
+    "block": "minecraft:packed_ice"
+  },
+  "max_slope": 13
+}

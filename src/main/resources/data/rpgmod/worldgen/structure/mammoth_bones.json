@@ -1,0 +1,41 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "winter",
+    "desert"
+  ],
+  "min": [
+    -14,
+    -3,
+    -17
+  ],
+  "size": [
+    22,
+    15,
+    42
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/mammoth_bones/0_0",
+      "offset": [
+        -14,
+        -3,
+        -17
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/mammoth_bones/foundation",
+    "offset": [
+      -14,
+      -4,
+      -17
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 13
+}

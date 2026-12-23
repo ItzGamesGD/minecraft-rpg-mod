@@ -1,0 +1,40 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "winter"
+  ],
+  "min": [
+    -20,
+    -2,
+    -20
+  ],
+  "size": [
+    39,
+    64,
+    39
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/frost_tower/0_0",
+      "offset": [
+        -20,
+        -2,
+        -20
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/frost_tower/foundation",
+    "offset": [
+      -20,
+      -3,
+      -20
+    ],
+    "block": "minecraft:packed_ice"
+  },
+  "place": "winter_tower"
+}

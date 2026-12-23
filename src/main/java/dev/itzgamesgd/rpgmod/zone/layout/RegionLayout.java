@@ -49,6 +49,7 @@ public final class RegionLayout {
     private final Map<String, RegionSpec> regions;
     private final List<PlaceSlot> places;
     private final List<Landmark> landmarks;
+    private Point start = new Point(0.0, 0.0);
     private JsonObject source = new JsonObject();
 
     RegionLayout(int radius, String centerRegion, Double centerFraction, List<String> ring, double startAngle,
@@ -134,6 +135,11 @@ public final class RegionLayout {
         return new RegionGeometry(radius, centerRadius, startAngle, centerRegion, ring);
     }
 
+    /** Where a new world puts its players: the middle of the map, or a spot next to the middle of a place. */
+    public Point start() {
+        return start;
+    }
+
     /** The JSON this layout was read from, so it can be written back unchanged. */
     public JsonObject toJson() {
         return source.deepCopy();
@@ -209,6 +215,16 @@ public final class RegionLayout {
             if (Math.hypot(x - c.x(), z - c.z()) <= landmark.radius()) return Optional.of(landmark);
         }
         return Optional.empty();
+    }
+
+    /** Blocks from a point inside the map to the nearest drawn border, place or landmark. Negative on one of them. */
+    public double clearAt(double x, double z) {
+        double clear = clearOfBorders(new Point(x, z));
+        for (Slot slot : (Iterable<Slot>) slots()::iterator) {
+            Point c = centerOf(slot);
+            clear = Math.min(clear, Math.hypot(x - c.x(), z - c.z()) - slot.radius());
+        }
+        return clear;
     }
 
     /** The point on the border line between two neighbouring ring regions, at the given distance from the center. */
@@ -321,13 +337,41 @@ public final class RegionLayout {
                     lake = new Landmark.Lake(string(k, "block"), integer(k, "radius"), integer(k, "level"));
                 }
                 landmarks.add(new Landmark(string(l, "id"), string(l, "region"), number(l, "along"), number(l, "depth"),
-                        integer(l, "radius"), lake));
+                        integer(l, "radius"), lake, flows(l), vents(l)));
             }
         }
         RegionLayout layout = new RegionLayout(radius, centerRegion, fraction, ring, start, centerBorder, ringBorder,
                 edgeBorder, regions, places, landmarks);
+        if (json.has("start")) {
+            JsonObject s = object(json, "start");
+            String place = string(s, "place");
+            PlaceSlot slot = places.stream().filter(p -> p.id().equals(place)).findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("start names unknown place " + place));
+            Point c = layout.centerOf(slot);
+            layout.start = new Point(c.x() + number(s, "x"), c.z() + number(s, "z"));
+        }
         layout.source = json.deepCopy();
         return layout;
+    }
+
+    private static List<LavaFlow> flows(JsonObject landmark) {
+        List<LavaFlow> flows = new ArrayList<>();
+        if (!landmark.has("flows")) return flows;
+        for (JsonElement e : array(landmark, "flows")) {
+            JsonObject f = e.getAsJsonObject();
+            flows.add(new LavaFlow(string(f, "id"), string(f, "block"), number(f, "angle"), number(f, "from"), number(f, "to"),
+                    number(f, "width"), number(f, "bend")));
+        }
+        return flows;
+    }
+
+    private static List<Landmark.Vent> vents(JsonObject landmark) {
+        List<Landmark.Vent> vents = new ArrayList<>();
+        if (!landmark.has("vents")) return vents;
+        for (JsonElement e : array(landmark, "vents")) {
+            vents.add(new Landmark.Vent(number(e.getAsJsonObject(), "angle"), number(e.getAsJsonObject(), "at")));
+        }
+        return vents;
     }
 
     private static BorderStyle border(JsonObject json) {

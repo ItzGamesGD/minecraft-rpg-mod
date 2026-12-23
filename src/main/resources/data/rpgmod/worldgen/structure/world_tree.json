@@ -1,0 +1,160 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "forest"
+  ],
+  "min": [
+    -88,
+    -4,
+    -89
+  ],
+  "size": [
+    177,
+    128,
+    178
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/world_tree/0_0",
+      "offset": [
+        -88,
+        -4,
+        -89
+      ]
+    },
+    {
+      "template": "rpgmod:site/world_tree/0_1",
+      "offset": [
+        -88,
+        -4,
+        -41
+      ]
+    },
+    {
+      "template": "rpgmod:site/world_tree/0_2",
+      "offset": [
+        -88,
+        -4,
+        7
+      ]
+    },
+    {
+      "template": "rpgmod:site/world_tree/0_3",
+      "offset": [
+        -88,
+        -4,
+        55
+      ]
+    },
+    {
+      "template": "rpgmod:site/world_tree/1_0",
+      "offset": [
+        -40,
+        -4,
+        -89
+      ]
+    },
+    {
+      "template": "rpgmod:site/world_tree/1_1",
+      "offset": [
+        -40,
+        -4,
+        -41
+      ]
+    },
+    {
+      "template": "rpgmod:site/world_tree/1_2",
+      "offset": [
+        -40,
+        -4,
+        7
+      ]
+    },
+    {
+      "template": "rpgmod:site/world_tree/1_3",
+      "offset": [
+        -40,
+        -4,
+        55
+      ]
+    },
+    {
+      "template": "rpgmod:site/world_tree/2_0",
+      "offset": [
+        8,
+        -4,
+        -89
+      ]
+    },
+    {
+      "template": "rpgmod:site/world_tree/2_1",
+      "offset": [
+        8,
+        -4,
+        -41
+      ]
+    },
+    {
+      "template": "rpgmod:site/world_tree/2_2",
+      "offset": [
+        8,
+        -4,
+        7
+      ]
+    },
+    {
+      "template": "rpgmod:site/world_tree/2_3",
+      "offset": [
+        8,
+        -4,
+        55
+      ]
+    },
+    {
+      "template": "rpgmod:site/world_tree/3_0",
+      "offset": [
+        56,
+        -4,
+        -89
+      ]
+    },
+    {
+      "template": "rpgmod:site/world_tree/3_1",
+      "offset": [
+        56,
+        -4,
+        -41
+      ]
+    },
+    {
+      "template": "rpgmod:site/world_tree/3_2",
+      "offset": [
+        56,
+        -4,
+        7
+      ]
+    },
+    {
+      "template": "rpgmod:site/world_tree/3_3",
+      "offset": [
+        56,
+        -4,
+        55
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/world_tree/foundation",
+    "offset": [
+      -88,
+      -5,
+      -89
+    ],
+    "block": "minecraft:dirt"
+  },
+  "place": "forest_town"
+}

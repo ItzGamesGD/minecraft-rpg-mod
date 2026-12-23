@@ -1,0 +1,40 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "plains"
+  ],
+  "min": [
+    -19,
+    -4,
+    -15
+  ],
+  "size": [
+    39,
+    18,
+    31
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/farmstead/0_0",
+      "offset": [
+        -19,
+        -4,
+        -15
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/farmstead/foundation",
+    "offset": [
+      -19,
+      -5,
+      -15
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 9
+}

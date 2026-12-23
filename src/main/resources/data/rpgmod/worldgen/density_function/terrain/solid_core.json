@@ -1,8 +1,8 @@
 {
   "type": "minecraft:cache",
   "input": {
-    "type": "minecraft:max",
-    "left": {
+    "type": "rpgmod:at_places",
+    "input": {
       "type": "minecraft:max",
       "left": {
         "type": "minecraft:spline",
@@ -18,12 +18,12 @@
               "derivative": 0.0
             },
             {
-              "location": 0.5,
+              "location": 0.85,
               "value": 1,
               "derivative": 0.0
             },
             {
-              "location": 0.7,
+              "location": 1.05,
               "value": -10,
               "derivative": 0.0
             }
@@ -57,30 +57,62 @@
         }
       }
     },
-    "right": {
-      "type": "minecraft:spline",
-      "spline": {
-        "coordinate": {
-          "type": "rpgmod:slot_distance",
-          "slot": "forest_town"
-        },
-        "points": [
-          {
-            "location": 0,
-            "value": 1,
-            "derivative": 0.0
-          },
-          {
-            "location": 1.1,
-            "value": 1,
-            "derivative": 0.0
-          },
-          {
-            "location": 1.5,
-            "value": -10,
-            "derivative": 0.0
-          }
-        ]
+    "places": {
+      "forest_town": {
+        "value": 1,
+        "reach": 2.4
+      },
+      "forest_tower": {
+        "value": 1,
+        "reach": 4
+      },
+      "forest_boss": {
+        "value": 1,
+        "reach": 2
+      },
+      "plains_town": {
+        "value": 1,
+        "reach": 1.8
+      },
+      "plains_tower": {
+        "value": 1,
+        "reach": 4
+      },
+      "plains_boss": {
+        "value": 1,
+        "reach": 1.8
+      },
+      "volcano_tower": {
+        "value": 1,
+        "reach": 4
+      },
+      "volcano_boss": {
+        "value": 1,
+        "reach": 1.7
+      },
+      "winter_town": {
+        "value": 1,
+        "reach": 1.8
+      },
+      "winter_tower": {
+        "value": 1,
+        "reach": 4
+      },
+      "winter_boss": {
+        "value": 1,
+        "reach": 2
+      },
+      "desert_town": {
+        "value": 1,
+        "reach": 1.8
+      },
+      "desert_tower": {
+        "value": 1,
+        "reach": 4
+      },
+      "desert_boss": {
+        "value": 1,
+        "reach": 1.8
       }
     }
   }

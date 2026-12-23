@@ -1,0 +1,40 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "forest"
+  ],
+  "min": [
+    -14,
+    -5,
+    -13
+  ],
+  "size": [
+    28,
+    35,
+    28
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/treehouse_village/0_0",
+      "offset": [
+        -14,
+        -5,
+        -13
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/treehouse_village/foundation",
+    "offset": [
+      -14,
+      -6,
+      -13
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 9
+}

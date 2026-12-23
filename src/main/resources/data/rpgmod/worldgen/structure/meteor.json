@@ -1,0 +1,44 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "forest",
+    "plains",
+    "volcano",
+    "winter",
+    "desert"
+  ],
+  "min": [
+    -15,
+    -7,
+    -16
+  ],
+  "size": [
+    32,
+    13,
+    32
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/meteor/0_0",
+      "offset": [
+        -15,
+        -7,
+        -16
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/meteor/foundation",
+    "offset": [
+      -15,
+      -8,
+      -16
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 9
+}

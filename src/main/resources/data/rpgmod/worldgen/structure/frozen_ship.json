@@ -1,0 +1,40 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "winter"
+  ],
+  "min": [
+    -12,
+    -3,
+    -17
+  ],
+  "size": [
+    24,
+    28,
+    39
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/frozen_ship/0_0",
+      "offset": [
+        -12,
+        -3,
+        -17
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/frozen_ship/foundation",
+    "offset": [
+      -12,
+      -4,
+      -17
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 13
+}

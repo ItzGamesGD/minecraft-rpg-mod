@@ -17,4 +17,20 @@ uv run --project vendor/mcbuild python tools/structures/render_blueprints.py exa
 
 PR에서 `tools/structures/**`나 `vendor/mcbuild/**`가 바뀌면 `.github/workflows/structures.yml`이 Mojang에서 클라이언트 jar를 받아(캐시) 텍스처를 꺼낸 뒤 모든 블루프린트를 렌더하고, 결과를 `structure-renders` 아티팩트로 14일간 올립니다.
 
-아직 모드에 구조물을 넣는 경로(`.schem` → jar 안 `.nbt`)는 없습니다. 허브 구조물 작업 때 정합니다.
+## 게임에 나오는 구조물 (`rpg/`)
+
+`RPG` 세계의 구조물은 `tools/structures/rpg/`의 코드로 만듭니다(결정 0015). 위의 블루프린트와는 따로입니다.
+
+- `places.py`: 장소 자리에 서는 15곳(`shelved=True`인 것은 게임에 넣지 않음). `wild.py`: 지역에 흩어지는 48종. `parts.py`, `kit.py`: 같이 쓰는 부품과 도구. `loot.py`: 상자 전리품(자리 표시).
+- 좌표: 가운데가 (0, 0), y 0이 땅 표면 블록, 앞은 남쪽.
+- 새 구조물은 `wild.py`에 `@wild("id", "이름", "지역", ..., weight=2)` 함수를 하나 더하고 `build.py`를 돌리면 끝입니다. 자바 코드는 고치지 않습니다.
+- `build.py`가 쓰는 `src/main/resources/data/rpgmod/`의 `structure/`, `worldgen/structure/`, `worldgen/structure_set/`, `loot_table/chests/`는 손으로 고치지 않습니다. 돌릴 때마다 새로 씁니다.
+
+```
+pip install numpy pillow
+python3 tools/structures/rpg/build.py                          # 모두 다시 만들기
+python3 tools/structures/rpg/build.py --check                  # 코드와 파일이 같은지 (CI도 확인)
+python3 tools/structures/rpg/build.py --preview out/rpg goblin_den   # 그림으로 보기
+```
+
+블루프린트(`.schem`)를 게임에 넣는 경로는 아직 없습니다.

@@ -8,13 +8,17 @@
     "fabric-gametest": [
       "dev.itzgamesgd.rpgmod.gametest.SkeletonGameTests",
       "dev.itzgamesgd.rpgmod.gametest.world.RpgWorldGameTests",
-      "dev.itzgamesgd.rpgmod.gametest.world.RpgTerrainGameTests"
+      "dev.itzgamesgd.rpgmod.gametest.world.RpgTerrainGameTests",
+      "dev.itzgamesgd.rpgmod.gametest.world.RpgStructureGameTests"
     ],
     "fabric-client-gametest": [
       "dev.itzgamesgd.rpgmod.gametest.playloop.PlayLoopClientCapture",
       "dev.itzgamesgd.rpgmod.gametest.world.RegionCaptureClientTest"
     ]
   },
+  "mixins": [
+    "rpgmod-gametest.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.19.5",
     "minecraft": ">=26.3 <26.4",

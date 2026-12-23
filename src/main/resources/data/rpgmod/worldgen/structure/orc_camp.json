@@ -1,0 +1,57 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "plains",
+    "volcano"
+  ],
+  "min": [
+    -26,
+    -3,
+    -26
+  ],
+  "size": [
+    52,
+    23,
+    51
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/orc_camp/0_0",
+      "offset": [
+        -26,
+        -3,
+        -26
+      ]
+    },
+    {
+      "template": "rpgmod:site/orc_camp/0_1",
+      "offset": [
+        -26,
+        -3,
+        22
+      ]
+    },
+    {
+      "template": "rpgmod:site/orc_camp/1_0",
+      "offset": [
+        22,
+        -3,
+        -26
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/orc_camp/foundation",
+    "offset": [
+      -26,
+      -4,
+      -26
+    ],
+    "block": "minecraft:stone"
+  },
+  "max_slope": 9
+}
