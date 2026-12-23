@@ -11,6 +11,7 @@ This file tells you which document is the current authority for a design questio
 | How agents work in this repository | [`../AGENTS.md`](../AGENTS.md) (body on hold until the game concept is settled; follow `decisions/` meanwhile) |
 | Development and testing workflow | [`DEVELOPMENT_RULES.md`](DEVELOPMENT_RULES.md) |
 | Which asset ids exist and whether their art is placeholder or final (a list, not design; decision 0018) | [`design/ASSETS.md`](design/ASSETS.md) |
+| How far each region's content units have come, stage by stage (a list, not design; decision 0019) | [`design/REGION_STATUS.md`](design/REGION_STATUS.md) |
 
 ## Rules
 
@@ -43,3 +44,4 @@ This file tells you which document is the current authority for a design questio
 | 0015 | Fantasy structures: fixed structures on 14 of the 15 reserved places (the volcano town is empty for now), 48 kinds scattered over the regions until they get fixed positions too; the volcano reshaped with lava flows; built by code in `tools/structures/rpg/` into `.nbt`; level ground at places; new worlds start south of the World Tree. No mobs; chest loot is placeholder |
 | 0016 | Place mechanics: a place is one line in the layout; height found from the ground unless written down; `facing`; levelled ground checked against borders, landmarks and other places; reserved places; vanilla structures keep off places |
 | 0018 | Core pipeline: six shared cores (player profile from 0017, data registries, conditions and effects, event bus, interactions, server-decided UI) in `core`; content grows by JSON, sometimes one new condition, effect or event type; tutorial is a quest type. Asset rule: stable ids first, vanilla stand-ins or generated placeholders, `design/ASSETS.md` tracks status, final art replaces files by the same name, no vanilla textures committed |
+| 0019 | Region content pipeline: a region is filled through 13 content units (region, places, tower, mobs, hunting chains, elite camp, region boss, boss materials, breakthrough, skills, liberation, town and NPCs, quests), each mapped to cores, JSON folders and save location; every content item goes through six stages (idea line, JSON, placeholder assets, GameTest, play loop capture, fun check) with a fixed meaning of done; a region is complete when every required unit passed the fun check. Forest filled in with open values marked; progress in `design/REGION_STATUS.md` |
