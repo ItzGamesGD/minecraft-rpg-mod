@@ -22,6 +22,7 @@ from pathlib import Path
 import numpy as np
 
 import kit
+from furnish import furnish
 from registry import SITES
 import places  # noqa: F401  (registers the reserved places)
 import wild  # noqa: F401  (registers the scattered structures)
@@ -86,6 +87,7 @@ def template(cells, size) -> bytes:
 
 def site_files(site) -> dict[str, bytes]:
     c = site.build()
+    furnish(site.id, c)
     a = c.a.copy()
     air = kit.idx("air")
     _hold_up(site.id, a)
@@ -115,7 +117,7 @@ def site_files(site) -> dict[str, bytes]:
             ox, oz = ux * TILE, uz * TILE
             cells = [(int(x - lo[0] - ox), int(y - lo[1]), int(z - lo[2] - oz), kit.PALETTE[a[x, y, z]],
                       c.data.get((int(x - c.rx), int(y - c.down), int(z - c.rz)))) for x, y, z in zip(i[m], j[m], k[m])]
-            cells = [(x, y, z, b, n if n and b.startswith(n["id"][10:]) else None) for x, y, z, b, n in cells]
+            cells = [(x, y, z, b, n if n and n["id"][10:] in b else None) for x, y, z, b, n in cells]
             part_size = tuple(max(q[d] for q in cells) + 1 for d in range(3))
             files[f"{base}/{ux}_{uz}.nbt"] = template(cells, part_size)
             parts.append({"template": f"rpgmod:site/{site.id}/{ux}_{uz}", "offset": [int(origin[0] + ox), int(origin[1]), int(origin[2] + oz)]})
@@ -254,7 +256,9 @@ def main() -> int:
         args.preview.mkdir(parents=True, exist_ok=True)
         for s in SITES.values():
             if not args.ids or s.id in args.ids:
-                preview.render(s.build()).save(args.preview / f"{s.id}.png")
+                c = s.build()
+                furnish(s.id, c)
+                preview.render(c).save(args.preview / f"{s.id}.png")
         return 0
     files: dict[str, bytes] = {}
     with ProcessPoolExecutor() as pool:
