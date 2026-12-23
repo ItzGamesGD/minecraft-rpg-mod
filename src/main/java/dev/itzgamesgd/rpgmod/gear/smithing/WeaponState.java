@@ -1,0 +1,19 @@
+package dev.itzgamesgd.rpgmod.gear.smithing;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.itzgamesgd.rpgmod.core.profile.ProfileSection;
+import net.minecraft.util.ExtraCodecs;
+
+/**
+ * How far a player's class weapon has come. It is kept in the profile, and the item only shows it, so losing or copying
+ * the item changes nothing. The first smithing is also the repair: any step up mends a cracked weapon (decision 0020).
+ */
+public record WeaponState(int level, boolean cracked) {
+    public static final WeaponState NEW = new WeaponState(0, false);
+
+    public static final ProfileSection<WeaponState> SECTION = new ProfileSection<>("weapon",
+            RecordCodecBuilder.<WeaponState>create(i -> i.group(
+                    ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("level", 0).forGetter(WeaponState::level),
+                    Codec.BOOL.optionalFieldOf("cracked", false).forGetter(WeaponState::cracked)).apply(i, WeaponState::new)), NEW);
+}

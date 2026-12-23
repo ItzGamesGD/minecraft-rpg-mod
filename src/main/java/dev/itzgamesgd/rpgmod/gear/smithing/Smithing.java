@@ -1,0 +1,129 @@
+package dev.itzgamesgd.rpgmod.gear.smithing;
+
+import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.data.DataFolder;
+import dev.itzgamesgd.rpgmod.core.data.DataFolders;
+import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
+import dev.itzgamesgd.rpgmod.core.item.Materials;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import java.util.Optional;
+import java.util.SortedMap;
+import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+
+/**
+ * The smithing rules (decision 0021), server only. The window, the smith and the commands all go through
+ * {@link #smith}, which checks everything again and pays and raises in one go.
+ */
+public final class Smithing {
+    /** The unlock a player gets when their weapon reaches the last step. It opens the fight that leads to breakthrough. */
+    public static final String MAX_UNLOCK = "weapon_max";
+
+    public enum Outcome {
+        /** Paid, and the weapon is one level higher. */
+        DONE,
+        /** Has not picked a class, or the class has no smithing file. */
+        NO_CLASS,
+        /** The class weapon is not on the player. */
+        NO_WEAPON,
+        MAX_LEVEL,
+        NOT_ENOUGH,
+        /** The request was for another step than the next one: a second click, or a window that showed old values. */
+        OUT_OF_DATE
+    }
+
+    private final DataFolder<SmithingTrack> tracks = DataFolders.register("smithing",
+            (id, json) -> SmithingTrack.parse(json), Smithing::check);
+
+    static void check(SortedMap<Identifier, SmithingTrack> files, Consumer<String> problem) {
+        files.forEach((file, track) -> {
+            if (!DataFolders.has("classes", file)) problem.accept(file + " is for a class that does not exist");
+            for (int level = 0; level < track.maxLevel(); level++) {
+                for (String material : track.next(level).materials().keySet()) {
+                    if (!Materials.exists(material)) problem.accept(file + " step " + (level + 1) + " needs unknown material " + material);
+                }
+            }
+        });
+    }
+
+    public Optional<SmithingTrack> track(String classId) {
+        return tracks.get(RpgIds.id(classId));
+    }
+
+    public WeaponState state(ServerPlayer player) {
+        return profile(player).section(WeaponState.SECTION);
+    }
+
+    /** What {@link #smith} would do right now, without doing it. */
+    public Outcome check(ServerPlayer player, int toLevel) {
+        PlayerProfile profile = profile(player);
+        SmithingTrack track = profile.classId().flatMap(this::track).orElse(null);
+        if (track == null) return Outcome.NO_CLASS;
+        WeaponState weapon = profile.section(WeaponState.SECTION);
+        if (weapon.level() >= track.maxLevel()) return Outcome.MAX_LEVEL;
+        if (toLevel != weapon.level() + 1) return Outcome.OUT_OF_DATE;
+        Inventory inventory = player.getInventory();
+        if (!holdsWeapon(inventory, profile.classId().get())) return Outcome.NO_WEAPON;
+        SmithingTrack.Step step = track.next(weapon.level());
+        boolean paid = profile.money() >= step.money() && step.materials().entrySet().stream()
+                .allMatch(m -> Materials.count(inventory, m.getKey()) >= m.getValue());
+        return paid ? Outcome.DONE : Outcome.NOT_ENOUGH;
+    }
+
+    /**
+     * Pays for one step and raises the weapon to {@code toLevel}. Anything but {@link Outcome#DONE} changes nothing.
+     * Naming the level makes two quick clicks count once: the second still asks for the level just reached.
+     */
+    public Outcome smith(ServerPlayer player, int toLevel) {
+        Outcome outcome = check(player, toLevel);
+        if (outcome != Outcome.DONE) return outcome;
+        SmithingTrack track = profile(player).classId().flatMap(this::track).orElseThrow();
+        SmithingTrack.Step step = track.next(toLevel - 1);
+        step.materials().forEach((id, count) -> Materials.take(player.getInventory(), id, count));
+        change(player, p -> {
+            PlayerProfile raised = p.withMoney(p.money() - step.money())
+                    .withSection(WeaponState.SECTION, new WeaponState(toLevel, false));
+            return toLevel == track.maxLevel() ? raised.withUnlock(MAX_UNLOCK) : raised;
+        });
+        return outcome;
+    }
+
+    /** Cracks the weapon, or sets its level without paying. The forest story cracks it; the rest is for operators. */
+    public void set(ServerPlayer player, WeaponState weapon) {
+        change(player, p -> p.withSection(WeaponState.SECTION, weapon));
+    }
+
+    /** Makes every class weapon the player carries show their own state. */
+    public void showOnItems(ServerPlayer player) {
+        PlayerProfile profile = profile(player);
+        Inventory inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            var stack = inventory.getItem(slot);
+            if (stack.isEmpty()) continue;
+            ItemMarks.classWeapon(stack).ifPresent(classId -> track(classId).ifPresent(track -> {
+                boolean own = profile.classId().filter(classId::equals).isPresent();
+                WeaponItem.show(stack, track, own ? profile.section(WeaponState.SECTION) : WeaponState.NEW);
+            }));
+        }
+    }
+
+    private void change(ServerPlayer player, UnaryOperator<PlayerProfile> change) {
+        PlayerProfiles.of(player.level().getServer()).update(player.getUUID(), change);
+        showOnItems(player);
+    }
+
+    private static PlayerProfile profile(ServerPlayer player) {
+        return PlayerProfiles.of(player.level().getServer()).get(player.getUUID());
+    }
+
+    private static boolean holdsWeapon(Inventory inventory, String classId) {
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            if (ItemMarks.classWeapon(inventory.getItem(slot)).filter(classId::equals).isPresent()) return true;
+        }
+        return false;
+    }
+}

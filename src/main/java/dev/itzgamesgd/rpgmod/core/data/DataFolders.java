@@ -50,6 +50,11 @@ public final class DataFolders {
         return List.copyOf(ALL);
     }
 
+    /** Whether a folder has this entry, for checking an id that points into another feature's folder. */
+    public static boolean has(String folder, Identifier id) {
+        return ALL.stream().anyMatch(f -> f.name().equals(folder) && f.get(id).isPresent());
+    }
+
     private static void reload(ResourceManager resources) {
         for (DataFolder<?> folder : ALL) read(folder, resources);
         for (DataFolder<?> folder : ALL) {

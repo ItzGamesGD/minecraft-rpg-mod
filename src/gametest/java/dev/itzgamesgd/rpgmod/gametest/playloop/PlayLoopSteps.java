@@ -13,6 +13,7 @@ public final class PlayLoopSteps {
     public static List<PlayLoopStep> all() {
         return List.of(
                 new ClassStep(),
+                new SmithStep(),
                 new JoinWorldStep(),
                 new WalkStep(),
                 new LookAroundStep(),

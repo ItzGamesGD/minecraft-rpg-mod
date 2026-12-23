@@ -18,5 +18,19 @@
   "message.rpgmod.class.unknown": "'%s'라는 직업은 없어요.",
   "message.rpgmod.class.current": "지금 직업: %s",
   "message.rpgmod.class.reset": "%s의 직업 선택을 지웠어요.",
-  "message.rpgmod.class.reset_none": "%s은(는) 아직 직업을 고르지 않았어요."
+  "message.rpgmod.class.reset_none": "%s은(는) 아직 직업을 고르지 않았어요.",
+  "item.rpgmod.weapon.level": "%s +%s",
+  "item.rpgmod.weapon.cracked": "금 간 %s",
+  "item.rpgmod.iron_scrap": "쇳조각",
+  "item.rpgmod.hard_steel": "단단한 강철",
+  "item.rpgmod.refined_steel": "정제된 강철",
+  "message.rpgmod.smith.level": "무기 강화 +%s (최대 +%s)",
+  "message.rpgmod.smith.cracked": "무기에 금이 갔어요. 강화하면 고쳐져요. (+%s, 최대 +%s)",
+  "message.rpgmod.smith.money": "돈: %s / %s",
+  "message.rpgmod.smith.material": "%s: %s / %s",
+  "message.rpgmod.smith.no_class": "강화할 직업 무기가 없어요. 먼저 직업을 고르세요.",
+  "message.rpgmod.smith.no_weapon": "직업 무기를 가지고 있어야 해요.",
+  "message.rpgmod.smith.max_level": "이 무기로는 더 나아갈 수 없어요.",
+  "message.rpgmod.smith.not_enough": "재료나 돈이 모자라요.",
+  "message.rpgmod.smith.out_of_date": "이미 처리된 강화예요."
 }
