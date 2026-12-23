@@ -53,6 +53,9 @@
               },
               "boss": {
                 "reach": 1.8
+              },
+              "camp": {
+                "reach": 1.8
               }
             },
             "places": [
@@ -178,12 +181,20 @@
                 "along": 0.5,
                 "depth": 0.8,
                 "radius": 96
+              },
+              {
+                "id": "forest_camp",
+                "region": "forest",
+                "kind": "camp",
+                "along": 0.0,
+                "depth": 0.36,
+                "radius": 46
               }
             ],
             "start": {
-              "place": "forest_town",
+              "place": "forest_camp",
               "x": 0,
-              "z": 70
+              "z": 10
             },
             "landmarks": [
               {
@@ -398,6 +409,10 @@
             "forest_boss": {
               "biome": "rpgmod:elven_glade",
               "reach": 1.2
+            },
+            "forest_camp": {
+              "biome": "rpgmod:elven_glade",
+              "reach": 1.05
             },
             "plains_town": {
               "biome": "rpgmod:heartland",

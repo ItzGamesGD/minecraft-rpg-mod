@@ -171,10 +171,12 @@ class StructureDataTest {
     }
 
     @Test
-    void newWorldsStartNextToTheWorldTree() throws Exception {
+    void newWorldsStartByTheFireOfTheForestCamp() throws Exception {
         RegionLayout layout = RegionLayout.parse(RegionLayoutTest.shipped());
         assertEquals("forest", layout.at(layout.start().x(), layout.start().z()).region());
-        assertEquals(70.0, Math.hypot(layout.start().x(), layout.start().z()), 1.0E-6);
+        PlaceSlot camp = layout.placeAt(layout.start().x(), layout.start().z()).orElseThrow();
+        assertEquals("forest_camp", camp.id());
+        assertEquals(10.0, layout.start().z() - layout.centerOf(camp).z(), 1.0E-6);
         JsonObject none = RegionLayoutTest.shipped();
         none.remove("start");
         assertEquals(new RegionLayout.Point(0.0, 0.0), RegionLayout.parse(none).start());

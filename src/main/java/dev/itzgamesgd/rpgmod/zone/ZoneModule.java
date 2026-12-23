@@ -25,6 +25,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
@@ -78,6 +79,8 @@ public final class ZoneModule implements RpgModule {
     private static void startAt(ServerLevel level, RegionLayout.Point start) {
         level.getChunk(start.blockX() >> 4, start.blockZ() >> 4);
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, start.blockX(), start.blockZ());
+        // Everyone by the fire: the game would scatter them up to ten blocks around, into a tent or onto a roof.
+        level.getGameRules().set(GameRules.RESPAWN_RADIUS, 0, level.getServer());
         level.setRespawnData(LevelData.RespawnData.of(level.dimension(), new BlockPos(start.blockX(), y, start.blockZ()), 180.0F, 0.0F));
     }
 }
