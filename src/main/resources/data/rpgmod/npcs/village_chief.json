@@ -1,0 +1,11 @@
+{
+  "name": "npc.rpgmod.village_chief",
+  "place": "forest_village",
+  "offset": [
+    -2,
+    -11
+  ],
+  "yaw": 0,
+  "dialogue": "village_chief",
+  "skin": "village_chief"
+}

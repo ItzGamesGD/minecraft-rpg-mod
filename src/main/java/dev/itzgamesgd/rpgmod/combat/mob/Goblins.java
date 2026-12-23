@@ -5,6 +5,7 @@ import dev.itzgamesgd.rpgmod.core.RegionLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Optional;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
@@ -26,10 +27,10 @@ import net.minecraft.world.phys.Vec3;
 public final class Goblins {
     /** Blocks around the world's start that stay free of them. */
     private static final int QUIET = 48;
-    /** The camp's palisade is 37 blocks from its middle (decision 0031). Goblins stay out of it and off anyone inside. */
-    private static final String CAMP = "forest_camp";
-    private static final double CAMP_RADIUS = 40;
-    private static final double CAMP_QUIET = 56;
+    /** Places goblins stay out of, and off anyone inside, with how far from the middle that holds (decisions 0031, 0032). */
+    private static final Map<String, Integer> SAFE = Map.of("forest_camp", 40, "forest_village", 58);
+    /** They do not appear this close to such a place either. */
+    private static final int MARGIN = 16;
     private static PlaceLookup places;
     private static final Map<Goblin.Kind, EntityType<Goblin>> TYPES = new EnumMap<>(Goblin.Kind.class);
 
@@ -53,7 +54,7 @@ public final class Goblins {
             // By day too: they are what the forest is hunted for. Only in the 'RPG' world.
             SpawnPlacements.register(type, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                     (t, level, reason, pos, random) -> inRpgWorld(regions, level.getLevel(), pos) && !nearStart(level.getLevel(), pos)
-                            && fromCamp(level.getLevel(), pos.getX(), pos.getZ()) > CAMP_QUIET);
+                            && safePlace(level.getLevel(), pos.getX(), pos.getZ(), MARGIN).isEmpty());
         }
         // The land biomes of the forest region.
         var forest = BiomeSelectors.includeByKey(Biomes.FOREST, Biomes.BIRCH_FOREST, Biomes.FLOWER_FOREST, Biomes.DARK_FOREST);
@@ -62,23 +63,32 @@ public final class Goblins {
         BiomeModifications.addSpawn(forest, MobCategory.MONSTER, type(Goblin.Kind.COINPOUCH), 20, 1, 1);
     }
 
-    /** Whether a spot is inside the camp, where goblins do not go. */
+    /** Whether a spot is where goblins do not go. */
     static boolean isSafe(ServerLevel level, double x, double z) {
-        return fromCamp(level, x, z) < CAMP_RADIUS;
+        return safePlace(level, x, z, 0).isPresent();
     }
 
-    /** Where a goblin that got into the camp runs to: straight out. */
+    /** Where a goblin that got into a safe place runs to: straight out. */
     static Vec3 wayOut(ServerLevel level, Vec3 from) {
-        PlaceLookup.Anchor camp = places.anchor(level.getServer(), CAMP).orElseThrow();
-        Vec3 out = new Vec3(from.x - camp.x(), 0, from.z - camp.z());
+        Safe place = safePlace(level, from.x, from.z, 0).orElseThrow();
+        Vec3 out = new Vec3(from.x - place.x(), 0, from.z - place.z());
         out = out.lengthSqr() < 1 ? new Vec3(0, 0, -1) : out.normalize();
-        return new Vec3(camp.x() + out.x * CAMP_QUIET, from.y, camp.z() + out.z * CAMP_QUIET);
+        double far = place.radius() + MARGIN;
+        return new Vec3(place.x() + out.x * far, from.y, place.z() + out.z * far);
     }
 
-    /** Blocks to the middle of the camp, or more than any place is away if this world has none. */
-    private static double fromCamp(ServerLevel level, double x, double z) {
-        if (level != level.getServer().overworld()) return Double.MAX_VALUE;
-        return places.anchor(level.getServer(), CAMP).map(c -> Math.hypot(x - c.x(), z - c.z())).orElse(Double.MAX_VALUE);
+    private record Safe(int x, int z, int radius) {
+    }
+
+    private static Optional<Safe> safePlace(ServerLevel level, double x, double z, int margin) {
+        if (level != level.getServer().overworld()) return Optional.empty();
+        for (Map.Entry<String, Integer> safe : SAFE.entrySet()) {
+            PlaceLookup.Anchor at = places.anchor(level.getServer(), safe.getKey()).orElse(null);
+            if (at != null && Math.hypot(x - at.x(), z - at.z()) < safe.getValue() + margin) {
+                return Optional.of(new Safe(at.x(), at.z(), safe.getValue()));
+            }
+        }
+        return Optional.empty();
     }
 
     /** Regions are about the overworld only; the same column of another dimension is not in any. */

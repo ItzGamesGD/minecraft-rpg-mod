@@ -120,7 +120,7 @@ public final class Goblin extends Monster {
         super.customServerAiStep(level);
         if (hopLeft > 0) hopLeft--;
         if (tickCount % 10 != 0) return;
-        // Whoever reaches the camp is left alone, and a goblin that ran in after them turns around.
+        // Whoever reaches a safe place is left alone, and a goblin that ran in after them turns around.
         LivingEntity target = getTarget();
         if (target != null && Goblins.isSafe(level, target.getX(), target.getZ())) setTarget(null);
         if (Goblins.isSafe(level, getX(), getZ())) {
@@ -149,7 +149,7 @@ public final class Goblin extends Monster {
         return swung > 0 && swung < kind.strike;
     }
 
-    /** Whoever is in the camp is not a target, not even for a blow that was already on its way. */
+    /** Whoever is in a safe place is not a target, not even for a blow that was already on its way. */
     @Override
     public boolean canAttack(LivingEntity target) {
         return super.canAttack(target) && !(level() instanceof ServerLevel level && Goblins.isSafe(level, target.getX(), target.getZ()));

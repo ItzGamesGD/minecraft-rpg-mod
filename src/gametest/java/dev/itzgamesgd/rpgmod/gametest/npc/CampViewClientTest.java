@@ -18,8 +18,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * Decision 0031 in a real new 'RPG' world: a player starts by the fire of the forest camp, its people are there, no goblin
- * comes near, and in the forest outside they do. Opt-in with {@code -Drpgmod.campview=true}.
+ * Decision 0031 in a real new 'RPG' world: the forest camp's people are there, no goblin comes near, and in the forest outside they do. Opt-in with {@code -Drpgmod.campview=true}.
  */
 public final class CampViewClientTest implements FabricClientGameTest {
     @Override
@@ -37,11 +36,8 @@ public final class CampViewClientTest implements FabricClientGameTest {
                 RpgWorldView.command(s, "weather clear");
                 return new RpgWorld().anchor(s, "forest_camp").orElseThrow();
             });
-            double[] at = server.computeOnServer(s -> new double[] {RpgWorldView.player(s).getX(), RpgWorldView.player(s).getZ()});
-            if (Math.hypot(at[0] - camp.x(), at[1] - camp.z() - 10) > 1.5) {
-                throw new AssertionError("a new player stands at " + at[0] + " " + at[1] + ", not by the fire of the camp");
-            }
-            RpgWorldView.shot(context, connection, "campview-01-start");
+            RpgWorldView.go(context, server, connection, camp.column(0, 10), camp.yaw(180));
+            RpgWorldView.shot(context, connection, "campview-01-fire");
             context.waitTicks(100);
             Set<String> people = server.computeOnServer(s -> {
                 Set<String> found = new TreeSet<>();

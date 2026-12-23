@@ -56,6 +56,9 @@
               },
               "camp": {
                 "reach": 1.8
+              },
+              "glade": {
+                "reach": 1.8
               }
             },
             "places": [
@@ -189,13 +192,46 @@
                 "along": 0.0,
                 "depth": 0.36,
                 "radius": 46
+              },
+              {
+                "id": "forest_start",
+                "region": "forest",
+                "kind": "glade",
+                "along": 0.903,
+                "depth": 0.286,
+                "radius": 15
+              },
+              {
+                "id": "forest_village",
+                "region": "forest",
+                "kind": "town",
+                "along": 0.0,
+                "depth": 0.65,
+                "radius": 64
               }
             ],
             "start": {
-              "place": "forest_camp",
+              "place": "forest_start",
               "x": 0,
-              "z": 10
+              "z": 0,
+              "yaw": -115
             },
+            "trails": [
+              {
+                "id": "forest_road",
+                "width": 4,
+                "through": [
+                  { "place": "forest_start", "x": 2, "z": -1 },
+                  { "place": "forest_start", "x": 12, "z": -5 },
+                  { "place": "forest_camp", "x": -10, "z": 72 },
+                  { "place": "forest_camp", "x": 0, "z": 48 },
+                  { "place": "forest_camp", "x": 0, "z": -48 },
+                  { "place": "forest_village", "x": 0, "z": 66 },
+                  { "place": "forest_village", "x": 0, "z": -66 },
+                  { "place": "plains_town", "x": 0, "z": 92 }
+                ]
+              }
+            ],
             "landmarks": [
               {
                 "id": "volcano_peak",
@@ -411,6 +447,14 @@
               "reach": 1.2
             },
             "forest_camp": {
+              "biome": "rpgmod:elven_glade",
+              "reach": 1.05
+            },
+            "forest_village": {
+              "biome": "rpgmod:elven_glade",
+              "reach": 1.05
+            },
+            "forest_start": {
               "biome": "rpgmod:elven_glade",
               "reach": 1.05
             },

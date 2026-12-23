@@ -12,6 +12,8 @@ import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -171,17 +173,49 @@ class StructureDataTest {
     }
 
     @Test
-    void newWorldsStartByTheFireOfTheForestCamp() throws Exception {
+    void newWorldsStartInTheGladeAndTheRoadPassesTheCampAndTheVillage() throws Exception {
         RegionLayout layout = RegionLayout.parse(RegionLayoutTest.shipped());
         assertEquals("forest", layout.at(layout.start().x(), layout.start().z()).region());
-        PlaceSlot camp = layout.placeAt(layout.start().x(), layout.start().z()).orElseThrow();
-        assertEquals("forest_camp", camp.id());
-        assertEquals(10.0, layout.start().z() - layout.centerOf(camp).z(), 1.0E-6);
+        assertEquals("forest_start", layout.placeAt(layout.start().x(), layout.start().z()).orElseThrow().id());
+        Trail road = layout.trails().getFirst();
+        List<String> passed = new ArrayList<>();
+        for (RegionLayout.Point p : road.way()) {
+            layout.placeAt(p.x(), p.z()).map(PlaceSlot::id).filter(id -> passed.isEmpty() || !passed.getLast().equals(id)).ifPresent(passed::add);
+            RegionHit hit = layout.at(p.x(), p.z());
+            assertTrue(hit.inside() && (!hit.onBorder() || hit.border() == Border.CENTER), "the road runs into a border at " + p);
+        }
+        assertEquals(List.of("forest_start", "forest_camp", "forest_village", "plains_town"), passed);
+        // The first stop is near, and none is far from the next.
+        assertTrue(Math.hypot(layout.start().x(), layout.start().z() + 284) < 220, "the camp should be a short walk away");
+        RegionLayout.Point gate = road.way().getLast();
+        assertEquals(92.0, gate.z() - layout.centerOf(place(layout, "plains_town")).z(), 1.0E-6);
         JsonObject none = RegionLayoutTest.shipped();
         none.remove("start");
         assertEquals(new RegionLayout.Point(0.0, 0.0), RegionLayout.parse(none).start());
         JsonObject wrong = RegionLayoutTest.shipped();
         wrong.getAsJsonObject("start").addProperty("place", "nowhere");
         assertFalse(assertThrows(IllegalArgumentException.class, () -> RegionLayout.parse(wrong)).getMessage().isBlank());
+    }
+
+    private static PlaceSlot place(RegionLayout layout, String id) {
+        return layout.places().stream().filter(p -> p.id().equals(id)).findFirst().orElseThrow();
+    }
+
+    @Test
+    void aTrailIsAsWideAsItSaysAndKnowsItsNearestSpot() {
+        Trail trail = Trail.through("t", 4, List.of(new RegionLayout.Point(0, 0), new RegionLayout.Point(200, 0)));
+        assertEquals(new RegionLayout.Point(0, 0), trail.way().getFirst());
+        assertEquals(new RegionLayout.Point(200, 0), trail.way().getLast());
+        for (RegionLayout.Point p : trail.way()) {
+            assertTrue(Math.abs(p.z()) <= 9.0, "strays " + p);
+            assertEquals(0.0, trail.nearest(p.x(), p.z(), 3).distance(), 1.0E-6);
+        }
+        assertEquals(null, trail.nearest(100, 40, 10));
+        Trail twice = Trail.through("t", 4, List.of(new RegionLayout.Point(0, 0), new RegionLayout.Point(0, 0), new RegionLayout.Point(200, 0)));
+        assertEquals(trail.way().size(), twice.way().size());
+        assertThrows(IllegalArgumentException.class, () -> Trail.through("t", 4, List.of()));
+        assertEquals(2.0, Math.abs(trail.beside(0, 2).z()), 0.6);
+        assertThrows(IllegalArgumentException.class, () -> Trail.through("t", 40, List.of(new RegionLayout.Point(0, 0), new RegionLayout.Point(9, 0))));
+        assertThrows(IllegalArgumentException.class, () -> Trail.through("t", 4, List.of(new RegionLayout.Point(0, 0))));
     }
 }

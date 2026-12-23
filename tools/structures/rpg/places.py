@@ -225,13 +225,14 @@ def sign(c, x, y, z, lines, rotation=0, wood="spruce"):
 
 @place("forest_camp", "숲속 야영지", "forest_camp", "dirt")
 def forest_camp():
-    """Where a new player starts. One gate, to the north, where the kingdom lies; the fire in the middle; a palisade around."""
+    """The first stop on the way out of the forest: in by the south gate, out by the north one; the fire in the middle; a palisade around."""
     c = Canvas(44, 34, down=4)
     c.ground(42, "grass_block", clear=5, rough=1.2)
     trodden = Mix(("dirt_path", 6), ("coarse_dirt", 2), ("gravel", 1), seed=61)
     c.cyl(0, 0, 9, 0, 0, trodden)
-    c.path([(0, -8), (1, -20), (0, -43)], 5, trodden)
-    for a, b in (((-7, -2), (-17, -7)), ((7, -3), (18, -8)), ((-6, 6), (-15, 15)), ((6, 6), (14, 15)), ((0, 8), (0, 20)), ((8, 1), (24, 4))):
+    c.path([(0, -8), (1, -20), (0, -46)], 5, trodden)
+    c.path([(0, 8), (-1, 22), (0, 46)], 4, trodden)
+    for a, b in (((-7, -2), (-17, -7)), ((7, -3), (18, -8)), ((-6, 6), (-15, 15)), ((6, 6), (14, 15)), ((8, 1), (24, 4))):
         c.path([a, b], 3, trodden)
     # the fire
     c.cyl(0, 0, 3, 0, 0, Mix(("cobblestone", 3), ("andesite", 1), ("gravel", 1), seed=62))
@@ -264,8 +265,14 @@ def forest_camp():
         c.set(x + (2 if x < 0 else -2) - (x > 0), 5, -37, HANG)
     c.box(-6, 6, -37, 5, 6, -37, log("stripped_dark_oak_log", "x"))
     c.box(-6, 7, -37, 5, 7, -37, slab("dark_oak"))
-    sign(c, 6, 1, -33, ("sign.rpgmod.camp.kingdom.0", "sign.rpgmod.camp.kingdom.1"), 0)
-    sign(c, -6, 1, -40, ("sign.rpgmod.camp.name.0", "sign.rpgmod.camp.name.1"), 8)
+    sign(c, 6, 1, -33, ("sign.rpgmod.camp.village.0", "sign.rpgmod.camp.village.1"), 0)
+    # the south gate is only a gap between two posts
+    c.box(-3, 1, 35, 3, 7, 39, "air")
+    for x in (-4, 4):
+        c.box(x, 0, 37, x, 6, 37, log("dark_oak_log"))
+        c.set(x, 7, 37, "lantern[hanging=false]")
+    c.box(-4, 6, 37, 4, 6, 37, log("stripped_dark_oak_log", "x"))
+    sign(c, -5, 1, 41, ("sign.rpgmod.camp.name.0", "sign.rpgmod.camp.name.1"), 0)
     # lookouts either side of the gate, inside
     for x in (-13, 12):
         z = -31
@@ -290,8 +297,8 @@ def forest_camp():
     # tents
     c.stamp(big_tent(9, 11), -18, 0, 20, 2)
     c.stamp(big_tent(9, 9, ("white_wool", "brown_wool")), -29, 0, 6, 3)
-    c.stamp(big_tent(9, 11, ("white_wool", "red_wool")), 17, 0, 21, 2)
-    c.stamp(big_tent(7, 9, ("green_wool", "white_wool")), 0, 0, 26, 2)
+    c.stamp(big_tent(9, 9, ("white_wool", "red_wool")), 20, 0, 24, 2)
+    c.stamp(big_tent(7, 9, ("green_wool", "white_wool")), 9, 0, 29, 2)
     # the cook's shelter: a roof on posts over two tables
     for x in (12, 18, 24):
         for z in (-17, -9):
@@ -351,12 +358,12 @@ def forest_camp():
         for z in (-4, -3, -1, 0):
             c.set(x, 1, z, ("carrots[age=7]", "potatoes[age=7]", "beetroots[age=3]", "wheat[age=7]")[x % 4])
     # lamps along the ways
-    for x, z in ((-3, -15), (4, -24), (-3, -31), (-10, -7), (9, -7), (-8, 10), (9, 9), (15, 1), (-3, 18), (-20, 3), (22, 14)):
+    for x, z in ((-3, -15), (4, -24), (-3, -31), (-10, -7), (9, -7), (-8, 10), (9, 9), (15, 1), (-4, 18), (-4, 28), (-20, 3), (22, 14)):
         c.lamp(x, 1, z, "spruce_fence", 2)
     # old trees and rocks where the forest leans in
     for k, (x, z) in enumerate(ring(32.5, 13, 0.35)):
         x, z = round(x), round(z)
-        if z < -24 and abs(x) < 9:
+        if abs(z) > 24 and abs(x) < 9:
             continue
         near = c.a[x - 2 + c.rx:x + 3 + c.rx, c.down + 1:c.down + 5, z - 2 + c.rz:z + 3 + c.rz]
         if (~np.isin(near, [-1, idx("air")])).any() or c.get(x, 0, z) != "grass_block":
@@ -368,7 +375,7 @@ def forest_camp():
         else:
             c.tree(x, z, 7 + k % 3, r=4, seed=k)
     for k, (x, z) in enumerate(ring(40.5, 26, 0.1)):
-        if z < -30 and abs(x) < 9:
+        if abs(z) > 30 and abs(x) < 9:
             continue
         x, z = round(x), round(z)
         if k % 5 == 4:
@@ -376,6 +383,161 @@ def forest_camp():
         elif abs(x) <= 41 and abs(z) <= 41:
             (c.pine(x, z, 9 + k % 5, r=2.6) if k % 2 else c.tree(x, z, 7 + k % 3, r=3, seed=k))
     c.scatter(-42, -42, 42, 42, .13, Mix(("short_grass", 9), ("fern", 3), ("poppy", 1), ("oxeye_daisy", 1), ("azure_bluet", 1), ("bush", 1), seed=68), 9)
+    return c
+
+
+@place("forest_glade", "숲속 빈터", "forest_start", "dirt")
+def forest_glade():
+    """Where a new player opens their eyes: no more than a gap between the trees, and a trail that leads out of it."""
+    c = Canvas(11, 16, down=3)
+    c.ground(10, Mix(("grass_block", 6), ("moss_block", 2), ("podzol", 1), seed=71), clear=3, rough=1.4, depth=2)
+    c.path([(0, 0), (4, -2), (12, -5)], 2.6, Mix(("dirt_path", 3), ("coarse_dirt", 2), ("podzol", 1), seed=72))
+    c.box(-6, 1, 1, -2, 1, 1, log("oak_log", "x"))  # a fallen trunk
+    c.set(-7, 1, 1, "moss_block")
+    for x in (-6, -4, -3):
+        c.set(x, 2, 1, "moss_carpet")
+    c.set(-4, 1, 2, "brown_mushroom")
+    c.set(-1, 1, 1, "fern")
+    c.set(5, 1, 3, log("stripped_oak_log"))
+    c.set(5, 2, 3, "moss_carpet")
+    c.blob(3, 1, -5.5, 1.6, Mix(("mossy_cobblestone", 3), ("stone", 1), seed=73), 2)
+    for k, (x, z) in enumerate(((-8, -3), (-5, -8), (2, -9), (9, 3), (5, 8), (-1, 9), (-8, 6))):
+        c.tree(x, z, 7 + k % 3, ("oak_log", "birch_log")[k % 3 == 1], leaves(("oak", "birch")[k % 3 == 1]), r=3 + (k % 2) * .6, seed=k)
+    c.scatter(-10, -10, 10, 10, .34, Mix(("short_grass", 6), ("fern", 6), ("lily_of_the_valley", 1), ("azure_bluet", 1), ("bush", 2), seed=74), 5, on=("grass_block", "moss_block", "podzol"))
+    return c
+
+
+def field(w, d, crops, seed=0):
+    """A fenced field with a ditch down the middle."""
+    c = Canvas(w // 2 + 1, 4, d // 2 + 1, 2)
+    rx, rz = w // 2, d // 2
+    c.walls(-rx, 1, -rz, rx, 1, rz, "spruce_fence")
+    c.box(-rx + 1, 0, -rz + 1, rx - 1, 0, rz - 1, "farmland[moisture=7]")
+    c.box(0, 0, -rz + 1, 0, 0, rz - 1, "water")
+    for x in range(-rx + 1, rx):
+        if x:
+            crop = crops[(abs(x) // 3) % len(crops)]
+            c.box(x, 1, -rz + 1, x, 1, rz - 1, crop)
+    c.set(0, 1, rz, "spruce_fence_gate[facing=south,in_wall=false,open=true,powered=false]")
+    for x in (-rx, rx):
+        c.set(x, 2, rz, "lantern[hanging=false]")
+    return c
+
+
+def pen(w=9, d=9):
+    c = Canvas(w // 2 + 1, 6, d // 2 + 1, 1)
+    rx, rz = w // 2, d // 2
+    c.walls(-rx, 1, -rz, rx, 1, rz, "oak_fence")
+    c.set(0, 1, rz, "oak_fence_gate[facing=south,in_wall=false,open=false,powered=false]")
+    for x in (-rx + 1, 0, rx - 1):
+        c.box(x, 1, -rz + 3, x, 3, -rz + 3, "oak_fence")
+    c.box(-rx, 1, -rz, rx, 3, -rz, "spruce_planks")
+    c.box(-rx, 4, -rz, rx, 4, -rz + 3, slab("spruce"))
+    c.box(-rx + 1, 1, -rz + 1, -rx + 2, 2, -rz + 1, "hay_block[axis=x]")
+    c.set(rx - 1, 1, -rz + 1, "water_cauldron[level=3]")
+    c.set(0, 1, -rz + 1, "composter[level=5]")
+    c.set(0, 3, -rz + 2, "lantern[hanging=true]")
+    return c
+
+
+@place("forest_village", "숲속 인간 마을", "forest_village", "dirt")
+def forest_village():
+    """The second stop: two dozen people between the forest and the river. The road runs through its square."""
+    c = Canvas(62, 40, down=4)
+    c.ground(60, "grass_block", clear=5, rough=1.2)
+    road = Mix(("dirt_path", 5), ("gravel", 2), ("coarse_dirt", 1), ("cobblestone", 1), seed=81)
+    c.path([(0, 64), (1, 36), (0, 12)], 5, road)
+    c.path([(0, -12), (-1, -36), (0, -64)], 5, road)
+    c.path([(-12, 0), (-34, 3), (-52, -4)], 4, road)
+    c.path([(12, 0), (32, -3), (52, 5)], 4, road)
+    c.cyl(0, 0, 13, 0, 0, Mix(("cobblestone", 4), ("gravel", 2), ("andesite", 2), ("dirt_path", 2), seed=82))
+    # the square: an old oak with a bench around it, the well, the notice board
+    c.cyl(-5, -4, 3, 0, 0, "grass_block")
+    c.cyl(-5, -4, 3, 1, 1, slab("spruce"), thick=1)
+    c.tree(-5, -4, 9, r=5, seed=3)
+    c.box(-6, 1, -4, -5, 5, -4, log("oak_log"))
+    c.box(-5, 1, -5, -5, 4, -5, log("oak_log"))
+    c.stamp(well(), 6, 0, 4)
+    for x in (-3, 0):
+        c.box(x + 5, 1, -9, x + 5, 3, -9, log("stripped_spruce_log"))
+    c.box(3, 2, -9, 4, 3, -9, "spruce_planks")
+    c.box(2, 4, -9, 5, 4, -9, slab("spruce"))
+    for x, y, key in ((3, 3, "goblins"), (4, 2, "wood")):
+        text = [{"translate": f"sign.rpgmod.village.{key}.{i}"} for i in range(2)] + [{"text": ""}, {"text": ""}]
+        c.set(x, y, -8, "spruce_wall_sign[facing=south,waterlogged=false]", {"id": "minecraft:sign", "front_text": {"messages": text, "color": "black"}})
+    for x, z, t in ((9, -7, "red"), (-10, 7, "green"), (10, 9, "yellow")):
+        c.stamp(stall(t, "spruce"), x, 0, z, 2 if z > 0 else 0)
+    # the chief's house, the inn, the chapel
+    c.stamp(house(15, 11, 5, wall="white_terracotta", post="dark_oak_log", roof="dark_oak", floors=2, steep=False, bed="red"), -22, 0, -15, 3)
+    c.stamp(house(19, 11, 5, wall="stripped_oak_log[axis=y]", post="spruce_log", roof="spruce", floors=2, inside="none", bed="green"), 23, 0, 14, 1)
+    c.box(15, 4, 16, 16, 4, 16, log("stripped_spruce_log", "x"))
+    c.set(15, 3, 16, HANG)
+    n = Canvas(6, 26, 10, 3)
+    n.box(-5, -2, -8, 5, 0, 8, "cobblestone")
+    n.box(-4, 0, -7, 4, 0, 7, "spruce_planks")
+    n.walls(-5, 1, -8, 5, 6, 8, Mix(("stone_bricks", 4), ("cobblestone", 2), ("mossy_cobblestone", 1), seed=83))
+    n.box(-4, 1, -7, 4, 6, 7, "air")
+    for z in (-5, 0, 5):
+        for x in (-5, 5):
+            n.box(x, 2, z, x, 4, z, "yellow_stained_glass_pane")
+    n.box(-1, 2, -8, 1, 4, -8, "light_blue_stained_glass_pane")
+    n.gable(-5, -8, 5, 8, 7, "dark_oak", 1, "z", "stone_bricks")
+    n.box(-1, 1, 8, 1, 3, 8, "air")
+    for x in (-1, 0, 1):
+        if x:
+            n.set(x, 1, 8, "stone_bricks"), n.set(x, 2, 8, "stone_bricks"), n.set(x, 3, 8, "stone_bricks")
+    n.set(0, 3, 8, "stone_bricks")
+    n.door(0, 1, 8, "south", "dark_oak")
+    n.box(-1, 13, 5, 1, 17, 7, "air")
+    for x in (-1, 1):
+        for z in (5, 7):
+            n.box(x, 12, z, x, 17, z, log("dark_oak_log"))
+    n.hip(-1, 5, 1, 7, 18, "dark_oak")
+    n.set(0, 18, 6, "dark_oak_planks")
+    n.set(0, 17, 6, "bell[attachment=ceiling,facing=north]")
+    n.box(-1, 2, -6, 1, 1, -6, slab("spruce", "top"))
+    n.set(0, 2, -6, "candle[candles=3,lit=true]")
+    c.stamp(n, 24, 0, -20, 0)
+    # homes, each on the first free ground that faces the road or the square
+    homes = [house(9, 9, 4, wall="white_terracotta", roof="spruce", bed="red"),
+             house(11, 9, 4, wall="white_terracotta", post="dark_oak_log", roof="dark_oak", bed="blue"),
+             house(9, 11, 4, wall="spruce_planks", post="stripped_spruce_log", roof="spruce", axis="z", bed="green"),
+             house(9, 9, 4, wall="mud_bricks", post="oak_log", roof="dark_oak", steep=True, bed="brown"),
+             house(11, 9, 4, wall="oak_planks", post="spruce_log", roof="spruce", floors=2, bed="yellow")]
+    spots = [(-14, 30), (15, 33), (-14, -34), (14, -40), (-34, -11), (-40, 12), (38, -13), (-28, 26), (-44, -16), (44, 14), (-15, 46), (15, 49), (-16, -50)]
+    lots(c, homes, spots, ground=("grass_block",), margin=1, seed=4)
+    # fields, pens, the woodcutter's yard
+    c.stamp(field(15, 13, ("wheat[age=7]", "carrots[age=7]", "wheat[age=6]")), -34, 0, -34)
+    c.stamp(field(13, 11, ("potatoes[age=7]", "beetroots[age=3]", "wheat[age=5]")), 38, 0, 33, 2)
+    c.stamp(pen(11, 9), 40, 0, -30, 3)
+    for k, (x, z) in enumerate(((-36, 30), (-33, 33), (-30, 36))):
+        c.box(x, 1, z, x + 4, 2 - k % 2, z + 1, log("oak_log", "x"))
+    c.set(-28, 1, 32, "stripped_oak_log[axis=y]")
+    c.set(-27, 1, 34, "stonecutter[facing=west]")
+    for x, z in ((-22, 38), (-24, 41)):
+        c.set(x, 1, z, "bee_nest[facing=south,honey_level=3]" if z == 41 else "beehive[facing=south,honey_level=2]")
+    # hedge and lamps
+    def hedge(X, Y, Z):
+        a = np.arctan2(Z, X)
+        return (abs(np.hypot(X, Z) - 56) <= 0.7) & (Y <= 1 + (np.floor(a * 30) % 4 == 0)) & (abs(X) > 4)
+    c.shape(-58, 1, -58, 58, 3, 58, hedge, Mix((leaves("oak"), 6), (leaves("azalea_leaves"), 1), ("spruce_fence", 0.4), seed=84), only="empty")
+    for z in (-56, 56):
+        for x in (-5, 5):
+            c.box(x, 0, z, x, 4, z, log("dark_oak_log"))
+            c.set(x, 5, z, "lantern[hanging=false]")
+    sign_text = lambda key: [{"translate": f"sign.rpgmod.village.{key}.{i}"} for i in range(2)] + [{"text": ""}, {"text": ""}]
+    c.set(7, 1, 58, "spruce_sign[rotation=0,waterlogged=false]", {"id": "minecraft:sign", "front_text": {"messages": sign_text("name"), "color": "black"}})
+    c.set(7, 1, -53, "spruce_sign[rotation=0,waterlogged=false]", {"id": "minecraft:sign", "front_text": {"messages": sign_text("kingdom"), "color": "black"}})
+    for x, z in ((-4, 20), (4, 30), (-4, 42), (4, -18), (-4, -28), (4, -44), (-20, 5), (-32, 0), (20, 2), (32, -6), (12, 12), (-12, -11), (45, 1), (-46, 0)):
+        if c.get(x, 1, z) in (None, "air"):
+            c.lamp(x, 1, z, "spruce_fence", 2)
+    for k, (x, z) in enumerate(ring(51, 24, 0.12)):
+        x, z = round(x), round(z)
+        near = c.a[x - 2 + c.rx:x + 3 + c.rx, c.down + 1:c.down + 6, z - 2 + c.rz:z + 3 + c.rz]
+        if abs(x) < 8 or (~np.isin(near, [-1, idx("air")])).any() or c.get(x, 0, z) != "grass_block":
+            continue
+        c.pine(x, z, 9 + k % 4) if k % 3 == 0 else c.tree(x, z, 6 + k % 3, ("oak_log", "birch_log")[k % 3 == 1], leaves(("oak", "birch")[k % 3 == 1]), r=3, seed=k)
+    c.scatter(-60, -60, 60, 60, .11, Mix(("short_grass", 9), ("poppy", 2), ("dandelion", 2), ("oxeye_daisy", 1), ("cornflower", 1), ("fern", 1), seed=85), 7)
     return c
 
 
