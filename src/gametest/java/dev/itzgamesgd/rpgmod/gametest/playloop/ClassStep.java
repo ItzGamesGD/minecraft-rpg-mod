@@ -24,8 +24,14 @@ final class ClassStep implements PlayLoopStep {
 
     @Override
     public void run(PlayLoop loop) {
-        loop.client().waitFor(c -> c.screen != null && c.screen.getClass().getSimpleName().contains("Dialog"));
-        loop.client().waitTicks(10);
+        boolean shown = false;
+        for (int i = 0; i < 60 && !shown; i++) {
+            loop.client().waitTicks(5);
+            shown = loop.server().computeOnServer(s -> ClassSelection.current().wasShown(PlayLoop.player(s).getUUID()));
+        }
+        if (!shown) throw new AssertionError("the class selection screen should open by itself after joining");
+        loop.connection().waitForClientboundPackets();
+        loop.client().waitTicks(20);
         loop.shot("select");
 
         loop.client().runOnClient(c -> c.player.connection.sendCommand("rpgmod class choose swordsman"));

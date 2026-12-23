@@ -69,6 +69,11 @@ public final class ClassSelection {
         return choice;
     }
 
+    /** Whether the screen opened by itself for this player since they joined. Server thread only; for tests. */
+    public boolean wasShown(UUID player) {
+        return shown.contains(player);
+    }
+
     /**
      * Whether the screen opens by itself on joining. On by default. The region capture ({@code -Drpgmod.regions=true})
      * turns it off so the screen does not cover its photos; {@code -Drpgmod.classSelect.autoOpen=true|false} overrides.

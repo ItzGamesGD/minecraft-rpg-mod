@@ -6,6 +6,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Properties;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
@@ -56,13 +57,15 @@ public final class PlayLoopClientCapture implements FabricClientGameTest {
 
     /** Shows the game in the given language (Korean by default), so the screenshots read as players see them. */
     private static void useLanguage(ClientGameTestContext context, String code) {
-        context.runOnClient(c -> {
-            if (c.options.languageCode.equals(code)) return;
+        CompletableFuture<Void> reload = context.computeOnClient(c -> {
+            if (c.options.languageCode.equals(code)) return CompletableFuture.<Void>completedFuture(null);
             c.options.languageCode = code;
             c.getLanguageManager().setSelected(code);
-            c.reloadResourcePacks();
+            return c.reloadResourcePacks();
         });
-        context.waitFor(c -> c.getOverlay() == null);
+        for (int i = 0; i < 1200 && !reload.isDone(); i++) context.waitTick();
+        if (!reload.isDone()) throw new AssertionError("switching the language to " + code + " did not finish");
+        context.waitTicks(20);
         System.out.println("RPG_PLAYLOOP_LANGUAGE " + code);
     }
 
