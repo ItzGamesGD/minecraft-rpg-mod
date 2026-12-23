@@ -4,12 +4,11 @@ import dev.itzgamesgd.rpgmod.combat.classes.ClassChoice;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassDefinition;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassRoster;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassSelection;
-import dev.itzgamesgd.rpgmod.core.PlayerProfile;
-import dev.itzgamesgd.rpgmod.core.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.registries.Registries;
@@ -19,7 +18,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 
-/** Decision 0016: the class roster, the selection screen, the stored pick and the one-time kit, on a real server. */
+/** Decision 0017: the class roster, the selection screen, the stored pick and the one-time kit, on a real server. */
 public final class StartFlowGameTests {
     private static ClassChoice choice() {
         return ClassSelection.current().choice();
@@ -57,7 +56,7 @@ public final class StartFlowGameTests {
         ItemStack weapon = first.kit().getFirst();
         ctx.assertTrue(ClassChoice.classWeaponOf(weapon).equals(Optional.of("swordsman")),
                 "the first kit stack should be the swordsman's class weapon, got " + weapon);
-        ctx.assertTrue(PlayerProfiles.of(server).get(player).hasFlag(PlayerProfile.STARTER_KIT),
+        ctx.assertTrue(PlayerProfiles.of(server).get(player).kitGiven(),
                 "the kit should be recorded as given in the profile");
 
         ClassChoice.Result second = choice.choose(server, player, "swordsman");
@@ -91,8 +90,8 @@ public final class StartFlowGameTests {
         UUID a = UUID.randomUUID();
         UUID b = UUID.randomUUID();
         PlayerProfiles before = new PlayerProfiles(Map.of(
-                a, PlayerProfile.EMPTY.withClass("swordsman").withFlag(PlayerProfile.STARTER_KIT),
-                b, new PlayerProfile(Optional.empty(), Set.of("rpgmod:test_flag"))));
+                a, PlayerProfile.EMPTY.withClass("swordsman").withKitGiven(true),
+                b, new PlayerProfile(Optional.of("swordsman"), false)));
         Tag saved = PlayerProfiles.CODEC.encodeStart(NbtOps.INSTANCE, before).getOrThrow();
         PlayerProfiles after = PlayerProfiles.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
         ctx.assertTrue(after.get(a).equals(before.get(a)) && after.get(b).equals(before.get(b)),

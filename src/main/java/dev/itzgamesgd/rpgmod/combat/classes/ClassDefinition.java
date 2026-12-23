@@ -9,7 +9,7 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
- * One class, read from {@code data/<namespace>/classes/<id>.json} (decision 0016). Plain Java, so the rules can be
+ * One class, read from {@code data/<namespace>/classes/<id>.json} (decision 0017). Plain Java, so the rules can be
  * unit tested without a game; the kit's items stay JSON here and become item stacks on the server
  * ({@link ClassChoice}).
  *

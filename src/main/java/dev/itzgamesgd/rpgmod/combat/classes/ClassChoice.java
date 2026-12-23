@@ -4,16 +4,14 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
-import dev.itzgamesgd.rpgmod.core.PlayerProfile;
-import dev.itzgamesgd.rpgmod.core.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import java.io.Reader;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
-import java.util.TreeSet;
 import java.util.UUID;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -27,7 +25,7 @@ import net.minecraft.world.item.component.CustomData;
 import org.slf4j.Logger;
 
 /**
- * Picking a class (decision 0016): the server checks the pick against the roster, records it in the player's {@link PlayerProfile}
+ * Picking a class (decision 0017): the server checks the pick against the roster, records it in the player's {@link PlayerProfile}
  * and hands out the kit once. Everything a client can do ends here, through {@code /rpgmod class choose <id>}, so a
  * client cannot pick a locked class or get a second kit.
  */
@@ -88,21 +86,19 @@ public final class ClassChoice {
         if (!definition.selectable()) return new Result(Outcome.LOCKED, classId, List.of());
         // Build the kit before recording anything, so a broken kit file leaves the player free to try again.
         List<ItemStack> kit = kit(definition, server.registryAccess());
-        boolean kitDue = !profiles.get(player).hasFlag(PlayerProfile.STARTER_KIT);
-        profiles.update(player, p -> p.withClass(classId).withFlag(PlayerProfile.STARTER_KIT));
+        boolean kitDue = !profiles.get(player).kitGiven();
+        profiles.update(player, p -> p.withClass(classId).withKitGiven(true));
         if (!kitDue) kit = List.of();
         logger.info("player {} chose class {} and got {} kit stacks", player, classId, kit.size());
         return new Result(Outcome.CHOSEN, classId, kit);
     }
 
-    /** Forgets a player's pick and the starter kit flag, keeping the rest of their profile. For operators and tests. */
+    /** Forgets a player's pick and starter kit, keeping the rest of their profile. For operators and tests. */
     public boolean reset(MinecraftServer server, UUID player) {
         PlayerProfiles profiles = PlayerProfiles.of(server);
         PlayerProfile before = profiles.get(player);
-        if (before.classId().isEmpty() && !before.hasFlag(PlayerProfile.STARTER_KIT)) return false;
-        Set<String> flags = new TreeSet<>(before.flags());
-        flags.remove(PlayerProfile.STARTER_KIT);
-        profiles.update(player, p -> new PlayerProfile(Optional.empty(), flags));
+        if (before.classId().isEmpty() && !before.kitGiven()) return false;
+        profiles.update(player, p -> new PlayerProfile(Optional.empty(), false));
         return true;
     }
 

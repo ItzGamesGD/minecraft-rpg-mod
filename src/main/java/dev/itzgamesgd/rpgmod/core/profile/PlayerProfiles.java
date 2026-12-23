@@ -1,7 +1,8 @@
-package dev.itzgamesgd.rpgmod.core;
+package dev.itzgamesgd.rpgmod.core.profile;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.itzgamesgd.rpgmod.core.RpgIds;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -13,8 +14,9 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
- * Every player's {@link PlayerProfile}, saved with the world (decision 0016). Only the server writes it, so in
- * multiplayer the server's record is what counts, never the client's word. Any feature reads and updates it here.
+ * Every player's {@link PlayerProfile}, saved with the world as {@code rpgmod:profiles} (decision 0018, core 1). Only
+ * the server writes it, so in multiplayer the server's record is what counts, never the client's word. Any feature
+ * reads and updates players here. Nothing is sent to clients yet; that comes with the first field a client shows.
  */
 public final class PlayerProfiles extends SavedData {
     public static final Codec<PlayerProfiles> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -23,7 +25,7 @@ public final class PlayerProfiles extends SavedData {
             .apply(i, PlayerProfiles::new));
 
     // Same choice as the zone registry: the mod has no data fixer, and this fix type leaves unknown fields alone.
-    public static final SavedDataType<PlayerProfiles> TYPE = new SavedDataType<>(RpgIds.id("player_profiles"),
+    public static final SavedDataType<PlayerProfiles> TYPE = new SavedDataType<>(RpgIds.id("profiles"),
             PlayerProfiles::new, CODEC, DataFixTypes.SAVED_DATA_MAP_INDEX);
 
     private final Map<UUID, PlayerProfile> profiles = new HashMap<>();

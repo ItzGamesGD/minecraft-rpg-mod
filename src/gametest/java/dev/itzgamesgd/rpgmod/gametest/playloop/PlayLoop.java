@@ -83,7 +83,7 @@ public final class PlayLoop {
     }
 
     /**
-     * Picks the swordsman for the player without the screen (decision 0016), for runs that leave out the
+     * Picks the swordsman for the player without the screen (decision 0017), for runs that leave out the
      * {@code class} step, so the class selection screen does not cover the other steps' screenshots.
      */
     void chooseClassQuietly() {

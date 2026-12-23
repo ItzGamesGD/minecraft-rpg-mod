@@ -7,7 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 
 /**
- * First join (decision 0016): the class selection screen opens by itself, the player picks the swordsman, and the
+ * First join (decision 0017): the class selection screen opens by itself, the player picks the swordsman, and the
  * swordsman's kit arrives with the class weapon in hand. The pick goes through the same command the screen's button
  * runs, so the server decides exactly as it does for a click.
  */

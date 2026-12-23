@@ -1,6 +1,6 @@
 package dev.itzgamesgd.rpgmod.combat.classes;
 
-import dev.itzgamesgd.rpgmod.core.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
 import java.util.HashSet;
@@ -23,7 +23,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The start flow (decision 0016): a player who has not picked a class sees the class selection screen shortly after
+ * The start flow (decision 0017): a player who has not picked a class sees the class selection screen shortly after
  * joining, picks, and gets the class kit. The screen is the data-driven dialog {@code rpgmod:class_select}; its buttons
  * run {@code /rpgmod class choose <id>}, and the server decides.
  */

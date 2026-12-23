@@ -18,7 +18,7 @@ import java.util.TreeMap;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/** Decision 0016: the shipped classes, the selection screen and the translations agree with each other. */
+/** Decision 0017: the shipped classes, the selection screen and the translations agree with each other. */
 class ClassDataTest {
     private static final Path RESOURCES = Path.of("src/main/resources");
     private static final Path DATA = RESOURCES.resolve("data/rpgmod");
