@@ -23,6 +23,7 @@ PR에서 `tools/structures/**`나 `vendor/mcbuild/**`가 바뀌면 `.github/work
 
 - `places.py`: 장소 자리에 서는 15곳(`shelved=True`인 것은 게임에 넣지 않음). `wild.py`: 지역에 흩어지는 48종. `parts.py`, `kit.py`: 같이 쓰는 부품과 도구. `loot.py`: 상자 전리품(자리 표시).
 - 좌표: 가운데가 (0, 0), y 0이 땅 표면 블록, 앞은 남쪽.
+- 실내(결정 0030): `rooms.py`가 방을 찾고 `furnish.py`가 꾸밉니다. 빌더에서 가구를 직접 놓지 않아도 됩니다. 장소의 색은 `furnish.py`의 `THEMES`, 비워 둘 곳은 `BARE`에 적습니다.
 - 새 구조물은 `wild.py`에 `@wild("id", "이름", "지역", ..., weight=2)` 함수를 하나 더하고 `build.py`를 돌리면 끝입니다. 자바 코드는 고치지 않습니다.
 - `build.py`가 쓰는 `src/main/resources/data/rpgmod/`의 `structure/`, `worldgen/structure/`, `worldgen/structure_set/`, `loot_table/chests/`는 손으로 고치지 않습니다. 돌릴 때마다 새로 씁니다.
 
@@ -31,6 +32,12 @@ pip install numpy pillow
 python3 tools/structures/rpg/build.py                          # 모두 다시 만들기
 python3 tools/structures/rpg/build.py --check                  # 코드와 파일이 같은지 (CI도 확인)
 python3 tools/structures/rpg/build.py --preview out/rpg goblin_den   # 그림으로 보기
+```
+
+방 안을 게임에서 찍어 보려면:
+
+```
+xvfb-run -a ./gradlew runClientGameTest "-Drpgmod.rooms=$(cd tools/structures/rpg && python3 views.py imperial_capital:6 witch_hut:1)"
 ```
 
 블루프린트(`.schem`)를 게임에 넣는 경로는 아직 없습니다.

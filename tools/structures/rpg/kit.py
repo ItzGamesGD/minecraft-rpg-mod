@@ -260,7 +260,7 @@ class Canvas:
                 self.box(x0 - over, yy, z, x1 + over, yy, z, stair(mat, f))
                 if steep:
                     self.box(x0 - over, yy + 1, z, x1 + over, yy + 1, z, full(mat))
-            if wall and i >= over:
+            if wall and i >= over - 1:  # from the first layer above the walls, or the sky shows under the ridge
                 for x in (x0, x1):
                     self.box(x, yy, lo + i + 1, x, yy + rise - 1, hi - i - 1, wall)
             i += 1

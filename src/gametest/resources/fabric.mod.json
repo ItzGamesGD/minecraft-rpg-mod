@@ -21,7 +21,8 @@
       "dev.itzgamesgd.rpgmod.gametest.playloop.PlayLoopClientCapture",
       "dev.itzgamesgd.rpgmod.gametest.world.RegionCaptureClientTest",
       "dev.itzgamesgd.rpgmod.gametest.ui.ScreenClientTest",
-      "dev.itzgamesgd.rpgmod.gametest.npc.SmithViewClientTest"
+      "dev.itzgamesgd.rpgmod.gametest.npc.SmithViewClientTest",
+      "dev.itzgamesgd.rpgmod.gametest.world.RoomViewClientTest"
     ]
   },
   "mixins": [
