@@ -10,6 +10,7 @@ This file tells you which document is the current authority for a design questio
 | Why a choice was made, and whether it is settled | [`decisions/`](decisions/) (numbered records) |
 | How agents work in this repository | [`../AGENTS.md`](../AGENTS.md) (body on hold until the game concept is settled; follow `decisions/` meanwhile) |
 | Development and testing workflow | [`DEVELOPMENT_RULES.md`](DEVELOPMENT_RULES.md) |
+| Which asset ids exist and whether their art is placeholder or final (a list, not design; decision 0018) | [`design/ASSETS.md`](design/ASSETS.md) |
 
 ## Rules
 
@@ -40,3 +41,4 @@ This file tells you which document is the current authority for a design questio
 | 0013 | World skeleton: `rpgmod:rpg` world type; region layout set by one map radius (equal-area center circle + ring sectors), stored in each world; river and ridge borders; zone registry of reserved places; region levels from JSON (forest = 1) |
 | 0014 | Region terrain: no sea inside the map; ground height per region from density function JSON; landmarks (volcano, snow peak, frozen lake, great dune, mesa) placed in the layout JSON like reserved places; gray-box region biomes; terrain written into each world. Replaces 0013's vanilla ground and placeholder ocean biomes |
 | 0015 | Fantasy structures: fixed structures on 14 of the 15 reserved places (the volcano town is empty for now), 48 kinds scattered over the regions until they get fixed positions too; the volcano reshaped with lava flows; built by code in `tools/structures/rpg/` into `.nbt`; level ground at places; new worlds start south of the World Tree. No mobs; chest loot is placeholder |
+| 0018 | Core pipeline: six shared cores (player profile, data registries, conditions and effects, event bus, interactions, server-decided UI) under `core`; content grows by JSON, sometimes one new condition, effect or event type; tutorial is a quest type. Asset rule: stable ids first, vanilla stand-ins or generated placeholders, `design/ASSETS.md` tracks status, final art replaces files by the same name, no vanilla textures committed |
