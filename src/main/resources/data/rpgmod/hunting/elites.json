@@ -1,0 +1,17 @@
+{
+  "mobs": [
+    "minecraft:ravager",
+    "minecraft:evoker"
+  ],
+  "money": {
+    "min": 60,
+    "max": 90
+  },
+  "materials": {
+    "refined_steel": {
+      "chance": 1.0,
+      "min": 1,
+      "max": 1
+    }
+  }
+}

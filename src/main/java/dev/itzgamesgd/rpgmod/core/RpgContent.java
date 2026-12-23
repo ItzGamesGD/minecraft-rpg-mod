@@ -11,6 +11,7 @@ public final class RpgContent {
     public static final List<String> FOLDERS = List.of(
             "zones",
             "region_levels",
+            "hunting",
             "waypoints",
             "npcs",
             "quests",

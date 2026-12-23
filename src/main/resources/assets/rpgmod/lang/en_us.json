@@ -32,5 +32,7 @@
   "message.rpgmod.smith.no_weapon": "You need your class weapon with you.",
   "message.rpgmod.smith.max_level": "This weapon can go no further.",
   "message.rpgmod.smith.not_enough": "Not enough materials or money.",
-  "message.rpgmod.smith.out_of_date": "That step is already done."
+  "message.rpgmod.smith.out_of_date": "That step is already done.",
+  "message.rpgmod.hunting.money": "Money +%s",
+  "message.rpgmod.hunting.material": "%s +%s"
 }

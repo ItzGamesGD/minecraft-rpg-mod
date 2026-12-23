@@ -32,5 +32,7 @@
   "message.rpgmod.smith.no_weapon": "직업 무기를 가지고 있어야 해요.",
   "message.rpgmod.smith.max_level": "이 무기로는 더 나아갈 수 없어요.",
   "message.rpgmod.smith.not_enough": "재료나 돈이 모자라요.",
-  "message.rpgmod.smith.out_of_date": "이미 처리된 강화예요."
+  "message.rpgmod.smith.out_of_date": "이미 처리된 강화예요.",
+  "message.rpgmod.hunting.money": "돈 +%s",
+  "message.rpgmod.hunting.material": "%s +%s"
 }

@@ -3,6 +3,7 @@ package dev.itzgamesgd.rpgmod.gear.smithing;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.itzgamesgd.rpgmod.core.data.Json;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -67,14 +68,15 @@ public record SmithingTrack(double crackedAttack, List<Step> steps) {
             double attack = number(step, "attack");
             if (attack <= before) throw new IllegalArgumentException(where + "attack must be higher than the step before");
             before = attack;
-            int money = (int) number(step, "money");
+            if (!step.has("money")) throw new IllegalArgumentException(where + "money is missing");
+            int money = Json.integer(step.get("money"), where + "money");
             if (money < 0) throw new IllegalArgumentException(where + "money must not be negative");
             if (!step.has("materials") || !step.get("materials").isJsonObject()) {
                 throw new IllegalArgumentException(where + "materials must be an object of id and count");
             }
             Map<String, Integer> materials = new LinkedHashMap<>();
             for (Map.Entry<String, JsonElement> material : step.getAsJsonObject("materials").entrySet()) {
-                int count = material.getValue().getAsInt();
+                int count = Json.integer(material.getValue(), where + material.getKey());
                 if (count < 1) throw new IllegalArgumentException(where + material.getKey() + " must be at least 1");
                 materials.put(material.getKey(), count);
             }

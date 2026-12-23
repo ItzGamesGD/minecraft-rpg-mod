@@ -64,6 +64,12 @@ public record PlayerProfile(Optional<String> classId, boolean kitGiven, int mone
         return new PlayerProfile(classId, kitGiven, amount, unlocks, sections);
     }
 
+    /** Adds money and stops at the largest number there is instead of running over. */
+    public PlayerProfile addMoney(int amount) {
+        if (amount < 0) throw new IllegalArgumentException("cannot add negative money: " + amount);
+        return withMoney((int) Math.min(Integer.MAX_VALUE, (long) money + amount));
+    }
+
     public PlayerProfile withUnlock(String name) {
         Set<String> more = new TreeSet<>(unlocks);
         more.add(name);

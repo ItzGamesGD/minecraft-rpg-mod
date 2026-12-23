@@ -53,6 +53,15 @@ class SmithingTrackTest {
     }
 
     @Test
+    void aCostThatIsNotAWholeNumberIsRefusedNotCut() {
+        for (String cost : new String[] {"\"money\": 50.9, \"materials\": {}", "\"money\": -0.5, \"materials\": {}",
+                "\"money\": 5, \"materials\": {\"iron_scrap\": 2.5}", "\"money\": \"many\", \"materials\": {}"}) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> parse("{\"cracked_attack\": -1, \"steps\": [{\"attack\": 1, " + cost + "}]}"), cost);
+        }
+    }
+
+    @Test
     void everyMessageAndMaterialHasAKoreanAndAnEnglishName() throws IOException {
         for (String language : new String[] {"ko_kr", "en_us"}) {
             JsonObject lang = JsonParser.parseString(Files.readString(RESOURCES.resolve("assets/rpgmod/lang/" + language + ".json"))).getAsJsonObject();
