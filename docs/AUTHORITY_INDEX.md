@@ -10,6 +10,7 @@ This file tells you which document is the current authority for a design questio
 | Why a choice was made, and whether it is settled | [`decisions/`](decisions/) (numbered records) |
 | How agents work in this repository | [`../AGENTS.md`](../AGENTS.md) (body on hold until the game concept is settled; follow `decisions/` meanwhile) |
 | Development and testing workflow | [`DEVELOPMENT_RULES.md`](DEVELOPMENT_RULES.md) |
+| Which asset ids exist and whether their art is placeholder or final (a list, not design; decision 0018) | [`design/ASSETS.md`](design/ASSETS.md) |
 
 ## Rules
 
@@ -42,3 +43,4 @@ This file tells you which document is the current authority for a design questio
 | 0015 | Fantasy structures: fixed structures on 14 of the 15 reserved places (the volcano town is empty for now), 48 kinds scattered over the regions until they get fixed positions too; the volcano reshaped with lava flows; built by code in `tools/structures/rpg/` into `.nbt`; level ground at places; new worlds start south of the World Tree. No mobs; chest loot is placeholder |
 | 0016 | Place mechanics: a place is one line in the layout; height found from the ground unless written down; `facing`; levelled ground checked against borders, landmarks and other places; reserved places; vanilla structures keep off places |
 | 0017 | Start flow: class selection screen (vanilla data dialog `rpgmod:class_select`, only the swordsman open) on first join; the class is stored in the versioned per-world player profile (`core.profile`, `rpgmod:profiles`; core 1 of 0018, server-written) and the class kit is given once; classes and kits in `data/rpgmod/classes`; the class weapon is marked in `custom_data`. No hub travel yet (hub undecided) |
+| 0018 | Core pipeline: six shared cores (player profile from 0017, data registries, conditions and effects, event bus, interactions, server-decided UI) in `core`; content grows by JSON, sometimes one new condition, effect or event type; tutorial is a quest type. Asset rule: stable ids first, vanilla stand-ins or generated placeholders, `design/ASSETS.md` tracks status, final art replaces files by the same name, no vanilla textures committed |
