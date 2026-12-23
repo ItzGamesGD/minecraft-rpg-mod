@@ -8,6 +8,7 @@ import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
 import dev.itzgamesgd.rpgmod.core.interact.Interactions;
+import java.util.Optional;
 
 /** Combat: classes, skill trees, elite camps and field bosses. For now, the start flow: picking a class (decision 0017). */
 public final class CombatModule implements RpgModule {
@@ -20,6 +21,7 @@ public final class CombatModule implements RpgModule {
     public void initialize(RpgServices services) {
         Goblins.install(services.require(RegionLookup.class));
         ClassSelection selection = ClassSelection.install(services);
-        Interactions.register(RpgIds.id("reissue_weapon"), (player, stillThere) -> WeaponReissue.reissue(player, selection.choice()));
+        Interactions.register(RpgIds.id("reissue_weapon"), (player, stillThere) ->
+                Optional.of(WeaponReissue.reissue(player, selection.choice())));
     }
 }

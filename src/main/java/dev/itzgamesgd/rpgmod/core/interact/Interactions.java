@@ -1,8 +1,10 @@
 package dev.itzgamesgd.rpgmod.core.interact;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -12,13 +14,14 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class Interactions {
     /**
-     * One action, on the server thread.
+     * One action, on the server thread. It returns what the one who was asked says to it, or empty if something else
+     * happened that speaks for itself, such as a window opening.
      * {@code stillThere} says whether the player is still where the action was offered; anything the player can keep
      * using afterwards, such as a window, has to ask again before it acts.
      */
     @FunctionalInterface
     public interface Action {
-        void run(ServerPlayer player, BooleanSupplier stillThere);
+        Optional<Component> run(ServerPlayer player, BooleanSupplier stillThere);
     }
 
     private static final Map<Identifier, Action> ACTIONS = new ConcurrentHashMap<>();
@@ -35,11 +38,9 @@ public final class Interactions {
         return ACTIONS.containsKey(id);
     }
 
-    /** Runs a registered action. False if there is none of that id. */
-    public static boolean run(Identifier id, ServerPlayer player, BooleanSupplier stillThere) {
+    /** Runs a registered action and returns its answer. */
+    public static Optional<Component> run(Identifier id, ServerPlayer player, BooleanSupplier stillThere) {
         Action action = ACTIONS.get(id);
-        if (action == null) return false;
-        action.run(player, stillThere);
-        return true;
+        return action == null ? Optional.empty() : action.run(player, stillThere);
     }
 }

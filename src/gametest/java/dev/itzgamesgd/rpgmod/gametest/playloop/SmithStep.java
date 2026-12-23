@@ -31,17 +31,17 @@ final class SmithStep implements PlayLoopStep {
         loop.client().waitForScreen(SmithingScreen.class);
         loop.shot("cracked");
         // Too little: the button is off, so nothing may happen.
-        ScreenClicks.click(loop.client(), "고치고 +1 강화하기");
+        ScreenClicks.click(loop.client(), "고쳐서 +1");
         expect(loop, new WeaponState(0, true));
         smith(loop, "supply");
         smith(loop, "open");
         loop.shot("ready");
-        ScreenClicks.click(loop.client(), "고치고 +1 강화하기");
+        ScreenClicks.click(loop.client(), "고쳐서 +1");
         loop.connection().waitForServerboundPackets();
         expect(loop, new WeaponState(1, false));
         smith(loop, "supply");
         smith(loop, "open");
-        ScreenClicks.click(loop.client(), "+2 강화하기");
+        ScreenClicks.click(loop.client(), "+2 강화");
         loop.connection().waitForServerboundPackets();
         expect(loop, new WeaponState(2, false));
         loop.shot("raised");

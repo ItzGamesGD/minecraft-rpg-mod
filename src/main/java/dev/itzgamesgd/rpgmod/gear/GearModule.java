@@ -28,7 +28,7 @@ public final class GearModule implements RpgModule {
         SmithingWindow opened = new SmithingWindow(rules);
         smithing = rules;
         BoundItems.install();
-        Interactions.register(RpgIds.id("smithing"), opened::open);
+        Interactions.register(RpgIds.id("smithing"), opened::openFromTalk);
         window = opened;
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> SmithingCommands.register(dispatcher, rules, opened));
         // A weapon taken from a chest, handed over or copied shows its holder's level within a second.
