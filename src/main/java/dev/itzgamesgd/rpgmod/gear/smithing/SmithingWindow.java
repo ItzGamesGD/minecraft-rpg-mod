@@ -4,8 +4,13 @@ import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
 import dev.itzgamesgd.rpgmod.core.ui.ScreenType;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -21,6 +26,7 @@ public final class SmithingWindow {
 
     private final Smithing smithing;
     private final ScreenType<SmithingView> type;
+    private final Map<UUID, BooleanSupplier> places = new HashMap<>();
 
     public SmithingWindow(Smithing smithing) {
         this.smithing = smithing;
@@ -32,8 +38,19 @@ public final class SmithingWindow {
         return type;
     }
 
-    /** Shows the window, or refreshes it. Without a class weapon there is nothing to show: it says so and closes. */
+    /** Opens the window for someone who may use it from anywhere, such as an operator. */
     public boolean open(ServerPlayer player) {
+        return open(player, () -> true);
+    }
+
+    /** Opens the window; every press first asks {@code stillThere}, so walking away from the smith closes it. */
+    public boolean open(ServerPlayer player, BooleanSupplier stillThere) {
+        places.put(player.getUUID(), stillThere);
+        return show(player);
+    }
+
+    /** Shows the window, or refreshes it. Without a class weapon there is nothing to show: it says so and closes. */
+    private boolean show(ServerPlayer player) {
         SmithingTrack track = smithing.trackOf(player).orElse(null);
         if (track == null) return refuse(player, Smithing.Outcome.NO_CLASS);
         smithing.showOnItems(player);
@@ -67,6 +84,11 @@ public final class SmithingWindow {
 
     private void pressed(ServerPlayer player, String action, String argument) {
         if (!action.equals(SMITH)) return;
+        if (!places.getOrDefault(player.getUUID(), () -> false).getAsBoolean()) {
+            RpgScreens.close(player, type);
+            player.sendOverlayMessage(Component.translatable("message.rpgmod.smith.too_far"));
+            return;
+        }
         int level;
         try {
             level = Integer.parseInt(argument);
@@ -77,6 +99,6 @@ public final class SmithingWindow {
             player.level().playSound(null, player.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.6f, 1.2f);
         }
         // Refused or not, show how things stand now.
-        open(player);
+        show(player);
     }
 }

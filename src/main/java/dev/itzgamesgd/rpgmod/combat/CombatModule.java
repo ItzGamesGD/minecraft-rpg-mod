@@ -1,8 +1,11 @@
 package dev.itzgamesgd.rpgmod.combat;
 
 import dev.itzgamesgd.rpgmod.combat.classes.ClassSelection;
+import dev.itzgamesgd.rpgmod.combat.classes.WeaponReissue;
+import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
+import dev.itzgamesgd.rpgmod.core.interact.Interactions;
 
 /** Combat: classes, skill trees, elite camps and field bosses. For now, the start flow: picking a class (decision 0017). */
 public final class CombatModule implements RpgModule {
@@ -13,6 +16,7 @@ public final class CombatModule implements RpgModule {
 
     @Override
     public void initialize(RpgServices services) {
-        ClassSelection.install(services);
+        ClassSelection selection = ClassSelection.install(services);
+        Interactions.register(RpgIds.id("reissue_weapon"), (player, stillThere) -> WeaponReissue.reissue(player, selection.choice()));
     }
 }

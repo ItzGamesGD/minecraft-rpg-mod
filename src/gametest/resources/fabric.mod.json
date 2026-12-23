@@ -13,12 +13,14 @@
       "dev.itzgamesgd.rpgmod.gametest.start.StartFlowGameTests",
       "dev.itzgamesgd.rpgmod.gametest.gear.SmithingGameTests",
       "dev.itzgamesgd.rpgmod.gametest.gear.BoundItemsGameTests",
+      "dev.itzgamesgd.rpgmod.gametest.npc.NpcGameTests",
       "dev.itzgamesgd.rpgmod.gametest.level.HuntingGameTests"
     ],
     "fabric-client-gametest": [
       "dev.itzgamesgd.rpgmod.gametest.playloop.PlayLoopClientCapture",
       "dev.itzgamesgd.rpgmod.gametest.world.RegionCaptureClientTest",
-      "dev.itzgamesgd.rpgmod.gametest.ui.ScreenClientTest"
+      "dev.itzgamesgd.rpgmod.gametest.ui.ScreenClientTest",
+      "dev.itzgamesgd.rpgmod.gametest.npc.SmithViewClientTest"
     ]
   },
   "mixins": [

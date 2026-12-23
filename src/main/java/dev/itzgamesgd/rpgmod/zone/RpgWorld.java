@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.zone;
 
+import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RegionLookup;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionHit;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
@@ -17,7 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /** The region layout of the running world, read from the overworld's own biome source. */
-public final class RpgWorld implements RegionLookup {
+public final class RpgWorld implements RegionLookup, PlaceLookup {
     public static Optional<RegionLayout> layout(MinecraftServer server) {
         if (server.overworld().getChunkSource().getGenerator().getBiomeSource() instanceof RegionBiomeSource source) {
             return Optional.of(source.layout());
@@ -67,6 +68,12 @@ public final class RpgWorld implements RegionLookup {
     @Override
     public Optional<String> regionAt(MinecraftServer server, int blockX, int blockZ) {
         return hit(server, blockX + 0.5, blockZ + 0.5).filter(RegionHit::inside).map(RegionHit::region);
+    }
+
+    @Override
+    public Optional<Anchor> anchor(MinecraftServer server, String placeId) {
+        return layout(server).flatMap(layout -> layout.places().stream().filter(p -> p.id().equals(placeId)).findFirst()
+                .map(slot -> new Anchor(layout.centerOf(slot).blockX(), layout.centerOf(slot).blockZ(), layout.quarterTurns(slot))));
     }
 
     @Override

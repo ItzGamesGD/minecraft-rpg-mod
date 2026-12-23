@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.zone;
 
+import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RegionLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
@@ -60,7 +61,9 @@ public final class ZoneModule implements RpgModule {
         Predicate<BiomeSelectionContext> overworld = BiomeSelectors.tag(BiomeTags.IS_OVERWORLD);
         BiomeModifications.addFeature(overworld, GenerationStep.Decoration.RAW_GENERATION, BORDER_FEATURE);
         BiomeModifications.addFeature(overworld, GenerationStep.Decoration.RAW_GENERATION, LAKE_FEATURE);
-        services.register(RegionLookup.class, new RpgWorld());
+        RpgWorld world = new RpgWorld();
+        services.register(RegionLookup.class, world);
+        services.register(PlaceLookup.class, world);
         ServerLifecycleEvents.SERVER_STARTED.register(server -> RpgWorld.layout(server).ifPresent(layout -> {
             if (server.overworld().getGameTime() == 0L) startAt(server.overworld(), layout.start());
             int added = ZoneRegistry.of(server).seed(layout);
