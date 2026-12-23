@@ -1,0 +1,139 @@
+{
+  "type": "minecraft:lerp",
+  "alpha": {
+    "type": "minecraft:spline",
+    "spline": {
+      "coordinate": {
+        "type": "rpgmod:slot_distance",
+        "slot": "volcano_peak"
+      },
+      "points": [
+        {
+          "location": 0.7,
+          "value": 0,
+          "derivative": 0.0
+        },
+        {
+          "location": 1.0,
+          "value": 1,
+          "derivative": 0.0
+        }
+      ]
+    }
+  },
+  "first": {
+    "type": "minecraft:add",
+    "left": {
+      "type": "minecraft:spline",
+      "spline": {
+        "coordinate": {
+          "type": "rpgmod:slot_distance",
+          "slot": "volcano_peak"
+        },
+        "points": [
+          {
+            "location": 0,
+            "value": 184,
+            "derivative": 0.0
+          },
+          {
+            "location": 0.13,
+            "value": 184,
+            "derivative": 0.0
+          },
+          {
+            "location": 0.2,
+            "value": 214,
+            "derivative": 0.0
+          },
+          {
+            "location": 0.24,
+            "value": 213,
+            "derivative": -80
+          },
+          {
+            "location": 0.4,
+            "value": 168,
+            "derivative": -260
+          },
+          {
+            "location": 0.6,
+            "value": 124,
+            "derivative": -180
+          },
+          {
+            "location": 0.8,
+            "value": 95,
+            "derivative": -110
+          },
+          {
+            "location": 1.0,
+            "value": 80,
+            "derivative": 0.0
+          }
+        ]
+      }
+    },
+    "right": {
+      "type": "minecraft:mul",
+      "left": {
+        "type": "minecraft:noise",
+        "noise": "rpgmod:terrain_detail",
+        "xz_scale": 1.0,
+        "y_scale": 0.0
+      },
+      "right": {
+        "type": "minecraft:spline",
+        "spline": {
+          "coordinate": {
+            "type": "rpgmod:slot_distance",
+            "slot": "volcano_peak"
+          },
+          "points": [
+            {
+              "location": 0.24,
+              "value": 0,
+              "derivative": 0.0
+            },
+            {
+              "location": 0.45,
+              "value": 9,
+              "derivative": 0.0
+            }
+          ]
+        }
+      }
+    }
+  },
+  "second": {
+    "type": "minecraft:max",
+    "left": {
+      "type": "minecraft:add",
+      "left": {
+        "type": "minecraft:add",
+        "left": 77,
+        "right": {
+          "type": "minecraft:mul",
+          "left": {
+            "type": "minecraft:noise",
+            "noise": "rpgmod:terrain_broad",
+            "xz_scale": 1.0,
+            "y_scale": 0.0
+          },
+          "right": 12
+        }
+      },
+      "right": {
+        "type": "minecraft:mul",
+        "left": {
+          "type": "minecraft:noise",
+          "noise": "rpgmod:terrain_detail",
+          "xz_scale": 1.0,
+          "y_scale": 0.0
+        },
+        "right": 10
+      }
+    },
+    "right": 66
+  }
+}

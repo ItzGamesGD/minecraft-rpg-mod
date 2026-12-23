@@ -25,6 +25,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
@@ -34,7 +35,8 @@ import net.minecraft.world.level.levelgen.presets.WorldPreset;
  * Decision 0013 checks on a real server: the 'RPG' world type is registered and listed, its biome source puts every
  * region where the layout says with that region's biomes, borders and the outside get their biomes, the border
  * feature is registered, and the forest has region level 1. Also draws the world map from above (PNG plus an ASCII
- * version in the log) from the real biome source and vanilla's climate noise.
+ * version in the log) from the real biome source and its climate noise. Terrain has its own checks in
+ * {@link RpgTerrainGameTests}.
  */
 public final class RpgWorldGameTests {
     static final ResourceKey<WorldPreset> RPG = ResourceKey.create(Registries.WORLD_PRESET, RpgIds.id("rpg"));
@@ -52,8 +54,9 @@ public final class RpgWorldGameTests {
     }
 
     static BiomeResolver resolver(RegistryAccess registries, RegionBiomeSource source) {
-        NoiseGeneratorSettings settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
-                .getOrThrow(NoiseGeneratorSettings.OVERWORLD).value();
+        NoiseBasedChunkGenerator generator = (NoiseBasedChunkGenerator) registries.lookupOrThrow(Registries.WORLD_PRESET)
+                .getOrThrow(RPG).value().overworld().orElseThrow().generator();
+        NoiseGeneratorSettings settings = generator.generatorSettings().value();
         RandomState random = RandomState.create(registries.lookupOrThrow(Registries.NOISE), SEED, settings);
         return source.createResolver(random.createClimateSampler(SamplerContext.EMPTY_UNCACHED));
     }
@@ -74,6 +77,8 @@ public final class RpgWorldGameTests {
                 "regions should be forest in the center, then plains, volcano, winter, desert clockwise: " + source.layout().regionIds());
         ctx.assertTrue(registries.lookupOrThrow(Registries.PLACED_FEATURE).get(ZoneModule.BORDER_FEATURE).isPresent(),
                 "placed feature rpgmod:region_border should be registered");
+        ctx.assertTrue(registries.lookupOrThrow(Registries.PLACED_FEATURE).get(ZoneModule.LAKE_FEATURE).isPresent(),
+                "placed feature rpgmod:landmark_lake should be registered");
         ctx.succeed();
     }
 
@@ -95,7 +100,8 @@ public final class RpgWorldGameTests {
                     if (hit.onBorder()) continue;
                     ctx.assertTrue(id.equals(hit.region()), id + " point " + p + " is in " + hit.region());
                     Holder<Biome> biome = biomeAt(resolver, p.x(), p.z());
-                    ctx.assertTrue(palette.contains(biome), id + " at " + p.blockX() + " " + p.blockZ() + " has biome "
+                    Holder<Biome> landmark = layout.landmarkAt(p.x(), p.z()).map(l -> source.landmarkBiomes().get(l.id())).orElse(null);
+                    ctx.assertTrue(palette.contains(biome) || biome.equals(landmark), id + " at " + p.blockX() + " " + p.blockZ() + " has biome "
                             + biome.unwrapKey().map(k -> k.identifier().toString()).orElse("?") + ", not one of its own");
                     checked++;
                 }

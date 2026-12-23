@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * The region layout of an RPG world (decision 0012, 0013): one center region inside a circle and the other regions
@@ -47,11 +48,12 @@ public final class RegionLayout {
     private final BorderStyle edgeBorder;
     private final Map<String, RegionSpec> regions;
     private final List<PlaceSlot> places;
+    private final List<Landmark> landmarks;
     private JsonObject source = new JsonObject();
 
     RegionLayout(int radius, String centerRegion, Double centerFraction, List<String> ring, double startAngle,
                  BorderStyle centerBorder, BorderStyle ringBorder, BorderStyle edgeBorder,
-                 Map<String, RegionSpec> regions, List<PlaceSlot> places) {
+                 Map<String, RegionSpec> regions, List<PlaceSlot> places, List<Landmark> landmarks) {
         if (radius < 512) throw new IllegalArgumentException("radius must be at least 512 blocks");
         if (ring.size() < 2) throw new IllegalArgumentException("ring needs at least 2 regions");
         Set<String> ids = new LinkedHashSet<>();
@@ -74,7 +76,8 @@ public final class RegionLayout {
         this.edgeBorder = edgeBorder;
         this.regions = Collections.unmodifiableMap(new LinkedHashMap<>(regions));
         this.places = List.copyOf(places);
-        validatePlaces();
+        this.landmarks = List.copyOf(landmarks);
+        validateSlots();
     }
 
     public int radius() {
@@ -115,6 +118,20 @@ public final class RegionLayout {
 
     public List<PlaceSlot> places() {
         return places;
+    }
+
+    /** The big terrain shapes at fixed spots (decision 0014). */
+    public List<Landmark> landmarks() {
+        return landmarks;
+    }
+
+    /** Every place and landmark. Their ids share one namespace. */
+    public Stream<Slot> slots() {
+        return Stream.concat(places.stream(), landmarks.stream());
+    }
+
+    public RegionGeometry geometry() {
+        return new RegionGeometry(radius, centerRadius, startAngle, centerRegion, ring);
     }
 
     /** The JSON this layout was read from, so it can be written back unchanged. */
@@ -162,12 +179,12 @@ public final class RegionLayout {
         return relative(id, 0.5, 0.5);
     }
 
-    /** The center of a reserved place. */
-    public Point centerOf(PlaceSlot slot) {
+    /** The center of a reserved place or landmark. */
+    public Point centerOf(Slot slot) {
         return relative(slot.region(), slot.along(), slot.depth());
     }
 
-    /** A point given relative to a region, as {@link PlaceSlot} describes. */
+    /** A point given relative to a region, as {@link Slot} describes. */
     public Point relative(String id, double along, double depth) {
         if (id.equals(centerRegion)) return polar(along * 360.0, depth * centerRadius);
         int index = ring.indexOf(id);
@@ -181,6 +198,15 @@ public final class RegionLayout {
         for (PlaceSlot slot : places) {
             Point c = centerOf(slot);
             if (Math.hypot(x - c.x(), z - c.z()) <= slot.radius()) return Optional.of(slot);
+        }
+        return Optional.empty();
+    }
+
+    /** The landmark whose footprint covers the column, if any. */
+    public Optional<Landmark> landmarkAt(double x, double z) {
+        for (Landmark landmark : landmarks) {
+            Point c = centerOf(landmark);
+            if (Math.hypot(x - c.x(), z - c.z()) <= landmark.radius()) return Optional.of(landmark);
         }
         return Optional.empty();
     }
@@ -205,35 +231,55 @@ public final class RegionLayout {
         return d < 0 ? d + 360.0 : d;
     }
 
-    private void validatePlaces() {
+    private void validateSlots() {
+        List<Slot> slots = slots().toList();
         Set<String> seen = new LinkedHashSet<>();
-        for (PlaceSlot slot : places) {
-            if (!seen.add(slot.id())) throw new IllegalArgumentException("place " + slot.id() + " is listed twice");
+        for (Slot slot : slots) {
+            String name = name(slot);
+            if (!seen.add(slot.id())) throw new IllegalArgumentException(name + " is listed twice");
             if (!regions.containsKey(slot.region())) {
-                throw new IllegalArgumentException("place " + slot.id() + " is in unknown region " + slot.region());
+                throw new IllegalArgumentException(name + " is in unknown region " + slot.region());
             }
             Point c = centerOf(slot);
             RegionHit hit = at(c.x(), c.z());
             if (!slot.region().equals(hit.region())) {
-                throw new IllegalArgumentException("place " + slot.id() + " center falls in " + hit.region() + ", not " + slot.region());
+                throw new IllegalArgumentException(name + " center falls in " + hit.region() + ", not " + slot.region());
             }
-            double clear = hit.borderDistance() - (hit.style().kind() == BorderStyle.Kind.NONE ? 0 : hit.style().halfWidth());
-            if (clear < slot.radius()) {
-                throw new IllegalArgumentException("place " + slot.id() + " (radius " + slot.radius() + ") touches the "
-                        + hit.border().name().toLowerCase() + " border: only " + Math.round(clear) + " blocks clear");
+            double clear = clearOfBorders(c);
+            if (clear <= slot.radius()) {
+                throw new IllegalArgumentException(name + " (radius " + slot.radius() + ") touches a border: only "
+                        + Math.round(clear) + " blocks clear");
             }
         }
-        for (int i = 0; i < places.size(); i++) {
-            for (int j = i + 1; j < places.size(); j++) {
-                PlaceSlot a = places.get(i);
-                PlaceSlot b = places.get(j);
+        for (int i = 0; i < slots.size(); i++) {
+            for (int j = i + 1; j < slots.size(); j++) {
+                Slot a = slots.get(i);
+                Slot b = slots.get(j);
                 Point pa = centerOf(a);
                 Point pb = centerOf(b);
                 if (Math.hypot(pa.x() - pb.x(), pa.z() - pb.z()) < a.radius() + b.radius()) {
-                    throw new IllegalArgumentException("places " + a.id() + " and " + b.id() + " overlap");
+                    throw new IllegalArgumentException(name(a) + " and " + name(b) + " overlap");
                 }
             }
         }
+    }
+
+    /** Blocks from a point inside the map to the nearest drawn border, whichever kind it is. */
+    private double clearOfBorders(Point p) {
+        RegionGeometry geometry = geometry();
+        boolean inCenter = Math.hypot(p.x(), p.z()) < centerRadius;
+        double clear = Double.POSITIVE_INFINITY;
+        for (Border border : Border.values()) {
+            if (inCenter && border != Border.CENTER) continue;
+            BorderStyle style = style(border);
+            int drawn = style.kind() == BorderStyle.Kind.NONE ? 0 : style.halfWidth();
+            clear = Math.min(clear, geometry.borderDistance(border, p.x(), p.z()) - drawn);
+        }
+        return clear;
+    }
+
+    private static String name(Slot slot) {
+        return (slot instanceof Landmark ? "landmark " : "place ") + slot.id();
     }
 
     // ---- JSON ----
@@ -262,11 +308,24 @@ public final class RegionLayout {
             for (JsonElement e : array(json, "places")) {
                 JsonObject p = e.getAsJsonObject();
                 places.add(new PlaceSlot(string(p, "id"), string(p, "region"), string(p, "kind"),
-                        p.get("along").getAsDouble(), p.get("depth").getAsDouble(), integer(p, "radius")));
+                        number(p, "along"), number(p, "depth"), integer(p, "radius")));
+            }
+        }
+        List<Landmark> landmarks = new ArrayList<>();
+        if (json.has("landmarks")) {
+            for (JsonElement e : array(json, "landmarks")) {
+                JsonObject l = e.getAsJsonObject();
+                Landmark.Lake lake = null;
+                if (l.has("lake")) {
+                    JsonObject k = object(l, "lake");
+                    lake = new Landmark.Lake(string(k, "block"), integer(k, "radius"), integer(k, "level"));
+                }
+                landmarks.add(new Landmark(string(l, "id"), string(l, "region"), number(l, "along"), number(l, "depth"),
+                        integer(l, "radius"), lake));
             }
         }
         RegionLayout layout = new RegionLayout(radius, centerRegion, fraction, ring, start, centerBorder, ringBorder,
-                edgeBorder, regions, places);
+                edgeBorder, regions, places, landmarks);
         layout.source = json.deepCopy();
         return layout;
     }
@@ -291,6 +350,11 @@ public final class RegionLayout {
     private static String string(JsonObject json, String key) {
         if (!json.has(key) || !json.get(key).isJsonPrimitive()) throw new IllegalArgumentException("'" + key + "' is missing");
         return json.get(key).getAsString();
+    }
+
+    private static double number(JsonObject json, String key) {
+        if (!json.has(key) || !json.get(key).isJsonPrimitive()) throw new IllegalArgumentException("'" + key + "' is missing");
+        return json.get(key).getAsDouble();
     }
 
     private static int integer(JsonObject json, String key) {

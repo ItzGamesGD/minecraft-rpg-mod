@@ -54,12 +54,12 @@ public record RegionBorderFeature() implements Feature {
                     placed |= peak > floor;
                 } else if (style.kind() == BorderStyle.Kind.RIVER) {
                     int bottom = sea - Math.max(1, (int) Math.round(style.size() * weight));
-                    if (floor <= bottom) continue;
-                    int surface = Math.min(maxY, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z));
-                    for (int y = bottom; y < surface; y++) {
+                    // Up to sea level even where the ground is lower: a hollow just below sea level can be dry.
+                    int surface = Math.clamp(level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z), sea, maxY);
+                    for (int y = Math.min(floor, bottom); y < surface; y++) {
                         level.setBlock(pos.set(x, y, z), y < sea ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
                     }
-                    level.setBlock(pos.set(x, bottom - 1, z), Blocks.GRAVEL.defaultBlockState(), 2);
+                    if (floor > bottom) level.setBlock(pos.set(x, bottom - 1, z), Blocks.GRAVEL.defaultBlockState(), 2);
                     placed = true;
                 }
             }

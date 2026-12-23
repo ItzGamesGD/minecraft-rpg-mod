@@ -1,0 +1,243 @@
+{
+  "type": "minecraft:lerp",
+  "alpha": {
+    "type": "minecraft:spline",
+    "spline": {
+      "coordinate": {
+        "type": "rpgmod:slot_distance",
+        "slot": "winter_lake"
+      },
+      "points": [
+        {
+          "location": 0.8,
+          "value": 0,
+          "derivative": 0.0
+        },
+        {
+          "location": 1.0,
+          "value": 1,
+          "derivative": 0.0
+        }
+      ]
+    }
+  },
+  "first": {
+    "type": "minecraft:spline",
+    "spline": {
+      "coordinate": {
+        "type": "rpgmod:slot_distance",
+        "slot": "winter_lake"
+      },
+      "points": [
+        {
+          "location": 0,
+          "value": 92,
+          "derivative": 0.0
+        },
+        {
+          "location": 0.38,
+          "value": 94,
+          "derivative": 0.0
+        },
+        {
+          "location": 0.62,
+          "value": 111,
+          "derivative": 0.0
+        },
+        {
+          "location": 0.8,
+          "value": 113,
+          "derivative": 0.0
+        },
+        {
+          "location": 1.0,
+          "value": 110,
+          "derivative": 0.0
+        }
+      ]
+    }
+  },
+  "second": {
+    "type": "minecraft:lerp",
+    "alpha": {
+      "type": "minecraft:spline",
+      "spline": {
+        "coordinate": {
+          "type": "rpgmod:slot_distance",
+          "slot": "winter_peak"
+        },
+        "points": [
+          {
+            "location": 0.55,
+            "value": 0,
+            "derivative": 0.0
+          },
+          {
+            "location": 1.0,
+            "value": 1,
+            "derivative": 0.0
+          }
+        ]
+      }
+    },
+    "first": {
+      "type": "minecraft:add",
+      "left": {
+        "type": "minecraft:spline",
+        "spline": {
+          "coordinate": {
+            "type": "rpgmod:slot_distance",
+            "slot": "winter_peak"
+          },
+          "points": [
+            {
+              "location": 0,
+              "value": 232,
+              "derivative": -60
+            },
+            {
+              "location": 0.1,
+              "value": 218,
+              "derivative": -150
+            },
+            {
+              "location": 0.35,
+              "value": 176,
+              "derivative": -160
+            },
+            {
+              "location": 0.7,
+              "value": 130,
+              "derivative": -110
+            },
+            {
+              "location": 1.0,
+              "value": 105,
+              "derivative": 0.0
+            }
+          ]
+        }
+      },
+      "right": {
+        "type": "minecraft:mul",
+        "left": {
+          "type": "minecraft:noise",
+          "noise": "rpgmod:terrain_detail",
+          "xz_scale": 1.0,
+          "y_scale": 0.0
+        },
+        "right": {
+          "type": "minecraft:spline",
+          "spline": {
+            "coordinate": {
+              "type": "rpgmod:slot_distance",
+              "slot": "winter_peak"
+            },
+            "points": [
+              {
+                "location": 0,
+                "value": 0,
+                "derivative": 0.0
+              },
+              {
+                "location": 0.3,
+                "value": 12,
+                "derivative": 0.0
+              }
+            ]
+          }
+        }
+      }
+    },
+    "second": {
+      "type": "minecraft:add",
+      "left": {
+        "type": "minecraft:add",
+        "left": 92,
+        "right": {
+          "type": "minecraft:mul",
+          "left": {
+            "type": "minecraft:spline",
+            "spline": {
+              "coordinate": {
+                "type": "minecraft:abs",
+                "input": {
+                  "type": "minecraft:noise",
+                  "noise": "rpgmod:winter_range",
+                  "xz_scale": 1.0,
+                  "y_scale": 0.0,
+                  "shift_x": {
+                    "type": "minecraft:mul",
+                    "left": {
+                      "type": "minecraft:noise",
+                      "noise": "rpgmod:terrain_detail",
+                      "xz_scale": 1.0,
+                      "y_scale": 0.0
+                    },
+                    "right": 45
+                  },
+                  "shift_z": {
+                    "type": "minecraft:mul",
+                    "left": {
+                      "type": "minecraft:noise",
+                      "noise": "rpgmod:terrain_broad",
+                      "xz_scale": 1.0,
+                      "y_scale": 0.0
+                    },
+                    "right": 60
+                  }
+                }
+              },
+              "points": [
+                {
+                  "location": 0,
+                  "value": 1,
+                  "derivative": 0.0
+                },
+                {
+                  "location": 0.08,
+                  "value": 0.72,
+                  "derivative": -3
+                },
+                {
+                  "location": 0.3,
+                  "value": 0.22,
+                  "derivative": -1.1
+                },
+                {
+                  "location": 0.6,
+                  "value": 0,
+                  "derivative": 0.0
+                }
+              ]
+            }
+          },
+          "right": {
+            "type": "minecraft:add",
+            "left": 56,
+            "right": {
+              "type": "minecraft:mul",
+              "left": {
+                "type": "minecraft:noise",
+                "noise": "rpgmod:terrain_broad",
+                "xz_scale": 1.0,
+                "y_scale": 0.0
+              },
+              "right": 45
+            }
+          }
+        }
+      },
+      "right": {
+        "type": "minecraft:mul",
+        "left": {
+          "type": "minecraft:noise",
+          "noise": "rpgmod:terrain_detail",
+          "xz_scale": 1.0,
+          "y_scale": 0.0
+        },
+        "right": 8
+      }
+    }
+  }
+}

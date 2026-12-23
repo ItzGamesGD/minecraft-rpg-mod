@@ -8,7 +8,8 @@
     "fabric-gametest": [
       "dev.itzgamesgd.rpgmod.gametest.SkeletonGameTests",
       "dev.itzgamesgd.rpgmod.gametest.E1GameTests",
-      "dev.itzgamesgd.rpgmod.gametest.world.RpgWorldGameTests"
+      "dev.itzgamesgd.rpgmod.gametest.world.RpgWorldGameTests",
+      "dev.itzgamesgd.rpgmod.gametest.world.RpgTerrainGameTests"
     ],
     "fabric-client-gametest": [
       "dev.itzgamesgd.rpgmod.gametest.playloop.PlayLoopClientCapture",
