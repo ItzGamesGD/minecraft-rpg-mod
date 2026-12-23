@@ -50,10 +50,10 @@ final class LapStep implements PlayLoopStep {
         loop.client().waitTicks(20);
         loop.client().getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
         loop.client().waitFor(c -> c.gui.screen() != null);
-        ScreenClicks.talk(loop.client(), "강화하기");
+        ScreenClicks.click(loop.client(), "검을 맡긴다");
         loop.client().waitFor(c -> c.gui.screen() instanceof SmithingScreen);
         loop.shot("smith");
-        ScreenClicks.click(loop.client(), "+1 강화하기");
+        ScreenClicks.click(loop.client(), "+1 강화");
         loop.connection().waitForServerboundPackets();
         loop.client().waitTicks(4);
         loop.client().getInput().pressKey(InputConstants.KEY_ESCAPE);

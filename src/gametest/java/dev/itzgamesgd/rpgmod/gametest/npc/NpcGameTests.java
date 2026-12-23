@@ -20,6 +20,8 @@ import net.minecraft.world.phys.AABB;
 /** Decision 0026: the smith on a real server. */
 public final class NpcGameTests {
     private static final String SMITH = "royal_smith";
+    /** The answer "I lost my sword" in dialogues/royal_smith.json. */
+    private static final int LOST = 2;
 
     private static int smiths(GameTestHelper ctx, BlockPos at) {
         return ctx.getLevel().getEntitiesOfClass(Mannequin.class, new AABB(at).inflate(3),
@@ -35,8 +37,7 @@ public final class NpcGameTests {
     }
 
     private static void ask(ServerPlayer player, int option) {
-        var server = player.level().getServer();
-        server.getCommands().performPrefixedCommand(player.createCommandSourceStack(), "rpgmod npc ask " + SMITH + " " + option);
+        NpcModule.npcs().ask(player, SMITH, option);
     }
 
     private static void remove(GameTestHelper ctx, BlockPos at) {
@@ -75,14 +76,14 @@ public final class NpcGameTests {
         ServerPlayer player = player(ctx);
         BlockPos at = ctx.absolutePos(new BlockPos(1, 2, 1));
         var figure = NpcModule.npcs().spawn(ctx.getLevel(), SMITH, at, 0).orElseThrow();
-        ask(player, 1);
+        ask(player, LOST);
         ctx.assertTrue(swords(player) == 1, "someone who has the sword gets no second one");
         player.getInventory().clearContent();
         player.snapTo(at.getX() + 40, at.getY(), at.getZ());
-        ask(player, 1);
+        ask(player, LOST);
         ctx.assertTrue(swords(player) == 0, "from far away nothing happens");
         player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 2.5);
-        ask(player, 1);
+        ask(player, LOST);
         ctx.assertTrue(swords(player) == 1, "next to the smith the sword comes back, got " + swords(player));
         figure.discard();
         ctx.getLevel().getServer().getPlayerList().remove(player);
@@ -100,7 +101,7 @@ public final class NpcGameTests {
         for (int slot = 0; slot < 36; slot++) player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
         BlockPos at = ctx.absolutePos(new BlockPos(1, 2, 1));
         var figure = NpcModule.npcs().spawn(ctx.getLevel(), SMITH, at, 0).orElseThrow();
-        ask(player, 1);
+        ask(player, LOST);
         ItemEntity sword = ctx.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(8),
                 e -> ItemMarks.classWeapon(e.getItem()).isPresent()).stream().findFirst().orElse(null);
         ctx.assertTrue(sword != null, "with no room the sword should lie on the ground");

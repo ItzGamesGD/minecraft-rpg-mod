@@ -53,3 +53,4 @@ This file tells you which document is the current authority for a design questio
 | 0026 | NPCs and dialogues from datapack JSON, actions registered in `core.interact`; the first is the smith at the forge of the plains capital, who opens the smithing window and re-forges a lost class weapon |
 | 0027 | Class selection screen: own window instead of the data dialog, figure in class gear, comparable stats in the class files, asked again until a class is picked |
 | 0028 | Three goblins from the owner's Blockbench models, drawn with the game's own model parts and keyframes; blows land mid-swing and can be stepped out of; forest and goblin dens |
+| 0029 | NPC dialogue window of its own (portrait, answers beside it, words appearing one by one); how lines are written; NPC skins drawn by `tools/skins/build.py` |

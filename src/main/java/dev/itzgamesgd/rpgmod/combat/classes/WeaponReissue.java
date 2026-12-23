@@ -16,19 +16,22 @@ public final class WeaponReissue {
     private WeaponReissue() {
     }
 
-    public static void reissue(ServerPlayer player, ClassChoice choice) {
+    /** Gives it if it is really gone, and returns what the giver says. */
+    public static Component reissue(ServerPlayer player, ClassChoice choice) {
         String classId = choice.classOf(player.level().getServer(), player.getUUID()).orElse(null);
         ClassDefinition definition = classId == null ? null : choice.roster().get(classId).orElse(null);
+        String answer;
         if (definition == null || definition.weapon().isEmpty()) {
-            say(player, "message.rpgmod.reissue.no_class");
+            answer = "no_class";
         } else if (holds(player.getInventory()) || isWeapon(player.containerMenu.getCarried())) {
-            say(player, "message.rpgmod.reissue.have");
+            answer = "have";
         } else if (holds(player.getEnderChestInventory())) {
-            say(player, "message.rpgmod.reissue.ender_chest");
+            answer = "ender_chest";
         } else {
             ClassSelection.give(player, List.of(ClassChoice.kit(definition, player.registryAccess()).getFirst()));
-            say(player, "message.rpgmod.reissue.given");
+            answer = "given";
         }
+        return Component.translatable("dialogue.rpgmod.reissue." + answer);
     }
 
     private static boolean holds(Container container) {
@@ -40,9 +43,5 @@ public final class WeaponReissue {
 
     private static boolean isWeapon(ItemStack stack) {
         return !stack.isEmpty() && ItemMarks.classWeapon(stack).isPresent();
-    }
-
-    private static void say(ServerPlayer player, String key) {
-        player.sendOverlayMessage(Component.translatable(key));
     }
 }

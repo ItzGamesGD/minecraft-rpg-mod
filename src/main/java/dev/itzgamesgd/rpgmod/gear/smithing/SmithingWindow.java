@@ -7,6 +7,7 @@ import dev.itzgamesgd.rpgmod.core.ui.ScreenType;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.component.DataComponents;
@@ -47,6 +48,14 @@ public final class SmithingWindow {
     public boolean open(ServerPlayer player, BooleanSupplier stillThere) {
         places.put(player.getUUID(), stillThere);
         return show(player);
+    }
+
+    /** The same, asked for in a conversation: what is in the way is the smith's answer. */
+    public Optional<Component> openFromTalk(ServerPlayer player, BooleanSupplier stillThere) {
+        if (smithing.trackOf(player).isEmpty()) return Optional.of(Component.translatable("dialogue.rpgmod.smithing.no_class"));
+        if (smithing.weapon(player).isEmpty()) return Optional.of(Component.translatable("dialogue.rpgmod.smithing.no_weapon"));
+        open(player, stillThere);
+        return Optional.empty();
     }
 
     /** Shows the window, or refreshes it. Without a class weapon there is nothing to show: it says so and closes. */

@@ -83,8 +83,18 @@ public abstract class RpgScreen<T> extends Screen {
         panelWidth = Math.min(maxWidth, width - 2 * MARGIN);
         panelHeight = Math.min(maxHeight, height - 2 * MARGIN);
         left = (width - panelWidth) / 2;
-        top = (height - panelHeight) / 2;
+        top = panelTop();
         build();
+    }
+
+    /** Where the panel's top edge is. In the middle of the window unless a screen wants it elsewhere. */
+    protected int panelTop() {
+        return (height - panelHeight) / 2;
+    }
+
+    /** Where the title plate starts. In the middle of the panel unless a screen wants it elsewhere. */
+    protected int plateLeft(int plateWidth) {
+        return left + (panelWidth - plateWidth) / 2;
     }
 
     @Override
@@ -95,8 +105,9 @@ public abstract class RpgScreen<T> extends Screen {
         int most = panelWidth - 70;
         var name = RpgStyle.fit(font, title, most - 44);
         int plate = Math.min(most, Math.max(100, font.width(name) + 60));
-        RpgStyle.sprite(graphics, "title", left + (panelWidth - plate) / 2, top - PLATE_RISE, plate, PLATE_HEIGHT);
-        graphics.text(font, name, left + (panelWidth - font.width(name)) / 2,
+        int plateX = plateLeft(plate);
+        RpgStyle.sprite(graphics, "title", plateX, top - PLATE_RISE, plate, PLATE_HEIGHT);
+        graphics.text(font, name, plateX + (plate - font.width(name)) / 2,
                 top - PLATE_RISE + (PLATE_HEIGHT - font.lineHeight) / 2 + 1, RpgStyle.ACCENT);
     }
 
