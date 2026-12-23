@@ -20,10 +20,11 @@ public record PlayerProfile(Optional<String> classId, boolean kitGiven) {
     public static final PlayerProfile EMPTY = new PlayerProfile(Optional.empty(), false);
 
     public static final Codec<PlayerProfile> CODEC = RecordCodecBuilder.create(i -> i.group(
-                    Codec.INT.optionalFieldOf("version", VERSION).forGetter(p -> VERSION),
+                    // Always written; optionalFieldOf with a default would leave it out when it equals the default.
+                    Codec.INT.optionalFieldOf("version").forGetter(p -> Optional.of(VERSION)),
                     Codec.STRING.optionalFieldOf("class").forGetter(PlayerProfile::classId),
                     Codec.BOOL.optionalFieldOf("kit_given", false).forGetter(PlayerProfile::kitGiven))
-            .apply(i, (version, classId, kitGiven) -> new PlayerProfile(classId, kitGiven)));
+            .apply(i, (version, classId, kitGiven) -> new PlayerProfile(classId, kitGiven))); // no older shape yet
 
     public PlayerProfile withClass(String id) {
         return new PlayerProfile(Optional.of(id), kitGiven);
