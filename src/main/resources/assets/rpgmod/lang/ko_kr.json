@@ -76,5 +76,8 @@
   "screen.rpgmod.class.closed": "아직 고를 수 없음",
   "screen.rpgmod.class.sure": "직업은 바꿀 수 없습니다.",
   "screen.rpgmod.class.yes": "시작",
-  "screen.rpgmod.class.no": "다시 고르기"
+  "screen.rpgmod.class.no": "다시 고르기",
+  "entity.rpgmod.mossear_goblin": "이끼귀 고블린",
+  "entity.rpgmod.oliveear_goblin": "올리브귀 고블린",
+  "entity.rpgmod.coinpouch_goblin": "동전주머니 고블린"
 }

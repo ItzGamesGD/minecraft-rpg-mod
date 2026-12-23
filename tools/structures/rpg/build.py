@@ -130,7 +130,9 @@ def site_files(site) -> dict[str, bytes]:
     data = {
         "type": "rpgmod:site",
         "biomes": "#minecraft:is_overworld",
-        "spawn_overrides": {},
+        "spawn_overrides": {"monster": {"bounding_box": "full", "spawns": [
+            {"type": mob, "weight": weight, "count": few if few == most else {"type": "minecraft:uniform", "min_inclusive": few, "max_inclusive": most}}
+            for mob, weight, few, most in site.mobs]}} if site.mobs else {},
         "step": "vegetal_decoration",  # after the ores, which would grow into the walls
         "terrain_adaptation": "beard_thin",
         "regions": list(site.regions),

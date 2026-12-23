@@ -54,8 +54,10 @@ public final class Npcs {
     private static final int CHECK_EVERY_TICKS = 40;
 
     private final PlaceLookup places;
-    private final DataFolder<NpcDefinition> npcs = DataFolders.register("npcs", (id, json) -> NpcDefinition.parse(json), (files, problem) -> {
-    });
+    private final DataFolder<NpcDefinition> npcs = DataFolders.register("npcs", (id, json) -> NpcDefinition.parse(json), (files, problem) ->
+            files.forEach((file, npc) -> {
+                if (!DataFolders.has("dialogues", npc.dialogue())) problem.accept(file + " says unknown dialogue " + npc.dialogue());
+            }));
     private final DataFolder<Dialogue> dialogues = DataFolders.register("dialogues", (id, json) -> Dialogue.parse(json), (files, problem) ->
             files.forEach((file, dialogue) -> dialogue.options().forEach(option -> {
                 if (!Interactions.exists(option.action())) problem.accept(file + " offers unknown action " + option.action());

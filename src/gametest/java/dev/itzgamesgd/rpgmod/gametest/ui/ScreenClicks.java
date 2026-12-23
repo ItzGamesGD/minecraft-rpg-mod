@@ -26,6 +26,28 @@ public final class ScreenClicks {
         press(context, at);
     }
 
+    /** Picks an answer in an NPC's dialogue by its text. */
+    public static void talk(ClientGameTestContext context, String answer) {
+        double[] at = context.computeOnClient(c -> {
+            AbstractWidget found = findText(c.gui.screen(), answer);
+            if (found == null) throw new AssertionError("no answer " + answer);
+            double scale = c.getWindow().getGuiScale();
+            return new double[] {(found.getX() + found.getWidth() / 2.0) * scale, (found.getY() + found.getHeight() / 2.0) * scale};
+        });
+        press(context, at);
+    }
+
+    private static AbstractWidget findText(ContainerEventHandler parent, String text) {
+        for (var child : parent.children()) {
+            if (child instanceof AbstractWidget w && w.getMessage().getString().equals(text)) return w;
+            if (child instanceof ContainerEventHandler inner) {
+                AbstractWidget found = findText(inner, text);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
     private static AbstractWidget find(ContainerEventHandler parent, String key) {
         for (var child : parent.children()) {
             if (child instanceof AbstractWidget w && w.getMessage().getContents() instanceof TranslatableContents t

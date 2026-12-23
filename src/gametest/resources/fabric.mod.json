@@ -14,6 +14,7 @@
       "dev.itzgamesgd.rpgmod.gametest.gear.SmithingGameTests",
       "dev.itzgamesgd.rpgmod.gametest.gear.BoundItemsGameTests",
       "dev.itzgamesgd.rpgmod.gametest.npc.NpcGameTests",
+      "dev.itzgamesgd.rpgmod.gametest.combat.GoblinGameTests",
       "dev.itzgamesgd.rpgmod.gametest.level.HuntingGameTests"
     ],
     "fabric-client-gametest": [

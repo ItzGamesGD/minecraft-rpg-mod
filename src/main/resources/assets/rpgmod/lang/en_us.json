@@ -76,5 +76,8 @@
   "screen.rpgmod.class.closed": "Not open yet",
   "screen.rpgmod.class.sure": "You cannot change it later.",
   "screen.rpgmod.class.yes": "Start",
-  "screen.rpgmod.class.no": "Go back"
+  "screen.rpgmod.class.no": "Go back",
+  "entity.rpgmod.mossear_goblin": "Mossear Goblin",
+  "entity.rpgmod.oliveear_goblin": "Oliveear Goblin",
+  "entity.rpgmod.coinpouch_goblin": "Coinpouch Goblin"
 }
