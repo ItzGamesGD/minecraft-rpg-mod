@@ -22,6 +22,8 @@ final class SmithStep implements PlayLoopStep {
 
     @Override
     public void run(PlayLoop loop) {
+        // Earlier steps may have smithed already.
+        smith(loop, "set 0");
         smith(loop, "crack");
         expect(loop, new WeaponState(0, true));
         loop.command("execute as @a run clear @s minecraft:iron_nugget");
