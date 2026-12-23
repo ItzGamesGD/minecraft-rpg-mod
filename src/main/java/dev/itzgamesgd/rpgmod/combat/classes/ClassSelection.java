@@ -105,7 +105,8 @@ public final class ClassSelection {
         return true;
     }
 
-    /** Hands the kit to the player: the weapon into an empty main hand, armor onto empty armor slots, the rest into the inventory. */
+    /** Hands the kit to the player: the weapon into an empty main hand, armor onto empty armor slots, the rest into the
+     * inventory (dropped at the player's feet if it is full). */
     public static void give(ServerPlayer player, List<ItemStack> kit) {
         for (int i = 0; i < kit.size(); i++) {
             ItemStack stack = kit.get(i).copy();
@@ -118,7 +119,7 @@ public final class ClassSelection {
                 player.setItemSlot(slot, stack);
                 continue;
             }
-            player.getInventory().placeItemBackInInventory(stack);
+            if (!player.getInventory().add(stack)) player.drop(stack, false);
         }
     }
 }
