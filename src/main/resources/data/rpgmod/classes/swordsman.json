@@ -1,0 +1,32 @@
+{
+  "order": 1,
+  "name": "class.rpgmod.swordsman",
+  "selectable": true,
+  "kit": {
+    "weapon": {
+      "id": "minecraft:iron_sword",
+      "count": 1,
+      "components": {
+        "minecraft:custom_name": {
+          "translate": "item.rpgmod.swordsman_sword",
+          "italic": false
+        },
+        "minecraft:custom_data": {
+          "rpgmod": {
+            "class_weapon": "swordsman"
+          }
+        }
+      }
+    },
+    "items": [
+      {
+        "id": "minecraft:leather_chestplate",
+        "count": 1
+      },
+      {
+        "id": "minecraft:bread",
+        "count": 8
+      }
+    ]
+  }
+}
