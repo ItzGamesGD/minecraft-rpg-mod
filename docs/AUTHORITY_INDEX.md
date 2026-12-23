@@ -56,3 +56,4 @@ This file tells you which document is the current authority for a design questio
 | 0029 | NPC dialogue window of its own (portrait, answers beside it, words appearing one by one); how lines are written; NPC skins drawn by `tools/skins/build.py` |
 | 0030 | Every room of every structure is furnished by rule (`rooms.py`, `furnish.py`): a use per room, a palette per place, nothing blocked |
 | 0031 | New players start by the fire of the forest camp, a new place between the World Tree and the kingdom, with its keeper and a merchant; a guard at the capital's gate |
+| 0032 | First route: a glade deep in the forest, then the camp, then the forest village, then the kingdom; `trails` in the layout draw the road and its bridge |

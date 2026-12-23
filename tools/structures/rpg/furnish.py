@@ -273,8 +273,9 @@ THEMES = {
 CAMP = Theme("spruce", "cobblestone", ("green", "brown"), "green", "green", ("potted_fern", "potted_spruce_sapling", "potted_brown_mushroom"), small=("store", "barracks"),
              middle=("barracks", "home"), large=("dining",))
 THEMES["forest_camp"] = CAMP
+THEMES["forest_village"] = VILLAGE
 # Left alone: nests, holes and what is meant to be bare.
-BARE = {"sandworm_bones", "scorpion_pit", "spider_nest", "salamander_nest", "dragon_nest", "griffin_nest", "mammoth_bones", "meteor"}
+BARE = {"forest_glade", "sandworm_bones", "scorpion_pit", "spider_nest", "salamander_nest", "dragon_nest", "griffin_nest", "mammoth_bones", "meteor"}
 
 
 class Furnisher:

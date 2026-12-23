@@ -1,0 +1,21 @@
+{
+  "text": [
+    "dialogue.rpgmod.village_chief.hello.0",
+    "dialogue.rpgmod.village_chief.hello.1",
+    "dialogue.rpgmod.village_chief.hello.2"
+  ],
+  "options": [
+    {
+      "label": "dialogue.rpgmod.village_chief.worry",
+      "say": "dialogue.rpgmod.village_chief.worry.say"
+    },
+    {
+      "label": "dialogue.rpgmod.village_chief.kingdom",
+      "say": "dialogue.rpgmod.village_chief.kingdom.say"
+    },
+    {
+      "label": "dialogue.rpgmod.village_chief.inn",
+      "say": "dialogue.rpgmod.village_chief.inn.say"
+    }
+  ]
+}

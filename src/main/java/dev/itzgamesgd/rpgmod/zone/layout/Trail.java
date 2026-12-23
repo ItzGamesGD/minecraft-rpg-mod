@@ -1,0 +1,79 @@
+package dev.itzgamesgd.rpgmod.zone.layout;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A road over the land (decision 0032), as a line of points {@link #STEP} blocks apart. It runs through the spots the
+ * layout names and sways a little between them, so that it does not look drawn with a ruler. Plain Java.
+ */
+public record Trail(String id, double width, List<RegionLayout.Point> way) {
+    /** Blocks between two points of the way. */
+    public static final double STEP = 4.0;
+    /** The farthest the road strays from the straight line, and the length of one sway. */
+    private static final double SWAY = 9.0;
+    private static final double SWAY_LENGTH = 110.0;
+
+    /** The spot of the road nearest to a column: how far it is, and where along the way, in points. */
+    public record Spot(double distance, double along) {
+    }
+
+    public Trail {
+        way = List.copyOf(way);
+        if (way.size() < 2) throw new IllegalArgumentException("trail " + id + " needs at least two spots");
+        if (width < 1.0 || width > 16.0) throw new IllegalArgumentException("trail " + id + ": width must be in [1, 16]");
+    }
+
+    /** The road through these spots, in order. They are in world directions: a place turned by its facing needs them moved by hand. */
+    static Trail through(String id, double width, List<RegionLayout.Point> spots) {
+        if (spots.size() < 2) throw new IllegalArgumentException("trail " + id + " needs at least two spots");
+        List<RegionLayout.Point> way = new ArrayList<>();
+        for (int i = 0; i + 1 < spots.size(); i++) {
+            RegionLayout.Point a = spots.get(i);
+            RegionLayout.Point b = spots.get(i + 1);
+            double length = Math.hypot(b.x() - a.x(), b.z() - a.z());
+            // The same spot twice in a row is once.
+            if (length == 0.0) continue;
+            int steps = Math.max(1, (int) Math.round(length / STEP));
+            // Straight where it leaves and arrives, so that it meets the gates.
+            double sway = Math.min(SWAY, length / 14.0);
+            double waves = Math.max(1.0, Math.round(length / SWAY_LENGTH));
+            for (int s = 0; s < steps; s++) {
+                double t = (double) s / steps;
+                double off = sway * Math.sin(Math.PI * t) * Math.sin(2.0 * Math.PI * waves * t + i);
+                way.add(new RegionLayout.Point(a.x() + (b.x() - a.x()) * t - (b.z() - a.z()) / length * off,
+                        a.z() + (b.z() - a.z()) * t + (b.x() - a.x()) / length * off));
+            }
+        }
+        way.add(spots.getLast());
+        return new Trail(id, width, way);
+    }
+
+    /** The nearest spot of the road, or null if it is farther than {@code within}. */
+    public Spot nearest(double x, double z, double within) {
+        double best = within;
+        double along = -1.0;
+        for (int i = 0; i + 1 < way.size(); i++) {
+            RegionLayout.Point a = way.get(i);
+            RegionLayout.Point b = way.get(i + 1);
+            if (Math.abs(a.x() - x) > within + 2 * STEP || Math.abs(a.z() - z) > within + 2 * STEP) continue;
+            double dx = b.x() - a.x();
+            double dz = b.z() - a.z();
+            double t = Math.clamp(((x - a.x()) * dx + (z - a.z()) * dz) / (dx * dx + dz * dz), 0.0, 1.0);
+            double distance = Math.hypot(x - a.x() - t * dx, z - a.z() - t * dz);
+            if (distance > best) continue;
+            best = distance;
+            along = i + t;
+        }
+        return along < 0.0 ? null : new Spot(best, along);
+    }
+
+    /** A point beside the road: {@code side} blocks to the right of its direction, or to the left if negative. */
+    public RegionLayout.Point beside(int point, double side) {
+        RegionLayout.Point a = way.get(Math.max(0, point - 1));
+        RegionLayout.Point b = way.get(Math.min(way.size() - 1, point + 1));
+        double length = Math.hypot(b.x() - a.x(), b.z() - a.z());
+        RegionLayout.Point p = way.get(point);
+        return new RegionLayout.Point(p.x() - (b.z() - a.z()) / length * side, p.z() + (b.x() - a.x()) / length * side);
+    }
+}

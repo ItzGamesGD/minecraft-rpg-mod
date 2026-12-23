@@ -1,0 +1,104 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "forest"
+  ],
+  "min": [
+    -60,
+    -4,
+    -62
+  ],
+  "size": [
+    121,
+    25,
+    125
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/forest_village/0_0",
+      "offset": [
+        -60,
+        -4,
+        -62
+      ]
+    },
+    {
+      "template": "rpgmod:site/forest_village/0_1",
+      "offset": [
+        -60,
+        -4,
+        -14
+      ]
+    },
+    {
+      "template": "rpgmod:site/forest_village/0_2",
+      "offset": [
+        -60,
+        -4,
+        34
+      ]
+    },
+    {
+      "template": "rpgmod:site/forest_village/1_0",
+      "offset": [
+        -12,
+        -4,
+        -62
+      ]
+    },
+    {
+      "template": "rpgmod:site/forest_village/1_1",
+      "offset": [
+        -12,
+        -4,
+        -14
+      ]
+    },
+    {
+      "template": "rpgmod:site/forest_village/1_2",
+      "offset": [
+        -12,
+        -4,
+        34
+      ]
+    },
+    {
+      "template": "rpgmod:site/forest_village/2_0",
+      "offset": [
+        36,
+        -4,
+        -62
+      ]
+    },
+    {
+      "template": "rpgmod:site/forest_village/2_1",
+      "offset": [
+        36,
+        -4,
+        -14
+      ]
+    },
+    {
+      "template": "rpgmod:site/forest_village/2_2",
+      "offset": [
+        36,
+        -4,
+        34
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/forest_village/foundation",
+    "offset": [
+      -60,
+      -5,
+      -62
+    ],
+    "block": "minecraft:dirt"
+  },
+  "place": "forest_village"
+}

@@ -12,6 +12,7 @@ import dev.itzgamesgd.rpgmod.zone.world.LayoutFunction;
 import dev.itzgamesgd.rpgmod.zone.world.RegionBiomeSource;
 import dev.itzgamesgd.rpgmod.zone.world.RegionBorderFeature;
 import dev.itzgamesgd.rpgmod.zone.world.RegionTerrain;
+import dev.itzgamesgd.rpgmod.zone.world.TrailFeature;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectionContext;
@@ -41,6 +42,10 @@ public final class ZoneModule implements RpgModule {
     private static final Logger LOGGER = LoggerFactory.getLogger(RpgIds.MOD_ID + "/zone");
     public static final ResourceKey<PlacedFeature> BORDER_FEATURE = ResourceKey.create(Registries.PLACED_FEATURE,
             RpgIds.id("region_border"));
+    public static final ResourceKey<PlacedFeature> TRAIL_FEATURE = ResourceKey.create(Registries.PLACED_FEATURE,
+            RpgIds.id("trail"));
+    public static final ResourceKey<PlacedFeature> TRAIL_CLEARING_FEATURE = ResourceKey.create(Registries.PLACED_FEATURE,
+            RpgIds.id("trail_clearing"));
     public static final ResourceKey<PlacedFeature> LAKE_FEATURE = ResourceKey.create(Registries.PLACED_FEATURE,
             RpgIds.id("landmark_lake"));
 
@@ -54,19 +59,23 @@ public final class ZoneModule implements RpgModule {
         Registry.register(BuiltInRegistries.BIOME_SOURCE, RpgIds.id("region_layout"), RegionBiomeSource.CODEC);
         Registry.register(BuiltInRegistries.FEATURE_TYPE, RpgIds.id("region_border"), RegionBorderFeature.CODEC);
         Registry.register(BuiltInRegistries.FEATURE_TYPE, RpgIds.id("landmark_lake"), LandmarkLakeFeature.CODEC);
+        Registry.register(BuiltInRegistries.FEATURE_TYPE, RpgIds.id("trail"), TrailFeature.CODEC);
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, RpgIds.id("regions"), RegionTerrain.CODEC);
         LayoutFunction.register();
         SiteStructure.register();
-        // By tag, not foundInOverworld(): that one only sees the minecraft:overworld dimension. Both features do nothing
+        // By tag, not foundInOverworld(): that one only sees the minecraft:overworld dimension. These features do nothing
         // in a world without a region layout.
         Predicate<BiomeSelectionContext> overworld = BiomeSelectors.tag(BiomeTags.IS_OVERWORLD);
         BiomeModifications.addFeature(overworld, GenerationStep.Decoration.RAW_GENERATION, BORDER_FEATURE);
         BiomeModifications.addFeature(overworld, GenerationStep.Decoration.RAW_GENERATION, LAKE_FEATURE);
+        // Rivers have to be there before the bridges.
+        BiomeModifications.addFeature(overworld, GenerationStep.Decoration.LAKES, TRAIL_FEATURE);
+        BiomeModifications.addFeature(overworld, GenerationStep.Decoration.TOP_LAYER_MODIFICATION, TRAIL_CLEARING_FEATURE);
         RpgWorld world = new RpgWorld();
         services.register(RegionLookup.class, world);
         services.register(PlaceLookup.class, world);
         ServerLifecycleEvents.SERVER_STARTED.register(server -> RpgWorld.layout(server).ifPresent(layout -> {
-            if (server.overworld().getGameTime() == 0L) startAt(server.overworld(), layout.start());
+            if (server.overworld().getGameTime() == 0L) startAt(server.overworld(), layout.start(), layout.startYaw());
             int added = ZoneRegistry.of(server).seed(layout);
             LOGGER.info("RPG world: map radius {}, {} regions, {} places recorded ({} new)", layout.radius(),
                     layout.regionIds().size(), ZoneRegistry.of(server).places().size(), added);
@@ -76,11 +85,11 @@ public final class ZoneModule implements RpgModule {
     }
 
     /** Moves the world spawn of a new world to the layout's start, so players do not begin in the crown of the World Tree. */
-    private static void startAt(ServerLevel level, RegionLayout.Point start) {
+    private static void startAt(ServerLevel level, RegionLayout.Point start, float yaw) {
         level.getChunk(start.blockX() >> 4, start.blockZ() >> 4);
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, start.blockX(), start.blockZ());
-        // Everyone by the fire: the game would scatter them up to ten blocks around, into a tent or onto a roof.
+        // Everyone on the same spot: the game would scatter them up to ten blocks around, into a tree or onto a roof.
         level.getGameRules().set(GameRules.RESPAWN_RADIUS, 0, level.getServer());
-        level.setRespawnData(LevelData.RespawnData.of(level.dimension(), new BlockPos(start.blockX(), y, start.blockZ()), 180.0F, 0.0F));
+        level.setRespawnData(LevelData.RespawnData.of(level.dimension(), new BlockPos(start.blockX(), y, start.blockZ()), yaw, 0.0F));
     }
 }
