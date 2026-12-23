@@ -2,9 +2,13 @@ package dev.itzgamesgd.rpgmod.gametest.world;
 
 import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.itzgamesgd.rpgmod.zone.layout.Facing;
 import dev.itzgamesgd.rpgmod.zone.layout.Landmark;
 import dev.itzgamesgd.rpgmod.zone.layout.LavaFlow;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionHit;
+import dev.itzgamesgd.rpgmod.zone.layout.PlaceSlot;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
 import dev.itzgamesgd.rpgmod.zone.world.RegionBiomeSource;
 import java.awt.image.BufferedImage;
@@ -32,6 +36,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 
 /**
@@ -44,11 +49,19 @@ public final class RpgTerrainGameTests {
     static final ResourceKey<Level> RPG_LEVEL = ResourceKey.create(Registries.DIMENSION,
             Identifier.fromNamespaceAndPath("rpgmod-gametest", "rpg"));
 
+    /** The same with a few more places, see build.gradle. */
+    static final ResourceKey<Level> PLACES_LEVEL = ResourceKey.create(Registries.DIMENSION,
+            Identifier.fromNamespaceAndPath("rpgmod-gametest", "places"));
+
     /** The RPG dimension with what is needed to ask about its ground without generating chunks. */
     record World(ServerLevel level, NoiseBasedChunkGenerator generator, RandomState random, RegionLayout layout) {
         static World of(GameTestHelper ctx) {
-            ServerLevel level = ctx.getLevel().getServer().getLevel(RPG_LEVEL);
-            if (level == null) throw new AssertionError("the GameTest server has no " + RPG_LEVEL.identifier() + " dimension");
+            return of(ctx, RPG_LEVEL);
+        }
+
+        static World of(GameTestHelper ctx, ResourceKey<Level> key) {
+            ServerLevel level = ctx.getLevel().getServer().getLevel(key);
+            if (level == null) throw new AssertionError("the GameTest server has no " + key.identifier() + " dimension");
             if (!(level.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator generator)
                     || !(generator.getBiomeSource() instanceof RegionBiomeSource source)) {
                 throw new AssertionError("the RPG dimension does not use the RPG generator");
@@ -305,7 +318,13 @@ public final class RpgTerrainGameTests {
     /** A world saves its terrain written out in full, and reads back the same ground without the mod's terrain files. */
     @GameTest
     public void savedWorldKeepsItsTerrain(GameTestHelper ctx) {
-        World w = World.of(ctx);
+        savedWorldKeepsItsTerrain(ctx, World.of(ctx));
+        // Here some places have a height that was found and not written down.
+        savedWorldKeepsItsTerrain(ctx, World.of(ctx, PLACES_LEVEL));
+        ctx.succeed();
+    }
+
+    private static void savedWorldKeepsItsTerrain(GameTestHelper ctx, World w) {
         RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, w.level().registryAccess());
         JsonElement saved = ChunkGenerator.CODEC.encodeStart(ops, w.generator()).getOrThrow();
         String text = saved.toString();
@@ -322,6 +341,26 @@ public final class RpgTerrainGameTests {
             int y = read.getBaseHeight(p.blockX(), p.blockZ(), Heightmap.Types.OCEAN_FLOOR_WG, w.level(), random);
             ctx.assertTrue(y == w.ground(p.x(), p.z()), s.id() + " moved from " + w.ground(p.x(), p.z()) + " to " + y + " after saving");
         });
+    }
+
+    /** A world saved before decision 0016 has each place's reach in its terrain and none in its layout. It has to load unchanged. */
+    @GameTest
+    public void olderWorldsKeepTheirPlaces(GameTestHelper ctx) {
+        World w = World.of(ctx);
+        RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, w.level().registryAccess());
+        JsonElement old = JsonParser.parseString("""
+                {"type": "rpgmod:at_places", "input": 100.0, "places": {"winter_boss": {"value": 134.0, "reach": 2.0}},
+                 "spots": [{"x": 10.0, "z": 1822.0, "inner": 96.0, "outer": 192.0, "value": 134.0}]}""");
+        DensityFunction read = DensityFunction.CODEC.parse(ops, old).getOrThrow();
+        ctx.assertTrue(w.random().sampleBlockValueUncached(read, 10, 0, 1822) == 134.0F, "the place should be level");
+        ctx.assertTrue(w.random().sampleBlockValueUncached(read, 10 + 144, 0, 1822) == 117.0F, "halfway down its slope");
+        ctx.assertTrue(w.random().sampleBlockValueUncached(read, 10 + 192, 0, 1822) == 100.0F, "beyond it");
+        JsonObject layout = w.layout().toJson();
+        layout.remove("place_kinds");
+        layout.getAsJsonArray("places").forEach(p -> p.getAsJsonObject().remove("reach"));
+        for (PlaceSlot slot : RegionLayout.parse(layout).places()) {
+            ctx.assertTrue(slot.range() == slot.radius() && slot.facing() == Facing.NORTH, slot + " should be as it was");
+        }
         ctx.succeed();
     }
 

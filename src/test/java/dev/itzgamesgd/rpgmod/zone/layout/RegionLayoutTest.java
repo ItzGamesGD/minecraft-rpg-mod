@@ -123,6 +123,114 @@ class RegionLayoutTest {
         assertRefused("volcano_town", "listed twice", l -> l.addProperty("id", "volcano_town"));
     }
 
+    @Test
+    void levelledGroundKeepsClearAtAnySizeAndClashesAreRefused() throws Exception {
+        for (int radius : new int[] {2048, 4096, 8192}) {
+            RegionLayout l = layout(radius);
+            for (PlaceSlot a : l.places()) {
+                assertTrue(a.range() > a.radius(), a.id());
+                RegionLayout.Point pa = l.centerOf(a);
+                for (Slot b : l.slots().toList()) {
+                    RegionLayout.Point pb = l.centerOf(b);
+                    assertTrue(a == b || Math.hypot(pa.x() - pb.x(), pa.z() - pb.z()) >= a.range() + b.range(), radius + " " + a.id() + " " + b.id());
+                }
+            }
+        }
+        // What decision 0015 shipped: 192 blocks, 14 of them on the ridge at the edge of the map.
+        assertSlotRefused("winter_boss", "levelled out to 192) touches a border (edge)", l -> l.addProperty("reach", 2.0));
+        assertSlotRefused("desert_tower", "levelled out to", l -> l.addProperty("reach", 12.0));
+        assertSlotRefused("volcano_town", "and landmark volcano_peak (radius 380) overlap", l -> l.addProperty("reach", 2.5));
+        // Without levelling only the place itself counts, but that still does.
+        RegionLayout.parse(with("volcano_town", l -> {
+            l.addProperty("reach", 2.5);
+            l.addProperty("level", false);
+        }));
+        assertSlotRefused("volcano_town", "overlap", l -> {
+            l.addProperty("along", 0.7);
+            l.addProperty("level", false);
+        });
+        assertSlotRefused("volcano_town", "no reach", l -> l.addProperty("kind", "harbor"));
+    }
+
+    @Test
+    void aPlaceNeedsOnlyItsLineAndIsLevelledWhenBuilt() throws Exception {
+        JsonObject json = shipped();
+        json.getAsJsonArray("places").add(JsonParser.parseString(
+                "{\"id\": \"camp\", \"region\": \"volcano\", \"kind\": \"town\", \"along\": 0.2, \"depth\": 0.3, \"radius\": 40}"));
+        PlaceSlot camp = RegionLayout.parse(json).places().getLast();
+        assertEquals(72.0, camp.range(), 1.0E-9);
+        assertEquals(Facing.NORTH, camp.facing());
+        assertTrue(camp.isLevelled(true));
+        assertFalse(camp.isLevelled(false));
+        json.getAsJsonArray("places").get(15).getAsJsonObject().addProperty("level", true);
+        assertTrue(RegionLayout.parse(json).places().getLast().isLevelled(false));
+    }
+
+    @Test
+    void structuresTurnTheWayTheirPlaceFaces() throws Exception {
+        RegionLayout shipped = RegionLayout.parse(shipped());
+        for (PlaceSlot slot : shipped.places()) assertEquals(0, shipped.quarterTurns(slot), slot.id() + " must stay as it was");
+        String[] ids = {"north", "east", "south", "west"};
+        for (int i = 0; i < 4; i++) {
+            String facing = ids[i];
+            RegionLayout l = RegionLayout.parse(with("winter_boss", p -> p.addProperty("facing", facing)));
+            assertEquals(i, l.quarterTurns(l.places().stream().filter(p -> p.id().equals("winter_boss")).findFirst().orElseThrow()));
+        }
+        assertSlotRefused("winter_boss", "unknown facing up", p -> p.addProperty("facing", "up"));
+        // The front is the south side of the plan. Turned toward the center it looks at the middle of the map to within 45 degrees.
+        for (PlaceSlot slot : shipped.places()) {
+            RegionLayout l = RegionLayout.parse(with(slot.id(), p -> p.addProperty("facing", "toward_center")));
+            PlaceSlot turned = l.places().stream().filter(p -> p.id().equals(slot.id())).findFirst().orElseThrow();
+            RegionLayout.Point c = l.centerOf(turned);
+            if (Math.hypot(c.x(), c.z()) < 1.0) {
+                assertEquals(0, l.quarterTurns(turned));
+                continue;
+            }
+            double front = 180.0 + 90.0 * l.quarterTurns(turned);
+            double off = Math.abs(Math.IEEEremainder(front - RegionLayout.angleOf(-c.x(), -c.z()), 360.0));
+            assertTrue(off <= 45.001, slot.id() + " looks " + off + " degrees past the center");
+        }
+    }
+
+    @Test
+    void groundIsFoundTheSameWayEveryTime() {
+        SlotGround.HeightAt hills = (x, z) -> (float) (100.0 + 30.0 * Math.sin(x / 40.0) * Math.cos(z / 55.0) + 8.0 * Math.sin(x / 7.0));
+        for (int radius : new int[] {24, 64, 96}) {
+            float low = Float.POSITIVE_INFINITY;
+            float high = Float.NEGATIVE_INFINITY;
+            for (int x = -radius; x <= radius; x++) {
+                for (int z = -radius; z <= radius; z++) {
+                    if (Math.hypot(x, z) > radius) continue;
+                    low = Math.min(low, hills.at(300 + x, -200 + z));
+                    high = Math.max(high, hills.at(300 + x, -200 + z));
+                }
+            }
+            int found = SlotGround.median(hills, 300.0, -200.0, radius);
+            assertEquals(found, SlotGround.median(hills, 300.0, -200.0, radius));
+            assertTrue(found >= low && found <= high, radius + ": " + found + " is not between " + low + " and " + high);
+        }
+        assertEquals(70, SlotGround.median((x, z) -> 70.2F, 0.5, 0.5, 40.0));
+        // A single peak on flat land does not lift the place.
+        assertEquals(70, SlotGround.median((x, z) -> Math.hypot(x, z) < 12 ? 200.0F : 70.0F, 0.0, 0.0, 40.0));
+        assertEquals(80, SlotGround.median((x, z) -> 80.0F + x, 0.0, 0.0, 40.0));
+    }
+
+    private static JsonObject with(String slot, Consumer<JsonObject> change) throws Exception {
+        JsonObject json = shipped();
+        for (String list : new String[] {"places", "landmarks"}) {
+            json.getAsJsonArray(list).forEach(e -> {
+                if (e.getAsJsonObject().get("id").getAsString().equals(slot)) change.accept(e.getAsJsonObject());
+            });
+        }
+        return json;
+    }
+
+    private static void assertSlotRefused(String slot, String why, Consumer<JsonObject> breakIt) throws Exception {
+        JsonObject json = with(slot, breakIt);
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> RegionLayout.parse(json));
+        assertTrue(e.getMessage().contains(slot) && e.getMessage().contains(why), e.getMessage());
+    }
+
     private static void assertRefused(String named, String why, Consumer<JsonObject> breakIt) throws Exception {
         JsonObject json = shipped();
         breakIt.accept(json.getAsJsonArray("landmarks").get(0).getAsJsonObject());

@@ -1,7 +1,9 @@
 package dev.itzgamesgd.rpgmod.zone;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.itzgamesgd.rpgmod.core.RegionLevelLookup;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
 import dev.itzgamesgd.rpgmod.zone.layout.Landmark;
@@ -9,15 +11,22 @@ import dev.itzgamesgd.rpgmod.zone.layout.RegionHit;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Relative;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Read-only developer commands: {@code /rpgmod zone where} (region, region level, border distance, nearest place)
- * and {@code /rpgmod zone list} (every region, landmark and reserved place with its coordinates).
+ * Developer commands: {@code /rpgmod zone where} (region, region level, border distance, nearest place),
+ * {@code /rpgmod zone list} (every region, landmark and place with its coordinates; for a place also whether it is built
+ * or reserved, its height and which way it faces) and, for operators, {@code /rpgmod zone tp <place>}.
  */
 final class ZoneCommands {
     private ZoneCommands() {
@@ -26,7 +35,12 @@ final class ZoneCommands {
     static void register(CommandDispatcher<CommandSourceStack> dispatcher, RpgServices services) {
         dispatcher.register(Commands.literal("rpgmod").then(Commands.literal("zone")
                 .then(Commands.literal("where").executes(c -> where(c, services)))
-                .then(Commands.literal("list").executes(ZoneCommands::list))));
+                .then(Commands.literal("list").executes(ZoneCommands::list))
+                .then(Commands.literal("tp").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .then(Commands.argument("place", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                        ZoneRegistry.of(c.getSource().getServer()).places().stream().map(ZoneRegistry.Place::id), b))
+                                .executes(ZoneCommands::teleport)))));
     }
 
     private static int where(CommandContext<CommandSourceStack> c, RpgServices services) {
@@ -74,9 +88,31 @@ final class ZoneCommands {
                     + " radius " + landmark.radius()), false);
         }
         for (ZoneRegistry.Place p : ZoneRegistry.of(server).places()) {
-            source.sendSuccess(() -> Component.literal(" place " + p.id() + " " + p.kind() + " at " + p.x() + " " + p.z()
-                    + " radius " + p.radius()), false);
+            source.sendSuccess(() -> Component.literal(" " + describe(server, l, p)), false);
         }
         return l.regionIds().size();
+    }
+
+    /** One line about a place: what stands on it, where, how high its ground is and which way it faces. */
+    static String describe(MinecraftServer server, RegionLayout layout, ZoneRegistry.Place p) {
+        String facing = layout.places().stream().filter(s -> s.id().equals(p.id())).map(s -> s.facing().id()).findFirst().orElse("north");
+        return "place " + p.id() + " " + p.kind() + " " + (RpgWorld.builtPlaces(server).contains(p.id()) ? "built" : "reserved")
+                + " at " + p.x() + " " + RpgWorld.ground(server.overworld(), p.x(), p.z()) + " " + p.z() + " radius " + p.radius() + " facing " + facing;
+    }
+
+    private static int teleport(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        CommandSourceStack source = c.getSource();
+        String id = StringArgumentType.getString(c, "place");
+        Entity who = source.getEntityOrException();
+        Optional<ZoneRegistry.Place> place = ZoneRegistry.of(source.getServer()).place(id);
+        if (place.isEmpty()) {
+            source.sendFailure(Component.literal("No place is called " + id + "."));
+            return 0;
+        }
+        ServerLevel level = source.getServer().overworld();
+        BlockPos to = RpgWorld.standingSpot(level, place.get().x(), place.get().z(), place.get().radius());
+        who.teleportTo(level, to.getX() + 0.5, to.getY(), to.getZ() + 0.5, Set.<Relative>of(), who.getYRot(), who.getXRot(), true);
+        source.sendSuccess(() -> Component.literal("Moved to " + id + " at " + to.toShortString()), true);
+        return 1;
     }
 }

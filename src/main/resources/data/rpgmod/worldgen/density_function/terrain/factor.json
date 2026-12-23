@@ -56,64 +56,7 @@
           "desert": 12
         }
       },
-      "places": {
-        "forest_town": {
-          "value": 24,
-          "reach": 2.4
-        },
-        "forest_tower": {
-          "value": 24,
-          "reach": 4
-        },
-        "forest_boss": {
-          "value": 24,
-          "reach": 2
-        },
-        "plains_town": {
-          "value": 24,
-          "reach": 1.8
-        },
-        "plains_tower": {
-          "value": 24,
-          "reach": 4
-        },
-        "plains_boss": {
-          "value": 24,
-          "reach": 1.8
-        },
-        "volcano_tower": {
-          "value": 24,
-          "reach": 4
-        },
-        "volcano_boss": {
-          "value": 24,
-          "reach": 1.7
-        },
-        "winter_town": {
-          "value": 24,
-          "reach": 1.8
-        },
-        "winter_tower": {
-          "value": 24,
-          "reach": 4
-        },
-        "winter_boss": {
-          "value": 24,
-          "reach": 2
-        },
-        "desert_town": {
-          "value": 24,
-          "reach": 1.8
-        },
-        "desert_tower": {
-          "value": 24,
-          "reach": 4
-        },
-        "desert_boss": {
-          "value": 24,
-          "reach": 1.8
-        }
-      }
+      "value": 24
     },
     "outside": "minecraft:overworld/factor"
   }

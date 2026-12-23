@@ -2,7 +2,7 @@ name: Region capture
 
 # Decisions 0013 to 0015: a real client on a dedicated server running the 'RPG' world type flies to the middle of each
 # region, to each landmark (volcano, snow peak, ...) and to each kind of border, and takes a slanted and a straight-down
-# screenshot at each, and a slanted one of the structure on each reserved place. It also draws the biome map and the height map of the same world, to compare the photos with.
+# screenshot at each, and at each place, built or reserved. It also draws the biome map and the height map of the same world, to compare the photos with.
 # It records what the client shows; a person judges it. Runs on demand, and on pull requests that change world generation.
 on:
   workflow_dispatch:
@@ -23,7 +23,7 @@ permissions:
 jobs:
   capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
         with:
