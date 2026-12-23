@@ -4,9 +4,12 @@ import dev.itzgamesgd.rpgmod.combat.classes.ClassChoice;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassDefinition;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassRoster;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassSelection;
-import dev.itzgamesgd.rpgmod.combat.classes.PlayerClasses;
+import dev.itzgamesgd.rpgmod.core.PlayerProfile;
+import dev.itzgamesgd.rpgmod.core.PlayerProfiles;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.registries.Registries;
@@ -49,13 +52,13 @@ public final class StartFlowGameTests {
 
         ClassChoice.Result first = choice.choose(server, player, "swordsman");
         ctx.assertTrue(first.outcome() == ClassChoice.Outcome.CHOSEN, "first pick should be CHOSEN, got " + first.outcome());
-        ctx.assertTrue(choice.classOf(server, player).equals(java.util.Optional.of("swordsman")), "the pick should be stored");
+        ctx.assertTrue(choice.classOf(server, player).equals(Optional.of("swordsman")), "the pick should be stored");
         ctx.assertTrue(!first.kit().isEmpty(), "the swordsman kit should not be empty");
         ItemStack weapon = first.kit().getFirst();
-        ctx.assertTrue(ClassChoice.classWeaponOf(weapon).equals(java.util.Optional.of("swordsman")),
+        ctx.assertTrue(ClassChoice.classWeaponOf(weapon).equals(Optional.of("swordsman")),
                 "the first kit stack should be the swordsman's class weapon, got " + weapon);
-        ctx.assertTrue(PlayerClasses.of(server).entry(player).map(PlayerClasses.Entry::kitGiven).orElse(false),
-                "the kit should be recorded as given");
+        ctx.assertTrue(PlayerProfiles.of(server).get(player).hasFlag(PlayerProfile.STARTER_KIT),
+                "the kit should be recorded as given in the profile");
 
         ClassChoice.Result second = choice.choose(server, player, "swordsman");
         ctx.assertTrue(second.outcome() == ClassChoice.Outcome.ALREADY_CHOSEN, "second pick should be ALREADY_CHOSEN, got " + second.outcome());
@@ -84,15 +87,17 @@ public final class StartFlowGameTests {
     }
 
     @GameTest
-    public void storedPicksSurviveSaving(GameTestHelper ctx) {
+    public void profilesSurviveSaving(GameTestHelper ctx) {
         UUID a = UUID.randomUUID();
         UUID b = UUID.randomUUID();
-        PlayerClasses before = new PlayerClasses(Map.of(a, new PlayerClasses.Entry("swordsman", true),
-                b, new PlayerClasses.Entry("swordsman", false)));
-        Tag saved = PlayerClasses.CODEC.encodeStart(NbtOps.INSTANCE, before).getOrThrow();
-        PlayerClasses after = PlayerClasses.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
-        ctx.assertTrue(after.entry(a).equals(before.entry(a)) && after.entry(b).equals(before.entry(b)),
-                "saved picks should read back the same: " + saved);
+        PlayerProfiles before = new PlayerProfiles(Map.of(
+                a, PlayerProfile.EMPTY.withClass("swordsman").withFlag(PlayerProfile.STARTER_KIT),
+                b, new PlayerProfile(Optional.empty(), Set.of("rpgmod:test_flag"))));
+        Tag saved = PlayerProfiles.CODEC.encodeStart(NbtOps.INSTANCE, before).getOrThrow();
+        PlayerProfiles after = PlayerProfiles.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
+        ctx.assertTrue(after.get(a).equals(before.get(a)) && after.get(b).equals(before.get(b)),
+                "saved profiles should read back the same: " + saved);
+        ctx.assertTrue(saved.toString().contains("version"), "saved profiles should carry their version: " + saved);
         ctx.succeed();
     }
 }

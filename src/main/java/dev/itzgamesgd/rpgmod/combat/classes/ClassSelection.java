@@ -1,6 +1,6 @@
 package dev.itzgamesgd.rpgmod.combat.classes;
 
-import dev.itzgamesgd.rpgmod.core.PlayerClassLookup;
+import dev.itzgamesgd.rpgmod.core.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
 import java.util.HashSet;
@@ -42,11 +42,10 @@ public final class ClassSelection {
     private ClassSelection() {
     }
 
-    /** Registers the start flow's events, commands and {@link PlayerClassLookup}. Called once by the combat module. */
+    /** Registers the start flow's events and commands. Called once by the combat module. */
     public static ClassSelection install(RpgServices services) {
         ClassSelection selection = new ClassSelection();
         current = selection;
-        services.register(PlayerClassLookup.class, selection.choice);
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             selection.shown.clear();
             selection.choice.reload(server.getResourceManager());
@@ -91,10 +90,10 @@ public final class ClassSelection {
         for (ServerPlayer player : players) online.add(player.getUUID());
         shown.retainAll(online);
         if (!autoOpen()) return;
-        PlayerClasses records = PlayerClasses.of(server);
+        PlayerProfiles profiles = PlayerProfiles.of(server);
         for (ServerPlayer player : players) {
             if (player.tickCount < OPEN_DELAY_TICKS || shown.contains(player.getUUID())) continue;
-            if (records.classOf(player.getUUID()).isPresent()) continue;
+            if (profiles.get(player.getUUID()).classId().isPresent()) continue;
             if (open(player)) shown.add(player.getUUID());
         }
     }

@@ -4,13 +4,16 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
-import dev.itzgamesgd.rpgmod.core.PlayerClassLookup;
+import dev.itzgamesgd.rpgmod.core.PlayerProfile;
+import dev.itzgamesgd.rpgmod.core.PlayerProfiles;
 import java.io.Reader;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -24,11 +27,11 @@ import net.minecraft.world.item.component.CustomData;
 import org.slf4j.Logger;
 
 /**
- * Picking a class (decision 0016): the server checks the pick against the roster, records it in {@link PlayerClasses}
+ * Picking a class (decision 0016): the server checks the pick against the roster, records it in the player's {@link PlayerProfile}
  * and hands out the kit once. Everything a client can do ends here, through {@code /rpgmod class choose <id>}, so a
  * client cannot pick a locked class or get a second kit.
  */
-public final class ClassChoice implements PlayerClassLookup {
+public final class ClassChoice {
     static final String FOLDER = "classes";
 
     public enum Outcome { CHOSEN, ALREADY_CHOSEN, LOCKED, UNKNOWN }
@@ -69,30 +72,38 @@ public final class ClassChoice implements PlayerClassLookup {
         return roster;
     }
 
-    @Override
+    /** The class the player picked, from their profile. Empty while they have not picked. */
     public Optional<String> classOf(MinecraftServer server, UUID player) {
-        return PlayerClasses.of(server).classOf(player);
+        return PlayerProfiles.of(server).get(player).classId();
     }
 
     /** Records the pick if it is allowed and returns the kit to hand out. Does not touch the player's inventory. */
     public Result choose(MinecraftServer server, UUID player, String classId) {
-        PlayerClasses records = PlayerClasses.of(server);
-        Optional<PlayerClasses.Entry> before = records.entry(player);
-        if (before.isPresent()) return new Result(Outcome.ALREADY_CHOSEN, before.get().classId(), List.of());
+        PlayerProfiles profiles = PlayerProfiles.of(server);
+        Optional<String> before = profiles.get(player).classId();
+        if (before.isPresent()) return new Result(Outcome.ALREADY_CHOSEN, before.get(), List.of());
         Optional<ClassDefinition> found = roster.get(classId);
         if (found.isEmpty()) return new Result(Outcome.UNKNOWN, classId, List.of());
         ClassDefinition definition = found.get();
         if (!definition.selectable()) return new Result(Outcome.LOCKED, classId, List.of());
         // Build the kit before recording anything, so a broken kit file leaves the player free to try again.
         List<ItemStack> kit = kit(definition, server.registryAccess());
-        records.set(player, new PlayerClasses.Entry(classId, true));
+        boolean kitDue = !profiles.get(player).hasFlag(PlayerProfile.STARTER_KIT);
+        profiles.update(player, p -> p.withClass(classId).withFlag(PlayerProfile.STARTER_KIT));
+        if (!kitDue) kit = List.of();
         logger.info("player {} chose class {} and got {} kit stacks", player, classId, kit.size());
         return new Result(Outcome.CHOSEN, classId, kit);
     }
 
-    /** Forgets a player's pick and kit. For operators and tests. */
+    /** Forgets a player's pick and the starter kit flag, keeping the rest of their profile. For operators and tests. */
     public boolean reset(MinecraftServer server, UUID player) {
-        return PlayerClasses.of(server).reset(player);
+        PlayerProfiles profiles = PlayerProfiles.of(server);
+        PlayerProfile before = profiles.get(player);
+        if (before.classId().isEmpty() && !before.hasFlag(PlayerProfile.STARTER_KIT)) return false;
+        Set<String> flags = new TreeSet<>(before.flags());
+        flags.remove(PlayerProfile.STARTER_KIT);
+        profiles.update(player, p -> new PlayerProfile(Optional.empty(), flags));
+        return true;
     }
 
     /** The class's kit as item stacks: the weapon first, then the other items. */
