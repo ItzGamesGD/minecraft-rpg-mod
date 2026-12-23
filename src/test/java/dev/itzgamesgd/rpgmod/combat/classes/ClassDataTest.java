@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Stream;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 
 /** Decision 0017: the shipped classes, the selection screen and the translations agree with each other. */
@@ -33,21 +34,24 @@ class ClassDataTest {
         return found;
     }
 
+    private static ClassRoster roster() throws IOException {
+        return ClassRoster.of(classFiles().entrySet().stream().map(f -> ClassDefinition.parse(f.getKey(), f.getValue())).toList());
+    }
+
     private static JsonObject json(String text) {
         return JsonParser.parseString(text).getAsJsonObject();
     }
 
     @Test
     void sixClassesInScreenOrderAndOnlyTheSwordsmanIsOpen() throws IOException {
-        ClassRoster roster = ClassRoster.of(classFiles());
-        assertEquals(List.of(), roster.problems());
+        ClassRoster roster = roster();
         assertEquals(List.of("swordsman", "spearman", "mage", "rogue", "paladin", "archer"), roster.ids());
         assertEquals(List.of("swordsman"), roster.classes().stream().filter(ClassDefinition::selectable).map(ClassDefinition::id).toList());
     }
 
     @Test
     void theSwordsmanKitHasAClassWeaponMarkedWithItsClass() throws IOException {
-        ClassDefinition swordsman = ClassRoster.of(classFiles()).get("swordsman").orElseThrow();
+        ClassDefinition swordsman = roster().get("swordsman").orElseThrow();
         JsonObject weapon = swordsman.weapon().orElseThrow();
         assertEquals("swordsman", weapon.getAsJsonObject("components").getAsJsonObject("minecraft:custom_data")
                 .getAsJsonObject("rpgmod").get("class_weapon").getAsString());
@@ -55,7 +59,7 @@ class ClassDataTest {
 
     @Test
     void theScreenHasOneButtonPerClassInOrderAndEachRunsTheChooseCommand() throws IOException {
-        ClassRoster roster = ClassRoster.of(classFiles());
+        ClassRoster roster = roster();
         JsonObject dialog = json(Files.readString(DATA.resolve("dialog/class_select.json")));
         assertFalse(dialog.get("can_close_with_escape").getAsBoolean(), "the screen must not close with Escape");
         List<String> commands = new ArrayList<>();
@@ -72,7 +76,7 @@ class ClassDataTest {
         JsonObject ko = json(Files.readString(RESOURCES.resolve("assets/rpgmod/lang/ko_kr.json")));
         JsonObject en = json(Files.readString(RESOURCES.resolve("assets/rpgmod/lang/en_us.json")));
         List<String> keys = new ArrayList<>();
-        ClassRoster.of(classFiles()).classes().forEach(c -> keys.add(c.name()));
+        roster().classes().forEach(c -> keys.add(c.name()));
         String dialog = Files.readString(DATA.resolve("dialog/class_select.json"));
         var m = java.util.regex.Pattern.compile("\"translate\": \"([^\"]+)\"").matcher(dialog);
         while (m.find()) keys.add(m.group(1));
@@ -87,16 +91,23 @@ class ClassDataTest {
     }
 
     @Test
-    void brokenFilesAreReportedAndTheRestStillLoads() {
-        Map<String, JsonElement> files = new TreeMap<>();
-        files.put("swordsman", json("{\"order\": 1, \"selectable\": true, \"kit\": {\"weapon\": {\"id\": \"minecraft:iron_sword\"}}}"));
-        files.put("knight", json("{\"order\": 2, \"selectable\": true}"));
-        files.put("Bad-Id", json("{\"order\": 3}"));
-        files.put("twin", json("{\"order\": 1}"));
-        ClassRoster roster = ClassRoster.of(files);
-        assertEquals(List.of("swordsman", "twin"), roster.ids());
-        assertEquals(3, roster.problems().size(), roster.problems().toString());
-        assertTrue(roster.problems().stream().anyMatch(p -> p.contains("knight") && p.contains("no weapon")));
+    void anOpenClassNeedsAWeaponAndAReadableId() {
+        assertThrows(IllegalArgumentException.class, () -> ClassDefinition.parse("knight", json("{\"order\": 2, \"selectable\": true}")));
+        assertThrows(IllegalArgumentException.class, () -> ClassDefinition.parse("bad-id", json("{\"order\": 3}")));
+    }
+
+    @Test
+    void twoClassesInOnePlaceAreReported() {
+        TreeMap<Identifier, ClassDefinition> files = new TreeMap<>();
+        for (String file : List.of("rpgmod:mage", "rpgmod:rogue", "other:mage")) {
+            Identifier id = Identifier.parse(file);
+            files.put(id, ClassDefinition.parse(id.getPath(), json("{\"order\": " + (id.getNamespace().equals("other") ? 2 : 1) + "}")));
+        }
+        List<String> problems = new ArrayList<>();
+        ClassRoster.check(files, problems::add);
+        assertEquals(2, problems.size(), problems.toString());
+        assertTrue(problems.stream().anyMatch(p -> p.contains("same order 1")), problems.toString());
+        assertTrue(problems.stream().anyMatch(p -> p.contains("same class mage")), problems.toString());
     }
 
     @Test

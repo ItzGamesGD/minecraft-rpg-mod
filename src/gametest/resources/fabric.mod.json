@@ -15,7 +15,8 @@
     ],
     "fabric-client-gametest": [
       "dev.itzgamesgd.rpgmod.gametest.playloop.PlayLoopClientCapture",
-      "dev.itzgamesgd.rpgmod.gametest.world.RegionCaptureClientTest"
+      "dev.itzgamesgd.rpgmod.gametest.world.RegionCaptureClientTest",
+      "dev.itzgamesgd.rpgmod.gametest.ui.ScreenClientTest"
     ]
   },
   "mixins": [

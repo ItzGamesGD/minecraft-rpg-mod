@@ -46,13 +46,7 @@ public final class ClassSelection {
     public static ClassSelection install(RpgServices services) {
         ClassSelection selection = new ClassSelection();
         current = selection;
-        ServerLifecycleEvents.SERVER_STARTED.register(server -> {
-            selection.shown.clear();
-            selection.choice.reload(server.getResourceManager());
-        });
-        ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
-            if (success) selection.choice.reload(server.getResourceManager());
-        });
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> selection.shown.clear());
         ServerTickEvents.END_SERVER_TICK.register(selection::tick);
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) ->
                 ClassCommands.register(dispatcher, selection));

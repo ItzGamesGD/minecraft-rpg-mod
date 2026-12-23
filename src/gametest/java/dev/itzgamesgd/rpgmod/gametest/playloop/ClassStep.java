@@ -19,7 +19,7 @@ final class ClassStep implements PlayLoopStep {
 
     @Override
     public String description() {
-        return "직업 선택: 처음 접속하면 열리는 직업 선택 화면을 찍고, 검사를 골라 시작 장비를 받는다";
+        return "직업 선택: 처음 접속하면 열리는 직업 선택 화면을 찍고, 기사를 골라 시작 장비를 받는다";
     }
 
     @Override
