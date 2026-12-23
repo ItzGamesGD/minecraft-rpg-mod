@@ -1,0 +1,11 @@
+{
+  "name": "npc.rpgmod.camp_keeper",
+  "place": "forest_camp",
+  "offset": [
+    3,
+    4
+  ],
+  "yaw": 40,
+  "dialogue": "camp_keeper",
+  "skin": "camp_keeper"
+}

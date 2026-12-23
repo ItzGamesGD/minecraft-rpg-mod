@@ -1,0 +1,16 @@
+{
+  "text": [
+    "dialogue.rpgmod.camp_merchant.hello.0",
+    "dialogue.rpgmod.camp_merchant.hello.1"
+  ],
+  "options": [
+    {
+      "label": "dialogue.rpgmod.camp_merchant.goods",
+      "say": "dialogue.rpgmod.camp_merchant.goods.say"
+    },
+    {
+      "label": "dialogue.rpgmod.camp_merchant.pouch",
+      "say": "dialogue.rpgmod.camp_merchant.pouch.say"
+    }
+  ]
+}

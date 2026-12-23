@@ -40,4 +40,5 @@ def _name(c, p, y):
 
 
 if __name__ == "__main__":
-    print("+".join(views(a.split(":")[0], int((a.split(":") + ["6"])[1])) for a in sys.argv[1:]))
+    shown = (views(a.split(":")[0], int((a.split(":") + ["6"])[1])) for a in sys.argv[1:])
+    print("+".join(v for v in shown if not v.endswith("@")))  # some have no rooms

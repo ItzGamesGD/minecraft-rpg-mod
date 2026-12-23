@@ -270,6 +270,9 @@ THEMES = {
     "great_pyramid": TOMB, "lone_sphinx": TOMB, "buried_temple": TOMB, "viking_village": NORTH, "hunter_lodge": NORTH, "ice_fisher": NORTH,
     "dwarf_mine": DWARF, "dwarf_outpost": DWARF, "dwarf_forge_town": DWARF, "airship_wreck": SHIP, "frozen_ship": SHIP,
 }
+CAMP = Theme("spruce", "cobblestone", ("green", "brown"), "green", "green", ("potted_fern", "potted_spruce_sapling", "potted_brown_mushroom"), small=("store", "barracks"),
+             middle=("barracks", "home"), large=("dining",))
+THEMES["forest_camp"] = CAMP
 # Left alone: nests, holes and what is meant to be bare.
 BARE = {"sandworm_bones", "scorpion_pit", "spider_nest", "salamander_nest", "dragon_nest", "griffin_nest", "mammoth_bones", "meteor"}
 
@@ -377,6 +380,11 @@ class Furnisher:
                     spots.append((x, z, side))
         return sorted(spots, key=lambda s: self.rnd(s[0], s[1], len(s[2])))
 
+    def is_tent(self, spots) -> bool:
+        """Cloth walls: no place for a chimney."""
+        cloth = sum(name_of(self.c.a[x - SIDES[side][0], self.room.y, z - SIDES[side][1]]).endswith("_wool") for x, z, side in spots)
+        return cloth * 2 > len(spots)
+
     # --- what goes where
 
     def use(self) -> str:
@@ -401,6 +409,8 @@ class Furnisher:
         use = self.use()
         wanted, table, rug = USES[use]
         spots = self.walls()
+        if self.is_tent(spots):
+            wanted = tuple(w for w in wanted if w[0] is not hearth)
         high = lambda s: self.room.height[(s[0], s[1])]
         goal = len(spots) * self.t.fill - len(self.room.things)
         if use == "tomb" and self.room.area >= 40:
