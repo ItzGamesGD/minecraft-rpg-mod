@@ -6,6 +6,8 @@ import dev.itzgamesgd.rpgmod.RpgMod;
 import dev.itzgamesgd.rpgmod.RpgModules;
 import dev.itzgamesgd.rpgmod.core.RpgContent;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.data.DataFolder;
+import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import java.io.Reader;
 import java.util.List;
@@ -28,8 +30,8 @@ public final class SkeletonGameTests {
 
     /**
      * Decision 0004: content is datapack JSON. This walks every reserved content folder as the server sees it
-     * (mod jar plus any loaded datapack) and requires each file to be a JSON object. Schema checks per
-     * folder are added here when the engine that reads that folder is built.
+     * (mod jar plus any loaded datapack) and requires each file to be a JSON object. Folders that a feature
+     * reads are checked in full by {@link #registeredContentFoldersLoadCleanly}.
      */
     @GameTest
     public void contentJsonLoadsAsObjects(GameTestHelper ctx) {
@@ -51,6 +53,21 @@ public final class SkeletonGameTests {
             }
         }
         RpgMod.LOGGER.info("rpgmod content JSON checked: {} files", checked);
+        ctx.succeed();
+    }
+
+    /**
+     * Decision 0018, core 2: every registered content folder loads with no broken file and no broken reference. A new
+     * folder is checked here as soon as its feature registers it.
+     */
+    @GameTest
+    public void registeredContentFoldersLoadCleanly(GameTestHelper ctx) {
+        ctx.assertTrue(!DataFolders.all().isEmpty(), "at least the classes folder should be registered");
+        for (DataFolder<?> folder : DataFolders.all()) {
+            ctx.assertTrue(RpgContent.FOLDERS.contains(folder.name()), folder.name() + " should be listed in RpgContent.FOLDERS");
+            ctx.assertTrue(folder.problems().isEmpty(), folder.name() + " has problems: " + folder.problems());
+            ctx.assertTrue(!folder.all().isEmpty(), folder.name() + " should have at least one entry");
+        }
         ctx.succeed();
     }
 }
