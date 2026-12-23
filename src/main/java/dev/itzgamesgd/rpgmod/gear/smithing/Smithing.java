@@ -7,13 +7,16 @@ import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.SortedMap;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * The smithing rules (decision 0021), server only. The window, the smith and the commands all go through
@@ -33,7 +36,16 @@ public final class Smithing {
         MAX_LEVEL,
         NOT_ENOUGH,
         /** The request was for another step than the next one: a second click, or a window that showed old values. */
-        OUT_OF_DATE
+        OUT_OF_DATE;
+
+        /** How it is written in translation keys and in what the window is sent. */
+        public String key() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+
+        public Component message() {
+            return Component.translatable("message.rpgmod.smith." + key());
+        }
     }
 
     private final DataFolder<SmithingTrack> tracks = DataFolders.register("smithing",
@@ -54,6 +66,20 @@ public final class Smithing {
         return tracks.get(RpgIds.id(classId));
     }
 
+    /** The track of the player's own class. */
+    public Optional<SmithingTrack> trackOf(ServerPlayer player) {
+        return profile(player).classId().flatMap(this::track);
+    }
+
+    public int money(ServerPlayer player) {
+        return profile(player).money();
+    }
+
+    /** The player's own class weapon, if they carry it. */
+    public Optional<ItemStack> weapon(ServerPlayer player) {
+        return profile(player).classId().flatMap(classId -> weapon(player.getInventory(), classId));
+    }
+
     public WeaponState state(ServerPlayer player) {
         return profile(player).section(WeaponState.SECTION);
     }
@@ -67,7 +93,7 @@ public final class Smithing {
         if (weapon.level() >= track.maxLevel()) return Outcome.MAX_LEVEL;
         if (toLevel != weapon.level() + 1) return Outcome.OUT_OF_DATE;
         Inventory inventory = player.getInventory();
-        if (!holdsWeapon(inventory, profile.classId().get())) return Outcome.NO_WEAPON;
+        if (weapon(inventory, profile.classId().get()).isEmpty()) return Outcome.NO_WEAPON;
         SmithingTrack.Step step = track.next(weapon.level());
         boolean paid = profile.money() >= step.money() && step.materials().entrySet().stream()
                 .allMatch(m -> Materials.count(inventory, m.getKey()) >= m.getValue());
@@ -102,7 +128,7 @@ public final class Smithing {
         PlayerProfile profile = profile(player);
         Inventory inventory = player.getInventory();
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-            var stack = inventory.getItem(slot);
+            ItemStack stack = inventory.getItem(slot);
             if (stack.isEmpty()) continue;
             ItemMarks.classWeapon(stack).ifPresent(classId -> track(classId).ifPresent(track -> {
                 boolean own = profile.classId().filter(classId::equals).isPresent();
@@ -120,10 +146,11 @@ public final class Smithing {
         return PlayerProfiles.of(player.level().getServer()).get(player.getUUID());
     }
 
-    private static boolean holdsWeapon(Inventory inventory, String classId) {
+    private static Optional<ItemStack> weapon(Inventory inventory, String classId) {
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-            if (ItemMarks.classWeapon(inventory.getItem(slot)).filter(classId::equals).isPresent()) return true;
+            ItemStack stack = inventory.getItem(slot);
+            if (ItemMarks.classWeapon(stack).filter(classId::equals).isPresent()) return Optional.of(stack);
         }
-        return false;
+        return Optional.empty();
     }
 }

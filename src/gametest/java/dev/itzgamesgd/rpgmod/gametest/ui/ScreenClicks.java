@@ -1,0 +1,28 @@
+package dev.itzgamesgd.rpgmod.gametest.ui;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.itzgamesgd.rpgmod.client.ui.RpgButton;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+
+/** Presses buttons of mod screens the way a player does. */
+public final class ScreenClicks {
+    private ScreenClicks() {
+    }
+
+    /** Moves the real cursor onto the button and clicks; the test API's own button click knows only vanilla buttons. */
+    public static void click(ClientGameTestContext context, String label) {
+        double[] at = context.computeOnClient(c -> {
+            for (var child : c.gui.screen().children()) {
+                if (child instanceof RpgButton b && b.getMessage().getString().equals(label)) {
+                    double scale = c.getWindow().getGuiScale();
+                    return new double[] {(b.getX() + b.getWidth() / 2.0) * scale, (b.getY() + b.getHeight() / 2.0) * scale};
+                }
+            }
+            throw new AssertionError("no button " + label);
+        });
+        context.getInput().setCursorPos(at[0], at[1]);
+        context.waitTicks(2);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(2);
+    }
+}
