@@ -223,12 +223,12 @@ public final class RegionLayout {
         return Optional.empty();
     }
 
-    /** Blocks from a point inside the map to the nearest drawn border, place or landmark. Negative on one of them. */
+    /** Blocks from a point inside the map to the nearest drawn border, place with its levelled ground, or landmark. Negative on one of them. */
     public double clearAt(double x, double z) {
         double clear = clearOfBorders(new Point(x, z));
         for (Slot slot : (Iterable<Slot>) slots()::iterator) {
             Point c = centerOf(slot);
-            clear = Math.min(clear, Math.hypot(x - c.x(), z - c.z()) - slot.radius());
+            clear = Math.min(clear, Math.hypot(x - c.x(), z - c.z()) - slot.range());
         }
         return clear;
     }

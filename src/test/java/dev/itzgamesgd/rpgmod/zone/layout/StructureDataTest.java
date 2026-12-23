@@ -142,8 +142,9 @@ class StructureDataTest {
         RegionLayout layout = RegionLayout.parse(RegionLayoutTest.shipped());
         for (PlaceSlot slot : layout.places()) {
             RegionLayout.Point c = layout.centerOf(slot);
-            assertEquals(-slot.radius(), layout.clearAt(c.x(), c.z()), 1.0E-6);
-            assertEquals(5.0, layout.clearAt(c.x() + slot.radius() + 5.0, c.z()), 1.0E-6);
+            assertEquals(-slot.range(), layout.clearAt(c.x(), c.z()), 1.0E-6);
+            // The ground levelled around the place counts as well (decision 0016).
+            assertEquals(-5.0, layout.clearAt(c.x() + slot.range() - 5.0, c.z()), 1.0E-6);
         }
         assertTrue(layout.clearAt(0.0, -layout.centerRadius()) <= 0.0, "the river is a border");
     }
