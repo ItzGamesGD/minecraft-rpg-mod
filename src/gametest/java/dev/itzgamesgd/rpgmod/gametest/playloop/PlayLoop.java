@@ -82,6 +82,18 @@ public final class PlayLoop {
         client.waitTicks(20);
     }
 
+    /**
+     * Picks the swordsman for the player without the screen (decision 0016), for runs that leave out the
+     * {@code class} step, so the class selection screen does not cover the other steps' screenshots.
+     */
+    void chooseClassQuietly() {
+        command("execute as @a run rpgmod class choose swordsman");
+        connection.waitForClientboundPackets();
+        client.waitTicks(20);
+        client.setScreen(() -> null);
+        client.waitTicks(4);
+    }
+
     /** Runs a command on the server as the server itself (permission level 4). */
     public void command(String command) {
         server.runOnServer(s -> s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), command));

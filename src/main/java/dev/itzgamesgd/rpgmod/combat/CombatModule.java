@@ -1,9 +1,10 @@
 package dev.itzgamesgd.rpgmod.combat;
 
+import dev.itzgamesgd.rpgmod.combat.classes.ClassSelection;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
 
-/** Phase 0 placeholder. Combat: classes, skill trees, elite camps and field bosses. */
+/** Combat: classes, skill trees, elite camps and field bosses. For now, the start flow: picking a class (decision 0016). */
 public final class CombatModule implements RpgModule {
     @Override
     public String id() {
@@ -12,6 +13,6 @@ public final class CombatModule implements RpgModule {
 
     @Override
     public void initialize(RpgServices services) {
-        // Nothing yet: the combat system is built in a later phase.
+        ClassSelection.install(services);
     }
 }

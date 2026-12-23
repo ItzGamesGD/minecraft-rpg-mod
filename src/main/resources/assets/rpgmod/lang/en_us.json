@@ -1,3 +1,22 @@
 {
-  "generator.rpgmod.rpg": "RPG"
+  "generator.rpgmod.rpg": "RPG",
+  "class.rpgmod.swordsman": "Swordsman",
+  "class.rpgmod.spearman": "Spearman",
+  "class.rpgmod.mage": "Mage",
+  "class.rpgmod.rogue": "Rogue",
+  "class.rpgmod.paladin": "Paladin",
+  "class.rpgmod.archer": "Archer",
+  "item.rpgmod.swordsman_sword": "Swordsman's Sword",
+  "dialog.rpgmod.class_select.title": "Choose a class",
+  "dialog.rpgmod.class_select.body": "Pick the class you will play. You get its starting weapon and gear.\nOnly the Swordsman is open for now; the other classes are coming later.",
+  "dialog.rpgmod.class_select.locked": "%s · coming later",
+  "dialog.rpgmod.class_select.tooltip.swordsman": "Close combat with a one-handed sword. Starting weapon: Swordsman's Sword",
+  "dialog.rpgmod.class_select.tooltip.locked": "Not open yet.",
+  "message.rpgmod.class.chosen": "You start as a %s. You got your starting gear.",
+  "message.rpgmod.class.already": "You already chose %s.",
+  "message.rpgmod.class.locked": "%s is not open yet.",
+  "message.rpgmod.class.unknown": "There is no class '%s'.",
+  "message.rpgmod.class.current": "Your class: %s",
+  "message.rpgmod.class.reset": "Cleared %s's class choice.",
+  "message.rpgmod.class.reset_none": "%s has not chosen a class yet."
 }
