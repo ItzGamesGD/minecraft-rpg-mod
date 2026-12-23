@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -37,7 +38,7 @@ public final class CampViewClientTest implements FabricClientGameTest {
                 return new RpgWorld().anchor(s, "forest_camp").orElseThrow();
             });
             double[] at = server.computeOnServer(s -> new double[] {RpgWorldView.player(s).getX(), RpgWorldView.player(s).getZ()});
-            if (Math.hypot(at[0] - camp.x(), at[1] - camp.z() - 10) > 12) {
+            if (Math.hypot(at[0] - camp.x(), at[1] - camp.z() - 10) > 1.5) {
                 throw new AssertionError("a new player stands at " + at[0] + " " + at[1] + ", not by the fire of the camp");
             }
             RpgWorldView.shot(context, connection, "campview-01-start");
@@ -76,7 +77,6 @@ public final class CampViewClientTest implements FabricClientGameTest {
             server.runOnServer(s -> {
                 RpgWorldView.command(s, "kill @e[type=!minecraft:player,type=!minecraft:mannequin]");
                 RpgWorldView.player(s).setGameMode(GameType.SURVIVAL);
-                RpgWorldView.command(s, "effect give @a minecraft:resistance 600 4 true");
             });
             RpgWorldView.go(context, server, connection, camp.column(0, -20), camp.yaw(180));
             context.waitFor(c -> c.player.onGround(), RpgWorldView.CHUNK_TIMEOUT);
@@ -93,7 +93,39 @@ public final class CampViewClientTest implements FabricClientGameTest {
                     .mapToDouble(g -> Math.hypot(g.getX() - camp.x(), g.getZ() - camp.z())).min().orElse(0), RpgWorldView.player(s).getHealth()});
             if (nearest[0] < 37) throw new AssertionError("a goblin is still inside the camp, " + nearest[0] + " from its middle");
             if (nearest[1] < 20) throw new AssertionError("someone inside the camp was hurt: " + nearest[1]);
+            blowsStopAtTheGate(context, server, connection, camp);
             System.out.println("RPG_CAMPVIEW_COMPLETE goblins " + goblins + ", kept " + Math.round(nearest[0]) + " away");
+        }
+    }
+
+    /** Someone who steps into the camp while a goblin is already swinging is not hit, whatever tick it is on. */
+    private static void blowsStopAtTheGate(ClientGameTestContext context, TestDedicatedServerContext server,
+                                           TestDedicatedServerConnection connection, PlaceLookup.Anchor camp) {
+        for (int round = 0; round < 6; round++) {
+            RpgWorldView.go(server, connection, camp.column(0, -44), 0, camp.yaw(0), 0);
+            server.runOnServer(s -> {
+                RpgWorldView.command(s, "kill @e[type=!minecraft:player,type=!minecraft:mannequin]");
+                RpgWorldView.player(s).setHealth(20);
+                var column = camp.column(0, -42);
+                int y = s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ());
+                Goblin goblin = Goblins.type(Goblin.Kind.OLIVEEAR).spawn(s.overworld(), column.atY(y), EntitySpawnReason.COMMAND);
+                // Rooted, so that the player ends up within its reach.
+                goblin.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+                goblin.setTarget(RpgWorldView.player(s));
+            });
+            boolean swinging = false;
+            for (int i = 0; i < 100 && !swinging; i++) {
+                context.waitTicks(1);
+                swinging = server.computeOnServer(s -> s.overworld().getEntitiesOfClass(Goblin.class,
+                        RpgWorldView.player(s).getBoundingBox().inflate(6)).stream().anyMatch(Goblin::windingUp));
+            }
+            if (!swinging) throw new AssertionError("the goblin at the gate never swung");
+            context.waitTicks(3);
+            server.runOnServer(s -> RpgWorldView.player(s).setHealth(20));
+            RpgWorldView.go(server, connection, camp.column(0, -40), 0, camp.yaw(180), 0);
+            context.waitTicks(12);
+            float health = server.computeOnServer(s -> RpgWorldView.player(s).getHealth());
+            if (health < 20) throw new AssertionError("round " + round + ": hit inside the camp by a swing that began outside, health " + health);
         }
     }
 }

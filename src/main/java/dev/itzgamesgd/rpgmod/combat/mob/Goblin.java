@@ -149,8 +149,14 @@ public final class Goblin extends Monster {
         return swung > 0 && swung < kind.strike;
     }
 
+    /** Whoever is in the camp is not a target, not even for a blow that was already on its way. */
+    @Override
+    public boolean canAttack(LivingEntity target) {
+        return super.canAttack(target) && !(level() instanceof ServerLevel level && Goblins.isSafe(level, target.getX(), target.getZ()));
+    }
+
     private boolean reaches(LivingEntity target) {
-        return distanceTo(target) <= kind.reach + target.getBbWidth() / 2 && Math.abs(target.getY() - getY()) < 2;
+        return canAttack(target) && distanceTo(target) <= kind.reach + target.getBbWidth() / 2 && Math.abs(target.getY() - getY()) < 2;
     }
 
     @Override
