@@ -1,44 +1,37 @@
 package dev.itzgamesgd.rpgmod.combat.classes;
 
-import com.google.gson.JsonElement;
-import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.TreeMap;
+import java.util.SortedMap;
+import java.util.function.Consumer;
+import net.minecraft.resources.Identifier;
 
-/**
- * Every class the selection screen lists, in screen order. Plain Java: built from parsed JSON by {@link #of}; a broken
- * file is left out and reported in {@link #problems()}, so one bad file does not take the others with it.
- */
-public record ClassRoster(List<ClassDefinition> classes, List<String> problems) {
-    public static final ClassRoster EMPTY = new ClassRoster(List.of(), List.of());
-
+/** Every class the selection screen lists, in screen order. */
+public record ClassRoster(List<ClassDefinition> classes) {
     public ClassRoster {
         classes = List.copyOf(classes);
-        problems = List.copyOf(problems);
     }
 
-    /** Builds the roster from class files by id. Two classes with the same order are a problem; both stay, sorted by id. */
-    public static ClassRoster of(Map<String, JsonElement> files) {
-        List<ClassDefinition> read = new ArrayList<>();
-        List<String> problems = new ArrayList<>();
-        for (Map.Entry<String, JsonElement> file : new TreeMap<>(files).entrySet()) {
-            try {
-                read.add(ClassDefinition.parse(file.getKey(), file.getValue()));
-            } catch (RuntimeException e) {
-                problems.add(e.getMessage());
-            }
-        }
-        read.sort(Comparator.comparingInt(ClassDefinition::order).thenComparing(ClassDefinition::id));
-        Map<Integer, String> byOrder = new LinkedHashMap<>();
-        for (ClassDefinition c : read) {
-            String other = byOrder.putIfAbsent(c.order(), c.id());
-            if (other != null) problems.add("classes " + other + " and " + c.id() + " have the same order " + c.order());
-        }
-        return new ClassRoster(read, problems);
+    public static ClassRoster of(Collection<ClassDefinition> classes) {
+        return new ClassRoster(classes.stream()
+                .sorted(Comparator.comparingInt(ClassDefinition::order).thenComparing(ClassDefinition::id))
+                .toList());
+    }
+
+    /** Two classes with the same place on the screen, or the same id from two namespaces, are a mistake in the files. */
+    static void check(SortedMap<Identifier, ClassDefinition> files, Consumer<String> problem) {
+        Map<Integer, Identifier> byOrder = new HashMap<>();
+        Map<String, Identifier> byId = new HashMap<>();
+        files.forEach((file, c) -> {
+            Identifier sameOrder = byOrder.putIfAbsent(c.order(), file);
+            if (sameOrder != null) problem.accept(sameOrder + " and " + file + " have the same order " + c.order());
+            Identifier sameId = byId.putIfAbsent(c.id(), file);
+            if (sameId != null) problem.accept(sameId + " and " + file + " are the same class " + c.id());
+        });
     }
 
     public Optional<ClassDefinition> get(String id) {

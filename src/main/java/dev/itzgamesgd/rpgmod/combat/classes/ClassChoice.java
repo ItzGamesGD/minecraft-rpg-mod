@@ -2,24 +2,19 @@ package dev.itzgamesgd.rpgmod.combat.classes;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import dev.itzgamesgd.rpgmod.core.data.DataFolder;
+import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
-import java.io.Reader;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.packs.resources.Resource;
-import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import org.slf4j.Logger;
@@ -30,8 +25,6 @@ import org.slf4j.Logger;
  * client cannot pick a locked class or get a second kit.
  */
 public final class ClassChoice {
-    static final String FOLDER = "classes";
-
     public enum Outcome { CHOSEN, ALREADY_CHOSEN, LOCKED, UNKNOWN }
 
     /** What a pick did, and the items to hand to the player (the weapon first; empty unless the kit was due). */
@@ -39,35 +32,15 @@ public final class ClassChoice {
     }
 
     private final Logger logger;
-    private volatile ClassRoster roster = ClassRoster.EMPTY;
+    private final DataFolder<ClassDefinition> classes = DataFolders.register("classes",
+            (id, json) -> ClassDefinition.parse(id.getPath(), json), ClassRoster::check);
 
     ClassChoice(Logger logger) {
         this.logger = logger;
     }
 
-    void reload(ResourceManager resources) {
-        Map<String, JsonElement> files = new LinkedHashMap<>();
-        List<String> unreadable = new ArrayList<>();
-        for (Map.Entry<Identifier, Resource> entry : resources.listResources(FOLDER, id -> id.getPath().endsWith(".json")).entrySet()) {
-            Identifier file = entry.getKey();
-            String path = file.getPath();
-            String id = path.substring(FOLDER.length() + 1, path.length() - ".json".length());
-            try (Reader reader = entry.getValue().openAsReader()) {
-                files.put(id, JsonParser.parseReader(reader));
-            } catch (Exception e) {
-                unreadable.add(file + ": " + e.getMessage());
-            }
-        }
-        ClassRoster read = ClassRoster.of(files);
-        unreadable.forEach(p -> logger.error("class file skipped: {}", p));
-        read.problems().forEach(p -> logger.error("class file problem: {}", p));
-        roster = read;
-        logger.info("classes loaded: {} (selectable: {})", read.ids(),
-                read.classes().stream().filter(ClassDefinition::selectable).map(ClassDefinition::id).toList());
-    }
-
     public ClassRoster roster() {
-        return roster;
+        return ClassRoster.of(classes.all().values());
     }
 
     /** The class the player picked, from their profile. Empty while they have not picked. */
@@ -80,7 +53,7 @@ public final class ClassChoice {
         PlayerProfiles profiles = PlayerProfiles.of(server);
         Optional<String> before = profiles.get(player).classId();
         if (before.isPresent()) return new Result(Outcome.ALREADY_CHOSEN, before.get(), List.of());
-        Optional<ClassDefinition> found = roster.get(classId);
+        Optional<ClassDefinition> found = roster().get(classId);
         if (found.isEmpty()) return new Result(Outcome.UNKNOWN, classId, List.of());
         ClassDefinition definition = found.get();
         if (!definition.selectable()) return new Result(Outcome.LOCKED, classId, List.of());
