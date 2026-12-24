@@ -12,6 +12,7 @@ import dev.itzgamesgd.rpgmod.client.quest.QuestTracker;
 import dev.itzgamesgd.rpgmod.client.quest.TrackerArrow;
 import dev.itzgamesgd.rpgmod.client.ui.ClientHuds;
 import dev.itzgamesgd.rpgmod.client.ui.ClientScreens;
+import dev.itzgamesgd.rpgmod.client.zone.BarrierWalls;
 import dev.itzgamesgd.rpgmod.combat.boss.Bosses;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassSelection;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassView;
@@ -44,6 +45,7 @@ public final class RpgModClient implements ClientModInitializer {
         }
         EntityRendererRegistry.register(Bosses.banditChief(), context -> new BossRenderer(context, "bandit_chief"));
         ClientHuds.install();
+        BarrierWalls.install();
         ClientHuds.register(QuestModule.quests().hud(), ObjectiveHud.INSTANCE::show);
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, QuestModule.quests().hud().id(), ObjectiveHud.INSTANCE);
         PictureInPictureRendererRegistry.register(renderer -> new TrackerArrow());

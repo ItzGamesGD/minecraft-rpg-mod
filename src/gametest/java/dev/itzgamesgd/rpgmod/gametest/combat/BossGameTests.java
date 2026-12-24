@@ -56,6 +56,10 @@ public final class BossGameTests {
             boss = Bosses.banditChief().spawn(level, middle, EntitySpawnReason.COMMAND);
             // Rooted, so that how far away a player is stays what the test says.
             boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+            // With its back to where the players stand. The game would turn it any way; it has to find them itself.
+            boss.snapTo(boss.getX(), boss.getY(), boss.getZ(), 180, 0);
+            boss.setYHeadRot(180);
+            boss.setYBodyRot(180);
         }
 
         ServerPlayer join(double distance) {

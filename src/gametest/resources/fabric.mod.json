@@ -8,6 +8,7 @@
     "fabric-gametest": [
       "dev.itzgamesgd.rpgmod.gametest.SkeletonGameTests",
       "dev.itzgamesgd.rpgmod.gametest.world.RpgWorldGameTests",
+      "dev.itzgamesgd.rpgmod.gametest.world.BarrierGameTests",
       "dev.itzgamesgd.rpgmod.gametest.world.RpgTerrainGameTests",
       "dev.itzgamesgd.rpgmod.gametest.world.RpgStructureGameTests",
       "dev.itzgamesgd.rpgmod.gametest.start.StartFlowGameTests",
@@ -33,6 +34,7 @@
       "dev.itzgamesgd.rpgmod.gametest.npc.QuestViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.TrackerViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.BossViewClientTest",
+      "dev.itzgamesgd.rpgmod.gametest.npc.BarrierViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.measure.MeasureClientTest",
       "dev.itzgamesgd.rpgmod.gametest.world.RoomViewClientTest"
     ]
