@@ -6,7 +6,6 @@ import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
 import dev.itzgamesgd.rpgmod.core.TrailLookup;
-import dev.itzgamesgd.rpgmod.zone.barrier.BarrierCommands;
 import dev.itzgamesgd.rpgmod.zone.barrier.Barriers;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
 import dev.itzgamesgd.rpgmod.zone.structure.SiteStructure;
@@ -95,10 +94,7 @@ public final class ZoneModule implements RpgModule {
         ServerTickEvents.END_SERVER_TICK.register(watch::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> watch.forget(listener.getPlayer().getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> watch.clear());
-        CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> {
-            ZoneCommands.register(dispatcher, services);
-            BarrierCommands.register(dispatcher);
-        });
+        CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> ZoneCommands.register(dispatcher, services));
     }
 
     /** What a new 'RPG' world is played with (decision 0042). Only once, so that whoever runs it can change any of it. */

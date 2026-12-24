@@ -200,5 +200,7 @@
   "screen.rpgmod.status.no_weapon": "무기를 가지고 있지 않습니다.",
   "screen.rpgmod.status.moves": "기술",
   "screen.rpgmod.status.move": "%s [%s]",
-  "screen.rpgmod.status.no_moves": "아직 배운 기술이 없습니다."
+  "screen.rpgmod.status.no_moves": "아직 배운 기술이 없습니다.",
+  "message.rpgmod.unlock.given": "%s 해금을 %s명에게 주었습니다.",
+  "message.rpgmod.unlock.taken": "%s 해금을 %s명에게서 거두었습니다."
 }

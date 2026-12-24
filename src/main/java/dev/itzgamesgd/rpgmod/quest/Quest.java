@@ -3,10 +3,11 @@ package dev.itzgamesgd.rpgmod.quest;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.itzgamesgd.rpgmod.core.data.Json;
+import dev.itzgamesgd.rpgmod.core.rule.Condition;
+import dev.itzgamesgd.rpgmod.core.rule.Effect;
+import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -29,21 +30,21 @@ import java.util.TreeSet;
  *       "match": {"npc": "village_farmer", "material": "iron_scrap"},
  *       "count": 3,                                      // how many; only for kills and deliveries, 1 if left out
  *       "lines": {"ask": "...", "lacking": "...", "done": "..."},
- *       "unlock": "bandit_request",                      // optional: an unlock the player gets when the stage ends
+ *       "effects": [{"type": "rpgmod:unlock", "unlock": "bandit_request"}], // optional: what happens when the stage ends, see Rules
  *       "again": "quest.rpgmod.bandit_chief.again" }     // optional, kills only: the line after a fight was lost
  *   ],
- *   "rewards": {"money": 100, "materials": {"iron_scrap": 5}}   // once, after the last stage
+ *   "rewards": [{"type": "rpgmod:give_money", "amount": 100}]   // effects too; once, after the last stage
  * }
  * }</pre>
  */
-public record Quest(int order, String name, List<Stage> stages, Rewards rewards) {
+public record Quest(int order, String name, List<Stage> stages, List<Effect> rewards) {
     static final String PLACE_ENTERED = "rpgmod:place_entered";
     static final String REGION_ENTERED = "rpgmod:region_entered";
     static final String TALKED_TO = "rpgmod:talked_to";
     static final String MOB_KILLED = "rpgmod:mob_killed";
     static final String DELIVERED = "rpgmod:delivered";
-    /** The player has this unlock, whenever they got it. */
-    static final String UNLOCKED = "rpgmod:unlocked";
+    /** Not something that happens: the stage's {@code when} holds, however long it has. */
+    static final String CONDITION = "rpgmod:condition";
 
     /** What the npc says when the stage is at them: before, when there is too little, and when it is done. */
     static final String ASK = "ask";
@@ -61,8 +62,8 @@ public record Quest(int order, String name, List<Stage> stages, Rewards rewards)
             // An entity type, or a tag of them with '#'.
             MOB_KILLED, new Kind(Set.of("mob"), true, Set.of()),
             DELIVERED, new Kind(Set.of("npc", "material"), true, Set.of(ASK, LACKING, DONE)),
-            // The npc the stage points to says it while the player lacks it.
-            UNLOCKED, new Kind(Set.of("unlock"), false, Set.of(ASK)));
+            // The npc the stage points to says it until then.
+            CONDITION, new Kind(Set.of(), false, Set.of(ASK)));
 
     /** Where the arrow points: {@code "forest_village"}, {@code {"npc": "village_guard"}} or {@code {"trail": "forest_road", "at": 270}}. */
     public sealed interface Target {
@@ -77,8 +78,9 @@ public record Quest(int order, String name, List<Stage> stages, Rewards rewards)
     }
 
     public record Stage(String text, Target target, String event, Map<String, String> match, int count, Map<String, String> lines,
-                        Optional<String> unlock, Optional<String> again) {
+                        Optional<Condition> when, List<Effect> effects, Optional<String> again) {
         public Stage {
+            effects = List.copyOf(effects);
             match = Map.copyOf(match);
             lines = Map.copyOf(lines);
         }
@@ -93,16 +95,9 @@ public record Quest(int order, String name, List<Stage> stages, Rewards rewards)
         }
     }
 
-    public record Rewards(int money, Map<String, Integer> materials) {
-        static final Rewards NONE = new Rewards(0, Map.of());
-
-        public Rewards {
-            materials = Collections.unmodifiableMap(new LinkedHashMap<>(materials));
-        }
-    }
-
     public Quest {
         stages = List.copyOf(stages);
+        rewards = List.copyOf(rewards);
     }
 
     static Quest parse(JsonElement element) {
@@ -118,20 +113,21 @@ public record Quest(int order, String name, List<Stage> stages, Rewards rewards)
         List<Stage> stages = new ArrayList<>();
         for (JsonElement entry : json.getAsJsonArray("stages")) stages.add(stage(entry, "stage " + (stages.size() + 1)));
         return new Quest(Json.integer(json.get("order"), "order"), text(json, "name", "the file"), stages,
-                json.has("rewards") ? rewards(object(json.get("rewards"), "rewards")) : Rewards.NONE);
+                effects(json, "rewards", "rewards"));
     }
 
     private static Stage stage(JsonElement element, String where) {
         JsonObject json = object(element, where);
-        only(json, Set.of("text", "target", "event", "match", "count", "lines", "unlock", "again"), where);
+        only(json, Set.of("text", "target", "event", "match", "count", "lines", "when", "effects", "again"), where);
         String event = text(json, "event", where);
         Kind kind = KINDS.get(event);
         if (kind == null) throw new IllegalArgumentException(where + " waits for unknown event " + event);
         if (!kind.counted && json.has("count")) throw new IllegalArgumentException(where + ": " + event + " has no count");
         if (!event.equals(MOB_KILLED) && json.has("again")) throw new IllegalArgumentException(where + ": " + event + " cannot be lost, so it has no again");
+        if (event.equals(CONDITION) != json.has("when")) throw new IllegalArgumentException(where + ": when belongs to " + CONDITION + " and only there");
         return new Stage(text(json, "text", where), target(json, where), event, exactly(json, "match", kind.match, where),
                 json.has("count") ? positive(json.get("count"), where + ".count") : 1, exactly(json, "lines", kind.lines, where),
-                json.has("unlock") ? Optional.of(text(json, "unlock", where)) : Optional.empty(),
+                json.has("when") ? Optional.of(Rules.condition(json.get("when"), where + ".when")) : Optional.empty(), effects(json, "effects", where + ".effects"),
                 json.has("again") ? Optional.of(text(json, "again", where)) : Optional.empty());
     }
 
@@ -148,14 +144,10 @@ public record Quest(int order, String name, List<Stage> stages, Rewards rewards)
         return new Target.Trail(text(json, "trail", where), Json.integer(json.get("at"), where + ".at"));
     }
 
-    private static Rewards rewards(JsonObject json) {
-        only(json, Set.of("money", "materials"), "rewards");
-        Map<String, Integer> materials = new LinkedHashMap<>();
-        if (json.has("materials")) {
-            object(json.get("materials"), "rewards.materials").entrySet()
-                    .forEach(e -> materials.put(e.getKey(), positive(e.getValue(), "rewards.materials." + e.getKey())));
-        }
-        return new Rewards(json.has("money") ? positive(json.get("money"), "rewards.money") : 0, materials);
+    private static List<Effect> effects(JsonObject json, String key, String where) {
+        if (!json.has(key)) return List.of();
+        if (!json.get(key).isJsonArray()) throw new IllegalArgumentException(where + " must be a list");
+        return Rules.effects(json.getAsJsonArray(key).asList(), where);
     }
 
     /** The texts of an object that has to have exactly these fields. A field nobody looks at would be a rule that does not hold. */

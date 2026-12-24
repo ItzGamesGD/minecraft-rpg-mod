@@ -4,14 +4,21 @@
     "minecraft:vindicator",
     "rpgmod:bandit"
   ],
-  "money": {
-    "min": 20,
-    "max": 30
-  },
-  "materials": {
-    "iron_scrap": {
-      "min": 3,
-      "max": 5
+  "effects": [
+    {
+      "type": "rpgmod:give_money",
+      "amount": {
+        "min": 20,
+        "max": 30
+      }
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": {
+        "min": 3,
+        "max": 5
+      }
     }
-  }
+  ]
 }

@@ -105,7 +105,7 @@
 |---|---|---|---|
 | 1 | 플레이어 프로필 | `core.profile` | 직업, 돈, 해금 표시, 기능별 칸을 플레이어마다 한 곳에 저장(`PlayerProfiles`, SavedData `rpgmod:profiles`, 버전 붙은 형식, 결정 0017). 서버만 씀 |
 | 2 | 데이터 레지스트리 | `core.data` | 폴더 하나 = `DataFolder` 하나로 JSON을 읽고, 깨진 파일·끊긴 참조를 공용 GameTest가 잡음. 지금은 `classes`, `region_levels`, `materials`, `smithing`, `hunting`, `npcs`, `dialogues`, `moves`, `mobs`, `packs`, `quests` (결정 0021~0036) |
-| 3 | 조건·효과 | `core.rule` | 스킬, 강화, 퀘스트 보상, 대화가 함께 쓰는 부품. 부품은 그 데이터를 가진 패키지에 두고 등록 |
+| 3 | 조건·효과 | `core.rule` | 퀘스트, 사냥 보상, 막, 두목 부르기가 함께 쓰는 부품(결정 0047). 스킬, 룬, 의뢰, 던전도 이것으로 쓴다. 부품은 그 데이터를 가진 패키지에 두고 등록 |
 | 4 | 이벤트 버스 | `core.event` | 처치, 획득, 대화, 지역 진입 같은 사건. 지금은 처치(`MobKilled`, 결정 0023), 장소와 지역 진입(`PlaceEntered`, `RegionEntered`, 결정 0034), 대화(`TalkedTo`, 결정 0036)가 있다. 퀘스트는 사건 단계 목록이고 튜토리얼은 퀘스트의 한 종류 |
 | 5 | 상호작용 | `core.interact` | 우클릭 → 대화, 상점, 강화소. NPC는 엔티티 + NPC id, 서는 곳은 장소 자리 기준. 대화와 강화는 만들었다 (결정 0026) |
 | 6 | UI 틀 | `core.ui` | 서버가 결정, 화면은 보여주기만. 캐릭터 선택창, 강화 창, NPC 대화는 자체 화면(`RpgScreens`, 그리는 쪽은 `client.ui`, 결정 0021). 늘 떠 있는 표시는 `RpgHuds`(결정 0034). 창 그림은 `tools/ui/build.py`가 만든다(결정 0024) |

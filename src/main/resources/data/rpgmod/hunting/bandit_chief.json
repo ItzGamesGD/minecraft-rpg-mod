@@ -1,0 +1,27 @@
+{
+  "mobs": [
+    "rpgmod:bandit_chief"
+  ],
+  "effects": [
+    {
+      "type": "rpgmod:give_money",
+      "amount": {
+        "min": 60,
+        "max": 90
+      }
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": {
+        "min": 12,
+        "max": 16
+      }
+    },
+    {
+      "type": "rpgmod:unlock",
+      "unlock": "bandit_chief_down",
+      "message": "message.rpgmod.barrier.opened"
+    }
+  ]
+}

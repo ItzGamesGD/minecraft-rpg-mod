@@ -6,6 +6,7 @@ import dev.itzgamesgd.rpgmod.core.RpgServices;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.event.KillCredits;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
+import dev.itzgamesgd.rpgmod.core.profile.UnlockCommands;
 import dev.itzgamesgd.rpgmod.core.ui.RpgHuds;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
 import java.util.ArrayList;
@@ -26,6 +27,7 @@ public final class RpgMod implements ModInitializer {
         DataFolders.install();
         Materials.install();
         KillCredits.install();
+        UnlockCommands.install();
         RpgScreens.install();
         RpgHuds.install();
         for (RpgModule module : RpgModules.all()) {

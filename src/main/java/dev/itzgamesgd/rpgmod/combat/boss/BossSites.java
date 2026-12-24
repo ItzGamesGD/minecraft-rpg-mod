@@ -1,7 +1,6 @@
 package dev.itzgamesgd.rpgmod.combat.boss;
 
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
-import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -116,12 +115,11 @@ public final class BossSites {
             return;
         }
         if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return;
-        PlayerProfiles profiles = PlayerProfiles.of(server);
         BlockPos here = middle;
         List<ServerPlayer> called = players.stream().filter(p -> Math.hypot(p.getX() - here.getX() - 0.5, p.getZ() - here.getZ() - 0.5) <= WALKED_IN
-                && Math.abs(p.getY() - here.getY()) <= 8 && profiles.get(p.getUUID()).unlocks().contains(site.callUnlock())).toList();
+                && Math.abs(p.getY() - here.getY()) <= 8 && site.callWhen().test(p)).toList();
         if (called.isEmpty()) return;
-        boolean first = called.stream().anyMatch(p -> !profiles.get(p.getUUID()).unlocks().contains(site.doneUnlock()));
+        boolean first = called.stream().anyMatch(p -> !site.beatenWhen().test(p));
         long since = level.getGameTime() - BossSiteMemory.of(server).fellAt(id);
         if (since < (first ? AGAIN_TICKS : site.respawnSeconds() * 20L)) return;
         comeOut(level, type, plan, site, at, middle, called);

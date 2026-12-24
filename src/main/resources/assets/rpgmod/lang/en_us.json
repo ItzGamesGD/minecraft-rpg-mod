@@ -200,5 +200,7 @@
   "screen.rpgmod.status.no_weapon": "You are not carrying your weapon.",
   "screen.rpgmod.status.moves": "Moves",
   "screen.rpgmod.status.move": "%s [%s]",
-  "screen.rpgmod.status.no_moves": "No moves learned yet."
+  "screen.rpgmod.status.no_moves": "No moves learned yet.",
+  "message.rpgmod.unlock.given": "Gave the unlock %s to %s player(s).",
+  "message.rpgmod.unlock.taken": "Took the unlock %s from %s player(s)."
 }

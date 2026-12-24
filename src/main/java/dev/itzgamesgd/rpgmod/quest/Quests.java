@@ -20,6 +20,7 @@ import dev.itzgamesgd.rpgmod.core.interact.Talks;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import dev.itzgamesgd.rpgmod.core.ui.HudType;
 import dev.itzgamesgd.rpgmod.core.ui.RpgHuds;
 import java.util.Comparator;
@@ -42,7 +43,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.resources.Identifier;
@@ -52,7 +52,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 
@@ -95,7 +94,7 @@ public final class Quests {
         Talks.register(new QuestTalk());
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTickCount() % SHOW_EVERY_TICKS == 0) server.getPlayerList().getPlayers().forEach(player -> {
-                unlocked(player);
+                conditionMet(player);
                 show(player);
             });
         });
@@ -117,14 +116,14 @@ public final class Quests {
                 }
                 String material = stage.match().get("material");
                 if (material != null && !Materials.exists(material)) problem.accept(file + " asks for unknown material " + material);
+                stage.when().ifPresent(when -> when.check(text -> problem.accept(file + " " + text)));
+                Rules.check(stage.effects(), text -> problem.accept(file + " " + text));
                 String mob = stage.match().get("mob");
                 if (mob != null && !mob.startsWith("#") && !BuiltInRegistries.ENTITY_TYPE.containsKey(Identifier.parse(mob))) {
                     problem.accept(file + " waits for unknown mob " + mob);
                 }
             }
-            for (String material : quest.rewards().materials().keySet()) {
-                if (!Materials.exists(material)) problem.accept(file + " gives unknown material " + material);
-            }
+            Rules.check(quest.rewards(), text -> problem.accept(file + " " + text));
         });
     }
 
@@ -177,12 +176,11 @@ public final class Quests {
         }
     }
 
-    /** Ends a stage that waits for an unlock the player has. */
-    private void unlocked(ServerPlayer player) {
+    /** Ends a stage whose condition holds. */
+    private void conditionMet(ServerPlayer player) {
         Current now = current(player).orElse(null);
-        PlayerProfile profile = profiles(player).get(player.getUUID());
-        if (now == null || profile.classId().isEmpty() || !now.stage().event().equals(Quest.UNLOCKED)) return;
-        if (profile.unlocks().contains(now.stage().match().get("unlock"))) complete(player, now);
+        if (now == null || profiles(player).get(player.getUUID()).classId().isEmpty()) return;
+        if (now.stage().when().filter(when -> when.test(player)).isPresent()) complete(player, now);
     }
 
     /** A fight the stage waits for was lost: from now on it asks to try again. */
@@ -204,24 +202,16 @@ public final class Quests {
     private void complete(ServerPlayer player, Current now) {
         Quest quest = quests.get(now.quest()).orElseThrow();
         boolean last = now.index() + 1 >= quest.stages().size();
-        // The money and the mark that it was given are one change, so there is no way to get it twice.
-        profiles(player).update(player.getUUID(), p -> {
-            PlayerProfile opened = now.stage().unlock().map(p::withUnlock).orElse(p);
-            return with(last ? opened.addMoney(quest.rewards().money()) : opened, now.quest(), new Progress(now.index() + 1, 0, last, false));
-        });
+        // Marked first, so that whatever the effects set off cannot give them a second time.
+        profiles(player).update(player.getUUID(), p -> with(p, now.quest(), new Progress(now.index() + 1, 0, last, false)));
+        Rules.apply(now.stage().effects(), player).ifPresent(player::sendOverlayMessage);
         if (last) finish(player, quest);
         else sound(player, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8F);
         show(player);
     }
 
     private static void finish(ServerPlayer player, Quest quest) {
-        MutableComponent gained = Component.empty();
-        if (quest.rewards().money() > 0) gained.append(Component.translatable("message.rpgmod.hunting.money", quest.rewards().money()));
-        quest.rewards().materials().forEach((id, count) -> {
-            player.getInventory().placeItemBackInInventory(Materials.stack(id, count), Prediction.SERVER_ONLY);
-            if (!gained.getSiblings().isEmpty()) gained.append(Component.literal("   "));
-            gained.append(Component.translatable("message.rpgmod.hunting.material", Materials.name(id), count));
-        });
+        Component gained = Rules.apply(quest.rewards(), player).orElse(Component.empty());
         Component name = Component.translatable(quest.name());
         player.connection.send(new ClientboundSetSubtitleTextPacket(gained));
         player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("message.rpgmod.quest.finished")));
@@ -240,7 +230,7 @@ public final class Quests {
             return current(player).map(Current::stage).flatMap(stage -> {
                 if (stage.waitsFor(Quest.TALKED_TO, "npc", npc)) return stage.line(Quest.DONE);
                 if (stage.waitsFor(Quest.DELIVERED, "npc", npc)) return stage.line(Quest.ASK);
-                if (stage.event().equals(Quest.UNLOCKED) && stage.target().equals(new Quest.Target.Npc(npc))) return stage.line(Quest.ASK);
+                if (stage.event().equals(Quest.CONDITION) && stage.target().equals(new Quest.Target.Npc(npc))) return stage.line(Quest.ASK);
                 return Optional.empty();
             }).map(Component::translatable);
         }
