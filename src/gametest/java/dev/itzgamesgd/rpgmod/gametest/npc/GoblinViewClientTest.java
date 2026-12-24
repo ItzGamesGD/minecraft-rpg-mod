@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.gametest.npc;
 
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
+import dev.itzgamesgd.rpgmod.combat.pack.PackKeeper;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -38,8 +39,9 @@ public final class GoblinViewClientTest implements FabricClientGameTest {
             int goblins = 0;
             for (int i = 0; i < 60 && goblins == 0; i++) {
                 context.waitTicks(20);
+                // The packs beside the road are there anyway.
                 goblins = server.computeOnServer(s -> s.overworld().getEntitiesOfClass(Goblin.class,
-                        RpgWorldView.player(s).getBoundingBox().inflate(100)).size());
+                        RpgWorldView.player(s).getBoundingBox().inflate(100), g -> !g.entityTags().contains(PackKeeper.TAG)).size());
             }
             if (goblins == 0) throw new AssertionError("no goblin came out in a minute of daylight");
             RpgWorldView.shot(context, connection, "goblinview-01-forest");

@@ -2,8 +2,10 @@ package dev.itzgamesgd.rpgmod.zone;
 
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RegionLookup;
+import dev.itzgamesgd.rpgmod.core.TrailLookup;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionHit;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
+import dev.itzgamesgd.rpgmod.zone.layout.Trail;
 import dev.itzgamesgd.rpgmod.zone.structure.SiteStructure;
 import dev.itzgamesgd.rpgmod.zone.world.RegionBiomeSource;
 import java.util.List;
@@ -18,7 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /** The region layout of the running world, read from the overworld's own biome source. */
-public final class RpgWorld implements RegionLookup, PlaceLookup {
+public final class RpgWorld implements RegionLookup, PlaceLookup, TrailLookup {
     public static Optional<RegionLayout> layout(MinecraftServer server) {
         if (server.overworld().getChunkSource().getGenerator().getBiomeSource() instanceof RegionBiomeSource source) {
             return Optional.of(source.layout());
@@ -74,6 +76,18 @@ public final class RpgWorld implements RegionLookup, PlaceLookup {
     public Optional<Anchor> anchor(MinecraftServer server, String placeId) {
         return layout(server).flatMap(layout -> layout.places().stream().filter(p -> p.id().equals(placeId)).findFirst()
                 .map(slot -> new Anchor(layout.centerOf(slot).blockX(), layout.centerOf(slot).blockZ(), layout.quarterTurns(slot))));
+    }
+
+    @Override
+    public Optional<BlockPos> column(MinecraftServer server, String trailId, int at, int side) {
+        return layout(server).flatMap(layout -> column(layout, trailId, at, side));
+    }
+
+    /** The same for a layout that no world has been made with. */
+    public static Optional<BlockPos> column(RegionLayout layout, String trailId, int at, int side) {
+        int point = (int) Math.round(at / Trail.STEP);
+        return layout.trails().stream().filter(t -> t.id().equals(trailId) && point < t.way().size()).findFirst()
+                .map(trail -> trail.beside(point, side)).map(p -> new BlockPos(p.blockX(), 0, p.blockZ()));
     }
 
     @Override

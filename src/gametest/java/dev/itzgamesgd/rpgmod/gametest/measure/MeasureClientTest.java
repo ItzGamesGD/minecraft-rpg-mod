@@ -3,6 +3,7 @@ package dev.itzgamesgd.rpgmod.gametest.measure;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
+import dev.itzgamesgd.rpgmod.combat.pack.PackKeeper;
 import dev.itzgamesgd.rpgmod.core.event.MobKilled;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
@@ -156,7 +157,8 @@ public final class MeasureClientTest implements FabricClientGameTest {
 
     private void road(int minutes) {
         Map<String, Integer> kills = new TreeMap<>();
-        RpgEvents.listen(MobKilled.class, e -> kills.merge(BuiltInRegistries.ENTITY_TYPE.getKey(e.mob().getType()).getPath(), 1, Integer::sum));
+        RpgEvents.listen(MobKilled.class, e -> kills.merge((e.mob().entityTags().contains(PackKeeper.TAG) ? "pack " : "")
+                + BuiltInRegistries.ENTITY_TYPE.getKey(e.mob().getType()).getPath(), 1, Integer::sum));
         try (TestDedicatedServerContext started = RpgWorldView.create(context, "normal");
              TestDedicatedServerConnection connection = started.connect()) {
             server = started;

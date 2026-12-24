@@ -20,7 +20,8 @@ public final class RpgContent {
             "smithing",
             "classes",
             "moves",
-            "mobs");
+            "mobs",
+            "packs");
 
     private RpgContent() {
     }

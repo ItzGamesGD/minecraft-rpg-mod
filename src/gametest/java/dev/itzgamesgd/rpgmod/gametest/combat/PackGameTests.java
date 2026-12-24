@@ -1,0 +1,107 @@
+package dev.itzgamesgd.rpgmod.gametest.combat;
+
+import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
+import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
+import dev.itzgamesgd.rpgmod.combat.pack.Pack;
+import dev.itzgamesgd.rpgmod.combat.pack.PackKeeper;
+import dev.itzgamesgd.rpgmod.combat.pack.PackMemory;
+import dev.itzgamesgd.rpgmod.core.RpgIds;
+import java.util.List;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/** Decision 0035: when a pack stands beside its road and when it does not. The players are only distances here. */
+public final class PackGameTests {
+    private static final Pack PACK = new Pack("none", 0, 0, 2, List.of(RpgIds.id("mossear_goblin"), RpgIds.id("mossear_goblin"),
+            RpgIds.id("oliveear_goblin")), 2);
+
+    /** A pack with a keeper of its own. The real one knows nothing about it, so its deaths are told by hand. */
+    private record Scene(GameTestHelper ctx, String id, PackKeeper keeper, BlockPos home) {
+        static Scene of(GameTestHelper ctx, String id) {
+            for (int x = 0; x < 8; x++) {
+                for (int z = 0; z < 8; z++) ctx.setBlock(x, 1, z, Blocks.STONE);
+            }
+            return new Scene(ctx, "test:" + id, new PackKeeper(), ctx.absolutePos(new BlockPos(4, 2, 4)));
+        }
+
+        /** Someone this many blocks away, for one round. */
+        List<Mob> with(int blocks) {
+            keeper.tend(ctx.getLevel(), id, PACK, home, home, List.of(Vec3.atBottomCenterOf(home).add(blocks, 0, 0)));
+            return keeper.standing(id);
+        }
+
+        long fallen() {
+            PackMemory memory = PackMemory.of(ctx.getLevel().getServer());
+            return java.util.stream.IntStream.range(0, 3).filter(i -> memory.hasFallen(id, i)).count();
+        }
+
+        void kill(Mob mob) {
+            mob.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().genericKill(), 1000);
+            keeper.fell(mob, java.util.Map.of(net.minecraft.resources.Identifier.parse(id), PACK));
+        }
+    }
+
+    @GameTest
+    public void aPackStandsOnlyWhileSomeoneIsAround(GameTestHelper ctx) {
+        Scene scene = Scene.of(ctx, "around");
+        ctx.assertTrue(scene.with(80).isEmpty(), "nobody is near enough yet");
+        ctx.assertTrue(scene.with(20).isEmpty(), "they must not appear in front of someone");
+        List<Mob> pack = scene.with(50);
+        ctx.assertTrue(pack.size() == 3, "all three should stand, not " + pack.size());
+        for (Mob mob : pack) {
+            ctx.assertTrue(mob.isPersistenceRequired(), "they must not count towards the limit on monsters");
+            ctx.assertTrue(mob.hasHome() && mob.isWithinHome(), "each stands at its spot, not at " + mob.blockPosition());
+        }
+        ctx.assertTrue(scene.with(50).equals(pack), "a second round changes nothing");
+        ctx.assertTrue(scene.with(5).size() == 3, "they stay as someone comes closer");
+        ctx.assertTrue(scene.with(90).size() == 3, "and while someone is only a little away");
+        ctx.assertTrue(scene.with(100).isEmpty() && pack.stream().allMatch(Mob::isRemoved), "they go once everybody left");
+        ctx.assertTrue(scene.with(50).size() == 3, "and are there again for the next one");
+        scene.with(100);
+        ctx.succeed();
+    }
+
+    @GameTest(maxTicks = 100)
+    public void theFallenComeBackAfterAWhile(GameTestHelper ctx) {
+        Scene scene = Scene.of(ctx, "fallen");
+        scene.kill(scene.with(50).getFirst());
+        ctx.assertTrue(scene.fallen() == 1, "the fallen one should be remembered");
+        ctx.assertTrue(scene.with(50).size() == 2, "one is missing");
+        scene.with(100);
+        ctx.assertTrue(scene.with(50).size() == 2, "walking away and back does not bring it back");
+        ctx.runAfterDelay(45, () -> {
+            // By now the real keeper has taken these away, as it does not know them; what is remembered counts.
+            scene.with(10);
+            ctx.assertTrue(scene.fallen() == 1, "it does not come back in front of someone");
+            ctx.assertTrue(scene.with(50).size() == 3, "its time has come");
+            scene.with(100);
+            ctx.succeed();
+        });
+    }
+
+    @GameTest
+    public void oneThatWasSavedWithItsChunkIsTakenAway(GameTestHelper ctx) {
+        Goblin saved = Goblins.type(Goblin.Kind.MOSSEAR).create(ctx.getLevel(), net.minecraft.world.entity.EntitySpawnReason.LOAD);
+        saved.snapTo(Vec3.atBottomCenterOf(ctx.absolutePos(new BlockPos(1, 2, 1))));
+        saved.addTag(PackKeeper.TAG);
+        ctx.getLevel().addFreshEntity(saved);
+        ctx.succeedWhen(() -> ctx.assertTrue(saved.isRemoved(), "still there"));
+    }
+
+    @GameTest
+    public void oneOfAPackLetsGoOfWhoeverGotAway(GameTestHelper ctx) {
+        Goblin goblin = ctx.spawnWithNoFreeWill(Goblins.type(Goblin.Kind.MOSSEAR), 1, 2, 1);
+        var cow = ctx.spawnWithNoFreeWill(EntityTypes.COW, 3, 2, 1);
+        ctx.assertTrue(goblin.canAttack(cow), "one without a home goes after anyone");
+        goblin.setHomeTo(cow.blockPosition().east(Goblin.CHASE - 2), 6);
+        ctx.assertTrue(goblin.canAttack(cow), "still near enough to its home");
+        goblin.setHomeTo(cow.blockPosition().east(Goblin.CHASE + 2), 6);
+        ctx.assertFalse(goblin.canAttack(cow), "too far from its home");
+        ctx.succeed();
+    }
+}
