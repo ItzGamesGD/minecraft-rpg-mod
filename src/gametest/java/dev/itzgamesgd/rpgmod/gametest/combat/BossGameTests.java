@@ -134,8 +134,10 @@ public final class BossGameTests {
             ctx.assertTrue(Math.abs(lost - damage) < 0.01, action.animation() + " should hurt for " + damage + ", did " + lost);
             if (!seen.contains(action.animation())) seen.add(action.animation());
             if (seen.size() == 3) fight.leave();
-            // Which attack comes is chance. With both cuts seen, step to where only the smash reaches.
-            else if (seen.contains("sweep") && seen.contains("double")) fight.put(player, 4.2);
+        });
+        // Which attack comes is chance. With both cuts seen, step to where only the smash reaches, but not between two blows.
+        fight.eachTick(() -> {
+            if (seen.contains("sweep") && seen.contains("double") && fight.boss.attackTicks() < 0) fight.put(player, 4.2);
         });
     }
 

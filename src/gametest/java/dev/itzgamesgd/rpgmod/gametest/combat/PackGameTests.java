@@ -68,6 +68,19 @@ public final class PackGameTests {
         ctx.succeed();
     }
 
+    /** Decision 0042: someone who left the game beside a pack finds it again when they come back. */
+    @GameTest
+    public void whoJoinsInTheMiddleOfAPackFindsIt(GameTestHelper ctx) {
+        Scene scene = Scene.of(ctx, "joined");
+        ctx.assertTrue(scene.with(10).isEmpty() && scene.with(10).isEmpty(), "not at once");
+        ctx.assertTrue(scene.with(10).size() == 3, "but soon");
+        scene.kill(scene.with(10).getFirst());
+        for (int i = 0; i < 5; i++) scene.with(10);
+        ctx.assertTrue(scene.with(10).size() == 2, "a fallen one does not come back in front of someone");
+        scene.with(100);
+        ctx.succeed();
+    }
+
     @GameTest(maxTicks = 100)
     public void theFallenComeBackAfterAWhile(GameTestHelper ctx) {
         Scene scene = Scene.of(ctx, "fallen");
@@ -99,28 +112,29 @@ public final class PackGameTests {
     @GameTest(maxTicks = 400)
     public void oneOfAPackRunsAllTheWayAndGoesHomeAfterwards(GameTestHelper ctx) {
         var level = ctx.getLevel();
-        BlockPos home = ctx.absolutePos(new BlockPos(4, 40, 4));
-        for (BlockPos at : BlockPos.betweenClosed(home.offset(-3, -1, -3), home.offset(3, -1, 18))) level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+        // Within the test's own ground: the chunks beyond may stand still, and a goblin that enters one with them.
+        BlockPos home = ctx.absolutePos(new BlockPos(3, 40, 1));
+        for (BlockPos at : BlockPos.betweenClosed(home.offset(-3, -1, -1), home.offset(4, -1, 6))) level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
         ServerPlayer player = SurvivalPlayer.join(ctx);
-        player.snapTo(home.getX() + 0.5, home.getY(), home.getZ() + 14.5, 180, 0);
+        player.snapTo(home.getX() + 0.5, home.getY(), home.getZ() + 6.5, 180, 0);
         Goblin goblin = Goblins.type(Goblin.Kind.MOSSEAR).spawn(level, home, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         goblin.setPersistenceRequired();
-        goblin.belongTo(home, 5);
+        goblin.belongTo(home, 1);
         int[] seen = {-1};
         int[] there = {-1};
         ctx.onEachTick(() -> {
             player.setHealth(20);
             int now = (int) ctx.getTick();
             if (seen[0] < 0 && goblin.getTarget() == player) seen[0] = now;
-            if (there[0] >= 0 || goblin.distanceTo(player) > 2.5) return;
+            if (there[0] >= 0 || goblin.distanceTo(player) > 2) return;
             there[0] = now;
-            ctx.assertTrue(now - seen[0] < 110, "12 blocks should take it less than 5 seconds, took " + (now - seen[0]) + " ticks");
+            ctx.assertTrue(now - seen[0] < 60, "a few blocks should take it less than 3 seconds, took " + (now - seen[0]) + " ticks");
             player.snapTo(home.getX() + 0.5, home.getY() + 60, home.getZ() + 0.5);
             player.setNoGravity(true);
         });
         ctx.succeedWhen(() -> {
             ctx.assertTrue(there[0] >= 0, "it is still on its way, " + goblin.distanceTo(player) + " off");
-            ctx.assertTrue(ctx.getTick() > there[0] + 40 && Math.hypot(goblin.getX() - home.getX() - 0.5, goblin.getZ() - home.getZ() - 0.5) < 8, "it should go home");
+            ctx.assertTrue(ctx.getTick() > there[0] + 40 && Math.hypot(goblin.getX() - home.getX() - 0.5, goblin.getZ() - home.getZ() - 0.5) < 3.5, "it should go home");
             level.getServer().getPlayerList().remove(player);
             goblin.discard();
         });
