@@ -11,6 +11,10 @@
     {
       "label": "dialogue.rpgmod.village_farmer.goblins",
       "say": "dialogue.rpgmod.village_farmer.goblins.say"
+    },
+    {
+      "label": "dialogue.rpgmod.village_farmer.fight",
+      "say": "dialogue.rpgmod.village_farmer.fight.say"
     }
   ]
 }

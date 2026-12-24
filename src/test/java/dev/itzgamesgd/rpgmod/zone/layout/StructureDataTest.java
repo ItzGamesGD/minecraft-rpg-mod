@@ -173,7 +173,7 @@ class StructureDataTest {
     }
 
     @Test
-    void newWorldsStartInTheGladeAndTheRoadPassesTheCampAndTheVillage() throws Exception {
+    void newWorldsStartInTheGladeAndTheRoadPassesTheVillage() throws Exception {
         RegionLayout layout = RegionLayout.parse(RegionLayoutTest.shipped());
         assertEquals("forest", layout.at(layout.start().x(), layout.start().z()).region());
         assertEquals("forest_start", layout.placeAt(layout.start().x(), layout.start().z()).orElseThrow().id());
@@ -184,9 +184,9 @@ class StructureDataTest {
             RegionHit hit = layout.at(p.x(), p.z());
             assertTrue(hit.inside() && (!hit.onBorder() || hit.border() == Border.CENTER), "the road runs into a border at " + p);
         }
-        assertEquals(List.of("forest_start", "forest_camp", "forest_village", "plains_town"), passed);
-        // The first stop is near, and none is far from the next.
-        assertTrue(Math.hypot(layout.start().x(), layout.start().z() + 284) < 220, "the camp should be a short walk away");
+        assertEquals(List.of("forest_start", "forest_village", "plains_town"), passed);
+        RegionLayout.Point village = layout.centerOf(place(layout, "forest_village"));
+        assertTrue(Math.hypot(layout.start().x() - village.x(), layout.start().z() - village.z()) < 450, "the village should be a short walk away");
         RegionLayout.Point gate = road.way().getLast();
         assertEquals(92.0, gate.z() - layout.centerOf(place(layout, "plains_town")).z(), 1.0E-6);
         JsonObject none = RegionLayoutTest.shipped();

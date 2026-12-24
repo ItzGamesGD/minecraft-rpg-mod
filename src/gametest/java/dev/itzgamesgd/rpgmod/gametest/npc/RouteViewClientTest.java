@@ -22,8 +22,8 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * Decision 0032 in a real new 'RPG' world: a player wakes in the glade, and the road can be walked from there through the
- * camp and the village to the kingdom's gate. Opt-in with {@code -Drpgmod.routeview=true}.
+ * Decisions 0032 and 0033 in a real new 'RPG' world: a player wakes in the glade, and the road can be walked from there through the
+ * village to the kingdom's gate. Opt-in with {@code -Drpgmod.routeview=true}.
  */
 public final class RouteViewClientTest implements FabricClientGameTest {
     @Override
@@ -69,12 +69,10 @@ public final class RouteViewClientTest implements FabricClientGameTest {
                     + ", lamps " + lamps[0] + ", hanging in the air: " + loose);
 
             server.runOnServer(s -> RpgWorldView.player(s).setGameMode(GameType.SPECTATOR));
-            PlaceLookup.Anchor camp = server.computeOnServer(s -> new RpgWorld().anchor(s, "forest_camp").orElseThrow());
             PlaceLookup.Anchor village = server.computeOnServer(s -> new RpgWorld().anchor(s, "forest_village").orElseThrow());
             int shot = 2;
             for (double part : new double[] {0.045, 0.09, 0.28}) shot = onTheRoad(context, server, connection, road, part, shot);
-            // x, z, height above ground, yaw, pitch from the middle of the camp or the village.
-            shot = look(context, server, connection, camp, "camp", new int[][] {{0, 54, 0, 180, 2}}, shot);
+            // x, z, height above ground, yaw, pitch from the middle of the village.
             shot = look(context, server, connection, village, "village", new int[][] {{0, 72, 0, 180, 2}, {0, 44, 30, 180, 42}, {3, 13, 0, 160, 4},
                     {-44, 3, 8, -90, 14}, {33, 21, 0, -170, 10}, {0, -46, 0, 180, 2}}, shot);
             Set<String> people = server.computeOnServer(s -> people(s, village));

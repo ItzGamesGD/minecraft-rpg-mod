@@ -68,7 +68,6 @@ public final class RpgStructureGameTests {
     /** What stands where on the shipped map. Decision 0016 must not move anything that was already there. */
     private static final Map<String, String> STANDS = Map.ofEntries(
             Map.entry("forest_town", "world_tree 0, 70, 0 NONE"),
-            Map.entry("forest_camp", "forest_camp 0, 70, -330 NONE"),
             Map.entry("forest_start", "forest_glade -150, 66, -215 NONE"),
             Map.entry("forest_village", "forest_village 0, 69, -596 NONE"),
             Map.entry("forest_tower", "moon_tower 503, 68, -1 NONE"),
@@ -231,7 +230,7 @@ public final class RpgStructureGameTests {
         Map<String, Integer> lost = new HashMap<>();
         List<String> faults = new ArrayList<>();
         Set<String> built = built(w);
-        ctx.assertTrue(built.size() == 17 && !built.contains("volcano_town"), "built places are " + built);
+        ctx.assertTrue(built.size() == 16 && !built.contains("volcano_town"), "built places are " + built);
         for (PlaceSlot slot : w.layout().places()) {
             RegionLayout.Point c = w.layout().centerOf(slot);
             List<Standing> here = startsAt(w, sites, new ChunkPos(c.blockX() >> 4, c.blockZ() >> 4));

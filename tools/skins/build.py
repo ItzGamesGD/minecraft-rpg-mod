@@ -133,81 +133,6 @@ def smith():
     return s
 
 
-def camp_keeper():
-    s = Skin(2)
-    s.fill("head", "skin")
-    s.face("skin", "blue", "gray", False)
-    for side in ("right", "left", "back"):
-        s.fill("head", "gray", (0, 5 if side != "back" else 7), (side,), 2.6)
-    s.fill("head", "gray", None, ("top",), 2.8)
-    s.rows("head", "front", 0, ["gggggggg", "gg gggGg", "g      g"], {"g": ("gray", 2.4), "G": ("gray", 3.4)})
-    s.rows("head", "front", 6, ["gGggggGg", " gGGGGg "], {"g": ("gray", 2), "G": ("gray", 3.4)})
-    s.rows("head", "front", 2, ["     r  ", "        ", "        ", "     r  "], {"r": ("crimson", 3)})  # an old scar over the eye
-    s.fill("body", "leather", shade=2.0)
-    s.rows("body", "front", 0, ["  llll  ", "   ll   ", "   dd   ", "   dd   ", "   dd   "], {"l": ("linen", 3), "d": ("dark_leather", 1)})
-    s.ring("body", 8, "dark_leather", 1.4)
-    s.rows("body", "front", 8, ["   gg   "], {"g": ("gold", 3)})
-    for arm in s.limbs("arm"):
-        s.fill(arm, "linen", shade=1.8)
-        s.fill(arm, "leather", (6, 9), SIDES, 2.2)
-        s.ring(arm, 7, "steel", 2.2)
-        s.fill(arm, "skin", (10, 11), ("bottom", *SIDES), 2.4)
-    for leg in s.limbs("leg"):
-        s.fill(leg, "olive", shade=1.7)
-    s.boots("leather", 6)
-    # A worn green cloak: shoulders, back, and the hood lying on the neck.
-    s.fill("jacket", "green", (0, 11), ("back",), 2.3)
-    s.fill("jacket", "green", (0, 3), ("right", "left", "top"), 2.5)
-    s.rows("jacket", "front", 0, ["ggG  Ggg", "gg    gg", "gg    gg", "g      g", "g      g"], {"g": ("green", 2.2), "G": ("gold", 3.2)})
-    for side in ("right", "left"):
-        s.fill("jacket", "green", (4, 11), (side,), 1.8, columns=(0, 1) if side == "right" else (2, 3))
-    for arm in s.limbs("sleeve"):
-        s.fill(arm, "green", (0, 4), ("top", *SIDES), 2.4)
-        for i in range(4):
-            s.dot(arm, "front", i, 5, "green", 1.4) if i % 2 else None
-    for leg in s.limbs("pants"):
-        s.fill(leg, "green", (0, 6), ("back",), 1.9)
-    s.fill("hat", "green", (6, 7), ("right", "left", "back"), 2.0)
-    return s
-
-
-def camp_merchant():
-    s = Skin(3)
-    s.fill("head", "pale")
-    s.face("pale", "green", "red_hair")
-    s.rows("head", "front", 5, [" p    p "], {"p": ("pale", 0.6)})
-    for side in ("right", "left", "back"):
-        s.fill("head", "red_hair", (0, 7), (side,), 2.4)
-    s.rows("head", "right", 3, ["     sss", "     sss", "      ss", "      ss"], {"s": ("pale", 2.4)})
-    s.rows("head", "left", 3, ["sss     ", "sss     ", "ss      ", "ss      "], {"s": ("pale", 2.4)})
-    s.fill("head", "red_hair", None, ("top",), 2.6)
-    s.rows("head", "front", 0, ["hhhhhhhh", "hhHhhhhh", "hh    hh", "h      h", "h      h"], {"h": ("red_hair", 2.2), "H": ("red_hair", 3.4)})
-    # A scarf over the hair, tied at the back.
-    s.fill("hat", "blue", None, ("top",), 2.6)
-    for side in ("right", "left", "back"):
-        s.fill("hat", "blue", (0, 2), (side,), 2.4)
-        s.ring("hat", 2, "gold", 2.6, (side,))
-    s.rows("hat", "front", 0, ["bbbbbbbb", "gggggggg"], {"b": ("blue", 2.6), "g": ("gold", 2.8)})
-    s.rows("hat", "back", 3, ["  bbbb  ", "   bb   ", "  b  b  "], {"b": ("blue", 2)})
-    s.rows("jacket", "back", 0, ["  hhhh  ", "  hhHh  ", "   hh   ", "   hh   "], {"h": ("red_hair", 2), "H": ("red_hair", 3)})
-    s.fill("body", "linen", (0, 5), shade=2.6)
-    s.fill("body", "crimson", (3, 11), ("bottom", *SIDES), 2.2)
-    s.rows("body", "front", 0, ["l pppp l", "ll pp ll", "llllllll", "c llll c", "cc gg cc", "ccgccgcc", "ccc  ccc"], {"p": ("pale", 2.8), "l": ("linen", 3), "c": ("crimson", 2.4), "g": ("gold", 3)})
-    s.ring("body", 8, "leather", 1.6)
-    s.rows("jacket", "front", 8, ["  g   pp", "      pP", "      pp"], {"g": ("gold", 3.4), "p": ("leather", 2.4), "P": ("gold", 3)})  # belt pouch
-    for arm in s.limbs("arm"):
-        s.fill(arm, "linen", shade=2.5)
-        s.ring(arm, 7, "blue", 2.6)
-        s.fill(arm, "pale", (8, 11), ("bottom", *SIDES), 2.4)
-    for leg in s.limbs("leg"):
-        s.fill(leg, "crimson", shade=1.9)
-    s.boots("leather", 9)
-    for leg in s.limbs("pants"):
-        s.fill(leg, "crimson", (0, 8), SIDES, 2.1)
-        s.ring(leg, 8, "gold", 2.2)
-    return s
-
-
 def city_guard():
     s = Skin(4)
     s.fill("head", "skin")
@@ -312,7 +237,7 @@ def village_farmer():
     return s
 
 
-PEOPLE = {"royal_smith": smith, "camp_keeper": camp_keeper, "camp_merchant": camp_merchant, "city_guard": city_guard,
+PEOPLE = {"royal_smith": smith, "city_guard": city_guard,
           "village_chief": village_chief, "village_farmer": village_farmer}
 
 
