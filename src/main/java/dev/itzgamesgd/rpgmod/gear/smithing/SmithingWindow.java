@@ -10,15 +10,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemAttributeModifiers;
 
 /** The server side of the smithing window (decision 0024). The window only asks; {@link Smithing} decides and pays. */
 public final class SmithingWindow {
@@ -76,9 +72,7 @@ public final class SmithingWindow {
 
     private SmithingView view(ServerPlayer player, SmithingTrack track, ItemStack weapon) {
         WeaponState state = smithing.state(player);
-        // With the player's own 1, as the item's tooltip counts it.
-        double attack = weapon.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY)
-                .compute(Attributes.ATTACK_DAMAGE, 1, EquipmentSlot.MAINHAND);
+        double attack = Smithing.attack(weapon);
         int money = smithing.money(player);
         Smithing.Outcome outcome = smithing.check(player, state.level() + 1);
         if (state.level() >= track.maxLevel()) {

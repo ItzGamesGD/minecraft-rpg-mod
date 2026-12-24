@@ -106,4 +106,12 @@ class ClassDataTest {
     void aClassWithoutOrderIsRefused() {
         assertThrows(IllegalArgumentException.class, () -> ClassDefinition.parse("mage", json("{\"selectable\": false}")));
     }
+
+    @Test
+    void recoveryIsAsWrittenOrTheUsual() throws IOException {
+        assertEquals(new ClassDefinition.Recovery(1, 4), roster().get("swordsman").orElseThrow().recovery());
+        assertEquals(ClassDefinition.Recovery.USUAL, ClassDefinition.parse("a", json("{\"order\": 1}")).recovery());
+        assertThrows(IllegalArgumentException.class, () -> ClassDefinition.parse("a", json("{\"order\": 1, \"recovery\": {\"health\": 1}}")));
+        assertThrows(IllegalArgumentException.class, () -> ClassDefinition.parse("a", json("{\"order\": 1, \"recovery\": {\"health\": -1, \"mana\": 1}}")));
+    }
 }

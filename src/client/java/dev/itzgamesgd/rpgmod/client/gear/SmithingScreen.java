@@ -6,7 +6,6 @@ import dev.itzgamesgd.rpgmod.client.ui.RpgStyle;
 import dev.itzgamesgd.rpgmod.core.ui.ScreenType;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingView;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingWindow;
-import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -59,7 +58,7 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
             Component now = view.state().cracked() ? Component.translatable("screen.rpgmod.smithing.cracked") : level(view.state().level());
             centered(graphics, now, middle - 84, y + 14, view.state().cracked() ? RpgStyle.LACKING : RpgStyle.TEXT);
             centered(graphics, level(view.state().level() + 1), middle + 80, y + 14, RpgStyle.ACCENT);
-            centered(graphics, Component.translatable("screen.rpgmod.smithing.attack_change", number(view.attack()), number(view.nextAttack())),
+            centered(graphics, Component.translatable("screen.rpgmod.smithing.attack_change", RpgStyle.number(view.attack()), RpgStyle.number(view.nextAttack())),
                     middle, y + 36, RpgStyle.TEXT);
         }
         steps(graphics, view, middle, y + 50, width - 16);
@@ -124,11 +123,6 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
     }
 
     private static Component attack(double value) {
-        return Component.translatable("screen.rpgmod.smithing.attack", number(value));
-    }
-
-    /** 9.5 as it is, 7.0 as 7. */
-    private static String number(double value) {
-        return value == Math.rint(value) ? Long.toString((long) value) : String.format(Locale.ROOT, "%.1f", value);
+        return Component.translatable("screen.rpgmod.smithing.attack", RpgStyle.number(value));
     }
 }

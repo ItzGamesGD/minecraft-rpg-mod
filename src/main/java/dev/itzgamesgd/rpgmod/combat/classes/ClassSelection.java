@@ -130,6 +130,7 @@ public final class ClassSelection {
         if (result.outcome() == ClassChoice.Outcome.CHOSEN) {
             give(player, result.kit());
             player.sendSystemMessage(Component.translatable("message.rpgmod.class.chosen", name(classId)));
+            player.sendSystemMessage(Component.translatable("message.rpgmod.status.hint", Component.keybind("key.rpgmod.status")));
         }
         return result;
     }

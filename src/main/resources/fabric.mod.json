@@ -25,6 +25,7 @@
   "mixins": [
     "rpgmod.mixins.json",
     "rpgmod.gear.mixins.json",
+    "rpgmod.combat.mixins.json",
     {
       "config": "rpgmod.client.mixins.json",
       "environment": "client"

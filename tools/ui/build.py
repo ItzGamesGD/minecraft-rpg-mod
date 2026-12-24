@@ -37,6 +37,10 @@ THEMES = {
         "accent": "0f2a20 18432f 246042 348058 4fa273",
     },
 }
+# Red is health (green when poisoned, black when withering) and blue is mana, whatever the windows look like.
+for theme in THEMES.values():
+    theme |= {"health": "4a0a12 8c1622 c8303a ef6a62", "mana": "0c1c52 1c3f9c 2f6fd6 7db4f6",
+              "poison": "1c3308 3f6a12 6a9c24 a6d052", "wither": "0c0a0c 221c22 3c343c 6a5f6a"}
 
 
 class Canvas:
@@ -272,6 +276,32 @@ def coin():
     return c
 
 
+def bar():
+    """The empty bar at the bottom of the screen: ten high, eight of them to fill."""
+    c = Canvas(16, 10)
+    e = c.edge()
+    c.put(e == 0, "metal", 0, 0)
+    c.put(e >= 1, "cloth", 0, np.where(c.y < 3, 0, 1))
+    corner = (np.minimum(c.x, c.w - c.x) < 1) & (np.minimum(c.y, c.h - c.y) < 1)
+    c.material[corner] = ""
+    return c
+
+
+def fill(material):
+    c = Canvas(8, 8)
+    c.put(c.edge() >= 0, material, 0, np.array([2, 3, 2, 2, 2, 1.5, 1, 0])[np.floor(c.y).astype(int)])
+    return c
+
+
+def coin_small():
+    c = Canvas(9, 9)
+    d = disc(c, 4.5, 4.5, 4.4)
+    c.put(d <= 1.05, "metal", 0, 0)
+    c.put(d <= 0.8, "metal", 0, np.where(c.x + c.y < 9, 4, 3))
+    c.put((np.abs(c.x - 4.5) < 0.6) & (np.abs(c.y - 4.5) < 1.7), "metal", 0, 1)
+    return c
+
+
 # name: (drawing, border that is kept when stretched, or None for a fixed size)
 PIECES = {
     "panel": (panel, 32),
@@ -287,6 +317,12 @@ PIECES = {
     "pip_full": (lambda: pip(True), None),
     "arrow": (arrow, None),
     "coin": (coin, None),
+    "coin_small": (coin_small, None),
+    "bar": (bar, 2),
+    "bar_health": (lambda: fill("health"), 1),
+    "bar_mana": (lambda: fill("mana"), 1),
+    "bar_poison": (lambda: fill("poison"), 1),
+    "bar_wither": (lambda: fill("wither"), 1),
 }
 
 

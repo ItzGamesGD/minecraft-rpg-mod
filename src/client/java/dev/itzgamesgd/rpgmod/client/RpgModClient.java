@@ -22,9 +22,13 @@ import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
 import dev.itzgamesgd.rpgmod.core.ui.ScreenType;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingView;
+import dev.itzgamesgd.rpgmod.combat.status.Status;
+import dev.itzgamesgd.rpgmod.combat.status.StatusView;
 import dev.itzgamesgd.rpgmod.npc.DialogueView;
 import dev.itzgamesgd.rpgmod.npc.NpcModule;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
+import dev.itzgamesgd.rpgmod.client.combat.status.StatusHud;
+import dev.itzgamesgd.rpgmod.client.combat.status.StatusScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry;
@@ -47,6 +51,10 @@ public final class RpgModClient implements ClientModInitializer {
         }
         EntityRendererRegistry.register(Bosses.banditChief(), context -> new BossRenderer(context, "bandit_chief"));
         ClientHuds.install();
+        ScreenType<StatusView> status = Status.current().screen();
+        ClientScreens.register(status, view -> new StatusScreen(status, view));
+        ClientHuds.register(Status.current().hud(), StatusHud.INSTANCE::show);
+        StatusHud.install();
         BarrierWalls.install();
         ClientHuds.register(QuestModule.quests().hud(), ObjectiveHud.INSTANCE::show);
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, QuestModule.quests().hud().id(), ObjectiveHud.INSTANCE);
