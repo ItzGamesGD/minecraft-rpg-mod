@@ -60,3 +60,4 @@ This file tells you which document is the current authority for a design questio
 | 0033 | The forest camp is gone: from the glade the road goes straight to the forest village. Supersedes 0031 and the camp in 0032 |
 | 0034 | Dodge and parry are shared by every class and open on first entering the forest village (`moves`, `mobs` JSON, server decides); objectives are steps ended by events (`quests` JSON), shown by `core.ui.RpgHuds`; signs along trails |
 | 0035 | Packs of mobs hold fixed spots beside the roads (`packs` JSON, `core.TrailLookup`): there only while someone is around, the fallen are remembered and come back later; first two between the glade and the forest village |
+| 0036 | Quests: main ones one after the other, no refusing; stages of four kinds (arrive, talk, kill, deliver) with counts, all from `quests` JSON; progress per player, rewards once; npcs say a quest's lines through `core.interact.Talks`. Replaces the data shape in 0034 §3 |

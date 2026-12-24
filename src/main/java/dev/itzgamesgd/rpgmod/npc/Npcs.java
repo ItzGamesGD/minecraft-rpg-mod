@@ -4,13 +4,18 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.itzgamesgd.rpgmod.core.NpcLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
+import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
+import dev.itzgamesgd.rpgmod.core.event.TalkedTo;
 import dev.itzgamesgd.rpgmod.core.interact.Interactions;
+import dev.itzgamesgd.rpgmod.core.interact.Talks;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
 import dev.itzgamesgd.rpgmod.core.ui.ScreenType;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -46,7 +51,7 @@ import net.minecraft.world.phys.AABB;
  * The people of the world (decision 0026): a still, unhurtable figure with a name and a dialogue. It carries its id as
  * an entity tag, which is saved with it, so there is exactly one at its place however often the server restarts.
  */
-public final class Npcs {
+public final class Npcs implements NpcLookup {
     /** How close, in blocks, a player has to be to talk and to keep using what was opened. */
     public static final double REACH = 8.0;
     private static final String TAG = "rpgmod.npc.";
@@ -68,8 +73,11 @@ public final class Npcs {
                         .ifPresent(action -> problem.accept(file + " offers unknown action " + action)))));
 
     private final ScreenType<DialogueView> screen = RpgScreens.register(RpgIds.id("dialogue"), DialogueView.CODEC, this::pressed);
-    /** Whom each player last talked to. */
-    private final Map<UUID, String> talking = new HashMap<>();
+    /** Whom each player last talked to, and what was offered above the npc's own answers. */
+    private final Map<UUID, Talk> talking = new HashMap<>();
+
+    private record Talk(String npc, List<Talks.Offer> offers) {
+    }
 
     Npcs(PlaceLookup places) {
         this.places = places;
@@ -83,6 +91,11 @@ public final class Npcs {
     /** The npc an entity is, if it is one. */
     public static Optional<String> idOf(Entity entity) {
         return entity.entityTags().stream().filter(t -> t.startsWith(TAG)).map(t -> t.substring(TAG.length())).findFirst();
+    }
+
+    @Override
+    public Optional<BlockPos> column(MinecraftServer server, String npcId) {
+        return npcs.get(RpgIds.id(npcId)).flatMap(npc -> places.anchor(server, npc.place()).map(anchor -> anchor.column(npc.dx(), npc.dz())));
     }
 
     /** Makes sure the npc stands at its place, if that part of the world is loaded. */
@@ -134,12 +147,16 @@ public final class Npcs {
     }
 
     /** Shows what the npc says. False if it has no readable dialogue. */
-    boolean talk(ServerPlayer player, String id) {
+    public boolean talk(ServerPlayer player, String id) {
         Dialogue dialogue = dialogueOf(id);
         Mannequin figure = dialogue == null ? null : nearby(player, id).orElse(null);
         if (figure == null) return false;
         List<String> greetings = dialogue.text();
-        show(player, id, figure, dialogue, Component.translatable(greetings.get(player.getRandom().nextInt(greetings.size()))));
+        // Asked before the event, which may move the player on to where this npc has nothing to say.
+        Component first = Talks.opening(player, id).orElseGet(() ->
+                Component.translatable(greetings.get(player.getRandom().nextInt(greetings.size()))));
+        RpgEvents.post(new TalkedTo(player, id));
+        show(player, id, figure, dialogue, first);
         return true;
     }
 
@@ -148,35 +165,58 @@ public final class Npcs {
     }
 
     private void show(ServerPlayer player, String id, Mannequin figure, Dialogue dialogue, Component text) {
-        talking.put(player.getUUID(), id);
+        List<Talks.Offer> offers = Talks.offers(player, id);
+        talking.put(player.getUUID(), new Talk(id, offers));
+        List<Component> answers = new ArrayList<>();
+        offers.forEach(offer -> answers.add(offer.label()));
+        dialogue.options().forEach(option -> answers.add(Component.translatable(option.label())));
         RpgScreens.open(player, screen, new DialogueView(figure.getId(), npcs.get(RpgIds.id(id)).<Component>map(n -> Component.translatable(n.name()))
-                .orElse(Component.empty()), text, dialogue.options().stream().<Component>map(o -> Component.translatable(o.label())).toList()));
+                .orElse(Component.empty()), text, List.copyOf(answers)));
     }
 
     private void pressed(ServerPlayer player, String action, String argument) {
-        String id = talking.get(player.getUUID());
-        if (!action.equals(ASK) || id == null) return;
+        if (!action.equals(ASK)) return;
         try {
-            ask(player, id, Integer.parseInt(argument));
+            answer(player, Integer.parseInt(argument));
         } catch (NumberFormatException e) {
             // Not something the window sends.
         }
+    }
+
+    /** Picks an answer of the open window, counted from its top. */
+    public void answer(ServerPlayer player, int number) {
+        Talk talk = talking.get(player.getUUID());
+        if (talk == null || number < 0) return;
+        if (number >= talk.offers.size()) {
+            ask(player, talk.npc, number - talk.offers.size());
+            return;
+        }
+        Dialogue dialogue = dialogueOf(talk.npc);
+        Mannequin figure = dialogue == null ? null : reach(player, talk.npc);
+        if (figure == null) return;
+        talk.offers.get(number).take().apply(player).ifPresent(text -> show(player, talk.npc, figure, dialogue, text));
     }
 
     /** Runs what was picked, if the player is really next to that npc, and shows the answer if there is one. */
     public void ask(ServerPlayer player, String id, int option) {
         Dialogue dialogue = dialogueOf(id);
         if (dialogue == null || option < 0 || option >= dialogue.options().size()) return;
-        Mannequin figure = nearby(player, id).orElse(null);
-        if (figure == null) {
-            RpgScreens.close(player, screen);
-            player.sendOverlayMessage(Component.translatable("message.rpgmod.npc.too_far"));
-            return;
-        }
+        Mannequin figure = reach(player, id);
+        if (figure == null) return;
         Dialogue.Option picked = dialogue.options().get(option);
         Optional<Component> answer = picked.say().<Component>map(Component::translatable).or(() -> picked.action().flatMap(action ->
                 Interactions.run(action, player, () -> !figure.isRemoved() && figure.level() == player.level() && figure.distanceTo(player) <= REACH)));
         answer.ifPresent(text -> show(player, id, figure, dialogue, text));
+    }
+
+    /** The npc next to the player. If there is none any more, the talk is over. */
+    private Mannequin reach(ServerPlayer player, String id) {
+        Mannequin figure = nearby(player, id).orElse(null);
+        if (figure == null) {
+            RpgScreens.close(player, screen);
+            player.sendOverlayMessage(Component.translatable("message.rpgmod.npc.too_far"));
+        }
+        return figure;
     }
 
     /** Figures turn their heads to whoever stands in front of them. */

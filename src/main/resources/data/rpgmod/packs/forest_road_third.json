@@ -1,0 +1,10 @@
+{
+  "trail": "forest_road",
+  "at": 530,
+  "side": -6,
+  "spread": 4,
+  "mobs": {
+    "rpgmod:mossear_goblin": 3
+  },
+  "respawn_seconds": 180
+}

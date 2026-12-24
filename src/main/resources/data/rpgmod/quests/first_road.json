@@ -1,17 +1,71 @@
 {
   "category": "main",
+  "order": 10,
+  "name": "quest.rpgmod.first_road",
   "stages": [
     {
       "text": "quest.rpgmod.first_road.village",
       "target": "forest_village",
       "event": "rpgmod:place_entered",
-      "match": { "place": "forest_village" }
+      "match": {
+        "place": "forest_village"
+      }
+    },
+    {
+      "text": "quest.rpgmod.first_road.guard",
+      "target": {
+        "npc": "village_guard"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "village_guard"
+      },
+      "lines": {
+        "done": "quest.rpgmod.first_road.guard.done"
+      }
+    },
+    {
+      "text": "quest.rpgmod.first_road.goblins",
+      "target": {
+        "trail": "forest_road",
+        "at": 555
+      },
+      "event": "rpgmod:mob_killed",
+      "match": {
+        "mob": "#rpgmod:goblins"
+      },
+      "count": 5
+    },
+    {
+      "text": "quest.rpgmod.first_road.farmer",
+      "target": {
+        "npc": "village_farmer"
+      },
+      "event": "rpgmod:delivered",
+      "match": {
+        "npc": "village_farmer",
+        "material": "iron_scrap"
+      },
+      "count": 3,
+      "lines": {
+        "ask": "quest.rpgmod.first_road.farmer.ask",
+        "lacking": "quest.rpgmod.first_road.farmer.lacking",
+        "done": "quest.rpgmod.first_road.farmer.done"
+      }
     },
     {
       "text": "quest.rpgmod.first_road.kingdom",
       "target": "plains_town",
       "event": "rpgmod:place_entered",
-      "match": { "place": "plains_town" }
+      "match": {
+        "place": "plains_town"
+      }
     }
-  ]
+  ],
+  "rewards": {
+    "money": 100,
+    "materials": {
+      "iron_scrap": 5
+    }
+  }
 }

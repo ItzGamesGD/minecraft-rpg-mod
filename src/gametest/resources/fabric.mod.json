@@ -17,7 +17,7 @@
       "dev.itzgamesgd.rpgmod.gametest.combat.GoblinGameTests",
       "dev.itzgamesgd.rpgmod.gametest.combat.MoveGameTests",
       "dev.itzgamesgd.rpgmod.gametest.combat.PackGameTests",
-      "dev.itzgamesgd.rpgmod.gametest.quest.GuidanceGameTests",
+      "dev.itzgamesgd.rpgmod.gametest.quest.QuestGameTests",
       "dev.itzgamesgd.rpgmod.gametest.level.HuntingGameTests"
     ],
     "fabric-client-gametest": [
@@ -29,6 +29,7 @@
       "dev.itzgamesgd.rpgmod.gametest.npc.RouteViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.PackViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.GuideViewClientTest",
+      "dev.itzgamesgd.rpgmod.gametest.npc.QuestViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.measure.MeasureClientTest",
       "dev.itzgamesgd.rpgmod.gametest.world.RoomViewClientTest"
     ]

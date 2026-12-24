@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.npc;
 
+import dev.itzgamesgd.rpgmod.core.NpcLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
@@ -23,6 +24,7 @@ public final class NpcModule implements RpgModule {
     public void initialize(RpgServices services) {
         Npcs people = new Npcs(services.require(PlaceLookup.class));
         npcs = people;
+        services.register(NpcLookup.class, people);
         ServerTickEvents.END_SERVER_TICK.register(people::tick);
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> people.register(dispatcher));
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {

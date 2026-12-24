@@ -1,12 +1,14 @@
 package dev.itzgamesgd.rpgmod.quest;
 
+import dev.itzgamesgd.rpgmod.core.NpcLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
+import dev.itzgamesgd.rpgmod.core.TrailLookup;
 
-/** Quests: main path, discovery and guild daily quests. For now only the line that says where to go (decision 0034). */
+/** Quests: main path, discovery and guild daily quests. For now only the main path, one quest at a time (decision 0036). */
 public final class QuestModule implements RpgModule {
-    private static volatile Guidance guidance;
+    private static volatile Quests quests;
 
     @Override
     public String id() {
@@ -15,12 +17,12 @@ public final class QuestModule implements RpgModule {
 
     @Override
     public void initialize(RpgServices services) {
-        guidance = new Guidance(services.require(PlaceLookup.class));
-        guidance.install();
+        quests = new Quests(services.require(PlaceLookup.class), services.require(TrailLookup.class), services.require(NpcLookup.class));
+        quests.install();
     }
 
-    /** The installed guidance, for the client and tests. */
-    public static Guidance guidance() {
-        return guidance;
+    /** The installed quests, for the client and tests. */
+    public static Quests quests() {
+        return quests;
     }
 }

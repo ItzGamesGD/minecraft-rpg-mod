@@ -5,8 +5,8 @@ import dev.itzgamesgd.rpgmod.combat.moves.MoveLessons;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
-import dev.itzgamesgd.rpgmod.quest.Guide;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
+import dev.itzgamesgd.rpgmod.quest.Quests;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
 import dev.itzgamesgd.rpgmod.zone.layout.Trail;
@@ -47,7 +47,7 @@ public final class GuideViewClientTest implements FabricClientGameTest {
                 RpgWorldView.player(s).setGameMode(GameType.SURVIVAL);
             });
             context.waitTicks(40);
-            expect(server, "forest_village", false);
+            expect(server, 0, false);
             RpgWorldView.shot(context, connection, "guideview-01-start");
             context.getInput().pressKey(InputConstants.KEY_LALT);
             context.waitTicks(4);
@@ -78,14 +78,14 @@ public final class GuideViewClientTest implements FabricClientGameTest {
             RpgWorldView.shot(context, connection, "guideview-%02d-smoke".formatted(shot++));
             RpgWorldView.go(server, connection, village.column(0, 70), 0, village.yaw(180), 2);
             context.waitTicks(30);
-            expect(server, "forest_village", false);
+            expect(server, 0, false);
             RpgWorldView.shot(context, connection, "guideview-%02d-before".formatted(shot++));
             // In on foot, as a player would.
             context.getInput().holdKey(o -> o.keyUp);
             context.waitTicks(50);
             context.getInput().releaseKey(o -> o.keyUp);
             context.waitTicks(16);
-            expect(server, "plains_town", true);
+            expect(server, 1, true);
             context.takeScreenshot("guideview-%02d-unlocked".formatted(shot++));
 
             RpgWorldView.go(server, connection, village.column(3, 57), 0, village.yaw(180), 4);
@@ -105,13 +105,13 @@ public final class GuideViewClientTest implements FabricClientGameTest {
         }
     }
 
-    private static void expect(TestDedicatedServerContext server, String target, boolean unlocked) {
+    private static void expect(TestDedicatedServerContext server, int stage, boolean unlocked) {
         String found = server.computeOnServer(s -> {
             ServerPlayer player = RpgWorldView.player(s);
-            return QuestModule.guidance().current(player).map(Guide.Stage::target).orElse("none") + " "
+            return QuestModule.quests().current(player).map(Quests.Current::index).orElse(-1) + " "
                     + PlayerProfiles.of(s).get(player.getUUID()).unlocks().contains(MoveLessons.MOVES);
         });
-        if (!found.equals(target + " " + unlocked)) throw new AssertionError("expected " + target + " " + unlocked + ", got " + found);
+        if (!found.equals(stage + " " + unlocked)) throw new AssertionError("expected " + stage + " " + unlocked + ", got " + found);
     }
 
     private static BlockPos signNear(net.minecraft.server.level.ServerLevel level, Trail road, Trail.Sign sign) {
