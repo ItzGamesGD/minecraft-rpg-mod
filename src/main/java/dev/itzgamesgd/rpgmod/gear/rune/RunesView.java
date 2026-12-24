@@ -16,10 +16,11 @@ public record RunesView(List<Entry> runes, Optional<String> note) {
     /**
      * @param name     translation key
      * @param count    the worn one counted
-     * @param wearable for the player's class
+     * @param why      translation key of why it cannot be worn; empty if it can
+     * @param merges   whether two of it could be merged now, however many there are
      * @param into     translation key of what two of it become; empty for the highest grade
      */
-    public record Entry(String id, String name, Identifier icon, int grade, int count, boolean worn, boolean wearable, Optional<String> into, List<SkillNow> skills) {
+    public record Entry(String id, String name, Identifier icon, int grade, int count, boolean worn, Optional<String> why, Optional<String> into, boolean merges, List<SkillNow> skills) {
         static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("id").forGetter(Entry::id),
                 Codec.STRING.fieldOf("name").forGetter(Entry::name),
@@ -27,8 +28,9 @@ public record RunesView(List<Entry> runes, Optional<String> note) {
                 Codec.INT.fieldOf("grade").forGetter(Entry::grade),
                 Codec.INT.fieldOf("count").forGetter(Entry::count),
                 Codec.BOOL.fieldOf("worn").forGetter(Entry::worn),
-                Codec.BOOL.fieldOf("wearable").forGetter(Entry::wearable),
+                Codec.STRING.optionalFieldOf("why").forGetter(Entry::why),
                 Codec.STRING.optionalFieldOf("into").forGetter(Entry::into),
+                Codec.BOOL.fieldOf("merges").forGetter(Entry::merges),
                 SkillNow.CODEC.listOf().fieldOf("skills").forGetter(Entry::skills)).apply(i, Entry::new));
 
         public Entry {

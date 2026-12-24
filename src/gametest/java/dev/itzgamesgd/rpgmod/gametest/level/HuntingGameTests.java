@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.gametest.level;
 
 import dev.itzgamesgd.rpgmod.core.event.KillCredits;
+import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -22,7 +23,7 @@ public final class HuntingGameTests {
     }
 
     private static int money(ServerPlayer player) {
-        return PlayerProfiles.of(player.level().getServer()).get(player.getUUID()).money();
+        return PlayerProfiles.of(player.level().getServer()).get(player.getUUID()).money(Currencies.GOLD);
     }
 
     private static <M extends Mob> M spawn(GameTestHelper ctx, EntityType<M> type) {

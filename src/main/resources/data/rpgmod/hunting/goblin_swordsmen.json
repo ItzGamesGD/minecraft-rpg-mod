@@ -24,6 +24,12 @@
       "chance": 0.85
     },
     {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 1,
+      "chance": 0.15
+    },
+    {
       "type": "rpgmod:find_rune",
       "from": [
         "fire_1",

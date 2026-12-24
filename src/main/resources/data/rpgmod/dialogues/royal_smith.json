@@ -10,6 +10,10 @@
       "action": "rpgmod:smithing"
     },
     {
+      "label": "dialogue.rpgmod.royal_smith.exchange",
+      "action": "rpgmod:exchange"
+    },
+    {
       "label": "dialogue.rpgmod.royal_smith.where",
       "say": "dialogue.rpgmod.royal_smith.where.say"
     },

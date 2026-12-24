@@ -38,16 +38,9 @@ final class WeaponItem {
             stack.set(DataComponents.ATTRIBUTE_MODIFIERS, next);
         }
         Component plain = stack.getOrDefault(DataComponents.ITEM_NAME, stack.getItem().getName(stack));
-        if (weapon.cracked()) {
-            stack.set(DataComponents.CUSTOM_NAME, name("item.rpgmod.weapon.cracked", plain));
-        } else if (weapon.level() > 0) {
-            stack.set(DataComponents.CUSTOM_NAME, name("item.rpgmod.weapon.level", plain, weapon.level()));
-        } else {
-            stack.remove(DataComponents.CUSTOM_NAME);
-        }
-    }
-
-    private static Component name(String key, Object... values) {
-        return Component.translatable(key, values).withStyle(style -> style.withItalic(false));
+        Component named = Component.translatable(track.tier(weapon).name(), plain);
+        if (weapon.cracked()) named = Component.translatable("item.rpgmod.weapon.cracked", plain);
+        else if (weapon.level() > 0) named = Component.translatable("item.rpgmod.weapon.level", named, weapon.level());
+        stack.set(DataComponents.CUSTOM_NAME, named.copy().withStyle(style -> style.withItalic(false)));
     }
 }

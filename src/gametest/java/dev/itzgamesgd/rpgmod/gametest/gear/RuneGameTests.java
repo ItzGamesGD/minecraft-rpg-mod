@@ -11,6 +11,7 @@ import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.rune.Runes;
 import dev.itzgamesgd.rpgmod.gear.rune.RunesView;
+import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -34,6 +35,8 @@ public final class RuneGameTests {
         player.getInventory().clearContent();
         PlayerProfiles.of(server).reset(player.getUUID());
         ClassSelection.give(player, ClassSelection.current().choice().choose(server, player.getUUID(), "swordsman").kit());
+        // The second tier carries every rune there is.
+        GearModule.smithing().set(player, new WeaponState(1, 0, false));
         BlockPos at = ctx.absolutePos(new BlockPos(3, 100, 3));
         player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
         player.setNoGravity(true);
@@ -88,6 +91,22 @@ public final class RuneGameTests {
         ctx.assertTrue(skills(player).getFirst().equals("skill.rpgmod.fire_2_dash") && player.getMainHandItem().hasFoil(), "the other takes its place");
         runes.wear(player, "fire_2");
         ctx.assertTrue(skills(player).equals(own) && look(player).equals(plain) && !player.getMainHandItem().hasFoil(), "without one all is as before, looks like " + look(player));
+        leave(ctx, player);
+    }
+
+    @GameTest
+    public void theWeaponsTierLimitsTheRune(GameTestHelper ctx) {
+        ServerPlayer player = swordsman(ctx);
+        Runes runes = GearModule.runes();
+        runes.give(player, "fire_2");
+        runes.wear(player, "fire_2");
+        GearModule.smithing().set(player, new WeaponState(10, false));
+        ctx.assertTrue(!skills(player).getFirst().equals("skill.rpgmod.fire_2_dash"), "a weapon that cannot carry it does not use it either");
+        runes.clear(player);
+        for (String id : new String[] {"fire_1", "fire_1", "fire_2"}) runes.give(player, id);
+        ctx.assertTrue(runes.wear(player, "fire_2") == Runes.Outcome.TOO_HIGH, "the first tier carries the first grade only");
+        ctx.assertTrue(runes.merge(player, "fire_1") == Runes.Outcome.TOO_HIGH, "two that can be worn are not made into one that cannot");
+        ctx.assertTrue(runes.wear(player, "fire_1") == Runes.Outcome.DONE, "the first grade is fine");
         leave(ctx, player);
     }
 

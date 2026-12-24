@@ -24,6 +24,14 @@
       }
     },
     {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": {
+        "min": 3,
+        "max": 5
+      }
+    },
+    {
       "type": "rpgmod:find_rune",
       "from": [
         "fire_1",

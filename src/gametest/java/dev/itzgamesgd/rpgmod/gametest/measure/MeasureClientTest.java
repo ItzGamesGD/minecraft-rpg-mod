@@ -9,6 +9,7 @@ import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
 import dev.itzgamesgd.rpgmod.combat.pack.PackKeeper;
 import dev.itzgamesgd.rpgmod.core.event.MobKilled;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
+import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.npc.RpgWorldView;
@@ -419,7 +420,7 @@ public final class MeasureClientTest implements FabricClientGameTest {
     private void report(String when, Map<String, Integer> kills, float hurt, int rested, int deaths, int rescued) {
         String earned = server.computeOnServer(s -> {
             ServerPlayer player = RpgWorldView.player(s);
-            return "at " + player.blockPosition().toShortString() + ", " + PlayerProfiles.of(s).get(player.getUUID()).money() + " money, " + Materials.count(player.getInventory(), "iron_scrap") + " scrap, around: " + around(player);
+            return "at " + player.blockPosition().toShortString() + ", " + PlayerProfiles.of(s).get(player.getUUID()).money(Currencies.GOLD) + " money, " + Materials.count(player.getInventory(), "iron_scrap") + " scrap, around: " + around(player);
         });
         System.out.println("RPG_MEASURE road " + when + ": kills " + kills + ", " + earned + ", damage taken " + Math.round(hurt) + ", rests " + rested + ", deaths " + deaths + ", rescued " + rescued
                 + ", after " + (System.nanoTime() - begun) / 1_000_000_000L + " s of real time");

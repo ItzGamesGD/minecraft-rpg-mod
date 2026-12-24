@@ -2,6 +2,8 @@ package dev.itzgamesgd.rpgmod.combat.status;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.itzgamesgd.rpgmod.core.item.Good;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
@@ -11,9 +13,10 @@ import net.minecraft.network.chat.ComponentSerialization;
  *
  * @param needed experience for the next level; 0 at the highest one
  * @param points stat and skill points not spent yet
+ * @param money  the first currency, and every other one the player has any of
  * @param weapon its name with its level, unless it is not on the player
  */
-public record StatusLine(int mana, int maxMana, int level, int experience, int needed, int points, int money, Optional<Component> weapon, int weaponLevel) {
+public record StatusLine(int mana, int maxMana, int level, int experience, int needed, int points, List<Good> money, Optional<Component> weapon, int weaponLevel) {
     public static final Codec<StatusLine> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.fieldOf("mana").forGetter(StatusLine::mana),
             Codec.INT.fieldOf("max_mana").forGetter(StatusLine::maxMana),
@@ -21,7 +24,11 @@ public record StatusLine(int mana, int maxMana, int level, int experience, int n
             Codec.INT.fieldOf("experience").forGetter(StatusLine::experience),
             Codec.INT.fieldOf("needed").forGetter(StatusLine::needed),
             Codec.INT.fieldOf("points").forGetter(StatusLine::points),
-            Codec.INT.fieldOf("money").forGetter(StatusLine::money),
+            Good.CODEC.listOf().fieldOf("money").forGetter(StatusLine::money),
             ComponentSerialization.CODEC.optionalFieldOf("weapon").forGetter(StatusLine::weapon),
             Codec.INT.fieldOf("weapon_level").forGetter(StatusLine::weaponLevel)).apply(i, StatusLine::new));
+
+    public StatusLine {
+        money = List.copyOf(money);
+    }
 }

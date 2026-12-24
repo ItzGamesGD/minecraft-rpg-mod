@@ -4,12 +4,17 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.itzgamesgd.rpgmod.combat.skill.SkillsView;
 import dev.itzgamesgd.rpgmod.core.Stat;
+import dev.itzgamesgd.rpgmod.core.item.Good;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.world.item.ItemStack;
 
-/** What the status window shows. */
-public record StatusView(Body body, Growth growth, SkillsView skills, Optional<Weapon> weapon, int money, List<Material> materials, boolean moves) {
+/**
+ * What the status window shows.
+ *
+ * @param goods currencies as in {@link StatusLine}, then every material
+ */
+public record StatusView(Body body, Growth growth, SkillsView skills, Optional<Weapon> weapon, List<Good> goods, boolean moves) {
     /** @param className translation key */
     public record Body(String className, int health, int maxHealth, int mana, int maxMana) {
         static final Codec<Body> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -69,32 +74,15 @@ public record StatusView(Body body, Growth growth, SkillsView skills, Optional<W
         }
     }
 
-    public record Material(ItemStack icon, int count) {
-        static final Codec<Material> CODEC = RecordCodecBuilder.create(i -> i.group(
-                ItemStack.CODEC.fieldOf("icon").forGetter(Material::icon),
-                Codec.INT.fieldOf("count").forGetter(Material::count)).apply(i, Material::new));
-
-        @Override
-        public boolean equals(Object other) {
-            return other instanceof Material m && count == m.count && ItemStack.matches(icon, m.icon);
-        }
-
-        @Override
-        public int hashCode() {
-            return count;
-        }
-    }
-
     public static final Codec<StatusView> CODEC = RecordCodecBuilder.create(i -> i.group(
             Body.CODEC.fieldOf("body").forGetter(StatusView::body),
             Growth.CODEC.fieldOf("growth").forGetter(StatusView::growth),
             SkillsView.CODEC.fieldOf("skills").forGetter(StatusView::skills),
             Weapon.CODEC.optionalFieldOf("weapon").forGetter(StatusView::weapon),
-            Codec.INT.fieldOf("money").forGetter(StatusView::money),
-            Material.CODEC.listOf().fieldOf("materials").forGetter(StatusView::materials),
+            Good.CODEC.listOf().fieldOf("goods").forGetter(StatusView::goods),
             Codec.BOOL.fieldOf("moves").forGetter(StatusView::moves)).apply(i, StatusView::new));
 
     public StatusView {
-        materials = List.copyOf(materials);
+        goods = List.copyOf(goods);
     }
 }

@@ -3,6 +3,8 @@ package dev.itzgamesgd.rpgmod.client.combat.status;
 import dev.itzgamesgd.rpgmod.client.ui.RpgStyle;
 import dev.itzgamesgd.rpgmod.combat.status.StatusLine;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.item.Good;
+import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudStatusBarHeightRegistry;
@@ -116,14 +118,21 @@ public final class StatusHud {
         Font font = minecraft.font;
         int x = graphics.guiWidth() / 2 + HOTBAR_HALF + 4 + RpgStyle.besideHotbar(HumanoidArm.RIGHT);
         int room = graphics.guiWidth() - x - 8;
-        Component money = Component.literal("%,d".formatted(now.money()));
         // The name goes before its level does.
         Optional<Component> weapon = now.weapon().map(name -> font.width(name) <= room ? name : Component.literal("+" + now.weaponLevel()));
-        int width = Math.max(12 + font.width(money), weapon.map(font::width).orElse(0));
+        // The newest currency matters most; two of them is all there is room for.
+        List<Good> money = now.money().subList(Math.max(0, now.money().size() - 2), now.money().size());
+        int purse = money.stream().mapToInt(good -> 12 + font.width(RpgStyle.amount(good.count())) + 5).sum() - 5;
+        int width = Math.max(purse, weapon.map(font::width).orElse(0));
         int top = graphics.guiHeight() - 23;
         graphics.fill(x, top, x + width + 8, graphics.guiHeight() - 1, BACK);
-        RpgStyle.sprite(graphics, "coin_small", x + 4, top + 2, 9, 9);
-        graphics.text(font, money, x + 16, top + 3, RpgStyle.ACCENT);
+        int at = x + 4;
+        for (Good good : money) {
+            String amount = RpgStyle.amount(good.count());
+            if (good.icon().isPresent()) RpgStyle.sprite(graphics, good.icon().get().withSuffix("_small"), at, top + 2, 9, 9);
+            graphics.text(font, amount, at + 12, top + 3, RpgStyle.ACCENT);
+            at += 12 + font.width(amount) + 5;
+        }
         weapon.ifPresent(name -> graphics.text(font, name, x + 4, top + 13, RpgStyle.TEXT));
     }
 }

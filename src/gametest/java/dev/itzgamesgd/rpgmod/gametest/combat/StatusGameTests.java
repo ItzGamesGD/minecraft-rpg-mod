@@ -5,11 +5,13 @@ import dev.itzgamesgd.rpgmod.combat.status.Status;
 import dev.itzgamesgd.rpgmod.combat.status.StatusLine;
 import dev.itzgamesgd.rpgmod.combat.status.StatusView;
 import dev.itzgamesgd.rpgmod.combat.status.Vitals;
+import dev.itzgamesgd.rpgmod.core.item.Good;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
+import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -117,14 +119,14 @@ public final class StatusGameTests {
     @GameTest
     public void thePlayerIsShownAsTheyAre(GameTestHelper ctx) {
         ServerPlayer player = swordsman(ctx);
-        PlayerProfiles.of(ctx.getLevel().getServer()).update(player.getUUID(), p -> p.withMoney(350));
+        PlayerProfiles.of(ctx.getLevel().getServer()).update(player.getUUID(), p -> p.withMoney("gold", 350));
         GearModule.smithing().set(player, new WeaponState(4, false));
         player.getInventory().add(Materials.stack("iron_scrap", 7));
         StatusLine line = Status.current().line(player).orElseThrow();
-        ctx.assertTrue(line.money() == 350 && line.weaponLevel() == 4 && line.maxMana() == 100 && line.weapon().isPresent(), "the line is " + line);
+        ctx.assertTrue(line.money().size() == 1 && line.money().getFirst().count() == 350 && line.weaponLevel() == 4 && line.maxMana() == 100 && line.weapon().isPresent(), "the line is " + line);
         StatusView view = Status.current().view(player).orElseThrow();
         ctx.assertTrue(view.weapon().orElseThrow().level() == 4 && view.weapon().get().maxLevel() == 10, "the weapon is " + view.weapon());
-        ctx.assertTrue(view.materials().size() == 1 && view.materials().getFirst().count() == 7, "the materials are " + view.materials());
+        ctx.assertTrue(view.goods().stream().map(Good::count).toList().equals(List.of(350, 7, 0)), "gold, scrap and steel, not " + view.goods());
         ctx.assertTrue(!view.moves(), "no moves learned yet");
         ctx.assertTrue(view.equals(Status.current().view(player).orElseThrow()), "nothing changed, so the window is not sent again");
         player.getInventory().clearContent();

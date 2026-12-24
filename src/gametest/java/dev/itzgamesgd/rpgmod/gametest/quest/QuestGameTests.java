@@ -3,6 +3,7 @@ package dev.itzgamesgd.rpgmod.gametest.quest;
 import dev.itzgamesgd.rpgmod.core.event.BossFightLost;
 import dev.itzgamesgd.rpgmod.core.event.PlaceEntered;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
+import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
@@ -77,7 +78,7 @@ public final class QuestGameTests {
     }
 
     private static int money(GameTestHelper ctx, ServerPlayer player) {
-        return PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID()).money();
+        return PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID()).money(Currencies.GOLD);
     }
 
     @GameTest

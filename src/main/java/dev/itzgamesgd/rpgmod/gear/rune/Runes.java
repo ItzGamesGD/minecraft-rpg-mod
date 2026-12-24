@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.SortedMap;
 import java.util.function.Consumer;
+import java.util.function.ToIntFunction;
 import java.util.function.UnaryOperator;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.network.chat.Component;
@@ -35,6 +36,8 @@ public final class Runes implements RuneLookup {
         DONE, NOT_OWNED, FIGHTING,
         /** The player's class has no use for it. */
         OTHER_CLASS,
+        /** The weapon has to break through first to carry this grade. */
+        TOO_HIGH,
         /** It takes two, or it is the highest grade. */
         NOT_ENOUGH, HIGHEST,
         /** The worn one stays until it is taken off. */
@@ -47,13 +50,16 @@ public final class Runes implements RuneLookup {
     }
 
     private final CombatLookup combat;
+    private final ToIntFunction<ServerPlayer> grades;
     private final RuneWindow window;
     private final DataFolder<Rune> runes = DataFolders.register("runes", (id, json) -> Rune.parse(json), Runes::check);
     /** Told whenever what a player wears may have changed, so that their weapon shows it. */
     private Consumer<ServerPlayer> changed = player -> { };
 
-    public Runes(CombatLookup combat) {
+    /** @param grades the highest grade a player's weapon can carry */
+    public Runes(CombatLookup combat, ToIntFunction<ServerPlayer> grades) {
         this.combat = combat;
+        this.grades = grades;
         window = new RuneWindow(this, combat);
         Rules.effect("rpgmod:give_rune", fields -> new Give(this, fields.text("rune")));
         Rules.effect("rpgmod:find_rune", fields -> new Find(this, fields.list("from").stream().map(JsonElement::getAsString).toList(),
@@ -122,9 +128,9 @@ public final class Runes implements RuneLookup {
         return profile(player).classId().map(rune.classes()::get);
     }
 
-    /** The worn rune as the player's class has it. */
+    /** The worn rune as the player's class has it. Empty as well while the weapon cannot carry it any more. */
     public Optional<Rune.ForClass> worn(ServerPlayer player) {
-        return state(player).worn().flatMap(this::rune).flatMap(rune -> forClass(player, rune));
+        return state(player).worn().filter(id -> wearable(player, id) == Outcome.DONE).flatMap(this::rune).flatMap(rune -> forClass(player, rune));
     }
 
     @Override
@@ -132,9 +138,12 @@ public final class Runes implements RuneLookup {
         return worn(player).map(Rune.ForClass::skills).orElse(List.of());
     }
 
-    /** Whether the player could wear it, owned or not. */
-    private boolean wearable(ServerPlayer player, String id) {
-        return rune(id).flatMap(rune -> forClass(player, rune)).isPresent();
+    /** Whether the player could wear it, owned or not, or why not. */
+    Outcome wearable(ServerPlayer player, String id) {
+        Rune rune = rune(id).orElse(null);
+        if (rune == null) return Outcome.NOT_OWNED;
+        if (forClass(player, rune).isEmpty()) return Outcome.OTHER_CLASS;
+        return rune.grade() > grades.applyAsInt(player) ? Outcome.TOO_HIGH : Outcome.DONE;
     }
 
     /** Puts it on in place of the one before, or takes it off if it is the worn one. Never in a fight. */
@@ -146,12 +155,12 @@ public final class Runes implements RuneLookup {
             change(player, s -> s.wear(Optional.empty()));
             return Outcome.DONE;
         }
-        if (!wearable(player, id)) return Outcome.OTHER_CLASS;
-        change(player, s -> s.wear(Optional.of(id)));
-        return Outcome.DONE;
+        Outcome outcome = wearable(player, id);
+        if (outcome == Outcome.DONE) change(player, s -> s.wear(Optional.of(id)));
+        return outcome;
     }
 
-    /** Two of it become one of the next grade, for good. */
+    /** Two of it become one of the next grade, for good. Not before the weapon could carry that one, or two good runes would become a useless one. */
     public Outcome merge(ServerPlayer player, String id) {
         RuneState state = state(player);
         Optional<String> into = rune(id).flatMap(Rune::mergesInto);
@@ -159,7 +168,9 @@ public final class Runes implements RuneLookup {
         if (into.isEmpty()) return Outcome.HIGHEST;
         if (state.count(id) < 2) return Outcome.NOT_ENOUGH;
         if (combat.fighting(player)) return Outcome.FIGHTING;
-        change(player, s -> s.merge(id, into.get(), wearable(player, into.get())));
+        Outcome next = wearable(player, into.get());
+        if (next == Outcome.TOO_HIGH) return next;
+        change(player, s -> s.merge(id, into.get(), next == Outcome.DONE));
         return Outcome.DONE;
     }
 

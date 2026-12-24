@@ -7,6 +7,7 @@ import dev.itzgamesgd.rpgmod.client.ui.RpgStyle;
 import dev.itzgamesgd.rpgmod.combat.skill.SkillsView;
 import dev.itzgamesgd.rpgmod.combat.status.Status;
 import dev.itzgamesgd.rpgmod.combat.status.StatusView;
+import dev.itzgamesgd.rpgmod.core.item.Good;
 import dev.itzgamesgd.rpgmod.core.ui.ScreenType;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -35,18 +36,19 @@ public final class StatusScreen extends RpgScreen<StatusView> {
     private static final int TAB_GAP = 4;
     private static final int SKILL_HEIGHT = 44;
     private static final int STAT_HEIGHT = 18;
+    private static final int GOOD_HEIGHT = 18;
     private static final int PLUS = 14;
 
     /** Kept while the window is open, whatever the server sends. */
     private Page page = Page.STATUS;
 
     public StatusScreen(ScreenType<StatusView> type, StatusView view) {
-        super(type, view, Component.translatable("screen.rpgmod.status.title"), 300, HEADER + 152 + (goods(view) - 1) * (RpgStyle.SLOT + 3) + PADDING);
+        super(type, view, Component.translatable("screen.rpgmod.status.title"), 300, HEADER + 125 + goods(view) * GOOD_HEIGHT + PADDING);
     }
 
-    /** Rows of two: money and every material. */
+    /** Rows of three. Never less than two rows, so that the other pages have their room. */
     private static int goods(StatusView view) {
-        return (view.materials().size() + 2) / 2;
+        return Math.max(2, (view.goods().size() + 2) / 3);
     }
 
     private int bodyHeight() {
@@ -167,18 +169,16 @@ public final class StatusScreen extends RpgScreen<StatusView> {
         }
         y += RpgStyle.SLOT + 5;
 
-        int cell = (width - GAP) / 2;
-        RpgStyle.slot(graphics, x, y, ItemStack.EMPTY);
-        RpgStyle.sprite(graphics, "coin", x + 4, y + 4, 16, 16);
-        beside(graphics, x, y, cell, Component.translatable("screen.rpgmod.smithing.money"), Component.literal("%,d".formatted(view.money())));
-        for (int i = 0; i < view.materials().size(); i++) {
-            StatusView.Material material = view.materials().get(i);
-            int cx = x + (i + 1) % 2 * (cell + GAP);
-            int cy = y + (i + 1) / 2 * (RpgStyle.SLOT + 3);
-            RpgStyle.slot(graphics, cx, cy, material.icon());
-            beside(graphics, cx, cy, cell, material.icon().getHoverName(), Component.literal("%,d".formatted(material.count())));
+        int cell = width / 3;
+        for (int i = 0; i < view.goods().size(); i++) {
+            Good good = view.goods().get(i);
+            int cx = x + i % 3 * cell;
+            int cy = y + i / 3 * GOOD_HEIGHT;
+            RpgStyle.good(graphics, good, cx, cy);
+            graphics.text(font, RpgStyle.fit(font, Component.literal(RpgStyle.amount(good.count())), cell - 19), cx + 18, cy + 5, RpgStyle.TEXT);
+            if (mouseX >= cx && mouseX < cx + cell && mouseY >= cy && mouseY < cy + GOOD_HEIGHT) graphics.setTooltipForNextFrame(font, good.name(), mouseX, mouseY);
         }
-        y += goods(view) * (RpgStyle.SLOT + 3) + 3;
+        y += goods(view) * GOOD_HEIGHT + 3;
 
         graphics.text(font, Component.translatable("screen.rpgmod.status.moves"), x, y, RpgStyle.TEXT_QUIET);
         if (view.moves()) {

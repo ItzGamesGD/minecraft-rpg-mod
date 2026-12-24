@@ -10,6 +10,8 @@ import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RuneLookup;
 import dev.itzgamesgd.rpgmod.core.Stat;
 import dev.itzgamesgd.rpgmod.core.WeaponLookup;
+import dev.itzgamesgd.rpgmod.core.item.Currencies;
+import dev.itzgamesgd.rpgmod.core.item.Good;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
@@ -19,10 +21,12 @@ import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
 import dev.itzgamesgd.rpgmod.core.ui.ScreenType;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -163,7 +167,7 @@ public final class Status implements CombatLookup {
         Optional<WeaponLookup.Weapon> weapon = weapon(player);
         GrowthLookup.Growth grown = growth.of(player);
         return Optional.of(new StatusLine(vitals.mana(player), vitals.maxMana(player),
-                grown.level(), grown.experience(), grown.needed(), grown.points() + skills.points(player), profile(player).money(),
+                grown.level(), grown.experience(), grown.needed(), grown.points() + skills.points(player), money(player),
                 weapon.map(w -> w.item().getHoverName()), weapon.map(WeaponLookup.Weapon::level).orElse(0)));
     }
 
@@ -174,9 +178,13 @@ public final class Status implements CombatLookup {
                 growth(player),
                 skills.view(player, value(player, Stat.ATTACK)),
                 weapon(player).map(w -> new StatusView.Weapon(w.item().copy(), w.level(), w.maxLevel())),
-                profile(player).money(),
-                Materials.ids().stream().map(id -> new StatusView.Material(Materials.stack(id, 1), Materials.count(player.getInventory(), id))).toList(),
+                Stream.concat(money(player).stream(), Materials.ids().stream().map(id -> Materials.good(player.getInventory(), id))).toList(),
                 profile(player).unlocks().contains(MoveLessons.MOVES)));
+    }
+
+    private static List<Good> money(ServerPlayer player) {
+        PlayerProfile profile = profile(player);
+        return Currencies.ids().stream().filter(id -> id.equals(Currencies.GOLD) || profile.money(id) > 0).map(id -> Currencies.good(id, profile.money(id))).toList();
     }
 
     private StatusView.Growth growth(ServerPlayer player) {

@@ -22,7 +22,7 @@ public final class RuneViewClientTest implements FabricClientGameTest {
              TestDedicatedServerConnection connection = server.connect()) {
             context.waitFor(c -> c.player != null && c.level != null);
             context.runOnClient(c -> c.options.renderDistance().set(6));
-            run(server, "execute as @a run rpgmod class choose swordsman", "rpgmod level set @a 5",
+            run(server, "execute as @a run rpgmod class choose swordsman", "rpgmod level set @a 5", "execute as @a run rpgmod smith set 0 2",
                     "execute at @p run fill ~-8 ~ ~-3 ~8 ~5 ~20 minecraft:air", "execute at @p run fill ~-8 ~-1 ~-3 ~8 ~-1 ~20 minecraft:grass_block",
                     "execute as @p at @s run tp @s ~ ~ ~ 0 12");
             runes(context);

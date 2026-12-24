@@ -63,8 +63,8 @@ public final class RuneScreen extends RpgScreen<RunesView> {
                 () -> {
                     asked = "";
                     press(RuneWindow.WEAR, rune.id());
-                }).enabled(rune.wearable() || rune.worn()));
-        addRenderableWidget(forGood(x + width + 4, width, RuneWindow.MERGE, rune).enabled(rune.into().isPresent() && rune.count() >= 2));
+                }).enabled(rune.why().isEmpty() || rune.worn()));
+        addRenderableWidget(forGood(x + width + 4, width, RuneWindow.MERGE, rune).enabled(rune.merges() && rune.count() >= 2));
         addRenderableWidget(forGood(x + 2 * (width + 4), width, RuneWindow.DISCARD, rune).enabled(!rune.worn() || rune.count() >= 2));
     }
 
@@ -139,9 +139,9 @@ public final class RuneScreen extends RpgScreen<RunesView> {
         int color = RpgStyle.LACKING;
         if (line == null) {
             color = RpgStyle.TEXT_QUIET;
-            line = !rune.wearable() ? Component.translatable("screen.rpgmod.rune.other_class")
-                    : rune.into().<Component>map(into -> Component.translatable("screen.rpgmod.rune.into", Component.translatable(into)))
-                            .orElse(Component.translatable("screen.rpgmod.rune.highest"));
+            line = rune.why().<Component>map(Component::translatable)
+                    .or(() -> rune.into().map(into -> Component.translatable(rune.merges() ? "screen.rpgmod.rune.into" : "screen.rpgmod.rune.into_later", Component.translatable(into))))
+                    .orElse(Component.translatable("screen.rpgmod.rune.highest"));
         }
         graphics.text(font, RpgStyle.fit(font, line, width), x, buttonsY() - LINE - 2, color);
     }

@@ -31,7 +31,7 @@ public final class StatusViewClientTest implements FabricClientGameTest {
             run(server, "execute as @a run rpgmod class choose swordsman");
             run(server, "execute as @a run gamerule natural_health_regeneration false");
             run(server, "damage @p 13 minecraft:generic");
-            server.runOnServer(s -> PlayerProfiles.of(s).update(RpgWorldView.player(s).getUUID(), p -> p.withMoney(1350)));
+            server.runOnServer(s -> PlayerProfiles.of(s).update(RpgWorldView.player(s).getUUID(), p -> p.withMoney("gold", 1350)));
             run(server, "execute as @a run rpgmod smith supply", "execute as @a run rpgmod smith set 4");
             run(server, "execute as @a run rpgmod mana 35");
             context.waitTicks(12);

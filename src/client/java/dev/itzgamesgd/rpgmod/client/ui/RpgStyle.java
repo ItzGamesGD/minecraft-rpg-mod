@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.client.ui;
 
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.item.Good;
 import java.util.Locale;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.Minecraft;
@@ -51,6 +52,18 @@ public final class RpgStyle {
     /** A sunken field behind text or items. */
     public static void inset(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
         sprite(graphics, "inset", x, y, width, height);
+    }
+
+    /** A currency's or material's picture, 16 x 16. */
+    public static void good(GuiGraphicsExtractor graphics, Good good, int x, int y) {
+        good.icon().ifPresentOrElse(icon -> sprite(graphics, icon, x, y, 16, 16), () -> graphics.fakeItem(good.item(), x, y));
+    }
+
+    /** 1,350 as it is, 12,340 as 12.3k, so that it stays short. */
+    public static String amount(int count) {
+        if (count < 10_000) return String.format(Locale.ROOT, "%,d", count);
+        // Never more than there is.
+        return count < 1_000_000 ? number(count / 100 / 10.0) + "k" : number(count / 100_000 / 10.0) + "m";
     }
 
     /** A slot with the item in it. It only shows: nothing can be put in or taken out. */

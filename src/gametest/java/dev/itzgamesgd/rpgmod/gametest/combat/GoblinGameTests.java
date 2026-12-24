@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.gametest.combat;
 
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
+import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -64,10 +65,10 @@ public final class GoblinGameTests {
         BlockPos at = ctx.absolutePos(new BlockPos(1, 2, 1));
         player.snapTo(at.getX(), at.getY(), at.getZ());
         for (Goblin.Kind kind : Goblin.Kind.values()) {
-            int before = profiles.get(player.getUUID()).money();
+            int before = profiles.get(player.getUUID()).money(Currencies.GOLD);
             Goblin goblin = ctx.spawnWithNoFreeWill(Goblins.type(kind), 2, 2, 2);
             goblin.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(player), 1000);
-            ctx.assertTrue(profiles.get(player.getUUID()).money() > before, kind.id() + " should pay money");
+            ctx.assertTrue(profiles.get(player.getUUID()).money(Currencies.GOLD) > before, kind.id() + " should pay money");
         }
         ctx.assertTrue(Materials.exists("iron_scrap"), "goblins pay in iron scrap");
         ctx.getLevel().getServer().getPlayerList().remove(player);

@@ -75,7 +75,8 @@ public final class RuneWindow {
                 combat.skill(player, given.get(slot), slot).ifPresent(s -> skills.add(new RunesView.SkillNow(s.name(), s.icon(), s.mana(), s.cooldown(), s.damage())));
             }
             entries.add(new RunesView.Entry(id, rune.name(), rune.icon(), rune.grade(), state.count(id), state.worn().filter(id::equals).isPresent(),
-                    runes.forClass(player, rune).isPresent(), rune.mergesInto().flatMap(runes::rune).map(Rune::name), skills));
+                    Optional.of(runes.wearable(player, id)).filter(why -> why != Runes.Outcome.DONE).map(Runes.Outcome::key), rune.mergesInto().flatMap(runes::rune).map(Rune::name),
+                    rune.mergesInto().filter(into -> runes.wearable(player, into) != Runes.Outcome.TOO_HIGH).isPresent(), skills));
         }
         return new RunesView(entries, note);
     }

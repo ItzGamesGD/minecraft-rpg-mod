@@ -82,6 +82,11 @@
       "amount": 15
     },
     {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 8
+    },
+    {
       "type": "rpgmod:give_rune",
       "rune": "fire_1"
     }

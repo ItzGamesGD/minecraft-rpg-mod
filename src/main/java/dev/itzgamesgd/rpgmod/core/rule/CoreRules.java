@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.core.rule;
 
 import dev.itzgamesgd.rpgmod.core.data.Fields;
+import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
@@ -22,7 +23,7 @@ final class CoreRules {
         Rules.condition("rpgmod:any_of", fields -> new AnyOf(conditions(fields)));
         Rules.condition("rpgmod:not", fields -> new Not(Rules.condition(fields.get("condition"), fields.at("condition"))));
         Rules.condition("rpgmod:unlocked", fields -> new Unlocked(fields.text("unlock")));
-        Rules.effect("rpgmod:give_money", fields -> new GiveMoney(Amount.parse(fields.get("amount"), fields.at("amount"))));
+        Rules.effect("rpgmod:give_money", fields -> new GiveMoney(fields.optionalText("currency").orElse(Currencies.GOLD), Amount.parse(fields.get("amount"), fields.at("amount"))));
         Rules.effect("rpgmod:give_material", fields -> new GiveMaterial(fields.text("material"), Amount.parse(fields.get("amount"), fields.at("amount"))));
         Rules.effect("rpgmod:unlock", fields -> new Unlock(fields.text("unlock"), fields.optionalText("message")));
     }
@@ -92,13 +93,18 @@ final class CoreRules {
         }
     }
 
-    record GiveMoney(Amount amount) implements Effect {
+    record GiveMoney(String currency, Amount amount) implements Effect {
         @Override
         public void apply(RuleContext ctx) {
             ServerPlayer player = ctx.player();
             int money = amount.roll(player.getRandom());
-            profiles(player).update(player.getUUID(), p -> p.addMoney(money));
-            ctx.gained(Component.translatable("message.rpgmod.hunting.money", money));
+            profiles(player).update(player.getUUID(), p -> p.addMoney(currency, money));
+            ctx.gained(Component.translatable("message.rpgmod.hunting.material", Currencies.name(currency), money));
+        }
+
+        @Override
+        public void check(Consumer<String> problem) {
+            if (!Currencies.exists(currency)) problem.accept("gives unknown currency " + currency);
         }
     }
 
