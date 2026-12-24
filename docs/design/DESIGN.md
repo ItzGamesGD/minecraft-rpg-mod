@@ -27,6 +27,7 @@
 - **NPC와 대화 (결정 0026, 0029):** NPC는 `npcs` JSON, 말과 선택지는 `dialogues` JSON. 화면 아래 자체 대화창에서 말하고, 선택지는 `core.interact`에 등록한 동작을 연다. 첫 NPC는 대장장이이고, 잃은 직업 무기를 새로 주기도 한다.
 - **직업 무기 귀속 (결정 0025):** 버리거나 맡기거나 남에게 줄 수 없고, 죽어도 가진 채로 되살아난다.
 - **고블린 (결정 0028):** 이끼귀(맨손), 올리브귀(검), 동전주머니(창). 휘두르기 시작하고 0.45초, 0.55초, 0.7초 뒤에 맞는다(`mobs` JSON, 결정 0034). 마을 안에는 들어오지 않는다(결정 0033). 모델은 Blockbench 원본을 `tools/mobs/build.py`로 옮긴다.
+- **길가의 무리 (결정 0035):** `packs` JSON 하나가 무리 하나. 배치도의 길 옆 정해진 자리에 서 있다가, 쓰러지면 몇 분 뒤 사람이 안 볼 때 돌아온다. 빈터와 숲속 마을 사이에 고블린 무리 둘이 있다.
 - **회피와 패링 (결정 0034):** 모든 직업의 기본 동작. 숲속 마을에 처음 들어가면 열린다. 회피(왼쪽 Alt) 성공은 짧은 반격 창, 패링(R) 성공은 휘청임을 준다. 값은 `moves/shared.json`, 직업별 변형은 `moves/<직업>.json`.
 - **길 안내 (결정 0034):** 화면 왼쪽 위의 "현재 목표" 한 줄과 화살표. 단계는 `quests` JSON이고 장소에 들어가는 사건으로 넘어간다. 퀘스트의 씨앗이다.
 - **사냥 보상 (결정 0023):** 몹을 함께 잡은 사람 모두가 각자 돈과 강화 재료를 바로 받는다. 무리마다 `hunting` JSON 하나. 숲에서는 고블린 세 종류가 나오고(결정 0028), 산적과 정예는 아직 바닐라 몹이 대신한다. 돈은 사냥만으로 모자라고 길드 의뢰가 채운다.
@@ -95,7 +96,7 @@
 | # | 코어 | 패키지 | 맡는 것 |
 |---|---|---|---|
 | 1 | 플레이어 프로필 | `core.profile` | 직업, 돈, 해금 표시, 기능별 칸을 플레이어마다 한 곳에 저장(`PlayerProfiles`, SavedData `rpgmod:profiles`, 버전 붙은 형식, 결정 0017). 서버만 씀 |
-| 2 | 데이터 레지스트리 | `core.data` | 폴더 하나 = `DataFolder` 하나로 JSON을 읽고, 깨진 파일·끊긴 참조를 공용 GameTest가 잡음. 지금은 `classes`, `region_levels`, `materials`, `smithing`, `hunting`, `npcs`, `dialogues`, `moves`, `mobs`, `quests` (결정 0021~0034) |
+| 2 | 데이터 레지스트리 | `core.data` | 폴더 하나 = `DataFolder` 하나로 JSON을 읽고, 깨진 파일·끊긴 참조를 공용 GameTest가 잡음. 지금은 `classes`, `region_levels`, `materials`, `smithing`, `hunting`, `npcs`, `dialogues`, `moves`, `mobs`, `packs`, `quests` (결정 0021~0035) |
 | 3 | 조건·효과 | `core.rule` | 스킬, 강화, 퀘스트 보상, 대화가 함께 쓰는 부품. 부품은 그 데이터를 가진 패키지에 두고 등록 |
 | 4 | 이벤트 버스 | `core.event` | 처치, 획득, 대화, 지역 진입 같은 사건. 지금은 처치(`MobKilled`, 결정 0023), 장소와 지역 진입(`PlaceEntered`, `RegionEntered`, 결정 0034)이 있다. 퀘스트는 사건 단계 목록이고 튜토리얼은 퀘스트의 한 종류 |
 | 5 | 상호작용 | `core.interact` | 우클릭 → 대화, 상점, 강화소. NPC는 엔티티 + NPC id, 서는 곳은 장소 자리 기준. 대화와 강화는 만들었다 (결정 0026) |
@@ -111,7 +112,7 @@ S1 기획 한 줄 → S2 JSON → S3 임시 에셋 → S4 GameTest → S5 플레
 ## 6. 데이터
 
 - 콘텐츠는 datapack JSON, 코드는 엔진만 (결정 0004).
-- 예약된 폴더 (`core/RpgContent.java`): `data/rpgmod/zones`, `region_levels`, `waypoints`, `npcs`, `dialogues`, `quests`, `materials`(강화 재료), `hunting`(사냥 보상, 결정 0023), `smithing`(직업별 강화 단계, 결정 0022), `classes`(직업과 시작 장비, 결정 0017), `moves`(회피와 패링, 결정 0034), `mobs`(몹의 공격 시간, 결정 0034).
+- 예약된 폴더 (`core/RpgContent.java`): `data/rpgmod/zones`, `region_levels`, `waypoints`, `npcs`, `dialogues`, `quests`, `materials`(강화 재료), `hunting`(사냥 보상, 결정 0023), `smithing`(직업별 강화 단계, 결정 0022), `classes`(직업과 시작 장비, 결정 0017), `moves`(회피와 패링, 결정 0034), `mobs`(몹의 공격 시간, 결정 0034), `packs`(길가의 무리, 결정 0035).
 - 검증: Gradle `validateResourceJson`(모든 JSON 파싱)과 GameTest `SkeletonGameTests.contentJsonLoadsAsObjects`(실제 서버가 읽은 JSON 확인).
 - 폴더별 내용 검사는 공용 GameTest `registeredContentFoldersLoadCleanly` 하나가 맡는다. 새 폴더는 `DataFolders.register`로 등록만 하면 검사에 들어간다 (결정 0018, 0021).
 

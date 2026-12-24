@@ -1,0 +1,19 @@
+package dev.itzgamesgd.rpgmod.core;
+
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+
+/**
+ * Where the roads of the RPG world run (decision 0032), for features that put something beside one. Published by the
+ * zone feature. Empty in a world that is not the 'RPG' world type, and for a road or a stretch the layout does not have.
+ */
+public interface TrailLookup {
+    /**
+     * A column at a road. The height is the caller's to find.
+     *
+     * @param at   blocks along the road from its start
+     * @param side blocks to the right of whoever walks it from its start, or to the left if negative; 0 is its middle
+     */
+    Optional<BlockPos> column(MinecraftServer server, String trailId, int at, int side);
+}

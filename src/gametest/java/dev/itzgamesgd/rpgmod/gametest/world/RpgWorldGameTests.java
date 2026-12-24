@@ -65,6 +65,26 @@ public final class RpgWorldGameTests {
         return resolver.getNoiseBiome(QuartPos.fromBlock((int) Math.floor(x)), QuartPos.fromBlock(64), QuartPos.fromBlock((int) Math.floor(z)));
     }
 
+    /** Decision 0035: the files of the packs name real spots, away from the village and the start. */
+    @GameTest
+    public void everyPackHasASpotOnItsRoad(GameTestHelper ctx) throws java.io.IOException {
+        RegionLayout layout = rpgBiomeSource(ctx.getLevel().registryAccess()).layout();
+        var files = ctx.getLevel().getServer().getResourceManager().listResources("packs", id -> id.getPath().endsWith(".json"));
+        ctx.assertTrue(files.size() >= 2, "the road has its packs");
+        for (var file : files.entrySet()) {
+            try (var reader = file.getValue().openAsReader()) {
+                var pack = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+                var at = dev.itzgamesgd.rpgmod.zone.RpgWorld.column(layout, pack.get("trail").getAsString(), pack.get("at").getAsInt(), pack.get("side").getAsInt())
+                        .orElseThrow(() -> new AssertionError(file.getKey() + " is on no road"));
+                for (PlaceSlot place : layout.places()) {
+                    double away = Math.hypot(layout.centerOf(place).x() - at.getX(), layout.centerOf(place).z() - at.getZ());
+                    ctx.assertTrue(away > place.radius() + 45, file.getKey() + " is only " + Math.round(away) + " blocks from the middle of " + place.id());
+                }
+            }
+        }
+        ctx.succeed();
+    }
+
     @GameTest
     public void rpgWorldTypeIsRegisteredAndListed(GameTestHelper ctx) {
         RegistryAccess registries = ctx.getLevel().registryAccess();

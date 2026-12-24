@@ -5,6 +5,7 @@ import dev.itzgamesgd.rpgmod.core.RegionLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
+import dev.itzgamesgd.rpgmod.core.TrailLookup;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
 import dev.itzgamesgd.rpgmod.zone.structure.SiteStructure;
 import dev.itzgamesgd.rpgmod.zone.world.LandmarkLakeFeature;
@@ -76,6 +77,7 @@ public final class ZoneModule implements RpgModule {
         RpgWorld world = new RpgWorld();
         services.register(RegionLookup.class, world);
         services.register(PlaceLookup.class, world);
+        services.register(TrailLookup.class, world);
         ServerLifecycleEvents.SERVER_STARTED.register(server -> RpgWorld.layout(server).ifPresent(layout -> {
             if (server.overworld().getGameTime() == 0L) startAt(server.overworld(), layout.start(), layout.startYaw());
             int added = ZoneRegistry.of(server).seed(layout);

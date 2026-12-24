@@ -19,6 +19,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -73,6 +74,8 @@ public final class Goblin extends Monster implements Staggers {
     private static final byte SPOTTED_EVENT = 71;
     private static final byte STAGGER_EVENT = 72;
     private static final int HOP_TICKS = 22;
+    /** How far from its pack's spot (decision 0035) it goes after someone, in blocks. */
+    public static final int CHASE = 40;
 
     /** Client only: when each animation started. */
     public final AnimationState swinging = new AnimationState();
@@ -148,6 +151,8 @@ public final class Goblin extends Monster implements Staggers {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(2, new StrikeGoal());
+        // Only for one that belongs somewhere.
+        goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 1.0));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
@@ -174,7 +179,7 @@ public final class Goblin extends Monster implements Staggers {
         if (tickCount % 10 != 0) return;
         // Whoever reaches a safe place is left alone, and a goblin that ran in after them turns around.
         LivingEntity target = getTarget();
-        if (target != null && Goblins.isSafe(level, target.getX(), target.getZ())) setTarget(null);
+        if (target != null && (Goblins.isSafe(level, target.getX(), target.getZ()) || tooFarFromHome(target))) setTarget(null);
         if (Goblins.isSafe(level, getX(), getZ())) {
             setTarget(null);
             Vec3 out = Goblins.wayOut(level, position());
@@ -202,10 +207,17 @@ public final class Goblin extends Monster implements Staggers {
         return swung > 0 && swung < pattern().strike();
     }
 
-    /** Whoever is in a safe place is not a target, not even for a blow that was already on its way. */
+    private boolean tooFarFromHome(LivingEntity target) {
+        return hasHome() && Math.hypot(target.getX() - getHomePosition().getX(), target.getZ() - getHomePosition().getZ()) > CHASE;
+    }
+
+    /**
+     * Whoever is in a safe place is not a target, not even for a blow that was already on its way. Nor is, for one of a
+     * pack, whoever has got away from its spot.
+     */
     @Override
     public boolean canAttack(LivingEntity target) {
-        return super.canAttack(target) && !(level() instanceof ServerLevel level && Goblins.isSafe(level, target.getX(), target.getZ()));
+        return super.canAttack(target) && !tooFarFromHome(target) && !(level() instanceof ServerLevel level && Goblins.isSafe(level, target.getX(), target.getZ()));
     }
 
     private boolean reaches(LivingEntity target) {

@@ -1,0 +1,138 @@
+package dev.itzgamesgd.rpgmod.combat.pack;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Puts the packs' mobs where they belong. They exist only while someone is around: they appear out of sight as a player
+ * comes along and are taken away once everybody has left. Only who has fallen is remembered ({@link PackMemory}).
+ */
+public final class PackKeeper {
+    /** They appear when someone is this near, but not while someone is as near as {@link #SEEN}. */
+    public static final int COMES = 64;
+    public static final int SEEN = 32;
+    /** And go when nobody is this near any more. */
+    public static final int LEAVES = 96;
+    /** On every mob of a pack, so that one that was saved with its chunk is recognized. */
+    public static final String TAG = "rpgmod.pack";
+    /** How much higher or lower than the road they may stand. */
+    private static final int SLOPE = 5;
+
+    private record Member(String pack, int number) {
+    }
+
+    private final Map<Member, Mob> standing = new HashMap<>();
+    private final List<Entity> strays = new ArrayList<>();
+
+    /**
+     * Looks after one pack. Call it about once a second.
+     *
+     * @param road    the middle of the road where the pack is, at the height one walks at
+     * @param home    the column they gather around
+     * @param players where everyone is who counts
+     */
+    public void tend(ServerLevel level, String id, Pack pack, BlockPos road, BlockPos home, List<Vec3> players) {
+        standing.values().removeIf(Entity::isRemoved);
+        double nearest = players.stream().mapToDouble(p -> Math.hypot(p.x - home.getX() - 0.5, p.z - home.getZ() - 0.5)).min().orElse(Double.MAX_VALUE);
+        if (nearest > LEAVES) {
+            dismiss(id);
+            return;
+        }
+        if (nearest > COMES || nearest <= SEEN) return;
+        PackMemory memory = PackMemory.of(level.getServer());
+        if (memory.due(id, level.getGameTime())) memory.forget(id);
+        for (int i = 0; i < pack.members().size(); i++) {
+            Member member = new Member(id, i);
+            if (!standing.containsKey(member) && !memory.hasFallen(id, i)) place(level, member, pack, road, home);
+        }
+    }
+
+    private void place(ServerLevel level, Member member, Pack pack, BlockPos road, BlockPos home) {
+        Identifier mobId = pack.members().get(member.number);
+        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(mobId).orElse(null);
+        if (type == null) return;
+        BlockPos at = spot(level, type, road, home, pack.spread());
+        if (!(type.create(level, null, at, EntitySpawnReason.EVENT, false, false) instanceof Mob mob)) return;
+        // Stays however long someone lingers nearby, and does not count towards the game's limit on monsters.
+        mob.setPersistenceRequired();
+        mob.setHomeTo(home.atY(road.getY()), pack.spread() + 2);
+        mob.addTag(TAG);
+        // First, so that it is not taken for a stray as it joins the world.
+        standing.put(member, mob);
+        level.addFreshEntity(mob);
+    }
+
+    /** Free ground near the pack's spot; the road itself, which nothing grows on, if there is none. */
+    private static BlockPos spot(ServerLevel level, EntityType<?> type, BlockPos road, BlockPos home, int spread) {
+        RandomSource random = level.getRandom();
+        for (int attempt = 0; attempt < 24; attempt++) {
+            BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    home.offset(random.nextInt(2 * spread + 1) - spread, 0, random.nextInt(2 * spread + 1) - spread));
+            if (Math.abs(at.getY() - road.getY()) <= SLOPE && SpawnPlacementTypes.ON_GROUND.isSpawnPositionOk(level, at, type)
+                    && level.noCollision(type.getSpawnAABB(Vec3.atBottomCenterOf(at)))) return at;
+        }
+        return road;
+    }
+
+    /** Call it when any mob dies. */
+    public void fell(Mob mob, Map<Identifier, Pack> packs) {
+        if (!mob.entityTags().contains(TAG)) return;
+        standing.forEach((member, m) -> {
+            Pack pack = packs.get(Identifier.parse(member.pack));
+            if (m == mob && pack != null) fell(mob, pack, member);
+        });
+    }
+
+    private static void fell(Mob mob, Pack pack, Member member) {
+        PackMemory.of(mob.level().getServer()).fell(member.pack, member.number, mob.level().getGameTime() + pack.respawnSeconds() * 20L);
+    }
+
+    /** Call it when anything joins the world: what was saved with a chunk is not one of ours any more. */
+    void loaded(Entity entity) {
+        if (entity.entityTags().contains(TAG) && !standing.containsValue(entity)) strays.add(entity);
+    }
+
+    /** Takes the strays away. Not while they join: the game does not expect that. */
+    void sweep() {
+        strays.forEach(Entity::discard);
+        strays.clear();
+    }
+
+    /** Takes away the mobs of packs whose file is gone since the last {@code /reload}. */
+    void keepOnly(Set<Identifier> packs) {
+        standing.keySet().stream().map(Member::pack).distinct().filter(id -> !packs.contains(Identifier.parse(id))).toList().forEach(this::dismiss);
+    }
+
+    private void dismiss(String pack) {
+        standing.entrySet().removeIf(e -> {
+            if (!e.getKey().pack.equals(pack)) return false;
+            e.getValue().discard();
+            return true;
+        });
+    }
+
+    /** Those of a pack that are in the world now. */
+    public List<Mob> standing(String pack) {
+        return standing.entrySet().stream().filter(e -> e.getKey().pack.equals(pack) && e.getValue().isAlive()).map(Map.Entry::getValue).toList();
+    }
+
+    void clear() {
+        standing.clear();
+        strays.clear();
+    }
+}
