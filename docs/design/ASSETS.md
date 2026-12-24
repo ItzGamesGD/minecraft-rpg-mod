@@ -22,7 +22,8 @@
 | `rpgmod:mossear_goblin`, `oliveear_goblin`, `coinpouch_goblin` | 몹 | 완성 | 현서님이 준 Blockbench 모델 (`tools/mobs/source`). 소리는 바닐라 피글린 | 숲, 고블린의 소굴 (결정 0028) |
 | `rpgmod:bandit` | 몹 | 임시 | 사람 몸 + `tools/skins/build.py`가 그린 스킨. 소리는 바닐라 변명자 | 산적 두목의 부하 (결정 0040) |
 | `rpgmod:bandit_chief` | 보스 | 임시 | 사람 몸을 키운 모습 + `tools/skins/build.py`가 그린 스킨, 철 도끼. 소리는 바닐라 변명자. 3D 모델은 현서님이 맡기는 중 | 산적 두목 (결정 0038) |
-| `rpgmod:panel`, `title`, `button*`, `inset`, `slot`, `pip*`, `arrow`, `coin` | 창 그림 (`textures/gui/sprites`) | 임시 | `tools/ui/build.py`가 그린 그림 | 모든 모드 창 (결정 0024) |
+| `rpgmod:health_potion` | 아이템 | 바닐라 대체 | 바닐라 물약 + 이름과 색 | 시작 장비, 상자 (결정 0046) |
+| `rpgmod:panel`, `title`, `button*`, `inset`, `slot`, `pip*`, `arrow`, `coin*`, `bar*` | 창 그림 (`textures/gui/sprites`) | 임시 | `tools/ui/build.py`가 그린 그림 | 모든 모드 창 (결정 0024), 체력과 마나 바 (결정 0046) |
 | `MoveCues`의 `WARNING`, `DODGE`, `DODGED`, `GUARD`, `PARRIED`, `COUNTER`, `DAZED`, `ROAR`, `BROKEN` | 소리와 이펙트 | 바닐라 대체 | 바닐라 소리와 파티클 | 회피, 패링, 공격 예고 (결정 0034), 보스 (결정 0038) |
 | `rpgmod:duelist` | 몹 (E1 정예) | 바닐라 대체 | 위더 스켈레톤 + 돌 검 | E1 전투 실험 (PR #7) |
 | `rpgmod:dash_slash` | 스킬 아이콘 | 바닐라 대체 | 아이콘 없음 | 기사 스킬 (E1) |

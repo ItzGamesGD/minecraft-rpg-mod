@@ -20,7 +20,8 @@ import net.minecraft.resources.Identifier;
  *   "order": 1,                       // place on the selection screen
  *   "name": "class.rpgmod.swordsman", // translation key
  *   "selectable": true,               // false: listed, but not open yet
- *   "health": 20, "mana": 100,        // shown on the selection screen
+ *   "health": 20, "mana": 100,        // health is only shown; mana is what there is (decision 0046)
+ *   "recovery": { "health": 1, "mana": 4 }, // each second: health out of a fight, mana always
  *   "stats": { "attack": 4, ... },    // 1 to 5 for each of STATS, to compare classes; nothing in combat reads them
  *   "preview": { "weapon": "minecraft:iron_sword", "outfit": [ "minecraft:iron_helmet" ] }, // on the screen's figure
  *   "kit": {                          // given once, when the class is picked
@@ -33,7 +34,7 @@ import net.minecraft.resources.Identifier;
  * Item stacks use the game's own item stack format ({@code id}, {@code count}, {@code components}).
  */
 public record ClassDefinition(String id, int order, String name, boolean selectable, Optional<JsonObject> weapon,
-                              List<JsonObject> items, Show show) {
+                              List<JsonObject> items, Show show, Recovery recovery) {
     /** The relative stats, in the order the screen lists them. */
     public static final List<String> STATS = List.of("attack", "sustain", "defense", "mobility", "range");
 
@@ -43,6 +44,11 @@ public record ClassDefinition(String id, int order, String name, boolean selecta
             stats = List.copyOf(stats);
             outfit = List.copyOf(outfit);
         }
+    }
+
+    /** How much comes back each second: health once a fight is over, mana all the time (decision 0046). */
+    public record Recovery(double health, double mana) {
+        public static final Recovery USUAL = new Recovery(1, 4);
     }
 
     private static final Pattern ID = Pattern.compile("[a-z0-9_]+");
@@ -73,7 +79,7 @@ public record ClassDefinition(String id, int order, String name, boolean selecta
         if (selectable && weapon.isEmpty()) {
             throw new IllegalArgumentException("class " + id + " is selectable but its kit has no weapon");
         }
-        return new ClassDefinition(id, order, name, selectable, weapon, items, show(json, id));
+        return new ClassDefinition(id, order, name, selectable, weapon, items, show(json, id), recovery(json, id));
     }
 
     private static Show show(JsonObject json, String id) {
@@ -97,6 +103,19 @@ public record ClassDefinition(String id, int order, String name, boolean selecta
         }
         return new Show(json.has("health") ? integer(json, id, "health") : 20, json.has("mana") ? integer(json, id, "mana") : 100,
                 stats, weapon, outfit);
+    }
+
+    private static Recovery recovery(JsonObject json, String id) {
+        if (!json.has("recovery")) return Recovery.USUAL;
+        JsonObject given = object(json.get("recovery"), id, "recovery");
+        return new Recovery(perSecond(given, id, "health"), perSecond(given, id, "mana"));
+    }
+
+    private static double perSecond(JsonObject given, String id, String field) {
+        if (!given.has(field)) throw new IllegalArgumentException("class " + id + ": recovery." + field + " is missing");
+        double value = given.get(field).getAsDouble();
+        if (!(value >= 0) || Double.isInfinite(value)) throw new IllegalArgumentException("class " + id + ": recovery." + field + " cannot be " + value);
+        return value;
     }
 
     private static int integer(JsonObject json, String id, String field) {

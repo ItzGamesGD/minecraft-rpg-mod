@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
+import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -42,6 +43,11 @@ public final class Materials {
 
     public static boolean exists(String id) {
         return folder.get(RpgIds.id(id)).isPresent();
+    }
+
+    /** Every material there is, in the order of their ids. */
+    public static List<String> ids() {
+        return folder.all().keySet().stream().map(Identifier::getPath).toList();
     }
 
     public static Component name(String id) {

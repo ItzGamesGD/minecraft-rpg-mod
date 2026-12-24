@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.gear.smithing;
 
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.WeaponLookup;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
@@ -12,17 +13,21 @@ import java.util.Optional;
 import java.util.SortedMap;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 
 /**
  * The smithing rules (decision 0021), server only. The window, the smith and the commands all go through
  * {@link #smith}, which checks everything again and pays and raises in one go.
  */
-public final class Smithing {
+public final class Smithing implements WeaponLookup {
     /** The unlock a player gets when their weapon reaches the last step. It opens the fight that leads to breakthrough. */
     public static final String MAX_UNLOCK = "weapon_max";
 
@@ -81,6 +86,17 @@ public final class Smithing {
     /** The player's own class weapon, if they carry it. */
     public Optional<ItemStack> weapon(ServerPlayer player) {
         return profile(player).classId().flatMap(classId -> weapon(player.getInventory(), classId));
+    }
+
+    /** With the player's own 1, as the item's tooltip counts it. */
+    static double attack(ItemStack weapon) {
+        return weapon.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY)
+                .compute(Attributes.ATTACK_DAMAGE, 1, EquipmentSlot.MAINHAND);
+    }
+
+    @Override
+    public Optional<Weapon> of(ServerPlayer player) {
+        return trackOf(player).flatMap(track -> weapon(player).map(item -> new Weapon(item, state(player).level(), track.maxLevel(), attack(item))));
     }
 
     public WeaponState state(ServerPlayer player) {

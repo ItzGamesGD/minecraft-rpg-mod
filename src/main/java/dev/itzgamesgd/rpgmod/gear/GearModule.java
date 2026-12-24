@@ -3,6 +3,7 @@ package dev.itzgamesgd.rpgmod.gear;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
+import dev.itzgamesgd.rpgmod.core.WeaponLookup;
 import dev.itzgamesgd.rpgmod.core.interact.Interactions;
 import dev.itzgamesgd.rpgmod.gear.bound.BoundItems;
 import dev.itzgamesgd.rpgmod.gear.smithing.Smithing;
@@ -27,6 +28,7 @@ public final class GearModule implements RpgModule {
         Smithing rules = new Smithing();
         SmithingWindow opened = new SmithingWindow(rules);
         smithing = rules;
+        services.register(WeaponLookup.class, rules);
         BoundItems.install();
         Interactions.register(RpgIds.id("smithing"), opened::openFromTalk);
         window = opened;

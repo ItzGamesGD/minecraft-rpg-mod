@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.client.ui;
 
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import java.util.Locale;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -32,6 +33,11 @@ public final class RpgStyle {
     /** Draws a sprite at this size. Frames keep their corners; pictures are meant for their own size. */
     public static void sprite(GuiGraphicsExtractor graphics, String name, int x, int y, int width, int height) {
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, RpgIds.id(name), x, y, width, height);
+    }
+
+    /** 9.5 as it is, 7.0 as 7. */
+    public static String number(double value) {
+        return value == Math.rint(value) ? Long.toString((long) value) : String.format(Locale.ROOT, "%.1f", value);
     }
 
     /** A sunken field behind text or items. */
