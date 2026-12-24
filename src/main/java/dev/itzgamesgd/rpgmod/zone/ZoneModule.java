@@ -29,6 +29,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -81,7 +82,10 @@ public final class ZoneModule implements RpgModule {
         services.register(PlaceLookup.class, world);
         services.register(TrailLookup.class, world);
         ServerLifecycleEvents.SERVER_STARTED.register(server -> RpgWorld.layout(server).ifPresent(layout -> {
-            if (server.overworld().getGameTime() == 0L) startAt(server.overworld(), layout.start(), layout.startYaw());
+            if (server.overworld().getGameTime() == 0L) {
+                startAt(server.overworld(), layout.start(), layout.startYaw());
+                settle(server);
+            }
             int added = ZoneRegistry.of(server).seed(layout);
             LOGGER.info("RPG world: map radius {}, {} regions, {} places recorded ({} new)", layout.radius(),
                     layout.regionIds().size(), ZoneRegistry.of(server).places().size(), added);
@@ -95,6 +99,18 @@ public final class ZoneModule implements RpgModule {
             ZoneCommands.register(dispatcher, services);
             BarrierCommands.register(dispatcher);
         });
+    }
+
+    /** What a new 'RPG' world is played with (decision 0042). Only once, so that whoever runs it can change any of it. */
+    private static void settle(MinecraftServer server) {
+        GameRules rules = server.overworld().getGameRules();
+        rules.set(GameRules.ADVANCE_TIME, false, server);
+        rules.set(GameRules.KEEP_INVENTORY, true, server);
+        // The mod's own packs and bosses come all the same.
+        rules.set(GameRules.SPAWN_MONSTERS, false, server);
+        rules.set(GameRules.SPAWN_PATROLS, false, server);
+        rules.set(GameRules.SPAWN_PHANTOMS, false, server);
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "time set 6000");
     }
 
     /** Moves the world spawn of a new world to the layout's start, so players do not begin in the crown of the World Tree. */

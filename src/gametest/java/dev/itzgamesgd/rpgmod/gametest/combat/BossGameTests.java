@@ -134,8 +134,10 @@ public final class BossGameTests {
             ctx.assertTrue(Math.abs(lost - damage) < 0.01, action.animation() + " should hurt for " + damage + ", did " + lost);
             if (!seen.contains(action.animation())) seen.add(action.animation());
             if (seen.size() == 3) fight.leave();
-            // Which attack comes is chance. With both cuts seen, step to where only the smash reaches.
-            else if (seen.contains("sweep") && seen.contains("double")) fight.put(player, 4.2);
+        });
+        // Which attack comes is chance. With both cuts seen, step to where only the smash reaches, but not between two blows.
+        fight.eachTick(() -> {
+            if (seen.contains("sweep") && seen.contains("double") && fight.boss.attackTicks() < 0) fight.put(player, 4.2);
         });
     }
 
@@ -243,13 +245,13 @@ public final class BossGameTests {
             fight.hurt(player, 20);
             ctx.assertTrue(fight.boss.getHealth() == before, "nobody hurts it from outside");
         });
-        ctx.runAfterDelay(140, () -> {
+        ctx.runAfterDelay(340, () -> {
             ctx.assertTrue(!fight.boss.fighting() && !fight.boss.inSecondPhase(), "the fight should be over");
             ctx.assertTrue(LOSERS.contains(player.getUUID()), "whoever left should be told that it was lost");
             ctx.assertTrue(fight.boss.getHealth() == fight.plan.health(), "it should be whole again, has " + fight.boss.getHealth());
             fight.put(player, 2);
         });
-        ctx.runAfterDelay(150, () -> {
+        ctx.runAfterDelay(350, () -> {
             ctx.assertTrue(fight.boss.fighting(), "whoever comes back can try again");
             fight.leave();
         });

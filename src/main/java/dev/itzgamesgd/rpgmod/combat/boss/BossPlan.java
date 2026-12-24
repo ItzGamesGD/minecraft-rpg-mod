@@ -16,7 +16,7 @@ import net.minecraft.resources.Identifier;
  *
  * <pre>{@code
  * {
- *   "health": 800,
+ *   "health": 400,
  *   "health_per_extra_player": 0.5,          // so much tougher for each player after the first
  *   "second_phase_at": 0.5,                  // of its health
  *   "arena": 14,                             // blocks around its spot that the fight stays in
@@ -41,7 +41,7 @@ import net.minecraft.resources.Identifier;
  *   "site": {                                // optional: where it comes out by itself, see Site
  *     "place": "forest_clearing", "for": "bandit_request", "until": "bandit_chief_down",
  *     "respawn_seconds": 600, "entrance": [-13, 0],
- *     "minions": {"mob": "rpgmod:bandit", "at_start": 2, "second_phase": 2}
+ *     "minions": {"mob": "rpgmod:bandit", "at_start": 2, "second_phase": 1}
  *   }
  * }
  * }</pre>

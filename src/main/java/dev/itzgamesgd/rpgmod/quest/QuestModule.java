@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.quest;
 
+import dev.itzgamesgd.rpgmod.core.HuntLookup;
 import dev.itzgamesgd.rpgmod.core.NpcLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
@@ -17,7 +18,8 @@ public final class QuestModule implements RpgModule {
 
     @Override
     public void initialize(RpgServices services) {
-        quests = new Quests(services.require(PlaceLookup.class), services.require(TrailLookup.class), services.require(NpcLookup.class));
+        quests = new Quests(services.require(PlaceLookup.class), services.require(TrailLookup.class), services.require(NpcLookup.class),
+                () -> services.find(HuntLookup.class));
         quests.install();
     }
 

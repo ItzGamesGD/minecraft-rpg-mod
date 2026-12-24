@@ -1,5 +1,5 @@
 {
-  "health": 800,
+  "health": 400,
   "health_per_extra_player": 0.5,
   "second_phase_at": 0.5,
   "arena": 14,
@@ -28,6 +28,6 @@
     "until": "bandit_chief_down",
     "respawn_seconds": 600,
     "entrance": [-13, 0],
-    "minions": { "mob": "rpgmod:bandit", "at_start": 2, "second_phase": 2 }
+    "minions": { "mob": "rpgmod:bandit", "at_start": 2, "second_phase": 1 }
   }
 }

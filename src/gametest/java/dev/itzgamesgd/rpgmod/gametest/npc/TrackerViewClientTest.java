@@ -63,14 +63,14 @@ public final class TrackerViewClientTest implements FabricClientGameTest {
             context.waitTicks(5);
             expect(context, 60F, "back in first person");
 
-            // Then to talk to the guard, to kill, to deliver: no arrow. Then to the capital: there again.
+            // To talk to the guard, to kill, to deliver, to the capital: always (decision 0043).
             for (int stage = 1; stage <= 4; stage++) {
                 server.runOnServer(s -> RpgWorldView.command(s, "execute as @a run rpgmod quest skip @s"));
                 context.waitTicks(25);
                 int now = server.computeOnServer(s -> QuestModule.quests().current(RpgWorldView.player(s)).orElseThrow().index());
                 if (now != stage) throw new AssertionError("expected stage " + stage + ", got " + now);
                 boolean shown = context.computeOnClient(c -> QuestTracker.INSTANCE.angle(1).isPresent());
-                if (shown != (stage == 4)) throw new AssertionError("stage " + stage + (shown ? " shows" : " does not show") + " the arrow");
+                if (!shown) throw new AssertionError("stage " + stage + " does not show the arrow");
                 if (stage == 1) context.takeScreenshot("trackerview-10-talk-stage");
             }
             System.out.println("RPG_TRACKERVIEW_COMPLETE");

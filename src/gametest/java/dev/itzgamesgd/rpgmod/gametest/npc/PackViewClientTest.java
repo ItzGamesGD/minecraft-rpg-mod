@@ -35,6 +35,12 @@ public final class PackViewClientTest implements FabricClientGameTest {
             context.runOnClient(c -> c.options.renderDistance().set(8));
             RegionLayout layout = server.computeOnServer(s -> RpgWorld.layout(s).orElseThrow());
             Trail road = layout.trails().getFirst();
+            String rules = server.computeOnServer(s -> {
+                var r = s.overworld().getGameRules();
+                return r.get(net.minecraft.world.level.gamerules.GameRules.ADVANCE_TIME) + " " + r.get(net.minecraft.world.level.gamerules.GameRules.KEEP_INVENTORY)
+                        + " " + r.get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MONSTERS);
+            });
+            if (!rules.equals("false true false")) throw new AssertionError("a new world should come settled, has " + rules);
             server.runOnServer(s -> {
                 RpgWorldView.command(s, "time set 6000");
                 RpgWorldView.command(s, "weather clear");
@@ -62,7 +68,13 @@ public final class PackViewClientTest implements FabricClientGameTest {
             }
             if (!chased) throw new AssertionError("the pack let someone pass");
             System.out.println("RPG_PACKVIEW seen " + (passed - 4 - PACKS[1]) + " blocks from the middle of the pack");
-            context.waitTicks(30);
+            // And reached, by someone who just stands there (decision 0042).
+            boolean reached = false;
+            for (int i = 0; i < 40 && !reached; i++) {
+                context.waitTicks(5);
+                reached = server.computeOnServer(s -> goblins(s).stream().anyMatch(g -> g.distanceTo(RpgWorldView.player(s)) < 3));
+            }
+            if (!reached) throw new AssertionError("the pack never came close");
             RpgWorldView.shot(context, connection, "packview-0" + shot + "-chased");
             stand(server, connection, road, PACKS[1] - 60);
             context.waitTicks(300);

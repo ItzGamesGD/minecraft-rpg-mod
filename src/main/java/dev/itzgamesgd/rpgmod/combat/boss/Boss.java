@@ -56,9 +56,9 @@ public final class Boss extends Monster implements Staggers {
     /** How far above or below its spot someone still counts as being there. */
     private static final double HEIGHT = 8;
     /** Someone in the fight may be this much further out before they count as gone. */
-    private static final double EDGE = 4;
+    private static final double EDGE = 16;
     /** How long everyone has to be gone. Long enough to come back from a step too far. */
-    static final int GIVE_UP_TICKS = 100;
+    static final int GIVE_UP_TICKS = 300;
     private static final int ROAR_TICKS = 30;
     /** Before its first attack, and once it is back on its feet. */
     private static final int BREATH = 30;
@@ -181,6 +181,7 @@ public final class Boss extends Monster implements Staggers {
             return;
         }
         nobodyFor = fighters.isEmpty() ? nobodyFor + 1 : 0;
+        if (nobodyFor % 20 == 1) warnWhoLeft(level);
         if (nobodyFor >= GIVE_UP_TICKS) {
             lost(level);
             // At its own place it goes back into the trees, and comes out again for whoever walks in (BossSites).
@@ -223,6 +224,15 @@ public final class Boss extends Monster implements Staggers {
         if (--entranceLeft > 0) return;
         getNavigation().stop();
         act(BossAction.NONE);
+    }
+
+    /** Tells whoever walked away what it costs and how long they have. */
+    private void warnWhoLeft(ServerLevel level) {
+        Component text = Component.translatable("message.rpgmod.boss.leaving", (GIVE_UP_TICKS - nobodyFor) / 20 + 1);
+        for (UUID id : fought) {
+            ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
+            if (player != null && player.isAlive() && player.level() == level) player.sendOverlayMessage(text);
+        }
     }
 
     private void lost(ServerLevel level) {

@@ -31,6 +31,8 @@ public final class GoblinViewClientTest implements FabricClientGameTest {
             PlaceLookup.Anchor village = server.computeOnServer(s -> {
                 RpgWorldView.command(s, "time set 6000");
                 RpgWorldView.command(s, "weather clear");
+                // Off in a new world (decision 0042).
+                RpgWorldView.command(s, "gamerule spawn_monsters true");
                 return new RpgWorld().anchor(s, "forest_village").orElseThrow();
             });
             // Out into the forest by day, and wait for the first of them.

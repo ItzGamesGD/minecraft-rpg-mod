@@ -14,13 +14,13 @@ import org.joml.Vector3f;
 /** Draws the tracker's arrow: a gold one under a slightly larger dark one, hanging overhead and seen from below. */
 public final class TrackerArrow extends PictureInPictureRenderer<TrackerArrow.State> {
     /**
-     * @param angle degrees clockwise from straight ahead, which is up on the screen
+     * @param angle degrees clockwise from straight ahead, which is away from whoever looks
      * @param below degrees below it that it is seen from; 0 is from the side, 90 from straight below
      */
     public record State(float angle, float below, int x0, int y0, int x1, int y1) implements PictureInPictureRenderState {
         @Override
         public float scale() {
-            return 17;
+            return 15;
         }
 
         @Override
@@ -40,7 +40,7 @@ public final class TrackerArrow extends PictureInPictureRenderer<TrackerArrow.St
     private static final Vector3f LIGHT = new Vector3f(-0.35F, -0.75F, 0.55F).normalize();
 
     /** How far away it is looked at from; the nearer, the more its far end shrinks. */
-    private static final float EYE = 5;
+    private static final float EYE = 2.6F;
 
     /** The outline from the tip, clockwise from above. x is right, z is towards whoever looks. */
     private static final float[][] SHAPE = {{0, -1}, {0.72F, -0.05F}, {0.28F, -0.05F}, {0.28F, 0.85F}, {-0.28F, 0.85F}, {-0.28F, -0.05F}, {-0.72F, -0.05F}};
@@ -63,9 +63,9 @@ public final class TrackerArrow extends PictureInPictureRenderer<TrackerArrow.St
 
     @Override
     protected void renderToTexture(State state, PoseStack pose, SubmitNodeCollector collector) {
-        // Something flat overhead that points ahead points down on the screen, which reads as "behind you". So the arrow
-        // leans the other way: its underside still shows, and ahead is up.
-        Quaternionf turn = new Quaternionf().rotateX((float) Math.toRadians(-state.below)).rotateY((float) Math.toRadians(state.angle - 180));
+        // As something overhead really is: its underside shows, and what is ahead is farther off, so smaller and lower on the
+        // screen. Leaning it the other way, with ahead up, showed exactly what one that points backwards looks like.
+        Quaternionf turn = new Quaternionf().rotateX((float) Math.toRadians(-state.below)).rotateY((float) Math.toRadians(-state.angle));
         collector.submitCustomGeometry(pose, RenderTypes.debugQuads(), (at, buffer) -> {
             plate(at, buffer, turn, LARGER, 0.02F, 0.2F, RIM);
             plate(at, buffer, turn, SHAPE, -0.24F, 0.02F, GOLD);

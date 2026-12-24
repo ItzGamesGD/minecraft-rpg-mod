@@ -3,6 +3,7 @@ package dev.itzgamesgd.rpgmod.combat.mob;
 import dev.itzgamesgd.rpgmod.combat.moves.CombatMoves;
 import dev.itzgamesgd.rpgmod.combat.moves.MoveCues;
 import dev.itzgamesgd.rpgmod.combat.moves.Staggers;
+import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -17,9 +18,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
-import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -41,7 +42,7 @@ public final class Goblin extends Monster implements Staggers {
         OLIVEEAR("oliveear_goblin", 18, 4, 0.27, 1.5F),
         COINPOUCH("coinpouch_goblin", 20, 3.5, 0.25, 1.7F),
         /** The bandit chief's men. A person, not a goblin: no hop, and no place is closed to them. */
-        BANDIT("bandit", 24, 4, 0.28, 1.95F);
+        BANDIT("bandit", 16, 2.5, 0.27, 1.95F);
 
         private final String id;
         private final double health;
@@ -79,7 +80,8 @@ public final class Goblin extends Monster implements Staggers {
     private static final byte SWING_EVENT = 70;
     private static final byte SPOTTED_EVENT = 71;
     private static final byte STAGGER_EVENT = 72;
-    private static final int HOP_TICKS = 22;
+    /** How long it hops when it spots someone, before it runs at them. */
+    public static final int HOP_TICKS = 8;
     /** How far from its pack's spot (decision 0035) it goes after someone, in blocks. */
     public static final int CHASE = 40;
 
@@ -89,6 +91,8 @@ public final class Goblin extends Monster implements Staggers {
 
     private final Kind kind;
     private int hopLeft;
+    /** How far from its home it strolls while nobody is there; it goes after someone much farther. */
+    private int strollRadius = -1;
     /** Ticks into the swing, or 0 between swings. */
     private int swung;
     private int staggerLeft;
@@ -167,8 +171,14 @@ public final class Goblin extends Monster implements Staggers {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(2, new StrikeGoal());
         // Only for one that belongs somewhere.
-        goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 1.0));
-        goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7));
+        goalSelector.addGoal(5, new GoHomeGoal());
+        goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7) {
+            @Override
+            protected Vec3 getPosition() {
+                Vec3 to = super.getPosition();
+                return to == null || fromHome(to.x, to.z) > strollRadius() ? null : to;
+            }
+        });
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
@@ -222,8 +232,26 @@ public final class Goblin extends Monster implements Staggers {
         return swung > 0 && swung < pattern().strike();
     }
 
+    /**
+     * Gives it a place to be: it strolls this far around it, and goes after whoever comes near up to {@link #CHASE} away.
+     * The game's own home is that wider circle, because its goals drop anyone who steps out of the home.
+     */
+    public void belongTo(BlockPos home, int stroll) {
+        setHomeTo(home, CHASE);
+        strollRadius = stroll;
+    }
+
+    private int strollRadius() {
+        return strollRadius >= 0 ? strollRadius : hasHome() ? getHomeRadius() : Integer.MAX_VALUE;
+    }
+
+    /** 0 without a home. */
+    private double fromHome(double x, double z) {
+        return hasHome() ? Math.hypot(x - getHomePosition().getX() - 0.5, z - getHomePosition().getZ() - 0.5) : 0;
+    }
+
     private boolean tooFarFromHome(LivingEntity target) {
-        return hasHome() && Math.hypot(target.getX() - getHomePosition().getX(), target.getZ() - getHomePosition().getZ()) > CHASE;
+        return fromHome(target.getX(), target.getZ()) > CHASE;
     }
 
     /**
@@ -265,7 +293,32 @@ public final class Goblin extends Monster implements Staggers {
         else super.playStepSound(pos, state);
     }
 
+    /** Walks back once nobody is there to go after. */
+    private final class GoHomeGoal extends Goal {
+        GoHomeGoal() {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            return getTarget() == null && fromHome(getX(), getZ()) > strollRadius() + 2;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return getTarget() == null && !getNavigation().isDone();
+        }
+
+        @Override
+        public void start() {
+            getNavigation().moveTo(getHomePosition().getX() + 0.5, getHomePosition().getY(), getHomePosition().getZ() + 0.5, 1.0);
+        }
+    }
+
     private final class StrikeGoal extends MeleeAttackGoal {
+        /** Nearer than this it need not come: it would stand inside whoever it fights. */
+        private static final double CLOSE = 1.2;
+
         StrikeGoal() {
             super(Goblin.this, 1.15, true);
         }
@@ -287,6 +340,7 @@ public final class Goblin extends Monster implements Staggers {
                 return;
             }
             super.tick();
+            if (target != null && distanceTo(target) < CLOSE) getNavigation().stop();
         }
 
         private void swing(LivingEntity target) {

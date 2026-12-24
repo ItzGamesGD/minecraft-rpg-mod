@@ -1,8 +1,8 @@
 {
   "trail": "forest_road",
   "at": 270,
-  "side": -6,
-  "spread": 4,
+  "side": 0,
+  "spread": 3,
   "mobs": {
     "rpgmod:mossear_goblin": 2,
     "rpgmod:oliveear_goblin": 1

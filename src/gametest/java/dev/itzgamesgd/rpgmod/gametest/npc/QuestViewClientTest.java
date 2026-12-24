@@ -54,6 +54,10 @@ public final class QuestViewClientTest implements FabricClientGameTest {
                 talk(context, "questview-02-guard-asks");
                 context.setScreen(() -> null);
                 expect(server, "2:0");
+                // North, as the guard said, although another pack is nearer (decision 0043).
+                context.waitTicks(25);
+                int north = context.computeOnClient(c -> ObjectiveHud.INSTANCE.shown().orElseThrow().z());
+                if (north > village.z()) throw new AssertionError("the arrow points south, at z " + north);
 
                 walk(context, server, connection, PACKS[0]);
                 RpgWorldView.shot(context, connection, "questview-03-goblins");
@@ -104,9 +108,11 @@ public final class QuestViewClientTest implements FabricClientGameTest {
                 RpgWorldView.go(server, connection, capital.column(0, 92), 0, capital.yaw(180), 0);
                 context.waitTicks(30);
                 context.takeScreenshot("questview-10-finished");
-                expect(server, "finished");
+                expect(server, "0:0");
                 if (money(server) != money + 100) throw new AssertionError("paid " + (money(server) - money));
-                if (context.computeOnClient(c -> ObjectiveHud.INSTANCE.shown().isPresent())) throw new AssertionError("the objective stayed on the screen");
+                context.waitTicks(25);
+                String next = context.computeOnClient(c -> ObjectiveHud.INSTANCE.shown().orElseThrow().text().toString());
+                if (!next.contains("bandit_chief.smith")) throw new AssertionError("the smith should come next, says " + next);
                 System.out.println("RPG_QUESTVIEW_COMPLETE");
             }
         }

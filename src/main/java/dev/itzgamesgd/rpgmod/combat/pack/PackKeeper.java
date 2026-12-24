@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.combat.pack;
 
+import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -36,7 +37,11 @@ public final class PackKeeper {
     private record Member(String pack, int number) {
     }
 
+    /** So many rounds with someone close and nobody there, and they come in sight after all. */
+    private static final int MISSED_ROUNDS = 3;
+
     private final Map<Member, Mob> standing = new HashMap<>();
+    private final Map<String, Integer> missed = new HashMap<>();
     private final List<Entity> strays = new ArrayList<>();
 
     /**
@@ -53,9 +58,14 @@ public final class PackKeeper {
             dismiss(id);
             return;
         }
-        if (nearest > COMES || nearest <= SEEN) return;
+        if (nearest > COMES) return;
+        // Someone who joined or was put down right here never came along the road, and would find nobody (decision 0042).
+        boolean seen = nearest <= SEEN;
+        if (!seen || !standing(id).isEmpty()) missed.remove(id);
+        else if (missed.merge(id, 1, Integer::sum) < MISSED_ROUNDS) return;
+        if (seen && !standing(id).isEmpty()) return;
         PackMemory memory = PackMemory.of(level.getServer());
-        if (memory.due(id, level.getGameTime())) memory.forget(id);
+        if (!seen && memory.due(id, level.getGameTime())) memory.forget(id);
         for (int i = 0; i < pack.members().size(); i++) {
             Member member = new Member(id, i);
             if (!standing.containsKey(member) && !memory.hasFallen(id, i)) place(level, member, pack, road, home);
@@ -70,7 +80,8 @@ public final class PackKeeper {
         if (!(type.create(level, null, at, EntitySpawnReason.EVENT, false, false) instanceof Mob mob)) return;
         // Stays however long someone lingers nearby, and does not count towards the game's limit on monsters.
         mob.setPersistenceRequired();
-        mob.setHomeTo(home.atY(road.getY()), pack.spread() + 2);
+        if (mob instanceof Goblin goblin) goblin.belongTo(home.atY(road.getY()), pack.spread() + 2);
+        else mob.setHomeTo(home.atY(road.getY()), pack.spread() + 2);
         mob.addTag(TAG);
         // First, so that it is not taken for a stray as it joins the world.
         standing.put(member, mob);
@@ -133,6 +144,7 @@ public final class PackKeeper {
 
     void clear() {
         standing.clear();
+        missed.clear();
         strays.clear();
     }
 }

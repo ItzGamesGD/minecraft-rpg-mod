@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.client.combat.mob;
 
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
@@ -18,6 +19,11 @@ public final class BanditRenderer extends HumanoidMobRenderer<Goblin, BanditRend
     @Override
     public Identifier getTextureLocation(BanditRenderState state) {
         return TEXTURE;
+    }
+
+    @Override
+    protected boolean shouldShowName(Goblin bandit, double distance) {
+        return distance < GoblinRenderer.NAME && bandit.isAlive() && !bandit.isInvisible() && !Minecraft.getInstance().gui.hud.isHidden();
     }
 
     @Override
