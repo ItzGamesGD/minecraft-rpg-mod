@@ -23,7 +23,8 @@ import numpy as np
 
 import kit
 from furnish import furnish
-from registry import SITES
+from registry import SHELVED, SITES
+import grounds  # noqa: F401  (registers the hunting grounds and dungeon rooms)
 import places  # noqa: F401  (registers the reserved places)
 import wild  # noqa: F401  (registers the scattered structures)
 
@@ -254,8 +255,8 @@ def main() -> int:
         import preview
         preview.TEXTURES = args.textures
         args.preview.mkdir(parents=True, exist_ok=True)
-        for s in SITES.values():
-            if not args.ids or s.id in args.ids:
+        for s in (*SITES.values(), *SHELVED.values()):  # shelved ones only when asked for
+            if s.id in args.ids or not args.ids and s.id in SITES:
                 c = s.build()
                 furnish(s.id, c)
                 preview.render(c).save(args.preview / f"{s.id}.png")
