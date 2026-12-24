@@ -269,6 +269,10 @@ public record TrailFeature(boolean clearing) implements Feature {
     /** A post with a sign on it that faces whoever comes from {@code from}. */
     private static void signpost(WorldGenLevel level, BlockPos foot, Trail.Sign sign, RegionLayout.Point from, RegionLayout.Point to) {
         double yaw = Math.toDegrees(Math.atan2(to.x() - from.x(), from.z() - to.z()));
+        // Nothing is read through leaves.
+        for (BlockPos at : BlockPos.betweenClosed(foot.offset(-3, 0, -3), foot.offset(3, 3, 3))) {
+            if (level.getBlockState(at).is(BlockTags.LEAVES)) level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+        }
         level.setBlock(foot, Blocks.SPRUCE_FENCE.defaultBlockState(), 2);
         level.setBlock(foot.above(), Blocks.SPRUCE_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION, Math.floorMod(Math.round(yaw / 22.5), 16)), 2);
         BlockEntity board = level.getBlockEntity(foot.above());

@@ -161,6 +161,7 @@ public final class MeasureClientTest implements FabricClientGameTest {
              TestDedicatedServerConnection connection = started.connect()) {
             server = started;
             begin();
+            command("gamerule keep_inventory true");
             RegionLayout layout = server.computeOnServer(s -> RpgWorld.layout(s).orElseThrow());
             Trail road = layout.trails().getFirst();
             RegionLayout.Point village = layout.places().stream().filter(p -> p.id().equals("forest_village")).findFirst().map(layout::centerOf).orElseThrow();
@@ -187,6 +188,7 @@ public final class MeasureClientTest implements FabricClientGameTest {
             int stuck = 0;
             int rescued = 0;
             int rested = 0;
+            int deaths = 0;
             double lastX = 0;
             double lastZ = 0;
             float health = 20;
@@ -201,6 +203,20 @@ public final class MeasureClientTest implements FabricClientGameTest {
                 if (tick > 60 * 60 * 20) throw new AssertionError("the bot never arrived, at point " + next);
                 hurt += Math.max(0, health - view.health);
                 health = view.health;
+                if (health <= 0) {
+                    // Back onto the road where it fell; what it carried is kept, so that the earnings can be counted.
+                    context.waitFor(c -> c.gui.screen() != null);
+                    context.runOnClient(c -> c.player.respawn());
+                    context.waitFor(c -> c.player != null && c.player.isAlive() && c.gui.screen() == null);
+                    toRoad(road.way().get(next));
+                    forward = false;
+                    context.getInput().releaseKey(o -> o.keyUp);
+                    context.runOnClient(c -> c.player.getInventory().setSelectedSlot(0));
+                    context.waitTicks(20);
+                    health = 20;
+                    deaths++;
+                    continue;
+                }
                 if (health < 8) {
                     // Rests: what bread and a retreat would do.
                     server.runOnServer(s -> RpgWorldView.player(s).setHealth(20));
@@ -210,7 +226,7 @@ public final class MeasureClientTest implements FabricClientGameTest {
                 if (tick / 1200 > lastReport) {
                     lastReport = tick / 1200;
                     server.runOnServer(s -> RpgWorldView.player(s).getFoodData().setFoodLevel(18));
-                    report("minute " + tick / 1200, kills, hurt, rested, rescued);
+                    report("minute " + tick / 1200, kills, hurt, rested, deaths, rescued);
                 }
                 RegionLayout.Point goal = road.way().get(next);
                 if (Math.hypot(goal.x() - view.x, goal.z() - view.z) < 3) {
@@ -241,28 +257,31 @@ public final class MeasureClientTest implements FabricClientGameTest {
                 if (stuck > 0 && stuck < 12) context.getInput().holdKeyFor(o -> o.keyJump, 2);
                 if (stuck >= 12) {
                     // Behind a tree or in a hole: back onto the road.
-                    server.runOnServer(s -> {
-                        ServerLevel level = s.overworld();
-                        int x = (int) Math.floor(goal.x());
-                        int z = (int) Math.floor(goal.z());
-                        level.getChunk(x >> 4, z >> 4);
-                        RpgWorldView.player(s).teleportTo(level, x + 0.5, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5, java.util.Set.of(), 0, 0, true);
-                    });
+                    toRoad(goal);
                     rescued++;
                     stuck = 0;
                 }
             }
             walk(false);
-            report("arrived after " + tick / 1200.0 + " minutes, at the village after " + arrivedVillage / 1200.0, kills, hurt, rested, rescued);
+            report("arrived after " + tick / 1200.0 + " minutes, at the village after " + arrivedVillage / 1200.0, kills, hurt, rested, deaths, rescued);
         }
     }
 
-    private void report(String when, Map<String, Integer> kills, float hurt, int rested, int rescued) {
+    private void toRoad(RegionLayout.Point at) {
+        server.runOnServer(s -> {
+            ServerLevel level = s.overworld();
+            level.getChunk(at.blockX() >> 4, at.blockZ() >> 4);
+            RpgWorldView.player(s).teleportTo(level, at.blockX() + 0.5, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.blockX(), at.blockZ()),
+                    at.blockZ() + 0.5, java.util.Set.of(), 0, 0, true);
+        });
+    }
+
+    private void report(String when, Map<String, Integer> kills, float hurt, int rested, int deaths, int rescued) {
         String earned = server.computeOnServer(s -> {
             ServerPlayer player = RpgWorldView.player(s);
             return "at " + player.blockPosition().toShortString() + ", " + PlayerProfiles.of(s).get(player.getUUID()).money() + " money, " + Materials.count(player.getInventory(), "iron_scrap") + " scrap, around: " + around(player);
         });
-        System.out.println("RPG_MEASURE road " + when + ": kills " + kills + ", " + earned + ", damage taken " + Math.round(hurt) + ", rests " + rested + ", rescued " + rescued
+        System.out.println("RPG_MEASURE road " + when + ": kills " + kills + ", " + earned + ", damage taken " + Math.round(hurt) + ", rests " + rested + ", deaths " + deaths + ", rescued " + rescued
                 + ", after " + (System.nanoTime() - begun) / 1_000_000_000L + " s of real time");
     }
 
