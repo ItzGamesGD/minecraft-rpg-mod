@@ -37,7 +37,7 @@ public final class CombatModule implements RpgModule {
         Goblins.install(services.require(RegionLookup.class), services.require(PlaceLookup.class));
         Bosses.install();
         BossSites.install(services.require(PlaceLookup.class));
-        services.register(HuntLookup.class, Packs.install(services.require(TrailLookup.class)));
+        services.register(HuntLookup.class, Packs.install(services.require(TrailLookup.class), services.require(PlaceLookup.class)));
         ClassSelection selection = ClassSelection.install(services);
         GrowthLookup growth = services.require(GrowthLookup.class);
         Vitals vitals = Vitals.install(selection.choice(), growth);

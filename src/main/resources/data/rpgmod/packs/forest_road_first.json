@@ -6,5 +6,12 @@
   "mobs": {
     "rpgmod:mossear_goblin": 3
   },
-  "respawn_seconds": 180
+  "respawn_seconds": 180,
+  "when": {
+    "type": "rpgmod:not",
+    "condition": {
+      "type": "rpgmod:quest_finished",
+      "quest": "first_road"
+    }
+  }
 }

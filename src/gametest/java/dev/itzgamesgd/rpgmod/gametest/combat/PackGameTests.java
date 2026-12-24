@@ -19,8 +19,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** Decision 0035: when a pack stands beside its road and when it does not. The players are only distances here. */
 public final class PackGameTests {
-    private static final Pack PACK = new Pack("none", 0, 0, 2, List.of(RpgIds.id("mossear_goblin"), RpgIds.id("mossear_goblin"),
-            RpgIds.id("oliveear_goblin")), 2);
+    private static final Pack PACK = new Pack(new Pack.Roadside("none", 0, 0), 2, List.of(RpgIds.id("mossear_goblin"), RpgIds.id("mossear_goblin"),
+            RpgIds.id("oliveear_goblin")), 2, java.util.Optional.empty());
 
     /** A pack with a keeper of its own. The real one knows nothing about it, so its deaths are told by hand. */
     private record Scene(GameTestHelper ctx, String id, PackKeeper keeper, BlockPos home) {

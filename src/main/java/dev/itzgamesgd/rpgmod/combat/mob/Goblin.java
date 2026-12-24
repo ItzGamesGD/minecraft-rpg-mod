@@ -41,6 +41,8 @@ public final class Goblin extends Monster implements Staggers {
         MOSSEAR("mossear_goblin", 14, 2.5, 0.27, 1.45F),
         OLIVEEAR("oliveear_goblin", 18, 4, 0.27, 1.5F),
         COINPOUCH("coinpouch_goblin", 20, 3.5, 0.25, 1.7F),
+        /** The elite at the far end of a hunting ground (decision 0053). Drawn as a big oliveear until it has a model of its own. */
+        CAPTAIN("goblin_captain", 70, 6, 0.25, 1.5F),
         /** The bandit chief's men. A person, not a goblin: no hop, and no place is closed to them. */
         BANDIT("bandit", 16, 2.5, 0.27, 1.95F);
 
@@ -66,9 +68,15 @@ public final class Goblin extends Monster implements Staggers {
             return this != BANDIT;
         }
 
+        /** Whose model and texture it is drawn with. */
+        public String look() {
+            return this == CAPTAIN ? OLIVEEAR.id : id;
+        }
+
         AttributeSupplier.Builder attributes() {
-            return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, health).add(Attributes.ATTACK_DAMAGE, damage)
+            AttributeSupplier.Builder all = Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, health).add(Attributes.ATTACK_DAMAGE, damage)
                     .add(Attributes.MOVEMENT_SPEED, speed).add(Attributes.FOLLOW_RANGE, 20);
+            return this == CAPTAIN ? all.add(Attributes.SCALE, 1.45).add(Attributes.KNOCKBACK_RESISTANCE, 0.7) : all;
         }
     }
 

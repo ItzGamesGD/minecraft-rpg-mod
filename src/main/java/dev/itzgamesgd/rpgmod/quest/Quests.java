@@ -144,6 +144,11 @@ public final class Quests {
         return PlayerProfiles.of(player.level().getServer());
     }
 
+    /** Whether the player has done all of this quest. */
+    public boolean finished(ServerPlayer player, String quest) {
+        return profiles(player).get(player.getUUID()).section(Progress.SECTION).getOrDefault(quest, Progress.NONE).finished();
+    }
+
     /** The first quest the player has not finished and their stage of it, or empty when all are finished. */
     public Optional<Current> current(ServerPlayer player) {
         Map<String, Progress> all = profiles(player).get(player.getUUID()).section(Progress.SECTION);

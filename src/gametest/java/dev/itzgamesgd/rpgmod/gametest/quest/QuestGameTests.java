@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.gametest.quest;
 
+import com.google.gson.JsonParser;
 import dev.itzgamesgd.rpgmod.core.event.BossFightLost;
 import dev.itzgamesgd.rpgmod.core.event.PlaceEntered;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
@@ -7,6 +8,8 @@ import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.core.rule.Condition;
+import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.smithing.Smithing;
@@ -125,8 +128,12 @@ public final class QuestGameTests {
         NpcModule.npcs().answer(player, 0);
         ctx.assertTrue(scrap(player) == 1, "three were taken once, left are " + scrap(player));
 
+        // Decision 0053: with this the goblins stay away from the road once the quest is done.
+        Condition finished = Rules.condition(JsonParser.parseString("{\"type\": \"rpgmod:quest_finished\", \"quest\": \"first_road\"}"), "test");
+        ctx.assertFalse(finished.test(player), "not finished yet");
         int before = money(ctx, player);
         enter(player, "plains_town");
+        ctx.assertTrue(finished.test(player), "finished");
         expect(ctx, player, "0:0", "the capital ends the quest, and the next one begins");
         ctx.assertTrue(money(ctx, player) == before + 100 && scrap(player) == 6, "it pays 100 and 5 scrap, got "
                 + (money(ctx, player) - before) + " and " + (scrap(player) - 1));
