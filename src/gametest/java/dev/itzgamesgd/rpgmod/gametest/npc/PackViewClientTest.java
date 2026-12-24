@@ -52,13 +52,16 @@ public final class PackViewClientTest implements FabricClientGameTest {
             }
             // One that can be hurt walks up to the second pack, and is chased; from there it gets away.
             server.runOnServer(s -> RpgWorldView.player(s).setGameMode(GameType.SURVIVAL));
-            stand(server, connection, road, PACKS[1] - 12);
+            // Step by step, at about the pace of someone walking: a bush may hide them from each other for a while.
+            int passed = PACKS[1] - 12;
             boolean chased = false;
-            for (int i = 0; i < 100 && !chased; i++) {
-                context.waitTicks(2);
+            for (; passed <= PACKS[1] + 12 && !chased; passed += 4) {
+                stand(server, connection, road, passed);
+                context.waitTicks(20);
                 chased = server.computeOnServer(s -> goblins(s).stream().anyMatch(g -> g.getTarget() == RpgWorldView.player(s)));
             }
             if (!chased) throw new AssertionError("the pack let someone pass");
+            System.out.println("RPG_PACKVIEW seen " + (passed - 4 - PACKS[1]) + " blocks from the middle of the pack");
             context.waitTicks(30);
             RpgWorldView.shot(context, connection, "packview-0" + shot + "-chased");
             stand(server, connection, road, PACKS[1] - 60);
