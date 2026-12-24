@@ -189,7 +189,7 @@ public final class StatusScreen extends RpgScreen<StatusView> {
         }
     }
 
-    /** One line each: the name and the points in it, what it comes to now, and what the next point adds. */
+    /** One line each: its picture, the name and the points in it, what it comes to now, and what the next point adds. */
     private void stats(GuiGraphicsExtractor graphics, int x, int y, int width) {
         StatusView.Growth growth = values().growth();
         points(graphics, "points", growth.points(), x, y, width);
@@ -197,11 +197,12 @@ public final class StatusScreen extends RpgScreen<StatusView> {
         for (int i = 0; i < growth.stats().size(); i++) {
             StatusView.StatNow stat = growth.stats().get(i);
             int line = y + statTop(i) + 3;
+            RpgStyle.sprite(graphics, "icon/stat_" + stat.stat().id(), x, line - 4, 16, 16);
             Component name = Component.translatable("stat.rpgmod." + stat.stat().id());
             if (stat.spent() > 0) name = Component.translatable("screen.rpgmod.status.spent", name, stat.spent());
             right(graphics, "+" + RpgStyle.number(stat.perPoint()), adds, line, RpgStyle.TEXT_QUIET);
             right(graphics, RpgStyle.number(stat.value()), adds - 32, line, RpgStyle.ACCENT);
-            graphics.text(font, RpgStyle.fit(font, name, width - PLUS - 5 - 32 - 30), x, line, RpgStyle.TEXT);
+            graphics.text(font, RpgStyle.fit(font, name, width - PLUS - 5 - 32 - 30 - 19), x + 19, line, RpgStyle.TEXT);
         }
     }
 

@@ -13,7 +13,7 @@ import dev.itzgamesgd.rpgmod.gear.rune.Runes;
 import dev.itzgamesgd.rpgmod.gear.smithing.Smithing;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingCommands;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingWindow;
-import dev.itzgamesgd.rpgmod.gear.smithing.WeaponLook;
+import dev.itzgamesgd.rpgmod.gear.rune.Rune;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
@@ -35,7 +35,7 @@ public final class GearModule implements RpgModule {
         // Each asks the other, and only once a player is there.
         Runes owned = new Runes(services.require(CombatLookup.class), player -> smithing.runeGrade(player));
         services.register(RuneLookup.class, owned);
-        Smithing rules = new Smithing(player -> owned.worn(player).map(worn -> new WeaponLook(worn.weapon(), worn.shines())));
+        Smithing rules = new Smithing(player -> owned.worn(player).map(Rune.ForClass::weapon));
         owned.whenChanged(rules::showOnItems);
         runes = owned;
         SmithingWindow opened = new SmithingWindow(rules);

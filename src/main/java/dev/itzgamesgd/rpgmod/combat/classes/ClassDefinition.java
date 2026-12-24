@@ -25,7 +25,7 @@ import net.minecraft.resources.Identifier;
  *   "recovery": { "health": 1, "mana": 4 }, // each second: health out of a fight, mana always
  *   "stats": { "attack": 4, ... },    // 1 to 5 for each of STATS, to compare classes; nothing in combat reads them
  *   "skills": [ { "skill": "rpgmod:dash_slash", "level": 1 }, ... ], // in the order of the keys, open from this level (decision 0049)
- *   "preview": { "weapon": "minecraft:iron_sword", "outfit": [ "minecraft:iron_helmet" ] }, // on the screen's figure
+ *   "preview": { "weapon": "minecraft:iron_sword", "weapon_model": "rpgmod:swordsman_sword", "outfit": [ "minecraft:iron_helmet" ] }, // on the screen's figure
  *   "kit": {                          // given once, when the class is picked
  *     "weapon": { item stack },       // the class weapon, the main gear (DESIGN §1)
  *     "items": [ { item stack }, ... ]
@@ -43,8 +43,8 @@ public record ClassDefinition(String id, int order, String name, boolean selecta
     /** There are never more keys for them than this (decision 0045). */
     public static final int MOST_SKILLS = 3;
 
-    /** What the selection screen shows besides the name. {@code stats} follows {@link #STATS}. */
-    public record Show(int health, int mana, List<Integer> stats, Optional<Identifier> weapon, List<Identifier> outfit) {
+    /** What the selection screen shows besides the name. {@code stats} follows {@link #STATS}; the weapon may look like another model. */
+    public record Show(int health, int mana, List<Integer> stats, Optional<Identifier> weapon, Optional<Identifier> weaponModel, List<Identifier> outfit) {
         public Show {
             stats = List.copyOf(stats);
             outfit = List.copyOf(outfit);
@@ -103,16 +103,18 @@ public record ClassDefinition(String id, int order, String name, boolean selecta
             }
         }
         Optional<Identifier> weapon = Optional.empty();
+        Optional<Identifier> model = Optional.empty();
         List<Identifier> outfit = new ArrayList<>();
         if (json.has("preview")) {
             JsonObject preview = object(json.get("preview"), id, "preview");
             if (preview.has("weapon")) weapon = Optional.of(Identifier.parse(preview.get("weapon").getAsString()));
+            if (preview.has("weapon_model")) model = Optional.of(Identifier.parse(preview.get("weapon_model").getAsString()));
             if (preview.has("outfit")) {
                 for (JsonElement item : preview.getAsJsonArray("outfit")) outfit.add(Identifier.parse(item.getAsString()));
             }
         }
         return new Show(json.has("health") ? integer(json, id, "health") : 20, json.has("mana") ? integer(json, id, "mana") : 100,
-                stats, weapon, outfit);
+                stats, weapon, model, outfit);
     }
 
     private static Recovery recovery(JsonObject json, String id) {

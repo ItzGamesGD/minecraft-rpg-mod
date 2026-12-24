@@ -96,6 +96,11 @@ public final class Requests {
         return profiles(player).get(player.getUUID()).section(RequestBoard.SECTION);
     }
 
+    /** How many the player has been paid for. */
+    static int done(ServerPlayer player) {
+        return board(player).done();
+    }
+
     private void put(ServerPlayer player, RequestBoard board) {
         profiles(player).update(player.getUUID(), p -> p.withSection(RequestBoard.SECTION, board));
         changed.accept(player);

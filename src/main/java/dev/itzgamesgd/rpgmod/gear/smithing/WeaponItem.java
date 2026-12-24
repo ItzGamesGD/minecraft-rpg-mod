@@ -22,12 +22,8 @@ final class WeaponItem {
     private WeaponItem() {
     }
 
-    static void show(ItemStack stack, SmithingTrack track, WeaponState weapon, Optional<WeaponLook> look) {
-        // Without one the item looks as it always does.
-        look.map(WeaponLook::model).or(() -> Optional.ofNullable(stack.getItem().components().get(DataComponents.ITEM_MODEL)))
-                .ifPresent(model -> stack.set(DataComponents.ITEM_MODEL, model));
-        if (look.filter(WeaponLook::shines).isPresent()) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
-        else stack.remove(DataComponents.ENCHANTMENT_GLINT_OVERRIDE);
+    static void show(ItemStack stack, SmithingTrack track, WeaponState weapon, Optional<Identifier> look) {
+        stack.set(DataComponents.ITEM_MODEL, look.orElse(track.model()));
         stack.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
         ItemAttributeModifiers now = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
         // Replaces the modifier of the same id.

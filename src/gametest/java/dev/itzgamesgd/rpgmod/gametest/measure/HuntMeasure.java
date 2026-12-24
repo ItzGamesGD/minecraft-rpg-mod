@@ -1,0 +1,290 @@
+package dev.itzgamesgd.rpgmod.gametest.measure;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
+import dev.itzgamesgd.rpgmod.combat.skill.SkillBar;
+import dev.itzgamesgd.rpgmod.combat.skill.Skills;
+import dev.itzgamesgd.rpgmod.combat.status.Status;
+import dev.itzgamesgd.rpgmod.core.PlaceLookup;
+import dev.itzgamesgd.rpgmod.core.Stat;
+import dev.itzgamesgd.rpgmod.core.event.MobKilled;
+import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
+import dev.itzgamesgd.rpgmod.core.item.Currencies;
+import dev.itzgamesgd.rpgmod.core.item.Materials;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.gametest.npc.RpgWorldView;
+import dev.itzgamesgd.rpgmod.gear.GearModule;
+import dev.itzgamesgd.rpgmod.zone.RpgWorld;
+import dev.itzgamesgd.rpgmod.zone.ZoneModule;
+import dev.itzgamesgd.rpgmod.zone.dungeon.DungeonRun;
+import dev.itzgamesgd.rpgmod.zone.dungeon.Dungeons;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.TreeMap;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+/**
+ * What a player of a certain strength gets out of the goblin hunting ground, and how the dungeon goes (decision 0056).
+ * A simple bot with the real keys: it trades blows, uses every skill as soon as it is ready and worth it, and parries as
+ * many percent of the blows as it is told to.
+ */
+final class HuntMeasure {
+    /** Blocks a second between two clearings. */
+    private static final double PACE = 5.2;
+    /** The way around the hunting ground, in its plan: three packs outside, one inside, the captain, the other inside. */
+    private static final int[][] CLEARINGS = {{-18, 27}, {20, 19}, {33, -6}, {7, -4}, {1, -31}, {-27, -5}};
+
+    /** @param x and below: the nearest goblin; {@code near} is how many stand within four blocks */
+    private record Eyes(double myX, double myY, double myZ, float health, float most, float charge, boolean target, double x, double y, double z, double distance,
+                        boolean winding, int strike, int near, boolean dash, boolean area, long time) {
+    }
+
+    private final ClientGameTestContext context;
+    private final Random luck = new Random(7);
+    private final Map<String, Integer> kills = new TreeMap<>();
+    private TestDedicatedServerContext server;
+    private boolean forward;
+    private long windingFrom = -1;
+    private boolean answers;
+    private float last;
+    private float hurt;
+    private int deaths;
+
+    HuntMeasure(ClientGameTestContext context) {
+        this.context = context;
+    }
+
+    void run(String[] runs) {
+        RpgEvents.listen(MobKilled.class, e -> kills.merge(BuiltInRegistries.ENTITY_TYPE.getKey(e.mob().getType()).getPath().replace("_goblin", ""), 1, Integer::sum));
+        try (TestDedicatedServerContext started = RpgWorldView.create(context, "normal");
+             TestDedicatedServerConnection connection = started.connect()) {
+            server = started;
+            context.waitFor(c -> c.player != null && c.level != null);
+            context.runOnClient(c -> c.options.renderDistance().set(4));
+            command("execute as @a run rpgmod class choose swordsman");
+            command("rpgmod moves unlock @a[limit=1]");
+            command("gamerule keep_inventory true");
+            server.runOnServer(s -> RpgWorldView.player(s).setGameMode(GameType.SURVIVAL));
+            PlaceLookup.Anchor ground = server.computeOnServer(s -> new RpgWorld().anchor(s, "forest_hunting").orElseThrow());
+            to(ground.column(8, 38));
+            context.waitTicks(200);
+            for (String run : runs) {
+                String[] parts = run.split("/");
+                become(parts[1].split(":"));
+                if (parts[0].equals("hunt")) hunt(ground, parts[1], Double.parseDouble(parts[2]));
+                else dungeon(ground, parts[1]);
+            }
+        }
+    }
+
+    private void command(String text) {
+        server.runOnServer(s -> RpgWorldView.command(s, text));
+    }
+
+    /** Half of the points into attack, a third into health, the rest into defense; skill points one by one. */
+    private void become(String[] as) {
+        command("rpgmod level set @p " + as[0]);
+        command("execute as @p run rpgmod smith set " + as[2] + " " + (Integer.parseInt(as[1]) + 1));
+        server.runOnServer(s -> {
+            ServerPlayer player = RpgWorldView.player(s);
+            GearModule.runes().clear(player);
+            if (!as[3].equals("-")) {
+                GearModule.runes().give(player, as[3]);
+                GearModule.runes().wear(player, as[3]);
+            }
+            Stat[] order = {Stat.ATTACK, Stat.HEALTH, Stat.ATTACK, Stat.HEALTH, Stat.ATTACK, Stat.DEFENSE};
+            for (int i = 0; i < 100; i++) Status.current().screen().handler().handle(player, Status.SPEND, order[i % order.length].id());
+            for (int i = 0; i < 40; i++) Skills.current().spend(player, i % 2);
+            player.setHealth(player.getMaxHealth());
+        });
+        context.waitTicks(20);
+    }
+
+    private void start() {
+        kills.clear();
+        hurt = 0;
+        deaths = 0;
+        last = 0;
+    }
+
+    private void hunt(PlaceLookup.Anchor ground, String as, double minutes) {
+        start();
+        int[] before = server.computeOnServer(HuntMeasure::purse);
+        long from = look().time;
+        long resting = 0;
+        int laps = 0;
+        int at = 0;
+        double[] stood = {8, 40};
+        while (look().time - from < minutes * 1200) {
+            int[] next = CLEARINGS[at];
+            // Whoever is hurt waits a little before the next ones.
+            long rest = look().time;
+            while (look().health < look().most * 0.55) context.waitTicks(10);
+            resting += look().time - rest;
+            context.waitTicks((int) (Math.max(0, Math.hypot(next[0] - stood[0], next[1] - stood[1]) - 9) / PACE * 20));
+            to(ground.column(next[0], next[1] + 7));
+            stood = new double[] {next[0], next[1]};
+            context.waitTicks(4);
+            fight(400);
+            at = (at + 1) % CLEARINGS.length;
+            if (at == 0) laps++;
+        }
+        double spent = (look().time - from) / 1200.0;
+        int[] now = server.computeOnServer(HuntMeasure::purse);
+        System.out.printf("RPG_MEASURE hunt %s: %.1f min, %.1f laps, %d kills %s; a minute: %.1f kills, %.0f experience, %.0f gold, %.1f scrap, %.1f steel, %.0f damage taken; %d deaths, %.0f%% resting%n",
+                as, spent, laps + at / 6.0, kills.values().stream().mapToInt(i -> i).sum(), kills, kills.values().stream().mapToInt(i -> i).sum() / spent, experience() / spent,
+                (now[0] - before[0]) / spent, (now[1] - before[1]) / spent, (now[2] - before[2]) / spent, hurt / spent, deaths, resting / 12.0 / spent);
+    }
+
+    /** From the numbers in the hunting files: at the highest level the player gathers no more. */
+    private double experience() {
+        Map<String, Integer> each = Map.of("mossear", 4, "oliveear", 6, "coinpouch", 8, "goblin_captain", 35);
+        return kills.entrySet().stream().mapToDouble(e -> e.getValue() * each.getOrDefault(e.getKey(), 0)).sum();
+    }
+
+    private void dungeon(PlaceLookup.Anchor ground, String as) {
+        for (int round = 0; round < 2; round++) {
+            start();
+            long from = look().time;
+            server.runOnServer(s -> {
+                ServerPlayer player = RpgWorldView.player(s);
+                player.setHealth(player.getMaxHealth());
+                Dungeons.Outcome outcome = ZoneModule.dungeons().enter(player, "goblin_undercroft", false);
+                if (outcome != Dungeons.Outcome.DONE) throw new AssertionError("cannot go in: " + outcome);
+            });
+            context.waitFor(c -> c.level != null && c.level.dimension() == Dungeons.DIMENSION && c.player != null);
+            context.waitTicks(20);
+            boolean won = false;
+            float lowest = 1;
+            int last = -1;
+            while (deaths == 0 && !won) {
+                int room = server.computeOnServer(s -> ZoneModule.dungeons().run(RpgWorldView.player(s)).map(run -> run.won() ? -1 : run.room()).orElse(-2));
+                if (room == -2) break;
+                won = room == -1;
+                if (won) break;
+                if (room != last) {
+                    last = room;
+                    // The way there, and what little rest it gives.
+                    context.waitTicks(80);
+                    server.runOnServer(s -> {
+                        ServerPlayer player = RpgWorldView.player(s);
+                        BlockPos to = ZoneModule.dungeons().run(player).map(run -> run.middle(room)).orElseThrow().south(6);
+                        player.teleportTo(player.level(), to.getX() + 0.5, to.getY(), to.getZ() + 0.5, Set.of(), 180, 0, true);
+                    });
+                }
+                context.waitTicks(6);
+                lowest = Math.min(lowest, fight(1200));
+            }
+            System.out.printf("RPG_MEASURE dungeon %s: %s after %.0f s, %.0f damage taken, health down to %.0f%%, %s%n", as, won ? "won" : "lost", (look().time - from) / 20.0, hurt, lowest * 100, kills);
+            server.runOnServer(s -> ZoneModule.dungeons().leave(RpgWorldView.player(s)));
+            context.waitFor(c -> c.level != null && c.level.dimension() != Dungeons.DIMENSION && c.player != null);
+            to(ground.column(8, 38));
+            context.waitTicks(20);
+            server.runOnServer(s -> RpgWorldView.player(s).setHealth(RpgWorldView.player(s).getMaxHealth()));
+        }
+    }
+
+    /** Until nobody is left or it falls. How far down the health went, from 0 to 1. */
+    private float fight(int most) {
+        float lowest = 1;
+        long from = look().time;
+        while (true) {
+            Eyes now = look();
+            hurt += Math.max(0, last - now.health);
+            last = now.health;
+            lowest = Math.min(lowest, now.health / now.most);
+            if (now.health <= 0) {
+                deaths++;
+                walk(false);
+                context.waitFor(c -> c.gui.screen() != null);
+                context.runOnClient(c -> c.player.respawn());
+                context.waitFor(c -> c.player != null && c.player.isAlive() && c.gui.screen() == null);
+                context.runOnClient(c -> c.player.getInventory().setSelectedSlot(0));
+                // Back from where one gets up again.
+                context.waitTicks(400);
+                last = 0;
+                return 0;
+            }
+            if (!now.target || now.time - from > most) {
+                walk(false);
+                return lowest;
+            }
+            face(now);
+            walk(now.distance > 2.4);
+            if (!now.winding) windingFrom = -1;
+            else if (windingFrom < 0) {
+                windingFrom = now.time;
+                answers = luck.nextInt(100) < skill;
+            }
+            if (now.winding && answers && now.distance < 3.5 && now.time - windingFrom >= now.strike - 5) context.getInput().pressKey(InputConstants.KEY_R);
+            else if (now.area && now.near >= 2) context.getInput().pressKey(InputConstants.KEY_X);
+            else if (now.dash && now.distance < 6) context.getInput().pressKey(InputConstants.KEY_Z);
+            else if (now.distance < 2.9 && now.charge >= 1) context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            else context.waitTick();
+        }
+    }
+
+    private final int skill = Integer.getInteger("rpgmod.measure.skill", 30);
+
+    private static int[] purse(MinecraftServer s) {
+        ServerPlayer player = RpgWorldView.player(s);
+        return new int[] {PlayerProfiles.of(s).get(player.getUUID()).money(Currencies.GOLD), Materials.count(player.getInventory(), "iron_scrap"), Materials.count(player.getInventory(), "steel")};
+    }
+
+    private Eyes look() {
+        return server.computeOnServer(s -> {
+            ServerPlayer player = RpgWorldView.player(s);
+            List<Goblin> goblins = player.level().getEntitiesOfClass(Goblin.class, player.getBoundingBox().inflate(15, 6, 15), Goblin::isAlive);
+            Goblin nearest = goblins.stream().min(Comparator.comparingDouble(e -> e.distanceTo(player))).orElse(null);
+            long time = player.level().getGameTime();
+            List<SkillBar.Slot> slots = Skills.current().bar(player).map(SkillBar::slots).orElse(List.of());
+            int mana = Status.current().vitals().mana(player);
+            boolean[] ready = new boolean[2];
+            for (int i = 0; i < Math.min(2, slots.size()); i++) ready[i] = slots.get(i).level() == 0 && slots.get(i).readyAt() <= time && slots.get(i).mana() <= mana;
+            int near = (int) goblins.stream().filter(e -> e.distanceTo(player) < 3).count();
+            return nearest == null
+                    ? new Eyes(player.getX(), player.getY(), player.getZ(), player.getHealth(), player.getMaxHealth(), 0, false, 0, 0, 0, 99, false, 0, 0, false, false, time)
+                    : new Eyes(player.getX(), player.getY(), player.getZ(), player.getHealth(), player.getMaxHealth(), player.getAttackStrengthScale(0), true, nearest.getX(),
+                            nearest.getY() + nearest.getBbHeight() * 0.6, nearest.getZ(), nearest.distanceTo(player), nearest.windingUp(), nearest.strikeTicks(), near, ready[0], ready[1], time);
+        });
+    }
+
+    private void to(BlockPos column) {
+        server.runOnServer(s -> {
+            ServerLevel level = s.overworld();
+            level.getChunk(column);
+            RpgWorldView.player(s).teleportTo(level, column.getX() + 0.5, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ()), column.getZ() + 0.5, Set.of(), 0, 0, true);
+        });
+        context.waitTicks(2);
+    }
+
+    private void face(Eyes now) {
+        double dx = now.x - now.myX;
+        double dz = now.z - now.myZ;
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        float pitch = (float) -Math.toDegrees(Math.atan2(now.y - now.myY - 1.62, Math.hypot(dx, dz)));
+        context.runOnClient(c -> {
+            c.player.setYRot(yaw);
+            c.player.setXRot(pitch);
+        });
+    }
+
+    private void walk(boolean go) {
+        if (go == forward) return;
+        forward = go;
+        if (go) context.getInput().holdKey(o -> o.keyUp);
+        else context.getInput().releaseKey(o -> o.keyUp);
+    }
+}

@@ -1,0 +1,78 @@
+{
+  "category": "main",
+  "order": 15,
+  "name": "quest.rpgmod.guild_start",
+  "stages": [
+    {
+      "text": "quest.rpgmod.guild_start.smith",
+      "target": {
+        "npc": "royal_smith"
+      },
+      "event": "rpgmod:condition",
+      "when": {
+        "type": "rpgmod:unlocked",
+        "unlock": "weapon_smithed"
+      },
+      "lines": {
+        "ask": "quest.rpgmod.guild_start.smith.ask"
+      }
+    },
+    {
+      "text": "quest.rpgmod.guild_start.guild",
+      "target": {
+        "npc": "guild_clerk"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "guild_clerk"
+      },
+      "lines": {
+        "done": "quest.rpgmod.guild_start.guild.done"
+      }
+    },
+    {
+      "text": "quest.rpgmod.guild_start.request",
+      "target": {
+        "npc": "guild_clerk"
+      },
+      "event": "rpgmod:condition",
+      "when": {
+        "type": "rpgmod:requests_done",
+        "count": 1
+      },
+      "lines": {
+        "ask": "quest.rpgmod.guild_start.request.ask"
+      }
+    },
+    {
+      "text": "quest.rpgmod.guild_start.stronger",
+      "target": {
+        "npc": "royal_smith"
+      },
+      "event": "rpgmod:condition",
+      "when": {
+        "type": "rpgmod:weapon_at_least",
+        "tier": 0,
+        "level": 3
+      },
+      "lines": {
+        "ask": "quest.rpgmod.guild_start.stronger.ask"
+      }
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 80
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 150
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": 10
+    }
+  ]
+}

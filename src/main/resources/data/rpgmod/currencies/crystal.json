@@ -1,6 +1,6 @@
 {
   "order": 3,
   "name": "currency.rpgmod.crystal",
-  "icon": "rpgmod:crystal",
+  "icon": "rpgmod:icon/crystal",
   "from_previous": 100
 }

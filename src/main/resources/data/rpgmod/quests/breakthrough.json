@@ -1,0 +1,47 @@
+{
+  "category": "main",
+  "order": 40,
+  "name": "quest.rpgmod.breakthrough",
+  "stages": [
+    {
+      "text": "quest.rpgmod.breakthrough.highest",
+      "target": {
+        "npc": "royal_smith"
+      },
+      "event": "rpgmod:condition",
+      "when": {
+        "type": "rpgmod:weapon_at_least",
+        "tier": 0,
+        "level": 10
+      },
+      "lines": {
+        "ask": "quest.rpgmod.breakthrough.highest.ask"
+      }
+    },
+    {
+      "text": "quest.rpgmod.breakthrough.through",
+      "target": {
+        "npc": "royal_smith"
+      },
+      "event": "rpgmod:condition",
+      "when": {
+        "type": "rpgmod:weapon_at_least",
+        "tier": 1,
+        "level": 0
+      },
+      "lines": {
+        "ask": "quest.rpgmod.breakthrough.through.ask"
+      }
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 200
+    },
+    {
+      "type": "rpgmod:give_rune",
+      "rune": "fire_1"
+    }
+  ]
+}

@@ -1,11 +1,10 @@
 {
   "name": "rune.rpgmod.fire_2",
-  "icon": "rpgmod:rune_fire_2",
+  "icon": "rpgmod:icon/rune_fire_2",
   "grade": 2,
   "classes": {
     "swordsman": {
-      "weapon": "minecraft:golden_sword",
-      "shines": true,
+      "weapon": "rpgmod:swordsman_sword_fire_2",
       "skills": [
         "rpgmod:fire_2_dash",
         "rpgmod:fire_2_area"

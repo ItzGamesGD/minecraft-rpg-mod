@@ -1,6 +1,6 @@
 {
   "name": "skill.rpgmod.fire_1_dash",
-  "icon": "rpgmod:skill_fire_dash",
+  "icon": "rpgmod:icon/dash_slash_fire",
   "mana": 25,
   "cooldown": 5,
   "damage_per_point": 0.1,

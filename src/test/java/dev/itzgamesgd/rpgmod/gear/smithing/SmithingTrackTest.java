@@ -34,7 +34,7 @@ class SmithingTrackTest {
     }
 
     private static String track(double cracked, String... tiers) {
-        return "{\"cracked_attack\": " + cracked + ", \"tiers\": [" + String.join(",", tiers) + "]}";
+        return "{\"model\": \"m\", \"cracked_attack\": " + cracked + ", \"tiers\": [" + String.join(",", tiers) + "]}";
     }
 
     @Test

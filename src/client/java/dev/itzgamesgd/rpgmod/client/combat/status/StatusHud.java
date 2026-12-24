@@ -35,6 +35,7 @@ public final class StatusHud {
     private static final int EXPERIENCE_HEIGHT = 5;
     private static final int HOTBAR_HALF = 91;
     private static final int BACK = 0x90100C08;
+    private static final int CHAT_UP = 40;
 
     private Optional<StatusLine> line = Optional.empty();
 
@@ -51,6 +52,13 @@ public final class StatusHud {
         // One bar however much health there is, so what stands on it does not move up.
         HudStatusBarHeightRegistry.addLeft(VanillaHudElements.HEALTH_BAR, player -> BAR_HEIGHT);
         HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, PURSE, INSTANCE::purse);
+        // The lines of the chat are as wide as half the screen: above the bars and the reward line, not across them.
+        HudElementRegistry.replaceElement(VanillaHudElements.CHAT, chat -> (graphics, delta) -> {
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(0, -CHAT_UP);
+            chat.extractRenderState(graphics, delta);
+            graphics.pose().popMatrix();
+        });
     }
 
     /** What the server says it is now. */

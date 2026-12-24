@@ -1,6 +1,6 @@
 {
   "name": "skill.rpgmod.lightning_1_area",
-  "icon": "rpgmod:skill_lightning_area",
+  "icon": "rpgmod:icon/area_slash_lightning",
   "mana": 30,
   "cooldown": 7,
   "damage_per_point": 0.1,
