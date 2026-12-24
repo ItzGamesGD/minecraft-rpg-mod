@@ -30,7 +30,9 @@ public final class ObjectiveHud implements HudElement {
 
     /** What the server says it is now. */
     public void show(Optional<ObjectiveView> now) {
-        if (now.isPresent() && Minecraft.getInstance().level != null) since = Minecraft.getInstance().level.getGameTime();
+        // Only new words are news: what is hunted moves all the time.
+        boolean said = now.map(ObjectiveView::text).equals(objective.map(ObjectiveView::text));
+        if (now.isPresent() && !said && Minecraft.getInstance().level != null) since = Minecraft.getInstance().level.getGameTime();
         objective = now;
     }
 

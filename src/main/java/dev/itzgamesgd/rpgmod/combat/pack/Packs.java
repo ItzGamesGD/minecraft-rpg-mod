@@ -1,14 +1,18 @@
 package dev.itzgamesgd.rpgmod.combat.pack;
 
 import com.mojang.brigadier.CommandDispatcher;
+import dev.itzgamesgd.rpgmod.core.HuntLookup;
 import dev.itzgamesgd.rpgmod.core.TrailLookup;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.SortedMap;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -22,7 +26,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -31,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
  * The packs beside the roads (decision 0035): reads {@code packs}, finds their spots and has the {@link PackKeeper} look
  * after them. For operators, {@code /rpgmod packs} lists them and {@code /rpgmod packs refill} brings the fallen back.
  */
-public final class Packs {
+public final class Packs implements HuntLookup {
     private static final int EVERY_TICKS = 20;
 
     private final DataFolder<Pack> folder = DataFolders.register("packs", (id, json) -> Pack.parse(json), Packs::check);
@@ -43,7 +49,7 @@ public final class Packs {
     }
 
     /** Called once by the combat module. */
-    public static void install(TrailLookup trails) {
+    public static HuntLookup install(TrailLookup trails) {
         Packs packs = new Packs(trails);
         ServerTickEvents.END_SERVER_TICK.register(packs::tick);
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> packs.keeper.loaded(entity));
@@ -52,6 +58,27 @@ public final class Packs {
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> packs.keeper.clear());
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> packs.commands(dispatcher));
+        return packs;
+    }
+
+    @Override
+    public Optional<BlockPos> nearest(ServerPlayer player, Predicate<EntityType<?>> wanted) {
+        MinecraftServer server = player.level().getServer();
+        if (player.level() != server.overworld()) return Optional.empty();
+        PackMemory memory = PackMemory.of(server);
+        List<BlockPos> found = new ArrayList<>();
+        folder.all().forEach((id, pack) -> {
+            boolean left = false;
+            for (int i = 0; i < pack.members().size() && !left; i++) {
+                left = !memory.hasFallen(id.toString(), i) && BuiltInRegistries.ENTITY_TYPE.getOptional(pack.members().get(i)).filter(wanted).isPresent();
+            }
+            if (!left) return;
+            // Where they are, once they are there; they may have run after someone.
+            List<Mob> standing = keeper.standing(id.toString()).stream().filter(mob -> wanted.test(mob.getType())).toList();
+            if (standing.isEmpty()) trails.column(server, pack.trail(), pack.at(), pack.side()).ifPresent(found::add);
+            else standing.forEach(mob -> found.add(mob.blockPosition()));
+        });
+        return found.stream().min(Comparator.comparingDouble(at -> Math.hypot(at.getX() - player.getX(), at.getZ() - player.getZ())));
     }
 
     private static void check(SortedMap<Identifier, Pack> packs, Consumer<String> problem) {

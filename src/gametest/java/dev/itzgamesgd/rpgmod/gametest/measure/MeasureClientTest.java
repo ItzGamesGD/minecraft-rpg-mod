@@ -45,7 +45,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * (or only {@code -Drpgmod.measure.level}), trading blows
  * or parrying. {@code -Drpgmod.measure=road}: from the glade to the capital in {@code -Drpgmod.measure.minutes}
  * (default 20; 0 walks straight there), and what it earned on the way. {@code -Drpgmod.measure=boss}: whether it beats
- * the bandit chief, once for each {@code <weapon level>:<skill>} of {@code -Drpgmod.measure.fights}. Skill is how many
+ * the bandit chief, once for each {@code <weapon level>:<skill>[:<men>]} of {@code -Drpgmod.measure.fights}; so many
+ * men at the start, and as many as the file says in the second phase. Skill is how many
  * percent of the attacks it answers in time; with 0 it only trades blows, with -1 it stands still (decision 0038).
  * The game cannot be made to run faster than real time here: the client never ticks more than 20 times a second. To run
  * parts of it side by side, give each its own copy of the project and its own {@code -Drpgmod.view.port}.
@@ -177,12 +178,12 @@ public final class MeasureClientTest implements FabricClientGameTest {
             for (int i = 0; i < fights.length; i++) {
                 String[] fight = fights[i].split(":");
                 command("execute as @a run rpgmod smith set " + fight[0]);
-                bossFight(Integer.parseInt(fight[0]), Integer.parseInt(fight[1]), new Random(i));
+                bossFight(Integer.parseInt(fight[0]), Integer.parseInt(fight[1]), fight.length > 2 ? Integer.parseInt(fight[2]) : 0, new Random(i));
             }
         });
     }
 
-    private void bossFight(int level, int skill, Random luck) {
+    private void bossFight(int level, int skill, int men, Random luck) {
         Boss boss = server.computeOnServer(s -> {
             RpgWorldView.command(s, "kill @e[type=!minecraft:player]");
             ServerPlayer player = RpgWorldView.player(s);
@@ -191,8 +192,11 @@ public final class MeasureClientTest implements FabricClientGameTest {
             // Nobody goes there hungry.
             player.getFoodData().setFoodLevel(20);
             player.getFoodData().setSaturation(5);
-            return Bosses.banditChief().spawn(s.overworld(), new BlockPos(0, 101, 0), EntitySpawnReason.COMMAND);
+            Boss made = Bosses.banditChief().spawn(s.overworld(), new BlockPos(0, 101, 0), EntitySpawnReason.COMMAND);
+            men(s, made, men);
+            return made;
         });
+        boolean more = men > 0;
         context.waitTicks(3);
         long from = look(1).time;
         BossAction seen = BossAction.NONE;
@@ -210,6 +214,10 @@ public final class MeasureClientTest implements FabricClientGameTest {
             hurt += Math.max(0, health - view.health);
             health = view.health;
             if (now.groggy && !wasDown) downs++;
+            if (more && now.alive && now.health <= Bosses.plan(Bosses.banditChief()).health() * Bosses.plan(Bosses.banditChief()).secondPhaseAt()) {
+                more = false;
+                server.runOnServer(s -> men(s, boss, Bosses.plan(Bosses.banditChief()).site().orElseThrow().minions().secondPhase()));
+            }
             wasDown = now.groggy;
             if (health <= 0 || !now.alive || view.time - from > 300 * 20) break;
             if (skill < 0) {
@@ -219,6 +227,19 @@ public final class MeasureClientTest implements FabricClientGameTest {
             if (!now.action.equals(seen) || now.into < seenInto) for (int i = 0; i < answers.length; i++) answers[i] = luck.nextInt(100) < skill;
             seen = now.action;
             seenInto = now.into;
+            // His men first, whoever is nearest, but never with its back to a blow of the chief's that is about to fall.
+            View near = men > 0 ? look(12) : view;
+            int into = now.into;
+            boolean blow = into >= 0 && now.action.strikes().stream().anyMatch(t -> t > into && t - into <= 5);
+            boolean man = men > 0 && near.hasTarget() && near.targetHealth <= 24 && !blow;
+            if (man) {
+                face(near.targetX, near.targetY, near.targetZ, near);
+                walk(near.targetDistance > 2.4);
+                if (near.winding && luck.nextInt(100) < skill / 6) context.getInput().pressKey(InputConstants.KEY_R);
+                if (near.targetDistance < 2.9 && near.charge >= 1) context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+                else context.waitTick();
+                continue;
+            }
             double distance = Math.hypot(now.x - view.x, now.z - view.z);
             face(now.x, view.y + 1.4, now.z, view);
             int next = -1;
@@ -248,6 +269,13 @@ public final class MeasureClientTest implements FabricClientGameTest {
         context.runOnClient(c -> c.player.respawn());
         context.waitFor(c -> c.player != null && c.player.isAlive() && c.gui.screen() == null);
         context.runOnClient(c -> c.player.getInventory().setSelectedSlot(0));
+    }
+
+    private static void men(MinecraftServer s, Boss boss, int count) {
+        for (int i = 0; i < count; i++) {
+            Goblin man = Goblins.type(Goblin.Kind.BANDIT).spawn(s.overworld(), BlockPos.containing(boss.getX() + (i % 2 == 0 ? 4 : -4), 101, boss.getZ() + 3), EntitySpawnReason.COMMAND);
+            man.setPersistenceRequired();
+        }
     }
 
     // ---- the road

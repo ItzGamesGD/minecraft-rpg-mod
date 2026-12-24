@@ -42,6 +42,8 @@ public record Quest(int order, String name, List<Stage> stages, Rewards rewards)
     static final String TALKED_TO = "rpgmod:talked_to";
     static final String MOB_KILLED = "rpgmod:mob_killed";
     static final String DELIVERED = "rpgmod:delivered";
+    /** The player has this unlock, whenever they got it. */
+    static final String UNLOCKED = "rpgmod:unlocked";
 
     /** What the npc says when the stage is at them: before, when there is too little, and when it is done. */
     static final String ASK = "ask";
@@ -58,7 +60,9 @@ public record Quest(int order, String name, List<Stage> stages, Rewards rewards)
             TALKED_TO, new Kind(Set.of("npc"), false, Set.of(DONE)),
             // An entity type, or a tag of them with '#'.
             MOB_KILLED, new Kind(Set.of("mob"), true, Set.of()),
-            DELIVERED, new Kind(Set.of("npc", "material"), true, Set.of(ASK, LACKING, DONE)));
+            DELIVERED, new Kind(Set.of("npc", "material"), true, Set.of(ASK, LACKING, DONE)),
+            // The npc the stage points to says it while the player lacks it.
+            UNLOCKED, new Kind(Set.of("unlock"), false, Set.of(ASK)));
 
     /** Where the arrow points: {@code "forest_village"}, {@code {"npc": "village_guard"}} or {@code {"trail": "forest_road", "at": 270}}. */
     public sealed interface Target {
@@ -82,11 +86,6 @@ public record Quest(int order, String name, List<Stage> stages, Rewards rewards)
         /** Whether the stage waits for this, with this value in this field. */
         boolean waitsFor(String happened, String field, String value) {
             return event.equals(happened) && value.equals(match.get(field));
-        }
-
-        /** Whether the stage is about getting somewhere. */
-        boolean travels() {
-            return event.equals(PLACE_ENTERED) || event.equals(REGION_ENTERED);
         }
 
         Optional<String> line(String which) {

@@ -7,6 +7,7 @@ import dev.itzgamesgd.rpgmod.combat.classes.WeaponReissue;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
 import dev.itzgamesgd.rpgmod.combat.moves.CombatMoves;
 import dev.itzgamesgd.rpgmod.combat.pack.Packs;
+import dev.itzgamesgd.rpgmod.core.HuntLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RegionLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
@@ -29,7 +30,7 @@ public final class CombatModule implements RpgModule {
         Goblins.install(services.require(RegionLookup.class), services.require(PlaceLookup.class));
         Bosses.install();
         BossSites.install(services.require(PlaceLookup.class));
-        Packs.install(services.require(TrailLookup.class));
+        services.register(HuntLookup.class, Packs.install(services.require(TrailLookup.class)));
         ClassSelection selection = ClassSelection.install(services);
         Interactions.register(RpgIds.id("reissue_weapon"), (player, stillThere) ->
                 Optional.of(WeaponReissue.reissue(player, selection.choice())));

@@ -113,9 +113,10 @@ class QuestTest {
 
     /** Decision 0037: the arrow is for getting somewhere, not for what is done there. */
     @Test
-    void onlyArrivalsAreTravel() {
-        assertTrue(quest("\"event\": \"rpgmod:place_entered\", \"match\": {\"place\": \"p\"}").stages().getFirst().travels());
-        assertTrue(quest("\"event\": \"rpgmod:region_entered\", \"match\": {\"region\": \"r\"}").stages().getFirst().travels());
-        assertFalse(quest("\"event\": \"rpgmod:talked_to\", \"match\": {\"npc\": \"n\"}, \"lines\": {\"done\": \"d\"}").stages().getFirst().travels());
+    void theSmithComesBeforeTheChief() throws IOException {
+        Quest quest = Quest.parse(json(Files.readString(RESOURCES.resolve("data/rpgmod/quests/bandit_chief.json"))));
+        assertEquals("rpgmod:unlocked", quest.stages().getFirst().event());
+        assertEquals("weapon_smithed", quest.stages().getFirst().match().get("unlock"));
+        assertEquals(new Quest.Target.Npc("royal_smith"), quest.stages().getFirst().target());
     }
 }

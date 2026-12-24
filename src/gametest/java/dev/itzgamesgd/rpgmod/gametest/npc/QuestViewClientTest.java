@@ -104,9 +104,11 @@ public final class QuestViewClientTest implements FabricClientGameTest {
                 RpgWorldView.go(server, connection, capital.column(0, 92), 0, capital.yaw(180), 0);
                 context.waitTicks(30);
                 context.takeScreenshot("questview-10-finished");
-                expect(server, "finished");
+                expect(server, "0:0");
                 if (money(server) != money + 100) throw new AssertionError("paid " + (money(server) - money));
-                if (context.computeOnClient(c -> ObjectiveHud.INSTANCE.shown().isPresent())) throw new AssertionError("the objective stayed on the screen");
+                context.waitTicks(25);
+                String next = context.computeOnClient(c -> ObjectiveHud.INSTANCE.shown().orElseThrow().text().toString());
+                if (!next.contains("bandit_chief.smith")) throw new AssertionError("the smith should come next, says " + next);
                 System.out.println("RPG_QUESTVIEW_COMPLETE");
             }
         }

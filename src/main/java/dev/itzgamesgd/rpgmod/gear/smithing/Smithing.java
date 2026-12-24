@@ -26,6 +26,9 @@ public final class Smithing {
     /** The unlock a player gets when their weapon reaches the last step. It opens the fight that leads to breakthrough. */
     public static final String MAX_UNLOCK = "weapon_max";
 
+    /** The player has raised their weapon at least once; quests wait for it (decision 0043). */
+    public static final String SMITHED_UNLOCK = "weapon_smithed";
+
     public enum Outcome {
         /** Paid, and the weapon is one level higher. */
         DONE,
@@ -126,6 +129,10 @@ public final class Smithing {
     /** Makes every class weapon the player carries show their own state. */
     public void showOnItems(ServerPlayer player) {
         PlayerProfile profile = profile(player);
+        // Here, so that it is also true of whoever did it before there was such an unlock.
+        if (profile.section(WeaponState.SECTION).level() > 0 && !profile.unlocks().contains(SMITHED_UNLOCK)) {
+            PlayerProfiles.of(player.level().getServer()).update(player.getUUID(), p -> p.withUnlock(SMITHED_UNLOCK));
+        }
         Inventory inventory = player.getInventory();
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack stack = inventory.getItem(slot);

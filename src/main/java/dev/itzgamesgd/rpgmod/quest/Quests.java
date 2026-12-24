@@ -3,6 +3,7 @@ package dev.itzgamesgd.rpgmod.quest;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.itzgamesgd.rpgmod.core.HuntLookup;
 import dev.itzgamesgd.rpgmod.core.NpcLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
@@ -29,6 +30,7 @@ import java.util.SortedMap;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -51,6 +53,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Prediction;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 
 /**
@@ -67,15 +70,18 @@ public final class Quests {
     private final PlaceLookup places;
     private final TrailLookup trails;
     private final NpcLookup npcs;
+    /** Asked for each time: combat starts after quests do. */
+    private final Supplier<Optional<HuntLookup>> hunts;
     private final DataFolder<Quest> quests = DataFolders.register("quests", (id, json) -> Quest.parse(json), Quests::check);
     private final HudType<ObjectiveView> hud = RpgHuds.register(RpgIds.id("objective"), ObjectiveView.CODEC);
     /** What each player's screen shows now. */
     private final Map<UUID, Optional<ObjectiveView>> shown = new HashMap<>();
 
-    Quests(PlaceLookup places, TrailLookup trails, NpcLookup npcs) {
+    Quests(PlaceLookup places, TrailLookup trails, NpcLookup npcs, Supplier<Optional<HuntLookup>> hunts) {
         this.places = places;
         this.trails = trails;
         this.npcs = npcs;
+        this.hunts = hunts;
     }
 
     void install() {
@@ -86,7 +92,10 @@ public final class Quests {
         RpgEvents.listen(BossFightLost.class, e -> lost(e.player(), e.boss()));
         Talks.register(new QuestTalk());
         ServerTickEvents.END_SERVER_TICK.register(server -> {
-            if (server.getTickCount() % SHOW_EVERY_TICKS == 0) server.getPlayerList().getPlayers().forEach(this::show);
+            if (server.getTickCount() % SHOW_EVERY_TICKS == 0) server.getPlayerList().getPlayers().forEach(player -> {
+                unlocked(player);
+                show(player);
+            });
         });
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> shown.remove(listener.getPlayer().getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> shown.clear());
@@ -118,8 +127,12 @@ public final class Quests {
     }
 
     private static boolean is(Mob mob, String wanted) {
-        if (wanted.startsWith("#")) return mob.is(TagKey.create(Registries.ENTITY_TYPE, Identifier.parse(wanted.substring(1))));
-        return BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).equals(Identifier.parse(wanted));
+        return is(mob.getType(), wanted);
+    }
+
+    private static boolean is(EntityType<?> type, String wanted) {
+        if (wanted.startsWith("#")) return type.builtInRegistryHolder().is(TagKey.create(Registries.ENTITY_TYPE, Identifier.parse(wanted.substring(1))));
+        return BuiltInRegistries.ENTITY_TYPE.getKey(type).equals(Identifier.parse(wanted));
     }
 
     /** For the client, to say how it is drawn. */
@@ -160,6 +173,14 @@ public final class Quests {
         } else {
             complete(player, now);
         }
+    }
+
+    /** Ends a stage that waits for an unlock the player has. */
+    private void unlocked(ServerPlayer player) {
+        Current now = current(player).orElse(null);
+        PlayerProfile profile = profiles(player).get(player.getUUID());
+        if (now == null || profile.classId().isEmpty() || !now.stage().event().equals(Quest.UNLOCKED)) return;
+        if (profile.unlocks().contains(now.stage().match().get("unlock"))) complete(player, now);
     }
 
     /** A fight the stage waits for was lost: from now on it asks to try again. */
@@ -217,6 +238,7 @@ public final class Quests {
             return current(player).map(Current::stage).flatMap(stage -> {
                 if (stage.waitsFor(Quest.TALKED_TO, "npc", npc)) return stage.line(Quest.DONE);
                 if (stage.waitsFor(Quest.DELIVERED, "npc", npc)) return stage.line(Quest.ASK);
+                if (stage.event().equals(Quest.UNLOCKED) && stage.target().equals(new Quest.Target.Npc(npc))) return stage.line(Quest.ASK);
                 return Optional.empty();
             }).map(Component::translatable);
         }
@@ -244,10 +266,16 @@ public final class Quests {
     private void show(ServerPlayer player) {
         MinecraftServer server = player.level().getServer();
         boolean begun = player.level() == server.overworld() && profiles(player).get(player.getUUID()).classId().isPresent();
-        Optional<ObjectiveView> view = !begun ? Optional.empty() : current(player).flatMap(now -> column(server, now.stage().target())
-                .map(at -> new ObjectiveView(line(player, now), at.getX(), at.getZ(), now.stage().travels())));
+        Optional<ObjectiveView> view = !begun ? Optional.empty() : current(player).flatMap(now -> hunted(player, now.stage())
+                .or(() -> column(server, now.stage().target())).map(at -> new ObjectiveView(line(player, now), at.getX(), at.getZ())));
         if (view.equals(shown.getOrDefault(player.getUUID(), Optional.empty())) || !RpgHuds.show(player, hud, view)) return;
         shown.put(player.getUUID(), view);
+    }
+
+    /** Where what the stage wants killed is, rather than a spot on the road near it (decision 0043). */
+    private Optional<BlockPos> hunted(ServerPlayer player, Quest.Stage stage) {
+        if (!stage.event().equals(Quest.MOB_KILLED)) return Optional.empty();
+        return hunts.get().flatMap(lookup -> lookup.nearest(player, type -> is(type, stage.match().get("mob"))));
     }
 
     private Optional<BlockPos> column(MinecraftServer server, Quest.Target target) {

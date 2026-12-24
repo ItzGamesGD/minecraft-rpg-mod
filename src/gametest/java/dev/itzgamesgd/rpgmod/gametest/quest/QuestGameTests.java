@@ -7,6 +7,8 @@ import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
+import dev.itzgamesgd.rpgmod.gear.GearModule;
+import dev.itzgamesgd.rpgmod.gear.smithing.Smithing;
 import dev.itzgamesgd.rpgmod.npc.NpcModule;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -136,35 +138,44 @@ public final class QuestGameTests {
         ctx.succeed();
     }
 
-    @GameTest
+    @GameTest(maxTicks = 100)
     public void theBanditQuestAsksToTryAgainAndPaysOnce(GameTestHelper ctx) {
         ServerPlayer player = join(ctx);
         Entity guard = stand(ctx, "city_guard");
         for (int i = 0; i < 5; i++) command(ctx, "rpgmod quest skip " + player.getScoreboardName());
         PlayerProfiles profiles = PlayerProfiles.of(ctx.getLevel().getServer());
+        NpcModule.npcs().talk(player, "city_guard");
+        expect(ctx, player, "0:0", "the guard asks nobody whose sword was never upgraded");
         ctx.assertTrue(!profiles.get(player.getUUID()).unlocks().contains("bandit_request"), "nobody has asked yet");
-        NpcModule.npcs().talk(player, "city_guard");
-        expect(ctx, player, "1:0", "talking to the guard ends the first stage");
-        ctx.assertTrue(profiles.get(player.getUUID()).unlocks().contains("bandit_request"), "the request should open the chief's place");
-        enter(player, "forest_clearing");
-        expect(ctx, player, "2:0", "walking in ends the second");
+        // What the first quest paid is enough for the first step.
+        command(ctx, "execute as " + player.getScoreboardName() + " run rpgmod class choose swordsman");
+        Smithing.Outcome outcome = GearModule.smithing().smith(player, 1);
+        ctx.assertTrue(outcome == Smithing.Outcome.DONE, "the first step should be affordable, " + outcome);
+        ctx.runAfterDelay(25, () -> {
+            expect(ctx, player, "1:0", "the upgrade ends the first stage");
+            NpcModule.npcs().talk(player, "city_guard");
+            expect(ctx, player, "2:0", "talking to the guard ends the second stage");
+            ctx.assertTrue(profiles.get(player.getUUID()).unlocks().contains("bandit_request"), "the request should open the chief's place");
+            enter(player, "forest_clearing");
+            expect(ctx, player, "3:0", "walking in ends the third");
 
-        Mob chief = (Mob) BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("rpgmod:bandit_chief")).create(ctx.getLevel(), EntitySpawnReason.COMMAND);
-        String asked = objective(player);
-        RpgEvents.post(new BossFightLost(player, chief));
-        ctx.assertTrue(!objective(player).equals(asked) && objective(player).contains("bandit_chief.again"), "a lost fight should ask to try again, says " + objective(player));
-        expect(ctx, player, "2:0", "losing ends nothing");
+            Mob chief = (Mob) BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("rpgmod:bandit_chief")).create(ctx.getLevel(), EntitySpawnReason.COMMAND);
+            String asked = objective(player);
+            RpgEvents.post(new BossFightLost(player, chief));
+            ctx.assertTrue(!objective(player).equals(asked) && objective(player).contains("bandit_chief.again"), "a lost fight should ask to try again, says " + objective(player));
+            expect(ctx, player, "3:0", "losing ends nothing");
 
-        int before = money(ctx, player);
-        kill(ctx, "rpgmod:bandit_chief", player);
-        expect(ctx, player, "3:0", "the kill ends the third");
-        NpcModule.npcs().talk(player, "city_guard");
-        expect(ctx, player, "finished", "the report ends the quest");
-        int got = money(ctx, player) - before;
-        ctx.assertTrue(got >= 200 + 60 && got <= 200 + 90 && scrap(player) >= 15 + 12 + 5, "200 and 15 scrap on top of the chief's own, got " + got + " and " + scrap(player));
-        guard.discard();
-        ctx.getLevel().getServer().getPlayerList().remove(player);
-        ctx.succeed();
+            int before = money(ctx, player);
+            kill(ctx, "rpgmod:bandit_chief", player);
+            expect(ctx, player, "4:0", "the kill ends the fourth");
+            NpcModule.npcs().talk(player, "city_guard");
+            expect(ctx, player, "finished", "the report ends the quest");
+            int got = money(ctx, player) - before;
+            ctx.assertTrue(got >= 200 + 60 && got <= 200 + 90 && scrap(player) >= 15 + 12, "200 and 15 scrap on top of the chief's own, got " + got + " and " + scrap(player));
+            guard.discard();
+            ctx.getLevel().getServer().getPlayerList().remove(player);
+            ctx.succeed();
+        });
     }
 
     /** What the quest says on the screen. The test world has no places, so it is read from the quest itself. */

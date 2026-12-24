@@ -42,7 +42,7 @@ public final class Goblin extends Monster implements Staggers {
         OLIVEEAR("oliveear_goblin", 18, 4, 0.27, 1.5F),
         COINPOUCH("coinpouch_goblin", 20, 3.5, 0.25, 1.7F),
         /** The bandit chief's men. A person, not a goblin: no hop, and no place is closed to them. */
-        BANDIT("bandit", 24, 4, 0.28, 1.95F);
+        BANDIT("bandit", 16, 2.5, 0.27, 1.95F);
 
         private final String id;
         private final double health;
