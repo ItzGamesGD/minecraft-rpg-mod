@@ -3,6 +3,7 @@ package dev.itzgamesgd.rpgmod.client;
 import dev.itzgamesgd.rpgmod.RpgMod;
 import dev.itzgamesgd.rpgmod.client.combat.ClassScreen;
 import dev.itzgamesgd.rpgmod.client.combat.MoveKeys;
+import dev.itzgamesgd.rpgmod.client.combat.boss.BossRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.mob.GoblinRenderer;
 import dev.itzgamesgd.rpgmod.client.gear.SmithingScreen;
 import dev.itzgamesgd.rpgmod.client.npc.DialogueScreen;
@@ -11,6 +12,7 @@ import dev.itzgamesgd.rpgmod.client.quest.QuestTracker;
 import dev.itzgamesgd.rpgmod.client.quest.TrackerArrow;
 import dev.itzgamesgd.rpgmod.client.ui.ClientHuds;
 import dev.itzgamesgd.rpgmod.client.ui.ClientScreens;
+import dev.itzgamesgd.rpgmod.combat.boss.Bosses;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassSelection;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassView;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
@@ -40,6 +42,7 @@ public final class RpgModClient implements ClientModInitializer {
         for (Goblin.Kind kind : Goblin.Kind.values()) {
             EntityRendererRegistry.register(Goblins.type(kind), context -> new GoblinRenderer(context, kind));
         }
+        EntityRendererRegistry.register(Bosses.banditChief(), context -> new BossRenderer(context, "bandit_chief"));
         ClientHuds.install();
         ClientHuds.register(QuestModule.quests().hud(), ObjectiveHud.INSTANCE::show);
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, QuestModule.quests().hud().id(), ObjectiveHud.INSTANCE);

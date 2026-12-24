@@ -1,0 +1,452 @@
+package dev.itzgamesgd.rpgmod.combat.boss;
+
+import dev.itzgamesgd.rpgmod.combat.moves.CombatMoves;
+import dev.itzgamesgd.rpgmod.combat.moves.MoveCues;
+import dev.itzgamesgd.rpgmod.combat.moves.Staggers;
+import dev.itzgamesgd.rpgmod.core.event.KillCredits;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * A boss (decision 0038). It stands at its spot until someone comes near, and then fights by its {@link BossPlan}: one
+ * attack at a time, each with a warning whose colour says what helps. Yellow can be parried; red only dodged or left.
+ * Good answers fill a gauge; once full, the boss goes down on its knees and stands open. When everyone has left or
+ * fallen the fight is over, and the next one starts from the beginning.
+ */
+public final class Boss extends Monster implements Staggers {
+    private static final EntityDataAccessor<String> ACTION = SynchedEntityData.defineId(Boss.class, EntityDataSerializers.STRING);
+    private static final DustParticleOptions YELLOW = new DustParticleOptions(0xFFC83C, 1.6F);
+    private static final DustParticleOptions RED = new DustParticleOptions(0xE02020, 1.6F);
+    /** How far above or below its spot someone still counts as being there. */
+    private static final double HEIGHT = 8;
+    /** Someone in the fight may be this much further out before they count as gone. */
+    private static final double EDGE = 4;
+    /** How long everyone has to be gone. Long enough to come back from a step too far. */
+    static final int GIVE_UP_TICKS = 100;
+    private static final int ROAR_TICKS = 30;
+    /** Before its first attack, and once it is back on its feet. */
+    private static final int BREATH = 30;
+    private static final double SPEED = 1.0;
+    /** It turns by this many degrees a tick at most while it raises its weapon. */
+    private static final float TURN = 14;
+
+    private final ServerBossEvent healthBar = new ServerBossEvent(UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
+    private final ServerBossEvent gaugeBar = new ServerBossEvent(UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
+
+    /** Client only: since when it does what it does, in its own ticks. */
+    private int actionSince;
+    private BossAction action = BossAction.NONE;
+
+    private boolean ready;
+    private boolean fighting;
+    private int mostFighters;
+    private int nobodyFor;
+    private boolean secondPhase;
+    private int gauge;
+    private int groggyLeft;
+    private int roarLeft;
+    /** The attack it is in, how far, and where its circle lies. */
+    private BossPlan.Attack attack;
+    private int into;
+    private Vec3 circle = Vec3.ZERO;
+    private int rest;
+    private final AttackPicker picker = new AttackPicker();
+
+    Boss(EntityType<? extends Boss> type, Level level) {
+        super(type, level);
+        xpReward = 50;
+    }
+
+    static AttributeSupplier.Builder attributes() {
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 100).add(Attributes.ATTACK_DAMAGE, 1)
+                .add(Attributes.MOVEMENT_SPEED, 0.28).add(Attributes.FOLLOW_RANGE, 48).add(Attributes.KNOCKBACK_RESISTANCE, 1);
+    }
+
+    private BossPlan plan() {
+        return Bosses.plan(getType());
+    }
+
+    @Override
+    protected void registerGoals() {
+        // What else it does is in fight().
+        goalSelector.addGoal(0, new FloatGoal(this));
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(ACTION, "");
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> changed) {
+        super.onSyncedDataUpdated(changed);
+        if (!ACTION.equals(changed) || !level().isClientSide()) return;
+        action = BossAction.decode(entityData.get(ACTION));
+        actionSince = tickCount;
+    }
+
+    private void act(BossAction now) {
+        action = now;
+        entityData.set(ACTION, now.encode());
+    }
+
+    /** What it is doing right now. */
+    public BossAction action() {
+        return action;
+    }
+
+    /** Client only: how many ticks it has been doing that. */
+    public float actionTicks(float partialTick) {
+        return tickCount - actionSince + partialTick;
+    }
+
+    /** The attack it is in and how many ticks, for tests and the measuring bot; -1 outside of one. */
+    public int attackTicks() {
+        return attack == null ? -1 : into;
+    }
+
+    public boolean fighting() {
+        return fighting;
+    }
+
+    public boolean inSecondPhase() {
+        return secondPhase;
+    }
+
+    public int gauge() {
+        return gauge;
+    }
+
+    // ---- the fight
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (!(level() instanceof ServerLevel level) || !isAlive() || isNoAi()) return;
+        BossPlan plan = plan();
+        if (!ready) begin(plan);
+        List<ServerPlayer> fighters = level.players().stream().filter(p -> canFight(p, plan, fighting ? EDGE : 0)).toList();
+        if (!fighting && !fighters.isEmpty()) {
+            fighting = true;
+            rest = BREATH;
+            MoveCues.ROAR.play(this, 0.8);
+        }
+        if (!fighting) {
+            goHome();
+            return;
+        }
+        nobodyFor = fighters.isEmpty() ? nobodyFor + 1 : 0;
+        if (nobodyFor >= GIVE_UP_TICKS) {
+            startOver(plan);
+            return;
+        }
+        mostFighters = Math.max(mostFighters, fighters.size());
+        showBars(plan, fighters);
+        fight(level, plan, fighters);
+    }
+
+    private void begin(BossPlan plan) {
+        ready = true;
+        setPersistenceRequired();
+        if (!hasHome()) setHomeTo(blockPosition(), plan.arena());
+        setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_AXE));
+        setDropChance(EquipmentSlot.MAINHAND, 0);
+        startOver(plan);
+    }
+
+    /** Nothing of a fight that nobody finished is kept. */
+    private void startOver(BossPlan plan) {
+        fighting = false;
+        mostFighters = 0;
+        nobodyFor = 0;
+        secondPhase = false;
+        gauge = 0;
+        groggyLeft = 0;
+        roarLeft = 0;
+        attack = null;
+        act(BossAction.NONE);
+        setTarget(null);
+        healthBar.removeAllPlayers();
+        gaugeBar.removeAllPlayers();
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(plan.health());
+        setHealth(getMaxHealth());
+        KillCredits.forget(this);
+    }
+
+    /** More players, more health; as every blow counting for less, because the game allows no more than 1024. */
+    private double toughness(BossPlan plan) {
+        return 1 + plan.healthPerExtraPlayer() * Math.max(0, mostFighters - 1);
+    }
+
+    private boolean canFight(ServerPlayer player, BossPlan plan, double edge) {
+        return player.isAlive() && player.gameMode.isSurvival() && near(player, plan, edge);
+    }
+
+    private boolean near(Entity entity, BossPlan plan, double edge) {
+        Vec3 home = Vec3.atBottomCenterOf(getHomePosition());
+        return Math.hypot(entity.getX() - home.x, entity.getZ() - home.z) <= plan.arena() + edge && Math.abs(entity.getY() - home.y) <= HEIGHT;
+    }
+
+    private void goHome() {
+        if (getHealth() < getMaxHealth()) setHealth(getMaxHealth());
+        Vec3 home = Vec3.atBottomCenterOf(getHomePosition());
+        if (tickCount % 20 == 0 && position().distanceTo(home) > 1.5) getNavigation().moveTo(home.x, home.y, home.z, SPEED);
+    }
+
+    private void showBars(BossPlan plan, List<ServerPlayer> fighters) {
+        healthBar.setName(getDisplayName());
+        healthBar.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0, 1));
+        boolean down = groggyLeft > 0;
+        gaugeBar.setName(Component.translatable(down ? "bossbar.rpgmod.groggy.down" : "bossbar.rpgmod.groggy"));
+        gaugeBar.setColor(down ? BossEvent.BossBarColor.WHITE : BossEvent.BossBarColor.YELLOW);
+        gaugeBar.setProgress(Mth.clamp(down ? (float) groggyLeft / plan.groggy().ticks() : (float) gauge / plan.groggy().full(), 0, 1));
+        for (ServerBossEvent bar : List.of(healthBar, gaugeBar)) {
+            for (ServerPlayer player : List.copyOf(bar.getPlayers())) if (!fighters.contains(player)) bar.removePlayer(player);
+            fighters.forEach(bar::addPlayer);
+        }
+    }
+
+    private void fight(ServerLevel level, BossPlan plan, List<ServerPlayer> fighters) {
+        if (groggyLeft > 0) {
+            getNavigation().stop();
+            if (groggyLeft % 6 == 0) MoveCues.DAZED.play(this, 1.0);
+            if (--groggyLeft == 0) {
+                act(BossAction.NONE);
+                rest = BREATH;
+            }
+            return;
+        }
+        if (!secondPhase && getHealth() <= getMaxHealth() * plan.secondPhaseAt()) {
+            secondPhase = true;
+            attack = null;
+            roarLeft = ROAR_TICKS;
+            act(new BossAction(BossAction.ROAR, List.of(), ROAR_TICKS));
+            MoveCues.ROAR.play(this, 0.8);
+        }
+        if (roarLeft > 0) {
+            getNavigation().stop();
+            if (--roarLeft == 0) {
+                act(BossAction.NONE);
+                rest = 10;
+            }
+            return;
+        }
+        LivingEntity target = getTarget();
+        if (attack == null && tickCount % 10 == 0 || !(target instanceof ServerPlayer) || !fighters.contains(target)) {
+            target = fighters.stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+            setTarget(target);
+        }
+        if (attack != null) {
+            swing(level, plan, fighters, target);
+            return;
+        }
+        if (target == null) {
+            getNavigation().stop();
+            return;
+        }
+        getLookControl().setLookAt(target, 30, 30);
+        double distance = Math.hypot(target.getX() - getX(), target.getZ() - getZ());
+        if (rest > 0) rest--;
+        else if (getSensing().hasLineOfSight(target)) {
+            String next = picker.pick(plan, secondPhase ? 2 : 1, distance, random::nextInt).orElse(null);
+            if (next != null) {
+                start(plan.attacks().get(next), target);
+                return;
+            }
+        }
+        if (distance < 2.2) getNavigation().stop();
+        else if (tickCount % 4 == 0) getNavigation().moveTo(target, SPEED);
+    }
+
+    private void start(BossPlan.Attack next, LivingEntity target) {
+        attack = next;
+        into = 0;
+        act(new BossAction(next.animation(), next.strikes(), next.length()));
+        getNavigation().stop();
+        if (next.shape() == BossPlan.Shape.CIRCLE) circle = target == null ? position().add(getForward().scale(2)) : target.position();
+        warn(next);
+    }
+
+    private void warn(BossPlan.Attack of) {
+        // In front of its chest, where whoever it faces is looking.
+        Vec3 at = position().add(0, getBbHeight() * 0.75, 0).add(getForward().multiply(1, 0, 1).normalize().scale(0.7));
+        ((ServerLevel) level()).sendParticles(of.parryable() ? YELLOW : RED, at.x, at.y, at.z, 24, 0.35, 0.35, 0.35, 0);
+        sound(of.parryable() ? SoundEvents.TRIDENT_RETURN : SoundEvents.RAVAGER_ROAR, 1, of.parryable() ? 1.5F : 0.7F);
+    }
+
+    private void swing(ServerLevel level, BossPlan plan, List<ServerPlayer> fighters, LivingEntity target) {
+        BossPlan.Attack now = attack;
+        into++;
+        int next = now.strikes().stream().filter(t -> t >= into).findFirst().orElse(-1);
+        int before = now.strikes().stream().filter(t -> t < into).reduce((a, b) -> b).orElse(0);
+        // It commits: halfway to a blow it no longer turns after the target.
+        if (target != null && next > 0 && into - before < (next - before) / 2) turnTo(target);
+        if (now.shape() == BossPlan.Shape.CIRCLE && next > 0 && into % 2 == 0) drawCircle(level, now.reach());
+        if (into == next) {
+            blow(level, now, fighters);
+            if (attack == now && next < now.strikes().getLast()) warn(now);
+        }
+        if (attack != now || into < now.length()) return;
+        attack = null;
+        act(BossAction.NONE);
+        // The file may have been read anew since this attack began.
+        BossPlan.Attack then = secondPhase ? now.then().map(plan.attacks()::get).orElse(null) : null;
+        if (then != null) start(then, target);
+        else rest = now.rest();
+    }
+
+    private void turnTo(LivingEntity target) {
+        float yaw = (float) Math.toDegrees(Math.atan2(-(target.getX() - getX()), target.getZ() - getZ()));
+        setYRot(Mth.approachDegrees(getYRot(), yaw, TURN));
+        yBodyRot = getYRot();
+        yHeadRot = getYRot();
+    }
+
+    private void drawCircle(ServerLevel level, double radius) {
+        int dots = (int) Math.ceil(radius * 9);
+        for (int i = 0; i < dots; i++) {
+            double angle = 2 * Math.PI * i / dots;
+            level.sendParticles(RED, circle.x + Math.cos(angle) * radius, circle.y + 0.15, circle.z + Math.sin(angle) * radius, 1, 0, 0, 0, 0);
+        }
+    }
+
+    private void blow(ServerLevel level, BossPlan.Attack now, List<ServerPlayer> fighters) {
+        boolean round = now.shape() == BossPlan.Shape.CIRCLE;
+        sound(round ? SoundEvents.MACE_SMASH_GROUND_HEAVY : SoundEvents.PLAYER_ATTACK_SWEEP, 1, round ? 0.9F : 0.7F);
+        if (round) level.sendParticles(ParticleTypes.POOF, circle.x, circle.y + 0.2, circle.z, 40, now.reach() / 2, 0.1, now.reach() / 2, 0.02);
+        else {
+            Vec3 at = position().add(0, getBbHeight() * 0.4, 0).add(Vec3.directionFromRotation(0, getYRot()));
+            level.sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        }
+        DamageSource source = now.parryable() ? damageSources().mobAttack(this)
+                : new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(Bosses.HEAVY_BLOW), this);
+        for (ServerPlayer player : fighters) {
+            if (hits(now, player)) player.hurtServer(level, source, (float) now.damage());
+            // Whoever slid out of it in time has dodged it as well.
+            else CombatMoves.current().whiffed(this, player, round ? position().distanceTo(circle) + now.reach() : now.reach());
+            // A parry may have brought it down.
+            if (groggyLeft > 0) return;
+        }
+    }
+
+    private boolean hits(BossPlan.Attack now, ServerPlayer player) {
+        if (now.shape() == BossPlan.Shape.CIRCLE) {
+            return Math.hypot(player.getX() - circle.x, player.getZ() - circle.z) <= now.reach() && Math.abs(player.getY() - circle.y) < 2;
+        }
+        double dx = player.getX() - getX();
+        double dz = player.getZ() - getZ();
+        if (Math.hypot(dx, dz) > now.reach() || Math.abs(player.getY() - getY()) > 2.5) return false;
+        double off = Mth.wrapDegrees(Math.toDegrees(Math.atan2(-dx, dz)) - getYRot());
+        // Whoever stands inside of it is hit from any side.
+        return (Math.abs(off) <= now.degrees() / 2 || Math.hypot(dx, dz) < 0.6) && getSensing().hasLineOfSight(player);
+    }
+
+    // ---- being answered and hurt
+
+    /** An answer does not stop a boss; it adds to the gauge. */
+    @Override
+    public void stagger(Cause cause, int ticks, double damageTaken) {
+        if (!fighting || groggyLeft > 0 || roarLeft > 0) return;
+        BossPlan.Groggy groggy = plan().groggy();
+        gauge += cause == Cause.PARRY ? groggy.parry() : groggy.counter();
+        if (gauge < groggy.full()) return;
+        gauge = 0;
+        groggyLeft = groggy.ticks();
+        attack = null;
+        getNavigation().stop();
+        act(new BossAction(BossAction.GROGGY, List.of(), groggy.ticks()));
+        MoveCues.BROKEN.play(this, 0.6);
+    }
+
+    @Override
+    public boolean staggered() {
+        return groggyLeft > 0;
+    }
+
+    /** Only whoever stands in the fight can hurt it: nobody shoots it from where it cannot come. */
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        BossPlan plan = plan();
+        if (ready && source.getEntity() instanceof ServerPlayer player && !player.isCreative() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && !near(player, plan, fighting ? EDGE : 0)) return false;
+        return super.hurtServer(level, source, (float) (amount * (groggyLeft > 0 ? plan.groggy().damageTaken() : 1) / toughness(plan)));
+    }
+
+    // ---- the rest
+
+    private void sound(SoundEvent sound, float volume, float pitch) {
+        level().playSound(null, getX(), getY(), getZ(), sound, getSoundSource(), volume, pitch);
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (level().isClientSide() || !isDeadOrDying()) return;
+        act(BossAction.NONE);
+        healthBar.removeAllPlayers();
+        gaugeBar.removeAllPlayers();
+    }
+
+    @Override
+    public void onRemoval(RemovalReason reason) {
+        super.onRemoval(reason);
+        healthBar.removeAllPlayers();
+        gaugeBar.removeAllPlayers();
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return false;
+    }
+
+    /** No boat takes it out of the fight. */
+    @Override
+    protected boolean canRide(Entity vehicle) {
+        return false;
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return SoundEvents.VINDICATOR_HURT;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SoundEvents.VINDICATOR_DEATH;
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return super.getVoicePitch() * 0.75F;
+    }
+}

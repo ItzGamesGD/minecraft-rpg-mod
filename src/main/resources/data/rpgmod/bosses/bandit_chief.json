@@ -1,0 +1,25 @@
+{
+  "health": 800,
+  "health_per_extra_player": 0.5,
+  "second_phase_at": 0.5,
+  "arena": 14,
+  "groggy": { "full": 100, "parry": 25, "counter": 20, "ticks": 80, "damage_taken": 1.5 },
+  "attacks": {
+    "sweep": {
+      "animation": "sweep", "weight": 3, "phase": 1, "range": 3.4,
+      "strikes": [14], "length": 28, "rest": 18, "damage": 5,
+      "shape": "arc", "reach": 3.8, "degrees": 130, "parryable": true,
+      "then": "smash"
+    },
+    "double": {
+      "animation": "double", "weight": 3, "phase": 1, "range": 3.4,
+      "strikes": [14, 24], "length": 40, "rest": 20, "damage": 4,
+      "shape": "arc", "reach": 3.8, "degrees": 130, "parryable": true
+    },
+    "smash": {
+      "animation": "smash", "weight": 2, "phase": 1, "range": 5,
+      "strikes": [24], "length": 48, "rest": 16, "damage": 8,
+      "shape": "circle", "reach": 3, "parryable": false
+    }
+  }
+}

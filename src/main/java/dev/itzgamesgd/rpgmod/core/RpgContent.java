@@ -21,7 +21,8 @@ public final class RpgContent {
             "classes",
             "moves",
             "mobs",
-            "packs");
+            "packs",
+            "bosses");
 
     private RpgContent() {
     }

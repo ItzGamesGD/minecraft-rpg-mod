@@ -144,7 +144,7 @@ public final class CombatMoves {
             MoveCues.DODGED.play(player, 0.5);
             player.sendOverlayMessage(Component.translatable("message.rpgmod.moves.dodged"));
         } else if (outcome == MoveState.Outcome.PARRIED) {
-            stagger(mob, player, rules.parry().staggerTicks(), rules.parry().damageTaken());
+            stagger(Staggers.Cause.PARRY, mob, player, rules.parry().staggerTicks(), rules.parry().damageTaken());
             MoveCues.PARRIED.play(player, 0.7);
             player.sendOverlayMessage(Component.translatable("message.rpgmod.moves.parried"));
         }
@@ -159,11 +159,11 @@ public final class CombatMoves {
         state.counterUsed();
         setCounter(player, 1);
         MoveCues.COUNTER.play(target, 0.6);
-        if (target instanceof Mob mob) stagger(mob, player, rules(player).counter().staggerTicks(), 1);
+        if (target instanceof Mob mob) stagger(Staggers.Cause.COUNTER, mob, player, rules(player).counter().staggerTicks(), 1);
     }
 
-    private static void stagger(Mob mob, ServerPlayer from, int ticks, double damageTaken) {
-        if (mob instanceof Staggers staggers) staggers.stagger(ticks, damageTaken);
+    private static void stagger(Staggers.Cause cause, Mob mob, ServerPlayer from, int ticks, double damageTaken) {
+        if (mob instanceof Staggers staggers) staggers.stagger(cause, ticks, damageTaken);
         // Others are at least pushed back.
         else mob.push(new Vec3(mob.getX() - from.getX(), 0, mob.getZ() - from.getZ()).normalize().scale(0.6).add(0, 0.2, 0));
     }
