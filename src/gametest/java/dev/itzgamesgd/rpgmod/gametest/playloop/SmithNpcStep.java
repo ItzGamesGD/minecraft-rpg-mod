@@ -34,10 +34,10 @@ final class SmithNpcStep implements PlayLoopStep {
         loop.client().waitFor(c -> c.gui.screen() instanceof DialogueScreen);
         loop.client().waitTicks(30);
         loop.shot("dialogue");
-        ScreenClicks.click(loop.client(), "검을 잃어버렸다");
+        ScreenClicks.click(loop.client(), "검을 잃어버렸어요");
         loop.client().waitTicks(60);
         loop.shot("answer");
-        ScreenClicks.click(loop.client(), "검을 맡긴다");
+        ScreenClicks.click(loop.client(), "검을 강화할게요");
         loop.client().waitFor(c -> c.gui.screen() instanceof SmithingScreen);
         loop.shot("window");
         ScreenClicks.click(loop.client(), "+1 강화");
@@ -54,7 +54,7 @@ final class SmithNpcStep implements PlayLoopStep {
         loop.client().waitTicks(4);
         loop.client().getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
         loop.client().waitFor(c -> c.gui.screen() instanceof DialogueScreen);
-        ScreenClicks.click(loop.client(), "검을 맡긴다");
+        ScreenClicks.click(loop.client(), "검을 강화할게요");
         loop.client().waitFor(c -> c.gui.screen() instanceof SmithingScreen);
         loop.command("tp @a 0.5 " + (PlayLoop.FLOOR_Y + 1) + " -14.5 0 0");
         loop.connection().waitForClientboundPackets();

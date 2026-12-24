@@ -36,6 +36,7 @@
       "dev.itzgamesgd.rpgmod.gametest.npc.BossViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.BarrierViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.BanditViewClientTest",
+      "dev.itzgamesgd.rpgmod.gametest.npc.TextViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.measure.MeasureClientTest",
       "dev.itzgamesgd.rpgmod.gametest.world.RoomViewClientTest"
     ]

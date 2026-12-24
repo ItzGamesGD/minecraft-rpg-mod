@@ -83,7 +83,7 @@ public final class ClassScreen extends RpgScreen<ClassView> {
             addRenderableWidget(RpgButton.plain(infoLeft() + half + GAP, buttonY, half, BUTTON_HEIGHT,
                     Component.translatable("screen.rpgmod.class.no"), () -> confirm(false)));
         } else {
-            Component label = entry().open() ? Component.translatable("screen.rpgmod.class.start", entry().title())
+            Component label = entry().open() ? Component.translatable("screen.rpgmod.class.start")
                     : Component.translatable("screen.rpgmod.class.closed");
             addRenderableWidget(RpgButton.primary(infoLeft(), buttonY, infoWidth(), BUTTON_HEIGHT, label, () -> confirm(true))
                     .enabled(entry().open()));

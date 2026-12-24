@@ -95,7 +95,7 @@ public final class GuideViewClientTest implements FabricClientGameTest {
             context.waitFor(c -> c.gui.screen() != null);
             context.waitTicks(40);
             context.takeScreenshot("guideview-%02d-talk".formatted(shot++));
-            ScreenClicks.click(context, "고블린은 어떻게 상대하지?");
+            ScreenClicks.click(context, "고블린은 어떻게 상대해야 하나요?");
             context.waitTicks(100);
             context.takeScreenshot("guideview-%02d-lesson".formatted(shot++));
             if (!server.computeOnServer(s -> PlayerProfiles.of(s).get(RpgWorldView.player(s).getUUID()).unlocks().contains(MoveLessons.LESSON))) {
