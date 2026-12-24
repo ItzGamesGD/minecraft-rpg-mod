@@ -54,6 +54,10 @@ public final class QuestViewClientTest implements FabricClientGameTest {
                 talk(context, "questview-02-guard-asks");
                 context.setScreen(() -> null);
                 expect(server, "2:0");
+                // North, as the guard said, although another pack is nearer (decision 0043).
+                context.waitTicks(25);
+                int north = context.computeOnClient(c -> ObjectiveHud.INSTANCE.shown().orElseThrow().z());
+                if (north > village.z()) throw new AssertionError("the arrow points south, at z " + north);
 
                 walk(context, server, connection, PACKS[0]);
                 RpgWorldView.shot(context, connection, "questview-03-goblins");

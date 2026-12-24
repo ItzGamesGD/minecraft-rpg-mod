@@ -8,6 +8,10 @@ import net.minecraft.world.entity.EntityType;
 
 /** Where a kind of mob can be found, for features that send someone to hunt it (decision 0043). Published by combat. */
 public interface HuntLookup {
-    /** The nearest place where one of these waits now, or will be once the player comes near. The height is of no use. */
-    Optional<BlockPos> nearest(ServerPlayer player, Predicate<EntityType<?>> wanted);
+    /**
+     * The nearest to the player of those that wait now, or will once the player comes near. The height is of no use.
+     *
+     * @param around only those that belong this close to it: someone sent up the north road is not shown the south one
+     */
+    Optional<BlockPos> nearest(ServerPlayer player, Predicate<EntityType<?>> wanted, BlockPos around, int within);
 }

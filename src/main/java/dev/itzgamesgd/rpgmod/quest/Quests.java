@@ -62,6 +62,8 @@ import net.minecraft.world.entity.Mob;
  */
 public final class Quests {
     private static final int SHOW_EVERY_TICKS = 20;
+    /** Blocks around the spot a hunting stage names in which what it asks for is looked for. */
+    private static final int HUNT_AROUND = 60;
 
     /** The quest a player is at. {@code index} is the number of the stage. */
     public record Current(Identifier quest, int index, Quest.Stage stage, int count, boolean tried) {
@@ -266,16 +268,16 @@ public final class Quests {
     private void show(ServerPlayer player) {
         MinecraftServer server = player.level().getServer();
         boolean begun = player.level() == server.overworld() && profiles(player).get(player.getUUID()).classId().isPresent();
-        Optional<ObjectiveView> view = !begun ? Optional.empty() : current(player).flatMap(now -> hunted(player, now.stage())
-                .or(() -> column(server, now.stage().target())).map(at -> new ObjectiveView(line(player, now), at.getX(), at.getZ())));
+        Optional<ObjectiveView> view = !begun ? Optional.empty() : current(player).flatMap(now -> column(server, now.stage().target())
+                .map(spot -> hunted(player, now.stage(), spot).orElse(spot)).map(at -> new ObjectiveView(line(player, now), at.getX(), at.getZ())));
         if (view.equals(shown.getOrDefault(player.getUUID(), Optional.empty())) || !RpgHuds.show(player, hud, view)) return;
         shown.put(player.getUUID(), view);
     }
 
     /** Where what the stage wants killed is, rather than a spot on the road near it (decision 0043). */
-    private Optional<BlockPos> hunted(ServerPlayer player, Quest.Stage stage) {
+    private Optional<BlockPos> hunted(ServerPlayer player, Quest.Stage stage, BlockPos spot) {
         if (!stage.event().equals(Quest.MOB_KILLED)) return Optional.empty();
-        return hunts.get().flatMap(lookup -> lookup.nearest(player, type -> is(type, stage.match().get("mob"))));
+        return hunts.get().flatMap(lookup -> lookup.nearest(player, type -> is(type, stage.match().get("mob")), spot, HUNT_AROUND));
     }
 
     private Optional<BlockPos> column(MinecraftServer server, Quest.Target target) {

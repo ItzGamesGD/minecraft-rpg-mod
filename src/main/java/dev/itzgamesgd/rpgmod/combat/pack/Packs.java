@@ -62,12 +62,14 @@ public final class Packs implements HuntLookup {
     }
 
     @Override
-    public Optional<BlockPos> nearest(ServerPlayer player, Predicate<EntityType<?>> wanted) {
+    public Optional<BlockPos> nearest(ServerPlayer player, Predicate<EntityType<?>> wanted, BlockPos around, int within) {
         MinecraftServer server = player.level().getServer();
         if (player.level() != server.overworld()) return Optional.empty();
         PackMemory memory = PackMemory.of(server);
         List<BlockPos> found = new ArrayList<>();
         folder.all().forEach((id, pack) -> {
+            BlockPos home = trails.column(server, pack.trail(), pack.at(), pack.side()).orElse(null);
+            if (home == null || Math.hypot(home.getX() - around.getX(), home.getZ() - around.getZ()) > within) return;
             boolean left = false;
             for (int i = 0; i < pack.members().size() && !left; i++) {
                 left = !memory.hasFallen(id.toString(), i) && BuiltInRegistries.ENTITY_TYPE.getOptional(pack.members().get(i)).filter(wanted).isPresent();
@@ -75,7 +77,7 @@ public final class Packs implements HuntLookup {
             if (!left) return;
             // Where they are, once they are there; they may have run after someone.
             List<Mob> standing = keeper.standing(id.toString()).stream().filter(mob -> wanted.test(mob.getType())).toList();
-            if (standing.isEmpty()) trails.column(server, pack.trail(), pack.at(), pack.side()).ifPresent(found::add);
+            if (standing.isEmpty()) found.add(home);
             else standing.forEach(mob -> found.add(mob.blockPosition()));
         });
         return found.stream().min(Comparator.comparingDouble(at -> Math.hypot(at.getX() - player.getX(), at.getZ() - player.getZ())));
