@@ -1,0 +1,7 @@
+{
+  "order": 2,
+  "name": "waypoint.rpgmod.forest_village",
+  "place": "forest_village",
+  "offset": [0, 3],
+  "yaw": 180
+}

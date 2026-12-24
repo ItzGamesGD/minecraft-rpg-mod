@@ -237,6 +237,39 @@ def village_farmer():
     return s
 
 
+def royal_banker():
+    s = Skin(8)
+    s.fill("head", "skin")
+    s.face("skin", "green", "brown")
+    # Combed hair and a flat cap with a gold band.
+    for side in ("right", "left", "back"):
+        s.fill("head", "brown", (0, 5), (side,), 1.6)
+    s.rows("head", "front", 0, ["hhhhhhhh", "hhhhhhhh", "h      h"], {"h": ("brown", 1.6)})
+    s.fill("hat", "crimson", None, ("top",), 2.6)
+    for side in SIDES:
+        s.fill("hat", "crimson", (0, 1), (side,), 2.2)
+        s.ring("hat", 2, "gold", 3.0, (side,))
+    # A white shirt under a red coat with gold edges, and a purse on the belt.
+    s.fill("body", "linen", shade=3.0)
+    s.fill("body", "crimson", (0, 11), ("right", "left", "back"), 2.2)
+    s.rows("body", "front", 0, ["ccglllgc"] * 3 + ["ccglblgc", "ccgllgcc", "ccglbgcc", "ccgllgcc", "cccggccc"],
+           {"c": ("crimson", 2.2), "g": ("gold", 2.8), "l": ("linen", 3.2), "b": ("gold", 1.8)})
+    s.ring("body", 8, "dark_leather", 1.8)
+    s.rows("jacket", "front", 8, ["     pp ", "     pP ", "     pp "], {"p": ("leather", 2.6), "P": ("gold", 3.4)})
+    for arm in s.limbs("arm"):
+        s.fill(arm, "crimson", shade=2.2)
+        s.ring(arm, 8, "gold", 2.8)
+        s.ring(arm, 9, "linen", 3.4)
+        s.fill(arm, "skin", (10, 11), ("bottom", *SIDES), 2.4)
+    for leg in s.limbs("leg"):
+        s.fill(leg, "slate", shade=1.8)
+    s.boots("dark_leather", 9)
+    for leg, x in zip(s.limbs("pants"), ((0, 1), (2, 3))):
+        s.fill(leg, "crimson", (0, 4), ("back",), 1.9)
+        s.fill(leg, "crimson", (0, 4), ("front",), 1.9, columns=x)
+    return s
+
+
 def bandit_chief():
     s = Skin(9)
     s.fill("head", "tan")
@@ -298,7 +331,7 @@ def bandit():
     return s
 
 
-PEOPLE = {"royal_smith": smith, "city_guard": city_guard,
+PEOPLE = {"royal_smith": smith, "royal_banker": royal_banker, "city_guard": city_guard,
           "village_chief": village_chief, "village_farmer": village_farmer}
 # Bosses and their men until models of their own are there (decisions 0038 and 0040), one folder up.
 BOSSES = {"bandit_chief": bandit_chief, "bandit": bandit}
