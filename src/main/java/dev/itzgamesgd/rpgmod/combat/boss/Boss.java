@@ -276,6 +276,8 @@ public final class Boss extends Monster implements Staggers {
         }
         getLookControl().setLookAt(target, 30, 30);
         double distance = Math.hypot(target.getX() - getX(), target.getZ() - getZ());
+        // The look alone turns its head, not its body: standing, it would swing wherever it happens to face.
+        if (distance < 6) turnTo(target);
         if (rest > 0) rest--;
         else if (getSensing().hasLineOfSight(target)) {
             String next = picker.pick(plan, secondPhase ? 2 : 1, distance, random::nextInt).orElse(null);

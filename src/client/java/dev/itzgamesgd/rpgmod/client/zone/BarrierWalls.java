@@ -62,6 +62,8 @@ public final class BarrierWalls {
 
     /** The shapes the player, or what the player rides, would run into along the way. */
     public static List<VoxelShape> shapes(Entity entity, Vec3 movement, List<VoxelShape> others) {
+        // In a world of one's own the server's entities come by here too; only the client's own movement is stopped.
+        if (wall.isEmpty() || !entity.level().isClientSide()) return others;
         LocalPlayer player = Minecraft.getInstance().player;
         if (current().isEmpty() || player == null || entity != player && entity.getControllingPassenger() != player
                 || player.isCreative() || player.isSpectator()) return others;

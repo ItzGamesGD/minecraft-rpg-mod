@@ -45,6 +45,7 @@ public final class Barriers {
 
     /** What is remembered about a player. Nothing of this is saved. */
     private static final class State {
+        ServerPlayer player;
         Vec3 open;
         int[] center;
         Set<String> closed = Set.of();
@@ -114,7 +115,16 @@ public final class Barriers {
             if (player.level() != server.overworld()) {
                 state.open = null;
                 show(player, state, List.of());
+                // Back in the overworld it is told again: the client's world is a new one by then.
+                state.center = null;
+                state.sent = List.of();
                 continue;
+            }
+            // Come back to life: the same.
+            if (state.player != player) {
+                state.player = player;
+                state.center = null;
+                state.sent = List.of();
             }
             Set<String> closed = closedTo(player);
             BarrierGeometry.Columns columns = columns(layout, closed);
@@ -165,17 +175,20 @@ public final class Barriers {
         int x = player.getBlockX();
         int z = player.getBlockZ();
         if (!changed && state.center != null && Math.max(Math.abs(x - state.center[0]), Math.abs(z - state.center[1])) < REDO) return;
-        state.center = new int[] {x, z};
         state.closed = closed;
         // The regions change only at borders, so far from every border there is no wall to work out.
         boolean far = closed.isEmpty() || layout.at(x + 0.5, z + 0.5).borderDistance() > RADIUS * 1.5 + REDO;
-        show(player, state, far ? List.of() : BarrierGeometry.wall(columns, x, z, RADIUS));
+        // If it cannot be sent yet, it is worked out again the next time.
+        state.center = show(player, state, far ? List.of() : BarrierGeometry.wall(columns, x, z, RADIUS)) ? new int[] {x, z} : null;
     }
 
-    private static void show(ServerPlayer player, State state, List<BarrierGeometry.Wall> wall) {
-        if (wall.equals(state.sent) || !ServerPlayNetworking.canSend(player, BarrierWallPayload.TYPE)) return;
+    /** False if the client should know of this wall and cannot be told yet. */
+    private static boolean show(ServerPlayer player, State state, List<BarrierGeometry.Wall> wall) {
+        if (wall.equals(state.sent)) return true;
+        if (!ServerPlayNetworking.canSend(player, BarrierWallPayload.TYPE)) return false;
         state.sent = wall;
         ServerPlayNetworking.send(player, new BarrierWallPayload(wall));
+        return true;
     }
 
     private static boolean near(List<BarrierGeometry.Wall> wall, ServerPlayer player) {
