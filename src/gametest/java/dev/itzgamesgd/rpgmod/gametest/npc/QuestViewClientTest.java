@@ -88,12 +88,12 @@ public final class QuestViewClientTest implements FabricClientGameTest {
                 shows(context, "2/3");
                 RpgWorldView.shot(context, connection, "questview-06-farmer");
                 talk(context, "questview-07-farmer-asks");
-                ScreenClicks.click(context, "쇳조각 3개를 건넨다");
+                ScreenClicks.click(context, "쇳조각 3개 건네주기");
                 context.waitTicks(60);
                 context.takeScreenshot("questview-08-not-enough");
                 expect(server, "3:0");
                 server.runOnServer(s -> RpgWorldView.player(s).getInventory().add(Materials.stack("iron_scrap", 1)));
-                ScreenClicks.click(context, "쇳조각 3개를 건넨다");
+                ScreenClicks.click(context, "쇳조각 3개 건네주기");
                 context.waitTicks(60);
                 context.takeScreenshot("questview-09-handed-over");
                 expect(server, "4:0");

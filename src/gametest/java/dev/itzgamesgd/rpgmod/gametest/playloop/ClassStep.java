@@ -39,10 +39,10 @@ final class ClassStep implements PlayLoopStep {
         ScreenClicks.click(loop.client(), "창술사");
         loop.shot("locked");
         ScreenClicks.click(loop.client(), "기사");
-        ScreenClicks.click(loop.client(), "기사로 시작");
+        ScreenClicks.click(loop.client(), "이 직업으로 시작");
         loop.shot("confirm");
-        ScreenClicks.click(loop.client(), "다시 고르기");
-        ScreenClicks.click(loop.client(), "기사로 시작");
+        ScreenClicks.click(loop.client(), "다시 선택");
+        ScreenClicks.click(loop.client(), "이 직업으로 시작");
         ScreenClicks.click(loop.client(), "시작");
         Optional<String> chosen = Optional.empty();
         for (int i = 0; i < 40 && chosen.isEmpty(); i++) {
