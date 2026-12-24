@@ -79,6 +79,11 @@ public final class Rules {
         effects.forEach(effect -> effect.check(problem));
     }
 
+    /** What they surely give, each by itself. */
+    public static List<Component> describe(List<Effect> effects) {
+        return effects.stream().flatMap(effect -> effect.describe().stream()).toList();
+    }
+
     /** Carries them out one after the other and returns what the player got, to be shown to them. */
     public static Optional<Component> apply(List<Effect> effects, ServerPlayer player) {
         RuleContext ctx = new RuleContext(player);

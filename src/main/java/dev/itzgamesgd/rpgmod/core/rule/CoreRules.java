@@ -103,6 +103,11 @@ final class CoreRules {
         }
 
         @Override
+        public Optional<Component> describe() {
+            return Optional.of(Component.translatable("message.rpgmod.hunting.material", Currencies.name(currency), amount.describe()));
+        }
+
+        @Override
         public void check(Consumer<String> problem) {
             if (!Currencies.exists(currency)) problem.accept("gives unknown currency " + currency);
         }
@@ -116,6 +121,11 @@ final class CoreRules {
             int count = amount.roll(player.getRandom());
             player.getInventory().placeItemBackInInventory(Materials.stack(material, count), Prediction.SERVER_ONLY);
             ctx.gained(Component.translatable("message.rpgmod.hunting.material", Materials.name(material), count));
+        }
+
+        @Override
+        public Optional<Component> describe() {
+            return Optional.of(Component.translatable("message.rpgmod.hunting.material", Materials.name(material), amount.describe()));
         }
 
         @Override

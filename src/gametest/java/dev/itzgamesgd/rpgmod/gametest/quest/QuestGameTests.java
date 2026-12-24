@@ -41,7 +41,7 @@ public final class QuestGameTests {
         ctx.assertTrue(at(player).equals(where), why + ": expected " + where + ", got " + at(player));
     }
 
-    private static ServerPlayer join(GameTestHelper ctx) {
+    static ServerPlayer join(GameTestHelper ctx) {
         ServerPlayer player = SurvivalPlayer.join(ctx);
         PlayerProfiles.of(ctx.getLevel().getServer()).reset(player.getUUID());
         player.getInventory().clearContent();
@@ -54,12 +54,12 @@ public final class QuestGameTests {
         RpgEvents.post(new PlaceEntered(player, place));
     }
 
-    private static void command(GameTestHelper ctx, String command) {
+    static void command(GameTestHelper ctx, String command) {
         ctx.getLevel().getServer().getCommands().performPrefixedCommand(ctx.getLevel().getServer().createCommandSourceStack().withSuppressedOutput(), command);
     }
 
     /** A mob that everyone given hit once, the first of them for good. */
-    private static void kill(GameTestHelper ctx, String type, ServerPlayer killer, ServerPlayer... helpers) {
+    static void kill(GameTestHelper ctx, String type, ServerPlayer killer, ServerPlayer... helpers) {
         EntityType<?> entity = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(type));
         Mob mob = (Mob) entity.create(ctx.getLevel(), EntitySpawnReason.COMMAND);
         BlockPos at = ctx.absolutePos(STAND);
@@ -72,15 +72,15 @@ public final class QuestGameTests {
         ctx.assertTrue(mob.isDeadOrDying(), type + " should be dead");
     }
 
-    private static Entity stand(GameTestHelper ctx, String npc) {
+    static Entity stand(GameTestHelper ctx, String npc) {
         return NpcModule.npcs().spawn(ctx.getLevel(), npc, ctx.absolutePos(STAND), 0).orElseThrow();
     }
 
-    private static int scrap(ServerPlayer player) {
+    static int scrap(ServerPlayer player) {
         return Materials.count(player.getInventory(), "iron_scrap");
     }
 
-    private static int money(GameTestHelper ctx, ServerPlayer player) {
+    static int money(GameTestHelper ctx, ServerPlayer player) {
         return PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID()).money(Currencies.GOLD);
     }
 

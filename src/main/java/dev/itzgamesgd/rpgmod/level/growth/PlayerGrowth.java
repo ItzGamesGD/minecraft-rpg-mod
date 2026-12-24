@@ -9,6 +9,8 @@ import dev.itzgamesgd.rpgmod.core.event.LevelGained;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Amount;
+import dev.itzgamesgd.rpgmod.core.rule.Effect;
+import dev.itzgamesgd.rpgmod.core.rule.RuleContext;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import dev.itzgamesgd.rpgmod.core.ui.Titles;
 import java.util.Map;
@@ -42,6 +44,19 @@ public final class PlayerGrowth implements GrowthLookup {
         if (!files.keySet().equals(Set.of(FILE))) problem.accept("there must be one file, " + FILE + ", and there are " + files.keySet());
     });
 
+    private record GiveExperience(PlayerGrowth growth, Amount amount) implements Effect {
+        @Override
+        public void apply(RuleContext ctx) {
+            int given = amount.roll(ctx.player().getRandom());
+            if (growth.give(ctx.player(), given)) ctx.gained(Component.translatable("message.rpgmod.growth.experience", given));
+        }
+
+        @Override
+        public Optional<Component> describe() {
+            return Optional.of(Component.translatable("message.rpgmod.growth.experience", amount.describe()));
+        }
+    }
+
     private PlayerGrowth() {
     }
 
@@ -49,10 +64,7 @@ public final class PlayerGrowth implements GrowthLookup {
         PlayerGrowth growth = new PlayerGrowth();
         Rules.effect("rpgmod:give_experience", fields -> {
             Amount amount = Amount.parse(fields.get("amount"), fields.at("amount"));
-            return ctx -> {
-                int given = amount.roll(ctx.player().getRandom());
-                if (growth.give(ctx.player(), given)) ctx.gained(Component.translatable("message.rpgmod.growth.experience", given));
-            };
+            return new GiveExperience(growth, amount);
         });
         Rules.condition("rpgmod:level_at_least", fields -> {
             int level = fields.whole("level", 1, 1000);

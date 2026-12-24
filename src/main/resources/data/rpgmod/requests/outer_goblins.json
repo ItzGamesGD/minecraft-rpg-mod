@@ -1,0 +1,27 @@
+{
+  "name": "request.rpgmod.outer_goblins",
+  "goal": {
+    "text": "request.rpgmod.outer_goblins.goal",
+    "target": "forest_hunting",
+    "event": "rpgmod:mob_killed",
+    "match": {
+      "mob": "rpgmod:mossear_goblin"
+    },
+    "count": 12
+  },
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 40
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 200
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": 20
+    }
+  ]
+}

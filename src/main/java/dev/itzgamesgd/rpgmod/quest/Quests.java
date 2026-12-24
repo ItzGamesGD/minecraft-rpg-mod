@@ -73,6 +73,7 @@ public final class Quests {
     /** Asked for each time: combat starts after quests do. */
     private final Supplier<Optional<HuntLookup>> hunts;
     private final DataFolder<Quest> quests = DataFolders.register("quests", (id, json) -> Quest.parse(json), Quests::check);
+    private final Requests requests = new Requests(this::show);
     private final HudType<ObjectiveView> hud = RpgHuds.register(RpgIds.id("objective"), ObjectiveView.CODEC);
     /** What each player's screen shows now. */
     private final Map<UUID, Optional<ObjectiveView>> shown = new HashMap<>();
@@ -107,23 +108,22 @@ public final class Quests {
         files.forEach((file, quest) -> {
             Identifier other = byOrder.putIfAbsent(quest.order(), file);
             if (other != null) problem.accept(other + " and " + file + " both have order " + quest.order());
-            for (Quest.Stage stage : quest.stages()) {
-                String npc = stage.match().get("npc");
-                if (npc != null && !DataFolders.has("npcs", RpgIds.id(npc))) problem.accept(file + " waits for unknown npc " + npc);
-                if (stage.target() instanceof Quest.Target.Npc(String at) && !DataFolders.has("npcs", RpgIds.id(at))) {
-                    problem.accept(file + " points to unknown npc " + at);
-                }
-                String material = stage.match().get("material");
-                if (material != null && !Materials.exists(material)) problem.accept(file + " asks for unknown material " + material);
-                stage.when().ifPresent(when -> when.check(text -> problem.accept(file + " " + text)));
-                Rules.check(stage.effects(), text -> problem.accept(file + " " + text));
-                String mob = stage.match().get("mob");
-                if (mob != null && !mob.startsWith("#") && !BuiltInRegistries.ENTITY_TYPE.containsKey(Identifier.parse(mob))) {
-                    problem.accept(file + " waits for unknown mob " + mob);
-                }
-            }
+            for (Quest.Stage stage : quest.stages()) checkGoal(stage, text -> problem.accept(file + " " + text));
             Rules.check(quest.rewards(), text -> problem.accept(file + " " + text));
         });
+    }
+
+    /** Reports what a stage names that does not exist. */
+    static void checkGoal(Quest.Stage stage, Consumer<String> problem) {
+        String npc = stage.match().get("npc");
+        if (npc != null && !DataFolders.has("npcs", RpgIds.id(npc))) problem.accept("waits for unknown npc " + npc);
+        if (stage.target() instanceof Quest.Target.Npc(String at) && !DataFolders.has("npcs", RpgIds.id(at))) problem.accept("points to unknown npc " + at);
+        String material = stage.match().get("material");
+        if (material != null && !Materials.exists(material)) problem.accept("asks for unknown material " + material);
+        stage.when().ifPresent(when -> when.check(problem));
+        Rules.check(stage.effects(), problem);
+        String mob = stage.match().get("mob");
+        if (mob != null && !mob.startsWith("#") && !BuiltInRegistries.ENTITY_TYPE.containsKey(Identifier.parse(mob))) problem.accept("waits for unknown mob " + mob);
     }
 
     private static boolean is(Mob mob, String wanted) {
@@ -133,6 +133,11 @@ public final class Quests {
     private static boolean is(EntityType<?> type, String wanted) {
         if (wanted.startsWith("#")) return type.builtInRegistryHolder().is(TagKey.create(Registries.ENTITY_TYPE, Identifier.parse(wanted.substring(1))));
         return BuiltInRegistries.ENTITY_TYPE.getKey(type).equals(Identifier.parse(wanted));
+    }
+
+    /** What the guild asks for (decision 0054). */
+    public Requests requests() {
+        return requests;
     }
 
     /** For the client, to say how it is drawn. */
@@ -168,8 +173,9 @@ public final class Quests {
         return current(player).map(now -> line(player, now));
     }
 
-    /** Counts it for the current stage, if that stage waited for this. */
+    /** Counts it for the current stage, if that stage waited for this, and for the guild's request. */
     private void happened(ServerPlayer player, Predicate<Quest.Stage> waited) {
+        requests.happened(player, waited);
         Current now = current(player).orElse(null);
         if (now == null || !waited.test(now.stage())) return;
         if (now.count() + 1 < now.stage().count()) {
@@ -261,10 +267,20 @@ public final class Quests {
     private void show(ServerPlayer player) {
         MinecraftServer server = player.level().getServer();
         boolean begun = player.level() == server.overworld() && profiles(player).get(player.getUUID()).classId().isPresent();
-        Optional<ObjectiveView> view = !begun ? Optional.empty() : current(player).flatMap(now -> column(server, now.stage().target())
-                .map(spot -> hunted(player, now.stage(), spot).orElse(spot)).map(at -> new ObjectiveView(line(player, now), at.getX(), at.getZ())));
+        Optional<ObjectiveView> view = Optional.empty();
+        if (begun) {
+            // Who took a request wants to go there now; the quest waits below it.
+            Optional<Component> main = objective(player);
+            view = requests.tracked(player).flatMap(at -> spot(player, at.target(), at.goal()).map(to -> new ObjectiveView(at.text(), to.getX(), to.getZ(), true, main)))
+                    .or(() -> current(player).flatMap(now -> spot(player, now.stage().target(), Optional.of(now.stage()))
+                            .map(to -> new ObjectiveView(line(player, now), to.getX(), to.getZ(), false, Optional.empty()))));
+        }
         if (view.equals(shown.getOrDefault(player.getUUID(), Optional.empty())) || !RpgHuds.show(player, hud, view)) return;
         shown.put(player.getUUID(), view);
+    }
+
+    private Optional<BlockPos> spot(ServerPlayer player, Quest.Target target, Optional<Quest.Stage> stage) {
+        return column(player.level().getServer(), target).map(at -> stage.flatMap(goal -> hunted(player, goal, at)).orElse(at));
     }
 
     /** Where what the stage wants killed is, rather than a spot on the road near it (decision 0043). */

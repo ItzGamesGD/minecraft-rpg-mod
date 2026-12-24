@@ -116,7 +116,8 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
                 effects(json, "rewards", "rewards"));
     }
 
-    private static Stage stage(JsonElement element, String where) {
+    /** Also what a guild request asks for (decision 0054). */
+    static Stage stage(JsonElement element, String where) {
         JsonObject json = object(element, where);
         only(json, Set.of("text", "target", "event", "match", "count", "lines", "when", "effects", "again"), where);
         String event = text(json, "event", where);

@@ -1,0 +1,32 @@
+{
+  "name": "request.rpgmod.many_goblins",
+  "goal": {
+    "text": "request.rpgmod.many_goblins.goal",
+    "target": "forest_hunting",
+    "event": "rpgmod:mob_killed",
+    "match": {
+      "mob": "#rpgmod:goblins"
+    },
+    "count": 20
+  },
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 70
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 300
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": 35
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 3
+    }
+  ]
+}

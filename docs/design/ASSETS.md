@@ -30,6 +30,7 @@
 | 단단한 강철 | 재료 아이템 | 임시 | 앵무조개 껍데기에 철 주괴 모델을 씌움(철 주괴를 그대로 쓰면 바닐라 도전 과제가 뜬다) | 강화 재료 (결정 0051) |
 | 웨이포인트 | 표시용 엔티티 | 임시 | 바닐라 블록(심층암, 석영, 금, 하늘색 유리, 바다 랜턴)을 줄이고 돌려서 씀 | 웨이포인트 (결정 0052) |
 | 환전상 | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 왕국의 환전상 (결정 0052) |
+| 길드 접수원 | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 왕국의 길드 접수원 (결정 0054) |
 | `rpgmod:panel`, `title`, `button*`, `inset`, `slot`, `pip*`, `arrow`, `coin*`, `bar*` | 창 그림 (`textures/gui/sprites`) | 임시 | `tools/ui/build.py`가 그린 그림 | 모든 모드 창 (결정 0024), 체력, 마나, 경험치 바 (결정 0046, 0048) |
 | `MoveCues`의 `WARNING`, `DODGE`, `DODGED`, `GUARD`, `PARRIED`, `COUNTER`, `DAZED`, `ROAR`, `BROKEN` | 소리와 이펙트 | 바닐라 대체 | 바닐라 소리와 파티클 | 회피, 패링, 공격 예고 (결정 0034), 보스 (결정 0038) |
 | `rpgmod:duelist` | 몹 (E1 정예) | 바닐라 대체 | 위더 스켈레톤 + 돌 검 | E1 전투 실험 (PR #7) |

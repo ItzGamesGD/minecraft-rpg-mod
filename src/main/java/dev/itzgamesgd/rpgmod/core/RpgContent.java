@@ -16,7 +16,7 @@ public final class RpgContent {
             "waypoints",
             "npcs",
             "dialogues",
-            "quests",
+            "quests", "requests",
             "currencies",
             "materials",
             "smithing",

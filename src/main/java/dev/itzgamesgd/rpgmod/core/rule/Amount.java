@@ -22,6 +22,11 @@ public record Amount(int min, int max) {
         return amount;
     }
 
+    /** {@code 5}, or {@code 6~10}. */
+    public String describe() {
+        return min == max ? Integer.toString(min) : min + "~" + max;
+    }
+
     public int roll(RandomSource random) {
         return min == max ? min : min + random.nextInt(max - min + 1);
     }
