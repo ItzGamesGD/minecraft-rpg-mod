@@ -76,6 +76,13 @@ public record PlayerProfile(Optional<String> classId, boolean kitGiven, int mone
         return new PlayerProfile(classId, kitGiven, money, more, sections);
     }
 
+    /** For operators who close something again; the game itself never takes an unlock away. */
+    public PlayerProfile withoutUnlock(String name) {
+        Set<String> fewer = new TreeSet<>(unlocks);
+        fewer.remove(name);
+        return new PlayerProfile(classId, kitGiven, money, fewer, sections);
+    }
+
     /** The feature's own state. Throws if it cannot be read, so a broken save is noticed and not overwritten. */
     public <T> T section(ProfileSection<T> section) {
         Tag saved = sections.get(section.id());

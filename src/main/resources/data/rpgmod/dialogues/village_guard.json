@@ -1,0 +1,20 @@
+{
+  "text": [
+    "dialogue.rpgmod.village_guard.hello.0",
+    "dialogue.rpgmod.village_guard.hello.1"
+  ],
+  "options": [
+    {
+      "label": "dialogue.rpgmod.village_guard.fight",
+      "action": "rpgmod:move_lesson"
+    },
+    {
+      "label": "dialogue.rpgmod.village_guard.signs",
+      "say": "dialogue.rpgmod.village_guard.signs.say"
+    },
+    {
+      "label": "dialogue.rpgmod.village_guard.road",
+      "say": "dialogue.rpgmod.village_guard.road.say"
+    }
+  ]
+}

@@ -19,6 +19,8 @@ import net.fabricmc.fabric.api.biome.v1.BiomeSelectionContext;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -80,6 +82,10 @@ public final class ZoneModule implements RpgModule {
             LOGGER.info("RPG world: map radius {}, {} regions, {} places recorded ({} new)", layout.radius(),
                     layout.regionIds().size(), ZoneRegistry.of(server).places().size(), added);
         }));
+        PlaceWatch watch = new PlaceWatch();
+        ServerTickEvents.END_SERVER_TICK.register(watch::tick);
+        ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> watch.forget(listener.getPlayer().getUUID()));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> watch.clear());
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) ->
                 ZoneCommands.register(dispatcher, services));
     }

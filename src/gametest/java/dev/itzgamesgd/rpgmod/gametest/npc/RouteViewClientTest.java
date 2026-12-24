@@ -76,7 +76,7 @@ public final class RouteViewClientTest implements FabricClientGameTest {
             shot = look(context, server, connection, village, "village", new int[][] {{0, 72, 0, 180, 2}, {0, 44, 30, 180, 42}, {3, 13, 0, 160, 4},
                     {-44, 3, 8, -90, 14}, {33, 21, 0, -170, 10}, {0, -46, 0, 180, 2}}, shot);
             Set<String> people = server.computeOnServer(s -> people(s, village));
-            if (!people.equals(Set.of("village_chief", "village_farmer"))) throw new AssertionError("the village has " + people);
+            if (!people.equals(Set.of("village_chief", "village_farmer", "village_guard"))) throw new AssertionError("the village has " + people);
             for (double part : new double[] {0.79, 0.805, 0.93}) shot = onTheRoad(context, server, connection, road, part, shot);
             if (worst[0] > 1) throw new AssertionError("the road has steps one cannot walk up:" + steps);
             if (!loose.isEmpty() || lamps[0] < 15) throw new AssertionError(lamps[0] + " lamps, hanging in the air: " + loose);

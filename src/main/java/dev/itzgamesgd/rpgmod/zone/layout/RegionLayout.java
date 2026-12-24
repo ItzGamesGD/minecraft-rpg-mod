@@ -393,7 +393,13 @@ public final class RegionLayout {
                 JsonObject t = e.getAsJsonObject();
                 List<Point> spots = new ArrayList<>();
                 for (JsonElement spot : array(t, "through")) spots.add(layout.beside(string(t, "id"), spot.getAsJsonObject()));
-                trails.add(Trail.through(string(t, "id"), number(t, "width"), spots));
+                List<Trail.Sign> signs = new ArrayList<>();
+                if (t.has("signs")) {
+                    for (JsonElement sign : array(t, "signs")) {
+                        signs.add(new Trail.Sign((int) number(sign.getAsJsonObject(), "at"), string(sign.getAsJsonObject(), "text")));
+                    }
+                }
+                trails.add(Trail.through(string(t, "id"), number(t, "width"), spots, signs));
             }
             layout.trails = List.copyOf(trails);
         }

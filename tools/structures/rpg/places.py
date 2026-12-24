@@ -317,6 +317,13 @@ def forest_village():
         for x in (-5, 5):
             c.box(x, 0, z, x, 4, z, log("dark_oak_log"))
             c.set(x, 5, z, "lantern[hanging=false]")
+    # the watch fire inside the south gate: its smoke stands over the trees for whoever comes up the road
+    for x in (-8, -6):
+        for z in (49, 51):
+            c.box(x, 1, z, x, 8, z, log("dark_oak_log"))
+    c.box(-8, 9, 49, -6, 9, 51, "cobblestone")
+    c.set(-7, 10, 50, "hay_block[axis=y]")
+    c.set(-7, 11, 50, "campfire[lit=true,signal_fire=true]")
     sign_text = lambda key: [{"translate": f"sign.rpgmod.village.{key}.{i}"} for i in range(2)] + [{"text": ""}, {"text": ""}]
     c.set(7, 1, 58, "spruce_sign[rotation=0,waterlogged=false]", {"id": "minecraft:sign", "front_text": {"messages": sign_text("name"), "color": "black"}})
     c.set(7, 1, -53, "spruce_sign[rotation=0,waterlogged=false]", {"id": "minecraft:sign", "front_text": {"messages": sign_text("kingdom"), "color": "black"}})

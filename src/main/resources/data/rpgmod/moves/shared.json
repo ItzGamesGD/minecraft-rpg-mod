@@ -1,0 +1,5 @@
+{
+  "dodge": { "distance": 3.0, "invulnerable_ticks": 8, "cooldown_ticks": 16 },
+  "counter": { "window_ticks": 30, "damage": 2.0, "stagger_ticks": 20 },
+  "parry": { "window_ticks": 5, "miss_cooldown_ticks": 16, "stagger_ticks": 50, "damage_taken": 1.5 }
+}

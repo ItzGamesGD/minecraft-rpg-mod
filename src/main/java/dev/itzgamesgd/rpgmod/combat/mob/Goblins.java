@@ -3,6 +3,8 @@ package dev.itzgamesgd.rpgmod.combat.mob;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RegionLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.data.DataFolder;
+import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
@@ -34,7 +36,14 @@ public final class Goblins {
     private static PlaceLookup places;
     private static final Map<Goblin.Kind, EntityType<Goblin>> TYPES = new EnumMap<>(Goblin.Kind.class);
 
+    private static DataFolder<AttackPattern> patterns;
+
     private Goblins() {
+    }
+
+    /** How this kind strikes. */
+    public static AttackPattern pattern(Goblin.Kind kind) {
+        return patterns.get(RpgIds.id(kind.id())).orElse(AttackPattern.FALLBACK);
     }
 
     public static EntityType<Goblin> type(Goblin.Kind kind) {
@@ -44,6 +53,11 @@ public final class Goblins {
     /** Registers them. Called once by the combat module. */
     public static void install(RegionLookup regions, PlaceLookup lookup) {
         places = lookup;
+        patterns = DataFolders.register("mobs", (id, json) -> AttackPattern.parse(json), (files, problem) -> {
+            for (Goblin.Kind kind : Goblin.Kind.values()) {
+                if (!files.containsKey(RpgIds.id(kind.id()))) problem.accept("nothing says how " + kind.id() + " strikes");
+            }
+        });
         for (Goblin.Kind kind : Goblin.Kind.values()) {
             ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, RpgIds.id(kind.id()));
             EntityType<Goblin> type = Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder

@@ -1,6 +1,12 @@
 package dev.itzgamesgd.rpgmod.combat.mob;
 
+import dev.itzgamesgd.rpgmod.combat.moves.CombatMoves;
+import dev.itzgamesgd.rpgmod.combat.moves.MoveCues;
+import dev.itzgamesgd.rpgmod.combat.moves.Staggers;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -25,37 +31,27 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A goblin. It hops when it spots someone, runs at them, and winds up before it strikes: the blow lands only at the
- * moment the animation does, so stepping back in time avoids it. The kinds differ in numbers and looks.
+ * moment the animation does, so stepping back in time avoids it. The kinds differ in numbers and looks; how each
+ * strikes is its {@link AttackPattern}. A dodged or parried blow can stagger it (decision 0034).
  */
-public final class Goblin extends Monster {
-    /**
-     * @param reach  how far from its middle the blow lands, in blocks
-     * @param strike ticks from the start of the swing until the blow
-     * @param swing  ticks until the swing is over
-     */
+public final class Goblin extends Monster implements Staggers {
     public enum Kind {
-        MOSSEAR("mossear_goblin", 14, 2.5, 0.27, 1.45F, 1.7, 9, 22),
-        OLIVEEAR("oliveear_goblin", 18, 4, 0.27, 1.5F, 2.2, 9, 22),
-        COINPOUCH("coinpouch_goblin", 20, 3.5, 0.25, 1.7F, 2.7, 9, 24);
+        MOSSEAR("mossear_goblin", 14, 2.5, 0.27, 1.45F),
+        OLIVEEAR("oliveear_goblin", 18, 4, 0.27, 1.5F),
+        COINPOUCH("coinpouch_goblin", 20, 3.5, 0.25, 1.7F);
 
         private final String id;
         private final double health;
         private final double damage;
         private final double speed;
         final float height;
-        private final double reach;
-        private final int strike;
-        private final int swing;
 
-        Kind(String id, double health, double damage, double speed, float height, double reach, int strike, int swing) {
+        Kind(String id, double health, double damage, double speed, float height) {
             this.id = id;
             this.health = health;
             this.damage = damage;
             this.speed = speed;
             this.height = height;
-            this.reach = reach;
-            this.strike = strike;
-            this.swing = swing;
         }
 
         public String id() {
@@ -68,10 +64,14 @@ public final class Goblin extends Monster {
         }
     }
 
-    /** The animations were made a little faster than a player can read. */
-    public static final float SWING_SPEED = 0.8F;
+    /** The tick at which the blow falls in the swing animation as it was drawn. */
+    private static final float DRAWN_STRIKE = 7.2F;
+    /** So that the client swings as slowly as the server strikes. */
+    private static final EntityDataAccessor<Integer> STRIKE = SynchedEntityData.defineId(Goblin.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> STAGGERED = SynchedEntityData.defineId(Goblin.class, EntityDataSerializers.BOOLEAN);
     private static final byte SWING_EVENT = 70;
     private static final byte SPOTTED_EVENT = 71;
+    private static final byte STAGGER_EVENT = 72;
     private static final int HOP_TICKS = 22;
 
     /** Client only: when each animation started. */
@@ -82,6 +82,8 @@ public final class Goblin extends Monster {
     private int hopLeft;
     /** Ticks into the swing, or 0 between swings. */
     private int swung;
+    private int staggerLeft;
+    private double damageTaken = 1;
 
     Goblin(EntityType<? extends Goblin> type, Level level, Kind kind) {
         super(type, level);
@@ -91,6 +93,55 @@ public final class Goblin extends Monster {
 
     public Kind kind() {
         return kind;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(STRIKE, AttackPattern.FALLBACK.strike());
+        builder.define(STAGGERED, false);
+    }
+
+    private AttackPattern pattern() {
+        return Goblins.pattern(kind);
+    }
+
+    /** How fast the swing animation has to run for its blow to fall when the real one does. */
+    public float swingSpeed() {
+        return DRAWN_STRIKE / entityData.get(STRIKE);
+    }
+
+    @Override
+    public boolean staggered() {
+        return entityData.get(STAGGERED);
+    }
+
+    @Override
+    public void stagger(int ticks, double damageTaken) {
+        // A counter on one that a parry already opened does not close it again.
+        staggerLeft = Math.max(staggerLeft, ticks);
+        this.damageTaken = Math.max(this.damageTaken, damageTaken);
+        entityData.set(STAGGERED, true);
+        swung = 0;
+        hopLeft = 0;
+        getNavigation().stop();
+        level().broadcastEntityEvent(this, STAGGER_EVENT);
+    }
+
+    /** While it is staggered it does nothing at all; the game skips its thinking. */
+    @Override
+    protected boolean isImmobile() {
+        return super.isImmobile() || staggerLeft > 0;
+    }
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (staggerLeft == 0 || level().isClientSide()) return;
+        if (staggerLeft % 6 == 0) MoveCues.DAZED.play(this, 1.1);
+        if (--staggerLeft > 0) return;
+        damageTaken = 1;
+        entityData.set(STAGGERED, false);
     }
 
     @Override
@@ -119,6 +170,7 @@ public final class Goblin extends Monster {
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         if (hopLeft > 0) hopLeft--;
+        entityData.set(STRIKE, pattern().strike());
         if (tickCount % 10 != 0) return;
         // Whoever reaches a safe place is left alone, and a goblin that ran in after them turns around.
         LivingEntity target = getTarget();
@@ -134,19 +186,20 @@ public final class Goblin extends Monster {
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         // Someone who is hit stops dancing.
         hopLeft = 0;
-        return super.hurtServer(level, source, amount);
+        return super.hurtServer(level, source, staggerLeft > 0 ? (float) (amount * damageTaken) : amount);
     }
 
     @Override
     public void handleEntityEvent(byte event) {
         if (event == SWING_EVENT) swinging.start(tickCount);
         else if (event == SPOTTED_EVENT) hopping.start(tickCount);
+        else if (event == STAGGER_EVENT) swinging.stop();
         else super.handleEntityEvent(event);
     }
 
     /** Whether it has started a swing whose blow has not landed yet. */
     public boolean windingUp() {
-        return swung > 0 && swung < kind.strike;
+        return swung > 0 && swung < pattern().strike();
     }
 
     /** Whoever is in a safe place is not a target, not even for a blow that was already on its way. */
@@ -156,7 +209,7 @@ public final class Goblin extends Monster {
     }
 
     private boolean reaches(LivingEntity target) {
-        return canAttack(target) && distanceTo(target) <= kind.reach + target.getBbWidth() / 2 && Math.abs(target.getY() - getY()) < 2;
+        return canAttack(target) && distanceTo(target) <= pattern().reach() + target.getBbWidth() / 2 && Math.abs(target.getY() - getY()) < 2;
     }
 
     @Override
@@ -201,7 +254,7 @@ public final class Goblin extends Monster {
             if (target != null && (hopLeft > 0 || swung > 0)) {
                 getNavigation().stop();
                 // It commits: once the blow is halfway up it no longer turns after the target.
-                if (swung < kind.strike / 2) getLookControl().setLookAt(target, 30.0F, 30.0F);
+                if (swung < pattern().strike() / 2) getLookControl().setLookAt(target, 30.0F, 30.0F);
                 if (swung > 0) swing(target);
                 return;
             }
@@ -210,11 +263,13 @@ public final class Goblin extends Monster {
 
         private void swing(LivingEntity target) {
             swung++;
-            if (swung == kind.strike) {
+            if (swung == pattern().strike()) {
                 playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.6F, 1.3F);
                 if (reaches(target) && getSensing().hasLineOfSight(target)) doHurtTarget((ServerLevel) level(), target);
+                else CombatMoves.current().whiffed(Goblin.this, target, pattern().reach());
             }
-            if (swung >= kind.swing) swung = 0;
+            // A parry has already ended it.
+            if (swung >= pattern().swing()) swung = 0;
         }
 
         @Override
@@ -223,6 +278,8 @@ public final class Goblin extends Monster {
             resetAttackCooldown();
             swung = 1;
             level().broadcastEntityEvent(Goblin.this, SWING_EVENT);
+            // In front of its face, where whoever it swings at is looking.
+            MoveCues.WARNING.play(Goblin.this, getEyePosition().add(getForward().multiply(1, 0, 1).normalize().scale(0.6)));
         }
     }
 }
