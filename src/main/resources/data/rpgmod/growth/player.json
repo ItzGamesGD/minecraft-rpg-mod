@@ -1,6 +1,7 @@
 {
   "experience": [30, 50, 80, 120, 170, 230, 300, 380, 470],
   "points_per_level": 3,
+  "skill_points_per_level": 1,
   "stats": {
     "health": { "per_level": 2, "per_point": 1 },
     "health_regen": { "per_level": 0, "per_point": 0.1 },

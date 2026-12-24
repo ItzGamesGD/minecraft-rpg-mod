@@ -7,7 +7,6 @@ import java.util.Optional;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudStatusBarHeightRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -115,7 +114,7 @@ public final class StatusHud {
         if (line.isEmpty() || player == null || player.isSpectator()) return;
         StatusLine now = line.get();
         Font font = minecraft.font;
-        int x = graphics.guiWidth() / 2 + HOTBAR_HALF + 4 + besideHotbar(minecraft, player);
+        int x = graphics.guiWidth() / 2 + HOTBAR_HALF + 4 + RpgStyle.besideHotbar(HumanoidArm.RIGHT);
         int room = graphics.guiWidth() - x - 8;
         Component money = Component.literal("%,d".formatted(now.money()));
         // The name goes before its level does.
@@ -126,13 +125,5 @@ public final class StatusHud {
         RpgStyle.sprite(graphics, "coin_small", x + 4, top + 2, 9, 9);
         graphics.text(font, money, x + 16, top + 3, RpgStyle.ACCENT);
         weapon.ifPresent(name -> graphics.text(font, name, x + 4, top + 13, RpgStyle.TEXT));
-    }
-
-    /** The off hand of a left-handed player and the game's own attack indicator stand there too. */
-    private static int besideHotbar(Minecraft minecraft, LocalPlayer player) {
-        int taken = 0;
-        if (player.getMainArm() == HumanoidArm.LEFT && !player.getOffhandItem().isEmpty()) taken += 29;
-        if (player.getMainArm() == HumanoidArm.RIGHT && minecraft.options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR) taken += 22;
-        return taken;
     }
 }

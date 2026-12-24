@@ -57,7 +57,7 @@ public final class StatusViewClientTest implements FabricClientGameTest {
             context.takeScreenshot("statusview-07-level-up");
             ScreenClicks.click(context, "+");
             ScreenClicks.click(context, "+");
-            context.waitFor(c -> StatusHud.INSTANCE.shown().orElseThrow().points() == 4);
+            context.waitFor(c -> StatusHud.INSTANCE.shown().orElseThrow().points() == 6);
             context.waitTicks(80);
             context.takeScreenshot("statusview-08-spent");
             ScreenClicks.click(context, "상태");

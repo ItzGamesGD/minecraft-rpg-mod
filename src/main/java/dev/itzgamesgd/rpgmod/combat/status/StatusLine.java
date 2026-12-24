@@ -10,7 +10,7 @@ import net.minecraft.network.chat.ComponentSerialization;
  * What stays at the bottom of the screen. Health is not in it: the client knows its own.
  *
  * @param needed experience for the next level; 0 at the highest one
- * @param points stat points not spent yet
+ * @param points stat and skill points not spent yet
  * @param weapon its name with its level, unless it is not on the player
  */
 public record StatusLine(int mana, int maxMana, int level, int experience, int needed, int points, int money, Optional<Component> weapon, int weaponLevel) {

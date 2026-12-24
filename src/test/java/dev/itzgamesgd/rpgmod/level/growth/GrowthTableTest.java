@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 
 /** Decision 0048: levels, experience and points, and the shipped file. */
 class GrowthTableTest {
-    private static final GrowthTable TABLE = new GrowthTable(List.of(10, 20), 3, Map.of(Stat.HEALTH, new GrowthTable.Gain(2, 1)));
+    private static final GrowthTable TABLE = new GrowthTable(List.of(10, 20), 3, 1, Map.of(Stat.HEALTH, new GrowthTable.Gain(2, 1)));
 
     private static GrowthTable shipped() throws IOException {
         return GrowthTable.parse(JsonParser.parseString(Files.readString(Path.of("src/main/resources/data/rpgmod/growth/player.json"))));
@@ -39,7 +39,7 @@ class GrowthTableTest {
         assertEquals(6, TABLE.bonus(third, Stat.HEALTH));
         assertEquals(0, TABLE.bonus(third, Stat.MANA));
         // A file that now gives fewer points than were spent leaves none, not a debt.
-        assertEquals(0, new GrowthTable(List.of(10, 20), 1, Map.of()).points(third));
+        assertEquals(0, new GrowthTable(List.of(10, 20), 1, 1, Map.of()).points(third));
     }
 
     @Test

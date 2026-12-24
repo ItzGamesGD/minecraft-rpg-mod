@@ -67,9 +67,9 @@ public final class GrowthGameTests {
         mob.snapTo(player.getX() + 2, player.getY(), player.getZ(), 0, 0);
         ctx.getLevel().addFreshEntity(mob);
         mob.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(player), 1000);
-        // 60 from an evoker: 30 for level 2, and 30 of the 50 for level 3.
+        // 60 from an evoker: 30 for level 2, and 30 of the 50 for level 3. Three points for stats and one for skills.
         StatusLine line = line(player);
-        ctx.assertTrue(line.level() == 2 && line.experience() == 30 && line.needed() == 50 && line.points() == 3, "the line is " + line);
+        ctx.assertTrue(line.level() == 2 && line.experience() == 30 && line.needed() == 50 && line.points() == 4, "the line is " + line);
         ctx.assertTrue(player.getMaxHealth() == 22 && player.getHealth() == 14, "a level gives 2 health to use, is " + player.getHealth() + " of " + player.getMaxHealth());
         ctx.assertTrue(line.maxMana() == 105, "a level gives 5 mana, is " + line.maxMana());
         leave(ctx, player);

@@ -3,6 +3,7 @@ package dev.itzgamesgd.rpgmod.combat.classes;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.itzgamesgd.rpgmod.core.data.Fields;
 import dev.itzgamesgd.rpgmod.core.data.Json;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,6 +24,7 @@ import net.minecraft.resources.Identifier;
  *   "health": 20, "mana": 100,        // health is only shown; mana is what there is (decision 0046)
  *   "recovery": { "health": 1, "mana": 4 }, // each second: health out of a fight, mana always
  *   "stats": { "attack": 4, ... },    // 1 to 5 for each of STATS, to compare classes; nothing in combat reads them
+ *   "skills": [ { "skill": "rpgmod:dash_slash", "level": 1 }, ... ], // in the order of the keys, open from this level (decision 0049)
  *   "preview": { "weapon": "minecraft:iron_sword", "outfit": [ "minecraft:iron_helmet" ] }, // on the screen's figure
  *   "kit": {                          // given once, when the class is picked
  *     "weapon": { item stack },       // the class weapon, the main gear (DESIGN §1)
@@ -34,9 +36,12 @@ import net.minecraft.resources.Identifier;
  * Item stacks use the game's own item stack format ({@code id}, {@code count}, {@code components}).
  */
 public record ClassDefinition(String id, int order, String name, boolean selectable, Optional<JsonObject> weapon,
-                              List<JsonObject> items, Show show, Recovery recovery) {
+                              List<JsonObject> items, Show show, Recovery recovery, List<SkillAt> skills) {
     /** The relative stats, in the order the screen lists them. */
     public static final List<String> STATS = List.of("attack", "sustain", "defense", "mobility", "range");
+
+    /** There are never more keys for them than this (decision 0045). */
+    public static final int MOST_SKILLS = 3;
 
     /** What the selection screen shows besides the name. {@code stats} follows {@link #STATS}. */
     public record Show(int health, int mana, List<Integer> stats, Optional<Identifier> weapon, List<Identifier> outfit) {
@@ -51,10 +56,15 @@ public record ClassDefinition(String id, int order, String name, boolean selecta
         public static final Recovery USUAL = new Recovery(1, 4);
     }
 
+    /** A skill of the class and the level that opens it. */
+    public record SkillAt(Identifier skill, int level) {
+    }
+
     private static final Pattern ID = Pattern.compile("[a-z0-9_]+");
 
     public ClassDefinition {
         items = List.copyOf(items);
+        skills = List.copyOf(skills);
     }
 
     /** Reads one class file. Throws {@link IllegalArgumentException} with a readable reason. */
@@ -79,7 +89,7 @@ public record ClassDefinition(String id, int order, String name, boolean selecta
         if (selectable && weapon.isEmpty()) {
             throw new IllegalArgumentException("class " + id + " is selectable but its kit has no weapon");
         }
-        return new ClassDefinition(id, order, name, selectable, weapon, items, show(json, id), recovery(json, id));
+        return new ClassDefinition(id, order, name, selectable, weapon, items, show(json, id), recovery(json, id), skills(json, id));
     }
 
     private static Show show(JsonObject json, String id) {
@@ -109,6 +119,19 @@ public record ClassDefinition(String id, int order, String name, boolean selecta
         if (!json.has("recovery")) return Recovery.USUAL;
         JsonObject given = object(json.get("recovery"), id, "recovery");
         return new Recovery(perSecond(given, id, "health"), perSecond(given, id, "mana"));
+    }
+
+    private static List<SkillAt> skills(JsonObject json, String id) {
+        List<SkillAt> skills = new ArrayList<>();
+        if (json.has("skills")) {
+            for (JsonElement element : json.getAsJsonArray("skills")) {
+                Fields skill = Fields.of(element, "class " + id + ": skills[" + skills.size() + "]");
+                skills.add(new SkillAt(Identifier.parse(skill.text("skill")), skill.whole("level", 1, 1000)));
+                skill.end();
+            }
+        }
+        if (skills.size() > MOST_SKILLS) throw new IllegalArgumentException("class " + id + " has more than " + MOST_SKILLS + " skills");
+        return skills;
     }
 
     private static double perSecond(JsonObject given, String id, String field) {

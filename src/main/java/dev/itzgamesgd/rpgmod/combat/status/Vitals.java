@@ -42,7 +42,8 @@ public final class Vitals {
         this.growth = growth;
     }
 
-    static Vitals install(ClassChoice classes, GrowthLookup growth) {
+    /** Called once by the combat module. */
+    public static Vitals install(ClassChoice classes, GrowthLookup growth) {
         Vitals vitals = new Vitals(classes, growth);
         ServerTickEvents.END_SERVER_TICK.register(vitals::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> vitals.states.remove(listener.getPlayer().getUUID()));
@@ -58,7 +59,7 @@ public final class Vitals {
     }
 
     /** The player's class; empty while none is picked, and then there is no mana either. */
-    Optional<ClassDefinition> classOf(ServerPlayer player) {
+    public Optional<ClassDefinition> classOf(ServerPlayer player) {
         return classes.classOf(player.level().getServer(), player.getUUID()).flatMap(id -> classes.roster().get(id));
     }
 
@@ -72,6 +73,13 @@ public final class Vitals {
 
     public void setMana(ServerPlayer player, int amount) {
         state(player).mana = Math.clamp(amount, 0, maxMana(player));
+    }
+
+    /** Takes this much if the player has it. */
+    public boolean spendMana(ServerPlayer player, int amount) {
+        if (mana(player) < amount) return false;
+        setMana(player, mana(player) - amount);
+        return true;
     }
 
     public boolean fighting(ServerPlayer player) {

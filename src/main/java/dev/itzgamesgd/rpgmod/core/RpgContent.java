@@ -20,6 +20,7 @@ public final class RpgContent {
             "materials",
             "smithing",
             "classes",
+            "skills",
             "moves",
             "mobs",
             "packs",

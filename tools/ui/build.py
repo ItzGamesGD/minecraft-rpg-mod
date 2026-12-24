@@ -302,6 +302,26 @@ def coin_small():
     return c
 
 
+def skill_dash_slash():
+    """Stand-in: a blade's crescent with streaks behind it."""
+    c = Canvas(16, 16)
+    outer, inner = disc(c, 7, 8, 7.2), disc(c, 4.2, 8, 7.2)
+    c.put((outer <= 1) & (inner > 1), "mana", 0, np.where(c.x > 12, 3.4, 2.2))
+    for y, start in ((4.5, 3), (8, 1), (11.5, 3)):
+        c.put((np.abs(c.y - y) < 0.7) & (c.x > start) & (c.x < 9.5), "metal", 0, 2 + (c.x - start) * 0.3)
+    return c
+
+
+def skill_area_slash():
+    """Stand-in: a cut all the way around."""
+    c = Canvas(16, 16)
+    d = np.hypot((c.x - 8) / 7.4, (c.y - 8) / 7.4)
+    turn = (np.degrees(np.arctan2(c.y - 8, c.x - 8)) + 360 + 40) % 360
+    c.put((d <= 1) & (d > 0.45 + turn / 360 * 0.4), "mana", 0, np.where(d > 0.85, 3.4, 2.2) - turn / 360 * 1.2)
+    c.put(np.abs(c.x - 8) + np.abs(c.y - 8) < 2.6, "metal", 0, np.where(c.x + c.y < 16, 5, 3.4))
+    return c
+
+
 # name: (drawing, border that is kept when stretched, or None for a fixed size)
 PIECES = {
     "panel": (panel, 32),
@@ -318,6 +338,8 @@ PIECES = {
     "arrow": (arrow, None),
     "coin": (coin, None),
     "coin_small": (coin_small, None),
+    "skill_dash_slash": (skill_dash_slash, None),
+    "skill_area_slash": (skill_area_slash, None),
     "bar": (bar, 2),
     "bar_health": (lambda: fill("health"), 1),
     "bar_mana": (lambda: fill("mana"), 1),

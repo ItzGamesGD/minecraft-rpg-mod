@@ -1,0 +1,77 @@
+package dev.itzgamesgd.rpgmod.combat.skill;
+
+import dev.itzgamesgd.rpgmod.core.data.Fields;
+import java.util.Optional;
+import java.util.function.Consumer;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
+
+/**
+ * One thing a skill does, from tick {@code at} of the cast for {@code ticks} ticks. A skill is a list of them, so a
+ * different one, for example of a rune, is another file and seldom another part.
+ */
+sealed interface SkillPart {
+    int at();
+
+    int ticks();
+
+    /** Carries the player straight ahead, evenly over the ticks. */
+    record Dash(int at, int ticks, double distance) implements SkillPart {
+    }
+
+    /**
+     * Hits every enemy in the area once, however long it lasts.
+     *
+     * @param damage    times the player's attack
+     * @param knockback on top of what every blow does
+     */
+    record Strike(int at, int ticks, SkillArea area, double damage, double knockback) implements SkillPart {
+    }
+
+    /** Particles along the edge of an area, every tick. */
+    record Look(int at, int ticks, SkillArea area, Identifier particle, int count, double height) implements SkillPart {
+        Optional<ParticleOptions> options() {
+            // Only particles that need nothing further, such as a color.
+            return BuiltInRegistries.PARTICLE_TYPE.getOptional(particle).map(type -> type instanceof ParticleOptions simple ? simple : null);
+        }
+    }
+
+    record Sound(int at, Identifier sound, double volume, double pitch) implements SkillPart {
+        @Override
+        public int ticks() {
+            return 1;
+        }
+
+        Optional<SoundEvent> event() {
+            return BuiltInRegistries.SOUND_EVENT.getOptional(sound);
+        }
+    }
+
+    static SkillPart parse(Fields fields) {
+        String type = fields.text("type");
+        int at = fields.has("at") ? fields.whole("at", 0, 200) : 0;
+        int ticks = !type.equals("sound") && fields.has("ticks") ? fields.whole("ticks", 1, 200) : 1;
+        SkillPart part = switch (type) {
+            case "dash" -> new Dash(at, ticks, fields.number("distance", 0.5, 20));
+            case "strike" -> new Strike(at, ticks, area(fields), fields.number("damage", 0, 100), fields.has("knockback") ? fields.number("knockback", 0, 5) : 0);
+            case "look" -> new Look(at, ticks, area(fields), Identifier.parse(fields.text("particle")), fields.whole("count", 1, 100),
+                    fields.has("height") ? fields.number("height", 0, 5) : 1);
+            case "sound" -> new Sound(at, Identifier.parse(fields.text("sound")), fields.number("volume", 0, 4), fields.number("pitch", 0.5, 2));
+            default -> throw new IllegalArgumentException(fields.at("type") + " must be dash, strike, look or sound, not " + type);
+        };
+        fields.end();
+        return part;
+    }
+
+    private static SkillArea area(Fields fields) {
+        return new SkillArea(fields.number("reach", 0.1, 32), fields.number("angle", 1, 360));
+    }
+
+    /** Reports names the game does not know. */
+    default void check(Consumer<String> problem) {
+        if (this instanceof Look look && look.options().isEmpty()) problem.accept("shows unknown particle " + look.particle());
+        if (this instanceof Sound sound && sound.event().isEmpty()) problem.accept("plays unknown sound " + sound.sound());
+    }
+}

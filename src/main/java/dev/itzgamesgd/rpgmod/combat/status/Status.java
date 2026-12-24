@@ -1,9 +1,9 @@
 package dev.itzgamesgd.rpgmod.combat.status;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
-import dev.itzgamesgd.rpgmod.combat.classes.ClassChoice;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassDefinition;
 import dev.itzgamesgd.rpgmod.combat.moves.MoveLessons;
+import dev.itzgamesgd.rpgmod.combat.skill.Skills;
 import dev.itzgamesgd.rpgmod.core.GrowthLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.Stat;
@@ -36,30 +36,34 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 
 /**
  * What a player sees of themselves (decision 0046): the line at the bottom of the screen, and the window with
- * everything in it, where stat points are spent. Both follow what happens while they are up. {@code /rpgmod mana <amount>} is for operators.
+ * everything in it, where points are spent. Both follow what happens while they are up. {@code /rpgmod mana <amount>} is for operators.
  */
 public final class Status {
-    /** The window's one action: a point into the stat the argument names. */
+    /** Pressed in the window: a point into the stat the argument names. */
     public static final String SPEND = "spend";
+    /** A skill point into the slot the argument counts from 0. */
+    public static final String SPEND_SKILL = "spend_skill";
     private static final int EVERY_TICKS = 5;
     private static volatile Status current;
 
     private final Vitals vitals;
     private final GrowthLookup growth;
+    private final Skills skills;
     private final Supplier<Optional<WeaponLookup>> weapons;
     private final HudType<StatusLine> hud = RpgHuds.register(RpgIds.id("status"), StatusLine.CODEC);
     private final ScreenType<StatusView> screen = RpgScreens.register(RpgIds.id("status"), StatusView.CODEC, this::pressed);
     private final Map<UUID, Optional<StatusLine>> lines = new HashMap<>();
     private final Map<UUID, StatusView> windows = new HashMap<>();
 
-    private Status(Vitals vitals, GrowthLookup growth, Supplier<Optional<WeaponLookup>> weapons) {
+    private Status(Vitals vitals, GrowthLookup growth, Skills skills, Supplier<Optional<WeaponLookup>> weapons) {
         this.vitals = vitals;
         this.growth = growth;
+        this.skills = skills;
         this.weapons = weapons;
     }
 
-    public static void install(ClassChoice classes, GrowthLookup growth, Supplier<Optional<WeaponLookup>> weapons) {
-        Status status = new Status(Vitals.install(classes, growth), growth, weapons);
+    public static void install(Vitals vitals, GrowthLookup growth, Skills skills, Supplier<Optional<WeaponLookup>> weapons) {
+        Status status = new Status(vitals, growth, skills, weapons);
         current = status;
         PayloadTypeRegistry.serverboundPlay().register(StatusRequest.TYPE, StatusRequest.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(StatusRequest.TYPE, (request, context) -> status.open(context.player()));
@@ -118,8 +122,12 @@ public final class Status {
     }
 
     private void pressed(ServerPlayer player, String action, String argument) {
-        if (!action.equals(SPEND) || !Stat.byId(argument).filter(stat -> growth.spend(player, stat)).isPresent()) return;
-        view(player).ifPresent(now -> show(player, now));
+        boolean spent = switch (action) {
+            case SPEND -> Stat.byId(argument).filter(stat -> growth.spend(player, stat)).isPresent();
+            case SPEND_SKILL -> argument.matches("[0-9]") && skills.spend(player, Integer.parseInt(argument));
+            default -> false;
+        };
+        if (spent) view(player).ifPresent(now -> show(player, now));
     }
 
     private void show(ServerPlayer player, StatusView now) {
@@ -132,7 +140,7 @@ public final class Status {
         Optional<WeaponLookup.Weapon> weapon = weapon(player);
         GrowthLookup.Growth grown = growth.of(player);
         return Optional.of(new StatusLine(vitals.mana(player), vitals.maxMana(player),
-                grown.level(), grown.experience(), grown.needed(), grown.points(), profile(player).money(),
+                grown.level(), grown.experience(), grown.needed(), grown.points() + skills.points(player), profile(player).money(),
                 weapon.map(w -> w.item().getHoverName()), weapon.map(WeaponLookup.Weapon::level).orElse(0)));
     }
 
@@ -141,6 +149,7 @@ public final class Status {
         return vitals.classOf(player).map(ClassDefinition::name).map(name -> new StatusView(
                 new StatusView.Body(name, Mth.ceil(player.getHealth()), Mth.ceil(player.getMaxHealth()), vitals.mana(player), vitals.maxMana(player)),
                 growth(player),
+                skills.view(player, value(player, Stat.ATTACK)),
                 weapon(player).map(w -> new StatusView.Weapon(w.item().copy(), w.level(), w.maxLevel())),
                 profile(player).money(),
                 Materials.ids().stream().map(id -> new StatusView.Material(Materials.stack(id, 1), Materials.count(player.getInventory(), id))).toList(),

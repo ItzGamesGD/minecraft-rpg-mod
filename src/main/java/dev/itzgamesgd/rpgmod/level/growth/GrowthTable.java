@@ -15,18 +15,19 @@ import java.util.Map;
  * <pre>{@code
  * {
  *   "experience": [30, 50, 80],   // for level 2, 3 and 4; the list ends at the highest level there is
- *   "points_per_level": 3,
+ *   "points_per_level": 3,        // stat points
+ *   "skill_points_per_level": 1,
  *   "stats": { "health": { "per_level": 2, "per_point": 1 }, ... }  // every Stat
  * }
  * }</pre>
  */
-record GrowthTable(List<Integer> experience, int pointsPerLevel, Map<Stat, Gain> stats) {
+record GrowthTable(List<Integer> experience, int pointsPerLevel, int skillPointsPerLevel, Map<Stat, Gain> stats) {
     record Gain(double perLevel, double perPoint) {
         static final Gain NONE = new Gain(0, 0);
     }
 
     /** While the file cannot be read: nobody grows, and nothing breaks. */
-    static final GrowthTable NONE = new GrowthTable(List.of(), 0, Map.of());
+    static final GrowthTable NONE = new GrowthTable(List.of(), 0, 0, Map.of());
 
     GrowthTable {
         experience = List.copyOf(experience);
@@ -43,6 +44,7 @@ record GrowthTable(List<Integer> experience, int pointsPerLevel, Map<Stat, Gain>
             experience.add(needed);
         }
         int points = fields.whole("points_per_level", 0, 100);
+        int skillPoints = fields.whole("skill_points_per_level", 0, 100);
         Fields given = Fields.of(fields.get("stats"), fields.at("stats"));
         Map<Stat, Gain> stats = new EnumMap<>(Stat.class);
         for (Stat stat : Stat.values()) {
@@ -52,7 +54,7 @@ record GrowthTable(List<Integer> experience, int pointsPerLevel, Map<Stat, Gain>
         }
         given.end();
         fields.end();
-        return new GrowthTable(experience, points, stats);
+        return new GrowthTable(experience, points, skillPoints, stats);
     }
 
     int maxLevel() {

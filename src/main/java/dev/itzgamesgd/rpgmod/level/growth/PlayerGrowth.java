@@ -5,6 +5,8 @@ import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.Stat;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
+import dev.itzgamesgd.rpgmod.core.event.LevelGained;
+import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Amount;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
@@ -83,7 +85,7 @@ public final class PlayerGrowth implements GrowthLookup {
     public Growth of(ServerPlayer player) {
         GrowthTable table = table();
         GrowthState state = state(player);
-        return new Growth(state.level(), state.experience(), table.needed(state.level()), table.points(state), state.spent());
+        return new Growth(state.level(), state.experience(), table.needed(state.level()), table.points(state), state.spent(), (state.level() - 1) * table.skillPointsPerLevel());
     }
 
     @Override
@@ -110,7 +112,10 @@ public final class PlayerGrowth implements GrowthLookup {
         if (table.needed(before) == 0) return false;
         change(player, state -> table.gain(state, experience));
         int now = state(player).level();
-        if (now > before) announce(player, now);
+        if (now > before) {
+            announce(player, now);
+            RpgEvents.post(new LevelGained(player, before, now));
+        }
         return true;
     }
 

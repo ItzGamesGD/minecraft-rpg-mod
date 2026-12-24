@@ -4,6 +4,7 @@ import dev.itzgamesgd.rpgmod.client.combat.MoveKeys;
 import dev.itzgamesgd.rpgmod.client.ui.RpgButton;
 import dev.itzgamesgd.rpgmod.client.ui.RpgScreen;
 import dev.itzgamesgd.rpgmod.client.ui.RpgStyle;
+import dev.itzgamesgd.rpgmod.combat.skill.SkillsView;
 import dev.itzgamesgd.rpgmod.combat.status.Status;
 import dev.itzgamesgd.rpgmod.combat.status.StatusView;
 import dev.itzgamesgd.rpgmod.core.ui.ScreenType;
@@ -15,12 +16,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * The status window: the player as they stand there with the pages below, and beside them the chosen page. One has
- * body, weapon, belongings and moves; the other the stats, where points are spent.
+ * The status window: the player as they stand there with the pages below, and beside them the chosen page: body,
+ * weapon, belongings and moves; the stats; or the skills. Points are spent on the last two.
  */
 public final class StatusScreen extends RpgScreen<StatusView> {
     private enum Page {
-        STATUS, STATS;
+        STATUS, STATS, SKILLS;
 
         Component title() {
             return Component.translatable("screen.rpgmod.status.page." + name().toLowerCase(Locale.ROOT));
@@ -31,6 +32,8 @@ public final class StatusScreen extends RpgScreen<StatusView> {
     private static final int GAP = 7;
     private static final int LINE = 13;
     private static final int TAB_HEIGHT = 18;
+    private static final int TAB_GAP = 4;
+    private static final int SKILL_HEIGHT = 44;
     private static final int STAT_HEIGHT = 18;
     private static final int PLUS = 14;
 
@@ -58,16 +61,25 @@ public final class StatusScreen extends RpgScreen<StatusView> {
         return left + panelWidth - PADDING - contentX();
     }
 
+    private static int tabsHeight() {
+        int rows = (Page.values().length + 1) / 2;
+        return rows * TAB_HEIGHT + (rows - 1) * TAB_GAP;
+    }
+
+    private static int skillTop(int row) {
+        return LINE + 5 + row * SKILL_HEIGHT;
+    }
+
     private static int statTop(int row) {
         return LINE + 5 + row * STAT_HEIGHT;
     }
 
     @Override
     protected void build() {
-        int tab = (FIGURE - 4) / 2;
+        int tab = (FIGURE - TAB_GAP) / 2;
         for (Page each : Page.values()) {
-            int x = left + PADDING + each.ordinal() * (tab + 4);
-            int y = top + HEADER + bodyHeight() - TAB_HEIGHT;
+            int x = left + PADDING + each.ordinal() % 2 * (tab + TAB_GAP);
+            int y = top + HEADER + bodyHeight() - tabsHeight() + each.ordinal() / 2 * (TAB_HEIGHT + TAB_GAP);
             Runnable open = () -> {
                 page = each;
                 rebuildWidgets();
@@ -75,13 +87,22 @@ public final class StatusScreen extends RpgScreen<StatusView> {
             addRenderableWidget(each == page ? RpgButton.primary(x, y, tab, TAB_HEIGHT, each.title(), open)
                     : RpgButton.plain(x, y, tab, TAB_HEIGHT, each.title(), open));
         }
-        if (page != Page.STATS) return;
-        StatusView.Growth growth = values().growth();
-        for (int i = 0; i < growth.stats().size(); i++) {
-            String stat = growth.stats().get(i).stat().id();
-            addRenderableWidget(RpgButton.primary(contentX() + contentWidth() - PLUS, top + HEADER + statTop(i), PLUS, PLUS, Component.literal("+"),
-                    () -> press(Status.SPEND, stat)).enabled(growth.points() > 0));
+        if (page == Page.STATS) {
+            StatusView.Growth growth = values().growth();
+            for (int i = 0; i < growth.stats().size(); i++) plus(statTop(i), Status.SPEND, growth.stats().get(i).stat().id(), growth.points() > 0);
+        } else if (page == Page.SKILLS) {
+            SkillsView skills = values().skills();
+            for (int i = 0; i < skills.slots().size(); i++) {
+                SkillsView.Slot slot = skills.slots().get(i);
+                if (slot.level() == 0) plus(skillTop(i), Status.SPEND_SKILL, Integer.toString(i), skills.points() > 0 && slot.points() < slot.maxPoints());
+            }
         }
+    }
+
+    /** A button at the right edge that puts one point there. */
+    private void plus(int y, String action, String argument, boolean enabled) {
+        addRenderableWidget(RpgButton.primary(contentX() + contentWidth() - PLUS, top + HEADER + y, PLUS, PLUS, Component.literal("+"),
+                () -> press(action, argument)).enabled(enabled));
     }
 
     /** The key that opened it closes it. */
@@ -95,14 +116,17 @@ public final class StatusScreen extends RpgScreen<StatusView> {
     @Override
     protected void drawContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         int y = top + HEADER;
-        int height = bodyHeight() - TAB_HEIGHT - 4;
+        int height = bodyHeight() - tabsHeight() - TAB_GAP;
         RpgStyle.inset(graphics, left + PADDING, y, FIGURE, height);
         if (minecraft.player != null) {
             InventoryScreen.extractEntityInInventoryFollowsMouse(graphics, left + PADDING + 3, y + 3, left + PADDING + FIGURE - 3, y + height - 3,
-                    48, 0.0625F, mouseX, mouseY, minecraft.player);
+                    42, 0.0625F, mouseX, mouseY, minecraft.player);
         }
-        if (page == Page.STATUS) status(graphics, contentX(), y, contentWidth(), mouseX, mouseY);
-        else stats(graphics, contentX(), y, contentWidth());
+        switch (page) {
+            case STATUS -> status(graphics, contentX(), y, contentWidth(), mouseX, mouseY);
+            case STATS -> stats(graphics, contentX(), y, contentWidth());
+            case SKILLS -> skills(graphics, contentX(), y, contentWidth());
+        }
     }
 
     private void status(GuiGraphicsExtractor graphics, int x, int y, int width, int mouseX, int mouseY) {
@@ -156,8 +180,7 @@ public final class StatusScreen extends RpgScreen<StatusView> {
     /** One line each: the name and the points in it, what it comes to now, and what the next point adds. */
     private void stats(GuiGraphicsExtractor graphics, int x, int y, int width) {
         StatusView.Growth growth = values().growth();
-        graphics.text(font, RpgStyle.fit(font, Component.translatable("screen.rpgmod.status.points", growth.points()), width), x, y + 1,
-                growth.points() > 0 ? RpgStyle.ENOUGH : RpgStyle.TEXT_QUIET);
+        points(graphics, "points", growth.points(), x, y, width);
         int adds = x + width - PLUS - 5;
         for (int i = 0; i < growth.stats().size(); i++) {
             StatusView.StatNow stat = growth.stats().get(i);
@@ -168,6 +191,39 @@ public final class StatusScreen extends RpgScreen<StatusView> {
             right(graphics, RpgStyle.number(stat.value()), adds - 32, line, RpgStyle.ACCENT);
             graphics.text(font, RpgStyle.fit(font, name, width - PLUS - 5 - 32 - 30), x, line, RpgStyle.TEXT);
         }
+    }
+
+    /** For each slot its icon, name with key and points, what it costs and does, and what it is. */
+    private void skills(GuiGraphicsExtractor graphics, int x, int y, int width) {
+        SkillsView skills = values().skills();
+        if (skills.slots().isEmpty()) {
+            graphics.text(font, RpgStyle.fit(font, Component.translatable("screen.rpgmod.status.no_skills"), width), x, y + 1, RpgStyle.TEXT);
+            return;
+        }
+        points(graphics, "skill_points", skills.points(), x, y, width);
+        for (int i = 0; i < skills.slots().size(); i++) {
+            SkillsView.Slot slot = skills.slots().get(i);
+            boolean open = slot.level() == 0;
+            int line = y + skillTop(i);
+            RpgStyle.slot(graphics, x, line, ItemStack.EMPTY);
+            RpgStyle.sprite(graphics, slot.icon(), x + 4, line + 4, 16, 16);
+            if (!open) graphics.fill(x + 3, line + 3, x + RpgStyle.SLOT - 3, line + RpgStyle.SLOT - 3, 0xA0100C08);
+            Component name = Component.translatable("screen.rpgmod.status.move", Component.translatable(slot.name()), MoveKeys.skill(i));
+            Component below = open ? Component.translatable("screen.rpgmod.status.skill_values", slot.mana(), RpgStyle.number(slot.cooldown()), RpgStyle.number(slot.damage()))
+                    : Component.translatable("screen.rpgmod.status.skill_level", slot.level());
+            int at = x + RpgStyle.SLOT + 4;
+            int room = width - RpgStyle.SLOT - 4;
+            String points = open ? slot.points() + "/" + slot.maxPoints() : "";
+            right(graphics, points, x + width - PLUS - 5, line + 3, RpgStyle.ACCENT);
+            graphics.text(font, RpgStyle.fit(font, name, room - PLUS - 9 - font.width(points)), at, line + 3, open ? RpgStyle.TEXT : RpgStyle.TEXT_QUIET);
+            graphics.text(font, RpgStyle.fit(font, below, room), at, line + 15, open ? RpgStyle.TEXT_QUIET : RpgStyle.LACKING);
+            graphics.text(font, RpgStyle.fit(font, Component.translatable(slot.name() + ".about"), width), x, line + 27, RpgStyle.TEXT_QUIET);
+        }
+    }
+
+    private void points(GuiGraphicsExtractor graphics, String what, int points, int x, int y, int width) {
+        graphics.text(font, RpgStyle.fit(font, Component.translatable("screen.rpgmod.status." + what, points), width), x, y + 1,
+                points > 0 ? RpgStyle.ENOUGH : RpgStyle.TEXT_QUIET);
     }
 
     private void right(GuiGraphicsExtractor graphics, String text, int end, int y, int color) {
