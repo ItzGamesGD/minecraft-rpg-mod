@@ -33,7 +33,7 @@ import net.minecraft.world.level.storage.TagValueInput;
 
 /**
  * Draws the layout's trails (decision 0032): a dirt road that is dug into rises and banked over dips so that it climbs
- * gently, a plank bridge over water, a lantern every so often, and the signposts the layout names. Runs once per chunk after the borders,
+ * gently, a plank bridge over water, a lantern every so often, and the signs the layout names. Runs once per chunk after the borders,
  * so rivers are there already, and before the trees, which find no soil on it. A second time, {@code clearing}, it runs
  * after the trees and cuts away the leaves that hang into the road.
  */
@@ -266,16 +266,16 @@ public record TrailFeature(boolean clearing) implements Feature {
         return true;
     }
 
-    /** A post with a sign on it that faces whoever comes from {@code from}. */
+    /** A sign that faces whoever comes from {@code from}. */
     private static void signpost(WorldGenLevel level, BlockPos foot, Trail.Sign sign, RegionLayout.Point from, RegionLayout.Point to) {
         double yaw = Math.toDegrees(Math.atan2(to.x() - from.x(), from.z() - to.z()));
-        // Nothing is read through leaves.
-        for (BlockPos at : BlockPos.betweenClosed(foot.offset(-3, 0, -3), foot.offset(3, 3, 3))) {
-            if (level.getBlockState(at).is(BlockTags.LEAVES)) level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+        // On the ground, not on a post: a tree of the next chunk may still grow its leaves over it. Grass would hide it.
+        for (BlockPos at : BlockPos.betweenClosed(foot.offset(-2, 0, -2), foot.offset(2, 1, 2))) {
+            BlockState there = level.getBlockState(at);
+            if (there.is(BlockTags.LEAVES) || there.canBeReplaced() && there.getFluidState().isEmpty()) level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
         }
-        level.setBlock(foot, Blocks.SPRUCE_FENCE.defaultBlockState(), 2);
-        level.setBlock(foot.above(), Blocks.SPRUCE_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION, Math.floorMod(Math.round(yaw / 22.5), 16)), 2);
-        BlockEntity board = level.getBlockEntity(foot.above());
+        level.setBlock(foot, Blocks.SPRUCE_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION, Math.floorMod(Math.round(yaw / 22.5), 16)), 2);
+        BlockEntity board = level.getBlockEntity(foot);
         if (board == null) return;
         ListTag lines = new ListTag();
         for (int i = 0; i < 4; i++) {
