@@ -129,6 +129,13 @@ class StructureDataTest {
             s.getAsJsonArray("parts").forEach(p -> used.add(file(p.getAsJsonObject())));
             used.add(file(s.getAsJsonObject("foundation")));
         });
+        try (Stream<Path> dungeons = Files.list(DATA.resolve("dungeons"))) {
+            for (Path dungeon : dungeons.toList()) {
+                for (JsonElement room : JsonParser.parseString(Files.readString(dungeon)).getAsJsonObject().getAsJsonArray("rooms")) {
+                    used.add(DATA.resolve("structure/room/" + room.getAsJsonObject().get("template").getAsString() + ".nbt"));
+                }
+            }
+        }
         for (Path p : used) assertTrue(Files.isRegularFile(p), p + " is missing");
         try (Stream<Path> files = Files.walk(DATA.resolve("structure"))) {
             assertEquals(used, Set.copyOf(files.filter(Files::isRegularFile).toList()));

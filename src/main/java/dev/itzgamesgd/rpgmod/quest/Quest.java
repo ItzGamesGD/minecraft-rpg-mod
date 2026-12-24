@@ -28,7 +28,7 @@ import java.util.TreeSet;
  *       "target": {"npc": "village_farmer"},             // where the arrow points, see Target
  *       "event": "rpgmod:delivered",                     // what the stage waits for, see KINDS
  *       "match": {"npc": "village_farmer", "material": "iron_scrap"},
- *       "count": 3,                                      // how many; only for kills and deliveries, 1 if left out
+ *       "count": 3,                                      // how many; only for kills, deliveries and dungeons, 1 if left out
  *       "lines": {"ask": "...", "lacking": "...", "done": "..."},
  *       "effects": [{"type": "rpgmod:unlock", "unlock": "bandit_request"}], // optional: what happens when the stage ends, see Rules
  *       "again": "quest.rpgmod.bandit_chief.again" }     // optional, kills only: the line after a fight was lost
@@ -43,6 +43,7 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
     static final String TALKED_TO = "rpgmod:talked_to";
     static final String MOB_KILLED = "rpgmod:mob_killed";
     static final String DELIVERED = "rpgmod:delivered";
+    static final String DUNGEON_CLEARED = "rpgmod:dungeon_cleared";
     /** Not something that happens: the stage's {@code when} holds, however long it has. */
     static final String CONDITION = "rpgmod:condition";
 
@@ -62,6 +63,7 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
             // An entity type, or a tag of them with '#'.
             MOB_KILLED, new Kind(Set.of("mob"), true, Set.of()),
             DELIVERED, new Kind(Set.of("npc", "material"), true, Set.of(ASK, LACKING, DONE)),
+            DUNGEON_CLEARED, new Kind(Set.of("dungeon"), true, Set.of()),
             // The npc the stage points to says it until then.
             CONDITION, new Kind(Set.of(), false, Set.of(ASK)));
 

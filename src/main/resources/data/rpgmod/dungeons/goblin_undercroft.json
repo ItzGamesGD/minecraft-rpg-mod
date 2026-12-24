@@ -1,0 +1,194 @@
+{
+  "name": "dungeon.rpgmod.goblin_undercroft",
+  "level": 4,
+  "place": "forest_hunting",
+  "offset": [
+    16,
+    39
+  ],
+  "yaw": 90,
+  "start": [
+    0,
+    2
+  ],
+  "leave": [
+    0,
+    6
+  ],
+  "rooms": [
+    {
+      "template": "test_dungeon_entry",
+      "at": [
+        0,
+        0
+      ],
+      "reach": 7,
+      "door": [
+        0,
+        -9
+      ]
+    },
+    {
+      "template": "test_dungeon_hall",
+      "at": [
+        0,
+        -24
+      ],
+      "reach": 10,
+      "door": [
+        0,
+        -12
+      ],
+      "waves": [
+        [
+          {
+            "mob": "rpgmod:mossear_goblin",
+            "at": [
+              -5,
+              -5
+            ]
+          },
+          {
+            "mob": "rpgmod:mossear_goblin",
+            "at": [
+              5,
+              -5
+            ]
+          },
+          {
+            "mob": "rpgmod:mossear_goblin",
+            "at": [
+              0,
+              -7
+            ]
+          }
+        ],
+        [
+          {
+            "mob": "rpgmod:oliveear_goblin",
+            "at": [
+              -6,
+              -6
+            ]
+          },
+          {
+            "mob": "rpgmod:oliveear_goblin",
+            "at": [
+              6,
+              -6
+            ]
+          },
+          {
+            "mob": "rpgmod:mossear_goblin",
+            "at": [
+              -7,
+              0
+            ]
+          },
+          {
+            "mob": "rpgmod:mossear_goblin",
+            "at": [
+              7,
+              0
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "template": "test_dungeon_boss",
+      "at": [
+        0,
+        -55
+      ],
+      "reach": 14,
+      "waves": [
+        [
+          {
+            "mob": "rpgmod:oliveear_goblin",
+            "at": [
+              -6,
+              -6
+            ]
+          },
+          {
+            "mob": "rpgmod:oliveear_goblin",
+            "at": [
+              6,
+              -6
+            ]
+          },
+          {
+            "mob": "rpgmod:oliveear_goblin",
+            "at": [
+              0,
+              -9
+            ]
+          }
+        ],
+        [
+          {
+            "mob": "rpgmod:goblin_captain",
+            "at": [
+              0,
+              -8
+            ]
+          },
+          {
+            "mob": "rpgmod:oliveear_goblin",
+            "at": [
+              -7,
+              -4
+            ]
+          },
+          {
+            "mob": "rpgmod:oliveear_goblin",
+            "at": [
+              7,
+              -4
+            ]
+          }
+        ]
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 80
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 250
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": 30
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 8
+    },
+    {
+      "type": "rpgmod:find_rune",
+      "from": [
+        "fire_1",
+        "lightning_1"
+      ],
+      "at_first": 0.1,
+      "rise": 0.02
+    }
+  ],
+  "first": [
+    {
+      "type": "rpgmod:give_rune",
+      "rune": "lightning_1"
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 300
+    }
+  ]
+}

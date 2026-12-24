@@ -47,6 +47,7 @@
 - **왕국 허브와 웨이포인트 (결정 0052):** 웨이포인트는 처음 가까이 갔을 때 찾고, 그 뒤로는 다른 웨이포인트에서 바로 간다. 전투 중에는 못 쓴다. 왕국 광장이 중심이고 환전상이 있다. `waypoints` JSON 하나가 웨이포인트 하나다.
 - **첫 사냥터 (결정 0053):** 왕국과 숲속 마을을 잇는 길에서 서쪽으로 갈라진 샛길 끝에 있다. 바깥은 이끼귀, 안쪽은 올리브귀, 끝은 고블린 대장이고 무리는 정해진 시간 뒤에 돌아온다. 길 위의 고블린은 첫 임무를 하는 동안에만 나온다. 사냥터는 장소, 구조물, `packs`, `waypoints` 파일로 만든다.
 - **길드 의뢰 (결정 0054):** 왕국의 접수원이 의뢰 셋을 보여 준다. 하나를 받아 사냥터에서 채우고 보고하면 돈과 재료를 받는다. 되풀이할 수 있고 제한이 없다. `requests` JSON 하나가 의뢰 하나다.
+- **던전 (결정 0055):** 입구에서 들어가면 그 사람들만의 방이 빈 차원에 생긴다. 방마다 적을 다 쓰러뜨리면 문이 열리고, 끝까지 가면 보상을 받는다. 쓰러지면 밖으로 나온다. `dungeons` JSON 하나가 던전 하나다. 첫 던전은 고블린 사냥터의 지하 유적(시험용)이다.
 - **멀티플레이:** 세계는 함께 쓰고 진행은 개인이다. 지역 잠금, 기능 해금, 퀘스트, 보스 처치 기록, 보상은 사람마다 따로 (결정 0020).
 - **첫 완성판:** 기사 + 숲 이야기(약 20분) + 왕국의 대장간과 길드 + 산적 야영지 (결정 0020, 0021).
 
@@ -127,7 +128,7 @@ S1 기획 한 줄 → S2 JSON → S3 임시 에셋 → S4 GameTest → S5 플레
 ## 6. 데이터
 
 - 콘텐츠는 datapack JSON, 코드는 엔진만 (결정 0004).
-- 예약된 폴더 (`core/RpgContent.java`): `data/rpgmod/zones`, `region_levels`, `waypoints`, `npcs`, `dialogues`, `quests`, `materials`(강화 재료), `hunting`(사냥 보상, 결정 0023), `growth`(레벨과 스탯, 결정 0048), `smithing`(직업별 무기 등급과 강화 단계, 결정 0051), `currencies`(화폐, 결정 0051), `classes`(직업과 시작 장비, 결정 0017), `skills`(스킬, 결정 0049), `runes`(룬, 결정 0050), `moves`(회피와 패링, 결정 0034), `mobs`(몹의 공격 시간, 결정 0034), `packs`(길가의 무리, 결정 0035), `bosses`(보스의 공격, 결정 0038), `barriers`(지역을 막는 막, 결정 0039). 몹 묶음은 `tags/entity_type/`의 태그(`#rpgmod:goblins`).
+- 예약된 폴더 (`core/RpgContent.java`): `data/rpgmod/zones`, `region_levels`, `waypoints`, `npcs`, `dialogues`, `quests`, `materials`(강화 재료), `hunting`(사냥 보상, 결정 0023), `growth`(레벨과 스탯, 결정 0048), `smithing`(직업별 무기 등급과 강화 단계, 결정 0051), `currencies`(화폐, 결정 0051), `classes`(직업과 시작 장비, 결정 0017), `skills`(스킬, 결정 0049), `runes`(룬, 결정 0050), `moves`(회피와 패링, 결정 0034), `mobs`(몹의 공격 시간, 결정 0034), `packs`(길가의 무리, 결정 0035), `bosses`(보스의 공격, 결정 0038), `barriers`(지역을 막는 막, 결정 0039), `requests`(길드 의뢰, 결정 0054), `dungeons`(던전, 결정 0055). 몹 묶음은 `tags/entity_type/`의 태그(`#rpgmod:goblins`).
 - 검증: Gradle `validateResourceJson`(모든 JSON 파싱)과 GameTest `SkeletonGameTests.contentJsonLoadsAsObjects`(실제 서버가 읽은 JSON 확인).
 - 폴더별 내용 검사는 공용 GameTest `registeredContentFoldersLoadCleanly` 하나가 맡는다. 새 폴더는 `DataFolders.register`로 등록만 하면 검사에 들어간다 (결정 0018, 0021).
 

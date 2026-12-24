@@ -33,7 +33,7 @@ public final class WaypointModule implements RpgModule {
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
             // Tags are not sent to clients, so only the server can tell what this is.
             if (hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer server)) return InteractionResult.PASS;
-            Optional<String> id = WaypointStone.idOf(entity);
+            Optional<String> id = WaypointStone.FIXTURE.idOf(entity);
             id.ifPresent(at -> network.use(server, at));
             return id.isPresent() ? InteractionResult.SUCCESS : InteractionResult.PASS;
         });

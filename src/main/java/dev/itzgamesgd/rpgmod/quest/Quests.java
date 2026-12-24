@@ -11,6 +11,7 @@ import dev.itzgamesgd.rpgmod.core.TrailLookup;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.event.BossFightLost;
+import dev.itzgamesgd.rpgmod.core.event.DungeonCleared;
 import dev.itzgamesgd.rpgmod.core.event.MobKilled;
 import dev.itzgamesgd.rpgmod.core.event.PlaceEntered;
 import dev.itzgamesgd.rpgmod.core.event.RegionEntered;
@@ -89,6 +90,7 @@ public final class Quests {
         RpgEvents.listen(PlaceEntered.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.PLACE_ENTERED, "place", e.place())));
         RpgEvents.listen(RegionEntered.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.REGION_ENTERED, "region", e.region())));
         RpgEvents.listen(TalkedTo.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.TALKED_TO, "npc", e.npc())));
+        RpgEvents.listen(DungeonCleared.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.DUNGEON_CLEARED, "dungeon", e.dungeon())));
         RpgEvents.listen(MobKilled.class, e -> happened(e.player(), stage -> stage.event().equals(Quest.MOB_KILLED) && is(e.mob(), stage.match().get("mob"))));
         RpgEvents.listen(BossFightLost.class, e -> lost(e.player(), e.boss()));
         Talks.register(new QuestTalk());
@@ -122,6 +124,8 @@ public final class Quests {
         if (material != null && !Materials.exists(material)) problem.accept("asks for unknown material " + material);
         stage.when().ifPresent(when -> when.check(problem));
         Rules.check(stage.effects(), problem);
+        String dungeon = stage.match().get("dungeon");
+        if (dungeon != null && !DataFolders.has("dungeons", RpgIds.id(dungeon))) problem.accept("waits for unknown dungeon " + dungeon);
         String mob = stage.match().get("mob");
         if (mob != null && !mob.startsWith("#") && !BuiltInRegistries.ENTITY_TYPE.containsKey(Identifier.parse(mob))) problem.accept("waits for unknown mob " + mob);
     }

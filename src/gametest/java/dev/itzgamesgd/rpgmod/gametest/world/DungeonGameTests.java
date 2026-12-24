@@ -1,0 +1,154 @@
+package dev.itzgamesgd.rpgmod.gametest.world;
+
+import dev.itzgamesgd.rpgmod.core.event.DungeonCleared;
+import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
+import dev.itzgamesgd.rpgmod.zone.ZoneModule;
+import dev.itzgamesgd.rpgmod.zone.dungeon.Dungeon;
+import dev.itzgamesgd.rpgmod.zone.dungeon.DungeonGate;
+import dev.itzgamesgd.rpgmod.zone.dungeon.DungeonRun;
+import dev.itzgamesgd.rpgmod.zone.dungeon.Dungeons;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+
+/** Decision 0055: the shipped dungeon from the gate to the reward, on a real server. */
+public final class DungeonGameTests {
+    private static final String ID = "goblin_undercroft";
+    private static final List<UUID> CLEARED = new CopyOnWriteArrayList<>();
+
+    static {
+        RpgEvents.listen(DungeonCleared.class, e -> CLEARED.add(e.player().getUUID()));
+    }
+
+    private static Dungeons dungeons() {
+        return ZoneModule.dungeons();
+    }
+
+    private static ServerPlayer join(GameTestHelper ctx) {
+        ServerPlayer player = SurvivalPlayer.join(ctx);
+        PlayerProfiles.of(ctx.getLevel().getServer()).reset(player.getUUID());
+        return player;
+    }
+
+    private static void leave(GameTestHelper ctx, ServerPlayer... players) {
+        for (ServerPlayer player : players) {
+            dungeons().leave(player);
+            ctx.getLevel().getServer().getPlayerList().remove(player);
+        }
+    }
+
+    /** Puts the player into the middle of a room. Players here do not fall or walk, and nobody hurts them. */
+    private static void stand(ServerPlayer player, int room) {
+        DungeonRun run = dungeons().run(player).orElseThrow();
+        BlockPos at = run.middle(room);
+        player.getAbilities().invulnerable = true;
+        player.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+    }
+
+    @GameTest
+    public void everyRoomIsInTheMod(GameTestHelper ctx) {
+        var templates = ctx.getLevel().getServer().getStructureTemplateManager();
+        ctx.assertTrue(!dungeons().all().isEmpty(), "there is a dungeon");
+        for (Dungeon dungeon : dungeons().all().values()) {
+            for (Dungeon.Room room : dungeon.rooms()) {
+                var size = templates.get(room.template()).orElseThrow(() -> ctx.assertionException(room.template() + " is missing")).getSize();
+                ctx.assertTrue(size.getX() / 2 >= room.reach() && size.getZ() / 2 >= room.reach(), room.template() + " is smaller than its reach");
+            }
+        }
+        ctx.succeed();
+    }
+
+    @GameTest(maxTicks = 400)
+    public void roomByRoomToTheReward(GameTestHelper ctx) {
+        ServerPlayer player = join(ctx);
+        ServerPlayer friend = join(ctx);
+        ServerPlayer late = join(ctx);
+        Dungeons.Outcome first = dungeons().enter(player, ID, false);
+        ctx.assertTrue(first == Dungeons.Outcome.DONE, "someone goes in, but " + first);
+        ctx.assertTrue(player.level().dimension() == Dungeons.DIMENSION, "and is in the dungeon");
+        ctx.assertTrue(dungeons().view(friend, ID).waiting().equals(List.of(player.getGameProfile().name())), "the gate says who waits");
+        ctx.assertTrue(dungeons().enter(friend, ID, true) == Dungeons.Outcome.DONE, "a friend comes along");
+        DungeonRun run = dungeons().run(player).orElseThrow();
+        ctx.assertTrue(dungeons().run(friend).orElseThrow() == run, "into the same rooms");
+        ServerLevel level = player.level();
+        ctx.startSequence()
+                .thenExecuteAfter(10, () -> {
+                    ctx.assertTrue(run.room() == 1 && run.mobs().isEmpty() && run.open(), "nothing happens in the way in");
+                    ctx.assertTrue(level.getBlockState(run.middle(1).offset(0, 1, -12)).is(Blocks.IRON_BARS), "the hall is barred at the far end");
+                    ctx.assertTrue(level.getBlockState(run.middle(0).offset(0, 1, -9)).isAir(), "and open at the near one");
+                    ctx.assertTrue(level.getBlockState(run.middle(2).below()).isSolid(), "the last room is there");
+                    stand(player, 1);
+                })
+                .thenExecuteAfter(5, () -> {
+                    ctx.assertTrue(run.mobs().size() == 3, "the first wave has 3, not " + run.mobs().size());
+                    ctx.assertTrue(dungeons().enter(late, ID, true) == Dungeons.Outcome.BEGUN, "nobody comes along once it has begun");
+                    run.slay(level);
+                })
+                .thenExecuteAfter(5, () -> {
+                    ctx.assertTrue(run.mobs().size() == 4 && run.room() == 1, "the second wave has 4, not " + run.mobs().size());
+                    ctx.assertTrue(level.getBlockState(run.middle(1).offset(0, 1, -12)).is(Blocks.IRON_BARS), "the door is still barred");
+                    run.slay(level);
+                })
+                .thenExecuteAfter(5, () -> {
+                    ctx.assertTrue(run.room() == 2 && level.getBlockState(run.middle(1).offset(0, 1, -12)).isAir(), "the door opens");
+                    dungeons().leave(friend);
+                    ctx.assertTrue(friend.level() != level && dungeons().run(friend).isEmpty(), "one may leave");
+                    stand(player, 2);
+                })
+                .thenExecuteAfter(5, () -> run.slay(level))
+                .thenExecuteAfter(5, () -> run.slay(level))
+                .thenExecuteAfter(5, () -> {
+                    ctx.assertTrue(run.won(), "that was the last of them");
+                    ctx.assertTrue(Dungeons.record(player).times(ID) == 1 && Dungeons.record(friend).times(ID) == 0, "it counts for who was there");
+                    ctx.assertTrue(CLEARED.stream().filter(player.getUUID()::equals).count() == 1 && !CLEARED.contains(friend.getUUID()), "and is told once");
+                    ctx.assertTrue(PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID()).money("gold") >= 550, "with the first reward and the usual one");
+                    dungeons().leave(player);
+                    ctx.assertTrue(player.level() == ctx.getLevel().getServer().overworld(), "and out again");
+                    leave(ctx, player, friend, late);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(maxTicks = 200)
+    public void whoFallsIsOut(GameTestHelper ctx) {
+        ServerPlayer player = join(ctx);
+        dungeons().enter(player, ID, false);
+        DungeonRun run = dungeons().run(player).orElseThrow();
+        ServerLevel level = player.level();
+        ctx.startSequence()
+                .thenExecuteAfter(10, () -> stand(player, 1))
+                .thenExecuteAfter(5, () -> {
+                    List<? extends Entity> mobs = run.mobs();
+                    ctx.assertTrue(mobs.size() == 3, "there is a fight");
+                    player.getAbilities().invulnerable = false;
+                    player.kill(level);
+                    ServerPlayer again = ctx.getLevel().getServer().getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
+                    ctx.assertTrue(again.level() == ctx.getLevel().getServer().overworld() && dungeons().run(again).isEmpty(), "they get up outside");
+                    ctx.runAfterDelay(5, () -> {
+                        ctx.assertTrue(mobs.stream().allMatch(Entity::isRemoved), "and with nobody left it is over");
+                        leave(ctx, again);
+                        ctx.succeed();
+                    });
+                });
+    }
+
+    @GameTest
+    public void aGateIsCompleteAndThereIsOnlyOne(GameTestHelper ctx) {
+        BlockPos at = ctx.absolutePos(new BlockPos(3, 2, 3));
+        for (int i = 0; i < 2; i++) DungeonGate.ensure(ctx.getLevel(), "test", "dungeon.rpgmod.leave", at, 90);
+        List<Entity> parts = ctx.getLevel().getEntitiesOfClass(Entity.class, new AABB(at).inflate(2, 6, 2), e -> DungeonGate.idOf(e).filter("test"::equals).isPresent());
+        ctx.assertTrue(parts.size() == DungeonGate.PARTS, "not " + parts.size() + " parts");
+        parts.forEach(Entity::discard);
+        ctx.succeed();
+    }
+}

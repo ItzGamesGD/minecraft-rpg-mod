@@ -207,6 +207,11 @@ public final class Runes implements RuneLookup {
         }
 
         @Override
+        public Optional<Component> describe() {
+            return Optional.of(runes.name(rune));
+        }
+
+        @Override
         public void check(Consumer<String> problem) {
             if (runes.rune(rune).isEmpty()) problem.accept("gives unknown rune " + rune);
         }

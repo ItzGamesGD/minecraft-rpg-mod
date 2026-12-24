@@ -70,6 +70,8 @@ tasks.register("gametestRpgDimension") {
     def preset = file("src/main/resources/data/rpgmod/worldgen/world_preset/rpg.json")
     def outDir = layout.buildDirectory.dir("generated/gametestRpgDimension")
     def structures = file("src/main/resources/data/rpgmod/worldgen/structure")
+    // The test server only has the dimensions its preset names (decision 0055).
+    def dungeon = file("src/main/resources/data/rpgmod/dimension/dungeon.json")
     def places = [
             [id: "test_auto", region: "winter", kind: "town", along: 0.15, depth: 0.7, radius: 40],
             [id: "test_east", region: "volcano", kind: "boss", along: 0.2, depth: 0.3, radius: 40, facing: "east"],
@@ -79,6 +81,7 @@ tasks.register("gametestRpgDimension") {
     def moved = [test_auto: "goblin_den", test_east: "airship_wreck", test_center: "farmstead"]
     inputs.file(preset)
     inputs.dir(structures)
+    inputs.file(dungeon)
     inputs.property("places", places.toString() + moved)
     outputs.dir(outDir)
     doLast {
@@ -94,7 +97,8 @@ tasks.register("gametestRpgDimension") {
             out.text = groovy.json.JsonOutput.toJson(content)
         }
         write("minecraft/worldgen/world_preset/flat_all_dimensions.json",
-                [dimensions: ["minecraft:overworld": flat, "rpgmod-gametest:rpg": rpg, "rpgmod-gametest:places": withPlaces]])
+                [dimensions: ["minecraft:overworld": flat, "rpgmod-gametest:rpg": rpg, "rpgmod-gametest:places": withPlaces,
+                              "rpgmod:dungeon": new groovy.json.JsonSlurper().parse(dungeon)]])
         moved.each { place, id ->
             write("rpgmod-gametest/worldgen/structure/moved_${id}.json",
                     new groovy.json.JsonSlurper().parse(new File(structures, id + ".json")) + [place: place])

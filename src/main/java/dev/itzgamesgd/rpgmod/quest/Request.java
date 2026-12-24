@@ -25,7 +25,7 @@ import java.util.Set;
  */
 record Request(String name, Quest.Stage goal, Optional<Condition> when, List<Effect> rewards) {
     /** What happens out there. The others belong to a conversation or a story. */
-    private static final Set<String> GOALS = Set.of(Quest.MOB_KILLED, Quest.PLACE_ENTERED);
+    private static final Set<String> GOALS = Set.of(Quest.MOB_KILLED, Quest.PLACE_ENTERED, Quest.DUNGEON_CLEARED);
 
     static Request parse(JsonElement element) {
         Fields fields = Fields.of(element, "request");
