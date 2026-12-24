@@ -71,6 +71,7 @@ public final class RpgStructureGameTests {
             Map.entry("forest_start", "forest_glade -150, 66, -215 NONE"),
             Map.entry("forest_village", "forest_village 0, 69, -596 NONE"),
             Map.entry("forest_clearing", "bandit_clearing 41, 76, -833 NONE"),
+            Map.entry("forest_hunting", "goblin_hunting_ground 0, 0, 0 NONE"),
             Map.entry("forest_tower", "moon_tower 503, 68, -1 NONE"),
             Map.entry("forest_boss", "lost_temple -324, 76, 444 NONE"),
             Map.entry("plains_town", "imperial_capital -1, 68, -1199 NONE"),

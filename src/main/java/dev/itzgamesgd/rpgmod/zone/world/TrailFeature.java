@@ -25,6 +25,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -37,8 +38,8 @@ import net.minecraft.world.level.storage.TagValueInput;
  * Draws the layout's trails (decision 0032): a dirt road that is dug into rises and banked over dips so that it climbs
  * gently, a plank bridge over water, a lantern every so often, and the signs the layout names. Runs once per chunk after the borders,
  * so rivers are there already, and before the trees, which find no soil on it. A second time, {@code clearing}, it runs
- * after the trees and cuts away the leaves that hang into the road, and fells what grew inside a place of the kind
- * {@code clearing} (decision 0040).
+ * after the trees and cuts away the leaves that hang into the road, and fells what grew inside the places that are kept
+ * open (decisions 0040 and 0053).
  */
 public record TrailFeature(boolean clearing) implements Feature {
     public static final MapCodec<TrailFeature> CODEC = Codec.BOOL.fieldOf("clearing").xmap(TrailFeature::new, TrailFeature::clearing);
@@ -53,9 +54,16 @@ public record TrailFeature(boolean clearing) implements Feature {
     /** Free layers over the road, and how far past the chunk to cut: its trees reach that far into the next. */
     private static final int HEADROOM = 4;
     private static final int REACH = 8;
-    /** Of a clearing's radius: where its wall of trees ends, and the middle that is open to the sky. */
-    private static final double WALL = 0.72;
-    private static final double OPEN = 0.44;
+    /**
+     * What is cut inside a place of a kind, as parts of its radius.
+     *
+     * @param wall how far the forest's own trees are felled: in a clearing up to where its wall of other trees ends
+     * @param open how far their crowns are taken out as well
+     */
+    private record Cut(double wall, double open) {
+    }
+
+    private static final Map<String, Cut> CUTS = Map.of("clearing", new Cut(0.72, 0.44), "hunting", new Cut(0.94, 0.94));
     /** How far past the wall the wood of a felled tree is cut. */
     private static final double CUT_PAST = 1.5;
     private static final int CROWNS = 14;
@@ -230,16 +238,17 @@ public record TrailFeature(boolean clearing) implements Feature {
     }
 
     /**
-     * Fells the forest's own trees that grew on a clearing's ground, out to where its structure's wall of other trees
-     * stands, and takes the crowns out of the open middle.
+     * Fells the forest's own trees that grew on the ground of a place that is kept open, and takes out their crowns. The
+     * leaves its structure brought stay: those are persistent.
      */
     private static boolean open(WorldGenLevel level, RegionLayout layout, ChunkPos chunk) {
         boolean placed = false;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (PlaceSlot slot : layout.places()) {
-            if (!slot.kind().equals("clearing")) continue;
+            Cut cut = CUTS.get(slot.kind());
+            if (cut == null) continue;
             RegionLayout.Point middle = layout.centerOf(slot);
-            double wall = slot.radius() * WALL;
+            double wall = slot.radius() * cut.wall();
             if (Math.abs(chunk.getMiddleBlockX() - middle.x()) > wall + 8 || Math.abs(chunk.getMiddleBlockZ() - middle.z()) > wall + 8) continue;
             for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
                 for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
@@ -256,9 +265,10 @@ public record TrailFeature(boolean clearing) implements Feature {
                         placed = true;
                     }
                     // The crowns of what is felled would hang in the air until they wither.
-                    if (away > slot.radius() * OPEN) continue;
+                    if (away > slot.radius() * cut.open()) continue;
                     for (int y = floor; y <= floor + CROWNS; y++) {
-                        if (level.getBlockState(pos.set(x, y, z)).is(BlockTags.LEAVES)) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+                        BlockState leaf = level.getBlockState(pos.set(x, y, z));
+                        if (leaf.is(BlockTags.LEAVES) && !leaf.getValueOrElse(LeavesBlock.PERSISTENT, false)) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
                     }
                 }
             }

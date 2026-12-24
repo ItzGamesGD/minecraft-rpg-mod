@@ -43,6 +43,7 @@
       "dev.itzgamesgd.rpgmod.gametest.npc.BanditViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.TextViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.HubViewClientTest",
+      "dev.itzgamesgd.rpgmod.gametest.npc.HuntViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.RuneViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.TierViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.SkillViewClientTest",

@@ -1,0 +1,10 @@
+{
+  "order": 3,
+  "name": "waypoint.rpgmod.goblin_ground",
+  "place": "forest_hunting",
+  "offset": [
+    8,
+    40
+  ],
+  "yaw": 90
+}

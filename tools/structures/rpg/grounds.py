@@ -1,0 +1,277 @@
+"""Hunting grounds and dungeon rooms (decision 0044, steps 8 and 10).
+
+The dungeon rooms are shelved and their slots stand-ins: where they go is not settled. The measures at the top are
+the ones in docs/자료/사냥터와-던전-방.md, which says where the mobs may stand; change both together.
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from furnish import BARE, GOBLIN, THEMES
+from kit import *
+from parts import BONE, FIRE, OLD_STONE, hut, tent, totem
+from places import wagon
+from registry import place
+from rooms import KINDS
+
+# --- the goblin hunting ground
+
+# Level, open ground to fight on: x, z, radius. Packs notice players from 20 blocks, so the middles are at least 24 apart.
+GLADES = {"outer_1": (-18, 27, 8), "outer_2": (20, 19, 8), "outer_3": (33, -6, 8),
+          "inner_1": (7, -4, 8), "inner_2": (-27, -5, 8), "elite": (-3, -31, 11)}
+ELITE = (4, -31)  # where the strongest one stands, its back to the den
+PAD = (8, 40, 4)  # kept free beside the way in, for the waypoint and the board
+# From the way in, through each glade in turn. The gates stand where a way runs straight: x, z.
+WAYS = {"outer": [[(0, 45), (0, 39), (-6, 32), (-18, 27)], [(-18, 27), (-6, 20), (7, 17), (20, 19)], [(20, 19), (30, 10), (33, -6)], [(33, -6), (26, -5), (20, -5)]],
+        "inner": [[(20, -5), (14, -5), (7, -4)], [(7, -4), (-5, -1), (-15, -6), (-27, -5)], [(-27, -5), (-29, -17), (-26, -26), (-19, -31)]],
+        "elite": [[(-19, -31), (-12, -31), (-3, -31)]]}
+GATES = {"inner": (20, -5), "elite": (-19, -31)}
+
+EARTH = {"outer": Mix(("grass_block", 9), ("moss_block", 1), ("coarse_dirt", .4), seed=91),
+         "inner": Mix(("podzol", 8), ("coarse_dirt", 1), ("moss_block", 1), seed=92),
+         "elite": Mix(("coarse_dirt", 5), ("gravel", 3), ("rooted_dirt", 2), ("podzol", 1), seed=93)}
+TRODDEN = {"outer": Mix(("coarse_dirt", 5), ("grass_block", 4), seed=94),
+           "inner": Mix(("coarse_dirt", 6), ("podzol", 2), ("rooted_dirt", 2), seed=95),
+           "elite": Mix(("gravel", 4), ("coarse_dirt", 3), ("cobblestone", 2), ("andesite", 1), seed=96)}
+WAY = {"outer": Mix(("dirt_path", 7), ("coarse_dirt", 1), seed=97), "inner": Mix(("dirt_path", 7), ("gravel", 1), seed=98),
+       "elite": Mix(("gravel", 4), ("cobblestone", 2), ("dirt_path", 1), seed=99)}
+ROCK = Mix(("stone", 4), ("cobblestone", 2), ("mossy_cobblestone", 2), ("andesite", 1), seed=14)
+
+
+def bend(points):
+    """The points of a way, rounded off between those given."""
+    p = [np.array(q, float) for q in (points[0], *points, points[-1])]
+    out = [.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)
+           for a, b, c, d in zip(p, p[1:], p[2:], p[3:]) for t in np.arange(0, 1, .1)]
+    return [tuple(q) for q in (*out, p[-1])]
+
+
+def goblin_gate(c: Canvas, x, z, skulls):
+    """Two posts and a beam over a way that runs along x, with loose stakes on both sides that one can slip between."""
+    for s in (-1, 1):
+        c.box(x, 1, z + s * 4, x, 6, z + s * 4, log("stripped_spruce_log"))
+        c.set(x, 7, z + s * 4, "skeleton_skull[rotation=4]" if skulls else "lantern[hanging=false]")
+        for f, dx in (("east", 1), ("west", -1)):
+            c.set(x + dx, 4, z + s * 4, f"wall_torch[facing={f}]")
+        for k in range(7, 14, 3):
+            if math.hypot(x, z + s * k) < 45:
+                c.box(x + k % 2, 1, z + s * k, x + k % 2, 2 + k % 4, z + s * k, log("spruce_log"))
+    c.box(x, 5, z - 5, x, 5, z + 5, log("stripped_spruce_log", "z"))
+    for dz in (-2, 0, 2):
+        c.set(x + 1, 5, z + dz, "green_wall_banner[facing=east]")
+
+
+THEMES["goblin_hunting_ground"] = GOBLIN
+
+
+@place("goblin_hunting_ground", "고블린 사냥터", "forest_hunting", "dirt")
+def goblin_hunting_ground():
+    """One way winds from the south through three bright glades, a goblin camp under dark oaks and up to the den of the strongest."""
+    c = Canvas(48, 30, down=3)
+    c.ground(45, EARTH["outer"], clear=3, rough=1, depth=2)
+    # Whose ground it is shows in the soil and the trees: that of the nearest glade, with a few more points to steer by.
+    marks = [(x, z, name.split("_")[0]) for name, (x, z, _) in GLADES.items()] + [(0, 40, "outer"), (28, -23, "inner"), (-29, -26, "inner"), (15, -31, "elite"), (25, -36, "elite"), (-20, -38, "elite")]
+    zones = ("outer", "inner", "elite")
+
+    def zone(x, z):
+        near = np.stack([np.hypot(x - mx, z - mz) for mx, mz, _ in marks]) + 2.5 * noise(x, 5, z, 17)
+        return np.array([zones.index(m[2]) for m in marks])[near.argmin(0)]
+    for n, name in enumerate(zones[1:], 1):
+        c.shape(-47, 0, -47, 47, 0, 47, lambda X, Y, Z: (zone(X, Z) == n), EARTH[name], only=["grass_block", "moss_block", "coarse_dirt"])
+    ways = {name: [bend(w) for w in group] for name, group in WAYS.items()}
+    for name, group in ways.items():
+        for w in group:
+            c.path(w, 4, WAY[name])
+    for name, (x, z, r) in GLADES.items():
+        c.cyl(x, z, r, 0, 0, TRODDEN[name.split("_")[0]])
+    x, z, r = PAD
+    c.path([(0, z), (x, z)], 3, WAY["outer"])
+    c.cyl(x, z, r, 0, 0, Mix(("stone_bricks", 4), ("cobblestone", 3), ("andesite", 2), ("mossy_cobblestone", 1), seed=90))
+    for x in (-4, 4):
+        c.lamp(x, 1, 44, "spruce_fence")
+    built = _outer_props(c) + _inner_props(c) + _elite_props(c)
+    _woods(c, zone, np.array([p for group in ways.values() for w in group for p in w]), built)
+    _close_pockets(c)
+    c.scatter(-46, -46, 46, 46, .2, Mix(("short_grass", 8), ("fern", 4), ("bush", 1), ("azure_bluet", 1), ("oxeye_daisy", 1), seed=101), 7, on=("grass_block", "moss_block"))
+    c.scatter(-46, -46, 46, 46, .07, Mix(("fern", 4), ("brown_mushroom", 1), seed=102), 8, on=("podzol",))
+    return c
+
+
+def _outer_props(c: Canvas):
+    """Traces of goblins: a robbed wagon and a cold fire, felled trees, a lone tent. Returns what trees keep off: x, z, radius."""
+    c.stamp(wagon("brown_wool"), -16, 0, 14, 1)
+    c.set(-18, 1, 16, log("spruce_log", "z"))  # its prop is of oak elsewhere; see _woods
+    for x, z, b in ((-10, 14, "barrel[facing=east,open=false]"), (-10, 16, "hay_block[axis=x]"), (-29, 25, "campfire[lit=false]")):
+        c.set(x, 1, z, b)
+    c.box(-31, 1, 27, -28, 1, 27, log("spruce_log", "x"))
+    for x, z in ((30, 24), (27, 28), (33, 20), (12, 27)):
+        c.set(x, 1, z, log("stripped_spruce_log"))
+    for y, zs in ((1, (29, 30, 31)), (2, (29, 30))):
+        for z in zs:
+            c.box(18, y, z, 23, y, z, log("spruce_log", "x"))
+    c.stamp(tent(5, 7, "brown_wool", "green_wool"), 34, 0, -19)
+    c.set(42, 1, -10, FIRE)
+    c.set(43, 1, -7, "barrel[facing=up,open=false]")
+    return [(-16, 14, 6), (20, 30, 4), (34, -19, 4)]
+
+
+def _inner_props(c: Canvas):
+    """The goblins' camp: a gate, huts around both glades, totems, a cage."""
+    goblin_gate(c, *GATES["inner"], skulls=False)
+    roof = Mix(("moss_block", 2), ("brown_wool", 3), seed=103)
+    huts = ((7, -18, 0), (2, 10, 2), (-41, -4, 3), (-27, 9, 2))
+    for x, z, t in huts:
+        c.stamp(hut(3, "mud_bricks", roof, 2, "stripped_spruce_log", tall=.8), x, 0, z, t)
+    for x, z in ((-2, -12), (-18, -14)):
+        c.stamp(totem(5, color="green"), x, 0, z)
+    c.box(-18, 1, 3, -15, 2, 6, "iron_bars")
+    c.box(-17, 1, 3, -16, 2, 5, "air")  # its door is gone
+    c.box(-18, 3, 3, -15, 3, 6, slab("spruce"))
+    for x, z, b in ((14, -12, "barrel[facing=up,open=false]"), (15, -12, "barrel[facing=up,open=false]"), (14, -13, "hay_block[axis=x]"), (-35, 4, FIRE), (13, 5, FIRE)):
+        c.set(x, 1, z, b)
+    return [(x, z, 4) for x, z, _ in huts] + [(-16.5, 4, 3)]
+
+
+def _elite_props(c: Canvas):
+    """The den at the far end, its mouth towards the way in, and a ring of stakes with skulls."""
+    goblin_gate(c, *GATES["elite"], skulls=True)
+    x, z = ELITE
+    c.cyl(x, z, 2, 0, 0, "mossy_cobblestone")
+    c.ellipsoid(17, 0, z, 7, 8, 8, ROCK, ymin=0)
+    c.ellipsoid(12, 1, z, 5, 4, 3, "air", ymin=1)
+    c.box(9, 0, z - 3, 17, 0, z + 3, TRODDEN["elite"])
+    c.box(15, 1, z - 1, 15, 1, z + 1, BONE)  # its seat
+    c.box(16, 1, z - 1, 16, 3, z + 1, log("stripped_spruce_log"))
+    for s in (-1, 1):  # teeth of the mouth
+        c.box(9, 1, z + s * 4, 9, 5, z + s * 4, log("stripped_spruce_log"))
+        c.set(9, 6, z + s * 4, "skeleton_skull[rotation=4]")
+        c.set(8, 4, z + s * 4, "wall_torch[facing=west]")
+    x, z, r = GLADES["elite"]
+    for k in range(12):
+        a = math.pi / 6 * k + math.pi / 12
+        px, pz = round(x + math.cos(a) * (r + 2)), round(z + math.sin(a) * (r + 2))
+        if abs(pz - z) > 5:
+            c.box(px, 1, pz, px, 2 + k % 3, pz, log("stripped_spruce_log"))
+            c.set(px, 3 + k % 3, pz, "skeleton_skull[rotation=0]" if k % 2 else "lantern[hanging=false]")
+    return [(16, z, 8)]
+
+
+def _woods(c: Canvas, zone, ways, built):
+    """Trees and undergrowth wherever nobody walks or fights. No oak or birch logs: those are the forest's own, which get felled
+    on ground that is to stay open (TrailFeature)."""
+    kinds = (("oak_wood", "oak", 6, 3.0), ("dark_oak_log", "dark_oak", 9, 3.5), ("stripped_spruce_log", "spruce", 6, 1.5))
+    open_ground = [*GLADES.values(), PAD, *built]
+
+    def room(x, z, reach):
+        """How far something `reach` wide stays from the open ground and the ways."""
+        return min(min(math.hypot(x - gx, z - gz) - r for gx, gz, r in open_ground), np.hypot(ways[:, 0] - x, ways[:, 1] - z).min() - 2) - reach
+
+    def free(x, z, r):
+        return all(c.get(x + dx, 1, z + dz) in (None, "air") for dx in range(-r, r + 1) for dz in range(-r, r + 1))
+    for i in range(-12, 13):
+        for j in range(-12, 13):
+            x, z = round(4 * i + 2 * (j % 2) + 2 * (noise(i, 1, j, 3) - .5)), round(3.8 * j + 2 * (noise(i, 2, j, 3) - .5))
+            kind = int(zone(np.array([x]), np.array([z]))[0])
+            wood, leaf, h, r = kinds[kind]
+            if math.hypot(x, z) > 43.5 or room(x, z, r) < 1 or not free(x, z, 1):
+                continue
+            n = int(noise(i, 3, j, 3) * 97)
+            if kind == 2:  # dead, with what is left of its branches
+                c.box(x, 1, z, x, h + n % 5, z, log(wood))
+                c.set(x + 1, h - 1, z, log(wood, "x"))
+                c.set(x, h - 2 + n % 3, z - 1, log(wood, "z"))
+            elif kind == 1 and n % 5 < 2:
+                c.pine(x, z, h + 2 + n % 4, r=r)
+            else:
+                c.tree(x, z, h + n % 4, wood, leaves(leaf), r=r, seed=n)
+    for i in range(-15, 16):
+        for j in range(-15, 16):
+            x, z = round(3 * i + 2 * (noise(i, 4, j, 3) - .5)), round(3 * j + 2 * (noise(i, 5, j, 3) - .5))
+            far = math.hypot(x, z)
+            if noise(i, 6, j, 3) > (.9 if far > 39 else .3) or far > 44 or room(x, z, 1.5) < 1 or not free(x, z, 1):
+                continue
+            kind = int(zone(np.array([x]), np.array([z]))[0])
+            c.blob(x, 1, z, 1.6, leaves(kinds[kind][1]) if noise(i, 7, j, 3) < .8 else ROCK, seed=i * 31 + j)
+
+
+def _close_pockets(c: Canvas):
+    """Lets undergrowth fill ground that nobody can walk to, so that no mob is ever shut in there."""
+    KINDS.refresh()
+    a, d = c.a, c.down
+    todo = (a[:, d, :] != EMPTY) & KINDS.soft[a[:, d + 1, :]] & KINDS.soft[a[:, d + 2, :]]
+    front = [(c.rx, c.rz)]  # the middle lies in the open
+    while front:
+        x, z = front.pop()
+        if 0 <= x < todo.shape[0] and 0 <= z < todo.shape[1] and todo[x, z]:
+            todo[x, z] = False
+            front += [(x + dx, z + dz) for dx, dz in DIRS.values()]
+    for x, z in np.argwhere(todo):
+        c.box(x - c.rx, 1, z - c.rz, x - c.rx, 2, z - c.rz, leaves("oak" if z > c.rz else "dark_oak"))
+
+
+# --- a dungeon's rooms, gray boxes to try the dungeon steps with
+
+# Half the free floor, the height under the ceiling. The walls are 3 thick. All share the floor (y 0) and the doors.
+ROOMS = {"entry": (7, 8), "hall": (10, 10), "boss": (14, 13)}
+WALL = 3
+TRIM = "deepslate_tiles"  # door frames, beams and the lines on the floor
+DOOR = (2, 5)  # from -2 to 2, five high
+FLOOR = Mix(("stone_bricks", 6), ("cracked_stone_bricks", 2), ("mossy_stone_bricks", 2), ("andesite", 1), seed=104)
+BARE.update(f"test_dungeon_{name}" for name in ROOMS)  # nothing may stand on the floor
+
+
+def dungeon_room(name, lamps, lamp_y, doors=("north", "south")):
+    """A closed box with smooth walls. lamps: x, z of those that hang from the ceiling down to lamp_y."""
+    half, high = ROOMS[name]
+    out = half + WALL
+    c = Canvas(out, high + 2, down=2)
+    c.box(-out, -1, -out, out, high + 2, out, OLD_STONE)
+    c.box(-half, 0, -half, half, 0, half, FLOOR)
+    c.box(-half, 1, -half, half, high, half, "air")
+    for x, z in lamps:
+        c.hang(x, high, z, high - lamp_y)
+    for x in range(-half + 2, half, 5):  # beams
+        c.box(x, high, -half, x, high, half, TRIM)
+    # Niches with lamps, above anyone's head, so that the walls are smooth where one fights.
+    step = half - 2 if half < 12 else 8
+    for f, (dx, dz) in DIRS.items():
+        for k in (-step, 0, step):
+            if k == 0 and f in ("north", "south"):
+                continue
+            a, b = half + 1, half + 2
+            x0, x1, z0, z1 = (k - 1, k + 1, dz * a, dz * b) if dz else (dx * a, dx * b, k - 1, k + 1)
+            c.box(x0, 4, z0, x1, min(high - 2, 8), z1, "air")
+            c.set(k if dz else dx * a, 4, dz * a if dz else k, "lantern[hanging=false]")
+    for f in doors:
+        s = DIRS[f][1]
+        w, h = DOOR
+        c.box(-w - 1, 1, s * (half + 1), w + 1, h + 1, s * out, TRIM)
+        c.box(-w, 1, s * (half + 1), w, h, s * out, "air")
+        c.box(-w, 0, s * (half + 1), w, 0, s * out, FLOOR)
+    return c
+
+
+@place("test_dungeon_entry", "시험용 던전 입구 방", "test_dungeon_entry", shelved=True)
+def test_dungeon_entry():
+    return dungeon_room("entry", [(0, 0)], 6)
+
+
+@place("test_dungeon_hall", "시험용 던전 가운데 방", "test_dungeon_hall", shelved=True)
+def test_dungeon_hall():
+    c = dungeon_room("hall", [(x, z) for x in (-6, 0, 6) for z in (-6, 0, 6)], 7)
+    c.walls(-7, 0, -7, 7, 0, 7, TRIM)
+    return c
+
+
+@place("test_dungeon_boss", "시험용 던전 보스 방", "test_dungeon_boss", shelved=True)
+def test_dungeon_boss():
+    """One door, to the south. The circle on the floor is the ground for the fight; the pillars stand outside it."""
+    c = dungeon_room("boss", [(x, z) for x in (-8, 0, 8) for z in (-8, 0, 8)], 7, doors=("south",))
+    c.cyl(0, 0, 14, 0, 0, TRIM, thick=1)
+    c.cyl(0, 0, 4, 0, 0, TRIM, thick=1)
+    for x in (-13, 13):
+        for z in (-13, 13):
+            c.box(x - 1, 1, z - 1, x + 1, 13, z + 1, OLD_STONE)
+    return c
