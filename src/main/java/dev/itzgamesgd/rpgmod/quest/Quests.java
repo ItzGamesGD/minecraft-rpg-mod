@@ -227,7 +227,7 @@ public final class Quests {
         MinecraftServer server = player.level().getServer();
         boolean begun = player.level() == server.overworld() && profiles(player).get(player.getUUID()).classId().isPresent();
         Optional<ObjectiveView> view = !begun ? Optional.empty() : current(player).flatMap(now -> column(server, now.stage().target())
-                .map(at -> new ObjectiveView(line(player, now), at.getX(), at.getZ())));
+                .map(at -> new ObjectiveView(line(player, now), at.getX(), at.getZ(), now.stage().travels())));
         if (view.equals(shown.getOrDefault(player.getUUID(), Optional.empty())) || !RpgHuds.show(player, hud, view)) return;
         shown.put(player.getUUID(), view);
     }
