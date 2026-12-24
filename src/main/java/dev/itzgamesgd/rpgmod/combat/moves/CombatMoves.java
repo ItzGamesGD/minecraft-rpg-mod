@@ -151,15 +151,15 @@ public final class CombatMoves {
         return outcome;
     }
 
-    /** A blow of the player's own landed: if it was the counter, it staggers and the counter is used up. */
+    /** A blow of the player's own landed: if it was the counter, it is used up, whoever it hit, and staggers a mob. */
     private void struck(LivingEntity target, DamageSource source) {
-        if (!(target instanceof Mob mob) || !(source.getEntity() instanceof ServerPlayer player) || source.getDirectEntity() != player) return;
+        if (!(source.getEntity() instanceof ServerPlayer player) || source.getDirectEntity() != player) return;
         MoveState state = states.get(player.getUUID());
         if (state == null || !state.counterOpen(now(player))) return;
         state.counterUsed();
         setCounter(player, 1);
-        stagger(mob, player, rules(player).counter().staggerTicks(), 1);
-        MoveCues.COUNTER.play(mob, 0.6);
+        MoveCues.COUNTER.play(target, 0.6);
+        if (target instanceof Mob mob) stagger(mob, player, rules(player).counter().staggerTicks(), 1);
     }
 
     private static void stagger(Mob mob, ServerPlayer from, int ticks, double damageTaken) {

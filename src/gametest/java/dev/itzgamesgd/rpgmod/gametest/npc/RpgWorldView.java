@@ -32,6 +32,7 @@ public final class RpgWorldView {
         Properties properties = new Properties();
         properties.setProperty("online-mode", "false");
         properties.setProperty("difficulty", difficulty);
+        properties.setProperty("server-port", System.getProperty("rpgmod.view.port", "25565"));
         properties.setProperty("max-tick-time", "-1");
         properties.setProperty("view-distance", "8");
         ResourceKey<WorldPreset> rpg = ResourceKey.create(Registries.WORLD_PRESET, Identifier.fromNamespaceAndPath("rpgmod", "rpg"));

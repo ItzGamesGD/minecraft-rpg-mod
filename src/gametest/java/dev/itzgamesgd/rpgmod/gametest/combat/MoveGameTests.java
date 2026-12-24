@@ -227,6 +227,25 @@ public final class MoveGameTests {
         ctx.succeed();
     }
 
+    /** The doubled blow is one blow, also when it hits another player. */
+    @GameTest
+    public void moveCounterIsUsedUpOnAnotherPlayer(GameTestHelper ctx) {
+        ServerPlayer player = player(ctx, true);
+        ServerPlayer other = player(ctx, false);
+        var zombie = ctx.spawnWithNoFreeWill(EntityTypes.ZOMBIE, 3, 2, 3);
+        CombatMoves.current().press(player, DODGE);
+        zombie.doHurtTarget(ctx.getLevel(), player);
+        ctx.assertTrue(CombatMoves.current().counterOpen(player), "the dodge should open the counter");
+        player.attack(other);
+        ctx.assertTrue(other.getHealth() < 20, "the blow should land");
+        ctx.assertTrue(!CombatMoves.current().counterOpen(player)
+                && player.getAttributeValue(Attributes.ATTACK_DAMAGE) == player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE), "the counter should be used up");
+        zombie.discard();
+        ctx.getLevel().getServer().getPlayerList().remove(player);
+        ctx.getLevel().getServer().getPlayerList().remove(other);
+        ctx.succeed();
+    }
+
     /** Any mob's blow can be answered, not only a goblin's; a fall cannot. */
     @GameTest
     public void moveWorksAgainstOtherMobsButNotAgainstAFall(GameTestHelper ctx) {
