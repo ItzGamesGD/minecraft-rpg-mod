@@ -253,7 +253,7 @@
   "screen.rpgmod.rune.merge": "Merge",
   "screen.rpgmod.rune.discard": "Discard",
   "screen.rpgmod.rune.sure": "Again",
-  "screen.rpgmod.rune.for_good": "This cannot be undone. Press again to go on.",
+  "screen.rpgmod.rune.for_good": "Pressing again cannot be undone.",
   "message.rpgmod.rune.found": "Found %s! [%s]",
   "message.rpgmod.rune.unknown": "There is no rune %s",
   "message.rpgmod.rune.cleared": "Took all runes from %s players",
