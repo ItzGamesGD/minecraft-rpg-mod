@@ -256,6 +256,7 @@
   "screen.rpgmod.rune.discard": "버리기",
   "screen.rpgmod.rune.sure": "한 번 더",
   "screen.rpgmod.rune.for_good": "한 번 더 누르면 되돌릴 수 없습니다.",
+  "reward.rpgmod.rune.sometimes": "가끔 룬",
   "message.rpgmod.rune.found": "%s 획득! [%s]",
   "message.rpgmod.rune.unknown": "그런 룬은 없습니다: %s",
   "message.rpgmod.rune.cleared": "%s명의 룬을 모두 지웠습니다.",

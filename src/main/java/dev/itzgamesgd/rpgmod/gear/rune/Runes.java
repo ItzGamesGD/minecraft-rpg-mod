@@ -237,6 +237,11 @@ public final class Runes implements RuneLookup {
         }
 
         @Override
+        public Optional<Component> describe() {
+            return Optional.of(Component.translatable("reward.rpgmod.rune.sometimes"));
+        }
+
+        @Override
         public void check(Consumer<String> problem) {
             from.stream().filter(id -> runes.rune(id).isEmpty()).forEach(id -> problem.accept("gives unknown rune " + id));
         }

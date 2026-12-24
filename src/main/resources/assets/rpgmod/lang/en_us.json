@@ -256,6 +256,7 @@
   "screen.rpgmod.rune.discard": "Discard",
   "screen.rpgmod.rune.sure": "Again",
   "screen.rpgmod.rune.for_good": "Pressing again cannot be undone.",
+  "reward.rpgmod.rune.sometimes": "Sometimes a rune",
   "message.rpgmod.rune.found": "Found %s! [%s]",
   "message.rpgmod.rune.unknown": "There is no rune %s",
   "message.rpgmod.rune.cleared": "Took all runes from %s players",
