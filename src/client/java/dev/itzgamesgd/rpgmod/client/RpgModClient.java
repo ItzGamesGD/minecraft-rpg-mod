@@ -38,9 +38,8 @@ public final class RpgModClient implements ClientModInitializer {
             EntityRendererRegistry.register(Goblins.type(kind), context -> new GoblinRenderer(context, kind));
         }
         ClientHuds.install();
-        ObjectiveHud objective = new ObjectiveHud();
-        ClientHuds.register(QuestModule.guidance().hud(), objective::show);
-        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, QuestModule.guidance().hud().id(), objective);
+        ClientHuds.register(QuestModule.quests().hud(), ObjectiveHud.INSTANCE::show);
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, QuestModule.quests().hud().id(), ObjectiveHud.INSTANCE);
         MoveKeys.install();
         RpgMod.LOGGER.info("rpgmod client initialization complete.");
     }

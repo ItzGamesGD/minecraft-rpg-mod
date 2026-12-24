@@ -14,6 +14,7 @@ import net.minecraft.util.Mth;
 
 /** The current objective in the top left corner: one line, an arrow and how far it is. New ones are gold for a moment. */
 public final class ObjectiveHud implements HudElement {
+    public static final ObjectiveHud INSTANCE = new ObjectiveHud();
     private static final String ARROWS = "↑↗→↘↓↙←↖";
     private static final int LEFT = 6;
     private static final int TOP = 6;
@@ -23,6 +24,9 @@ public final class ObjectiveHud implements HudElement {
 
     private Optional<ObjectiveView> objective = Optional.empty();
     private long since;
+
+    private ObjectiveHud() {
+    }
 
     /** What the server says it is now. */
     public void show(Optional<ObjectiveView> now) {
