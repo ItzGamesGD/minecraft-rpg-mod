@@ -77,13 +77,15 @@ public final class HuntViewClientTest implements FabricClientGameTest {
                 List<Goblin> there = awaitPack(context, server, ground.column(glade.getKey().equals("elite") ? 1 : g[0], g[1]), g[3]);
                 System.out.println("RPG_HUNTVIEW " + glade.getKey() + " " + there.stream().map(m -> m.kind().id()).toList());
             }
-            System.out.println("RPG_HUNTVIEW ground: " + server.computeOnServer(s -> ground(s, ground)));
+            String state = server.computeOnServer(s -> ground(s, ground));
+            System.out.println("RPG_HUNTVIEW ground: " + state);
             see(context, server, connection, ground, 9, 17, 20, 19, "huntview-04-outer");
             see(context, server, connection, ground, 18, -5, 7, -4, "huntview-05-inner");
             see(context, server, connection, ground, -13, -31, 4, -31, "huntview-06-elite");
             server.runOnServer(s -> RpgWorldView.player(s).setGameMode(GameType.SPECTATOR));
             RpgWorldView.go(server, connection, ground.column(0, 62), 48, ground.yaw(180), 42);
             RpgWorldView.shot(context, connection, "huntview-07-above");
+            if (state.startsWith("WRONG")) throw new AssertionError(state);
             System.out.println("RPG_HUNTVIEW_COMPLETE");
         }
     }

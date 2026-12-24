@@ -249,9 +249,10 @@ public record TrailFeature(boolean clearing) implements Feature {
             if (cut == null) continue;
             RegionLayout.Point middle = layout.centerOf(slot);
             double wall = slot.radius() * cut.wall();
-            if (Math.abs(chunk.getMiddleBlockX() - middle.x()) > wall + 8 || Math.abs(chunk.getMiddleBlockZ() - middle.z()) > wall + 8) continue;
-            for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
-                for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
+            if (Math.abs(chunk.getMiddleBlockX() - middle.x()) > wall + 8 + REACH || Math.abs(chunk.getMiddleBlockZ() - middle.z()) > wall + 8 + REACH) continue;
+            // A chunk made later has trees that reach into those that were cleared before.
+            for (int x = chunk.getMinBlockX() - REACH; x <= chunk.getMaxBlockX() + REACH; x++) {
+                for (int z = chunk.getMinBlockZ() - REACH; z <= chunk.getMaxBlockZ() + REACH; z++) {
                     double away = Math.hypot(x + 0.5 - middle.x(), z + 0.5 - middle.z());
                     if (away > wall) continue;
                     int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
