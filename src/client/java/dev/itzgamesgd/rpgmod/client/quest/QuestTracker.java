@@ -60,8 +60,9 @@ public final class QuestTracker implements HudElement {
         if (angle == null) return;
         int left = (graphics.guiWidth() - WIDTH) / 2;
         int top = top(((BossHealthOverlayAccessor) minecraft.gui.hud.getBossOverlay()).rpgmod$events().size(), graphics.guiHeight());
-        // Whoever looks down sees it more from above.
-        float tilt = Mth.clamp(35 + minecraft.player.getViewXRot(partialTick) * 0.5F, 20, 70);
-        graphics.guiRenderState.addPicturesInPictureState(new TrackerArrow.State(angle, tilt, left, top, left + WIDTH, top + HEIGHT));
+        // It hangs above whoever looks, so it is seen from below, and more so when they look up. Never flat from the side,
+        // where nobody could tell which way it points.
+        float below = Mth.clamp(40 - minecraft.player.getViewXRot(partialTick) * 0.3F, 30, 55);
+        graphics.guiRenderState.addPicturesInPictureState(new TrackerArrow.State(angle, below, left, top, left + WIDTH, top + HEIGHT));
     }
 }

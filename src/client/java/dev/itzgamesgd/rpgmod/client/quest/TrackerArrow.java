@@ -11,13 +11,13 @@ import net.minecraft.util.ARGB;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** Draws the tracker's arrow: a gold one lying flat on a slightly larger dark one, seen from behind and above. */
+/** Draws the tracker's arrow: a gold one under a slightly larger dark one, hanging overhead and seen from below. */
 public final class TrackerArrow extends PictureInPictureRenderer<TrackerArrow.State> {
     /**
-     * @param angle degrees clockwise from pointing away from whoever looks
-     * @param tilt  degrees above it that it is seen from; 0 is from the side, 90 from straight above
+     * @param angle degrees clockwise from straight ahead, which is up on the screen
+     * @param below degrees below it that it is seen from; 0 is from the side, 90 from straight below
      */
-    public record State(float angle, float tilt, int x0, int y0, int x1, int y1) implements PictureInPictureRenderState {
+    public record State(float angle, float below, int x0, int y0, int x1, int y1) implements PictureInPictureRenderState {
         @Override
         public float scale() {
             return 17;
@@ -36,8 +36,11 @@ public final class TrackerArrow extends PictureInPictureRenderer<TrackerArrow.St
 
     private static final int GOLD = 0xFFFFC83C;
     private static final int RIM = 0xFF3A2410;
-    /** Towards the light, for someone who looks at the screen: from the upper left and in front. */
-    private static final Vector3f LIGHT = new Vector3f(-0.45F, 0.8F, 0.4F).normalize();
+    /** Towards the light, for someone who looks at the screen: from the lower left and in front, so that its underside is the bright one. */
+    private static final Vector3f LIGHT = new Vector3f(-0.35F, -0.75F, 0.55F).normalize();
+
+    /** How far away it is looked at from; the nearer, the more its far end shrinks. */
+    private static final float EYE = 5;
 
     /** The outline from the tip, clockwise from above. x is right, z is towards whoever looks. */
     private static final float[][] SHAPE = {{0, -1}, {0.72F, -0.05F}, {0.28F, -0.05F}, {0.28F, 0.85F}, {-0.28F, 0.85F}, {-0.28F, -0.05F}, {-0.72F, -0.05F}};
@@ -60,10 +63,12 @@ public final class TrackerArrow extends PictureInPictureRenderer<TrackerArrow.St
 
     @Override
     protected void renderToTexture(State state, PoseStack pose, SubmitNodeCollector collector) {
-        Quaternionf turn = new Quaternionf().rotateX((float) Math.toRadians(state.tilt)).rotateY((float) Math.toRadians(-state.angle));
+        // Something flat overhead that points ahead points down on the screen, which reads as "behind you". So the arrow
+        // leans the other way: its underside still shows, and ahead is up.
+        Quaternionf turn = new Quaternionf().rotateX((float) Math.toRadians(-state.below)).rotateY((float) Math.toRadians(state.angle - 180));
         collector.submitCustomGeometry(pose, RenderTypes.debugQuads(), (at, buffer) -> {
-            plate(at, buffer, turn, LARGER, -0.2F, -0.02F, RIM);
-            plate(at, buffer, turn, SHAPE, -0.02F, 0.26F, GOLD);
+            plate(at, buffer, turn, LARGER, 0.02F, 0.2F, RIM);
+            plate(at, buffer, turn, SHAPE, -0.24F, 0.02F, GOLD);
         });
     }
 
@@ -87,13 +92,15 @@ public final class TrackerArrow extends PictureInPictureRenderer<TrackerArrow.St
     private static void face(PoseStack.Pose at, VertexConsumer buffer, Quaternionf turn, Vector3f out, int color, float[][] corners, float first, float second) {
         Vector3f normal = turn.transform(out, new Vector3f());
         // Turned away from whoever looks.
-        if (normal.z < 0) return;
+        Vector3f middle = new Vector3f();
+        for (int i = 0; i < 4; i++) middle.add(corners[i][0] / 4, (i < 2 ? first : second) / 4, corners[i][1] / 4);
+        if (normal.dot(new Vector3f(0, 0, EYE).sub(turn.transform(middle))) < 0) return;
         float light = 0.55F + 0.45F * Math.max(0, normal.dot(LIGHT));
         int shaded = ARGB.scaleRGB(color, light);
         for (int i = 0; i < 4; i++) {
             Vector3f p = turn.transform(new Vector3f(corners[i][0], i < 2 ? first : second, corners[i][1]));
-            // Nearer parts are a little larger.
-            float near = 1 / (1 - p.z * 0.16F);
+            // Nearer parts are larger.
+            float near = EYE / (EYE - p.z);
             // The picture's y goes down and its z away from whoever looks.
             buffer.addVertex(at, p.x * near, -p.y * near, -p.z).setColor(shaded);
         }
