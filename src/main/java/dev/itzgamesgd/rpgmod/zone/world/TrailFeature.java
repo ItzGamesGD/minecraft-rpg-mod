@@ -270,7 +270,8 @@ public record TrailFeature(boolean clearing) implements Feature {
                     if (!inside) continue;
                     for (int y = floor; y <= floor + CROWNS; y++) {
                         BlockState leaf = level.getBlockState(pos.set(x, y, z));
-                        if (leaf.is(BlockTags.LEAVES) && !leaf.getValueOrElse(LeavesBlock.PERSISTENT, false)) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+                        // A bees' nest hung on the trunk.
+                        if (leaf.is(BlockTags.LEAVES) && !leaf.getValueOrElse(LeavesBlock.PERSISTENT, false) || leaf.is(Blocks.BEE_NEST)) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
                     }
                 }
             }
