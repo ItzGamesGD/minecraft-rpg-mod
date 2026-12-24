@@ -12,6 +12,10 @@
       "weight": 1
     },
     {
+      "structure": "rpgmod:bandit_clearing",
+      "weight": 1
+    },
+    {
       "structure": "rpgmod:forest_village",
       "weight": 1
     },

@@ -9,6 +9,7 @@ import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.TrailLookup;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
+import dev.itzgamesgd.rpgmod.core.event.BossFightLost;
 import dev.itzgamesgd.rpgmod.core.event.MobKilled;
 import dev.itzgamesgd.rpgmod.core.event.PlaceEntered;
 import dev.itzgamesgd.rpgmod.core.event.RegionEntered;
@@ -60,7 +61,7 @@ public final class Quests {
     private static final int SHOW_EVERY_TICKS = 20;
 
     /** The quest a player is at. {@code index} is the number of the stage. */
-    public record Current(Identifier quest, int index, Quest.Stage stage, int count) {
+    public record Current(Identifier quest, int index, Quest.Stage stage, int count, boolean tried) {
     }
 
     private final PlaceLookup places;
@@ -82,6 +83,7 @@ public final class Quests {
         RpgEvents.listen(RegionEntered.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.REGION_ENTERED, "region", e.region())));
         RpgEvents.listen(TalkedTo.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.TALKED_TO, "npc", e.npc())));
         RpgEvents.listen(MobKilled.class, e -> happened(e.player(), stage -> stage.event().equals(Quest.MOB_KILLED) && is(e.mob(), stage.match().get("mob"))));
+        RpgEvents.listen(BossFightLost.class, e -> lost(e.player(), e.boss()));
         Talks.register(new QuestTalk());
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTickCount() % SHOW_EVERY_TICKS == 0) server.getPlayerList().getPlayers().forEach(this::show);
@@ -139,8 +141,13 @@ public final class Quests {
                     Progress at = all.getOrDefault(e.getKey().getPath(), Progress.NONE);
                     // A file that lost stages leaves the player at its last one.
                     int index = Math.min(at.stage(), e.getValue().stages().size() - 1);
-                    return new Current(e.getKey(), index, e.getValue().stages().get(index), at.count());
+                    return new Current(e.getKey(), index, e.getValue().stages().get(index), at.count(), at.tried());
                 });
+    }
+
+    /** The line the player's screen shows for their stage, without the way there. */
+    public Optional<Component> objective(ServerPlayer player) {
+        return current(player).map(now -> line(player, now));
     }
 
     /** Counts it for the current stage, if that stage waited for this. */
@@ -148,11 +155,20 @@ public final class Quests {
         Current now = current(player).orElse(null);
         if (now == null || !waited.test(now.stage())) return;
         if (now.count() + 1 < now.stage().count()) {
-            profiles(player).update(player.getUUID(), p -> with(p, now.quest(), new Progress(now.index(), now.count() + 1, false)));
+            profiles(player).update(player.getUUID(), p -> with(p, now.quest(), new Progress(now.index(), now.count() + 1, false, now.tried())));
             show(player);
         } else {
             complete(player, now);
         }
+    }
+
+    /** A fight the stage waits for was lost: from now on it asks to try again. */
+    private void lost(ServerPlayer player, Mob boss) {
+        Current now = current(player).orElse(null);
+        if (now == null || now.tried() || now.stage().again().isEmpty() || !now.stage().event().equals(Quest.MOB_KILLED)
+                || !is(boss, now.stage().match().get("mob"))) return;
+        profiles(player).update(player.getUUID(), p -> with(p, now.quest(), new Progress(now.index(), now.count(), false, true)));
+        show(player);
     }
 
     private static PlayerProfile with(PlayerProfile profile, Identifier quest, Progress progress) {
@@ -166,8 +182,10 @@ public final class Quests {
         Quest quest = quests.get(now.quest()).orElseThrow();
         boolean last = now.index() + 1 >= quest.stages().size();
         // The money and the mark that it was given are one change, so there is no way to get it twice.
-        profiles(player).update(player.getUUID(), p -> with(last ? p.addMoney(quest.rewards().money()) : p,
-                now.quest(), new Progress(now.index() + 1, 0, last)));
+        profiles(player).update(player.getUUID(), p -> {
+            PlayerProfile opened = now.stage().unlock().map(p::withUnlock).orElse(p);
+            return with(last ? opened.addMoney(quest.rewards().money()) : opened, now.quest(), new Progress(now.index() + 1, 0, last, false));
+        });
         if (last) finish(player, quest);
         else sound(player, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8F);
         show(player);
@@ -243,7 +261,7 @@ public final class Quests {
     /** The stage's text, with how many there are if it needs more than one. For a delivery that is what the player carries. */
     private static Component line(ServerPlayer player, Current now) {
         Quest.Stage stage = now.stage();
-        Component text = Component.translatable(stage.text());
+        Component text = Component.translatable(now.tried() ? stage.again().orElse(stage.text()) : stage.text());
         if (stage.count() == 1) return text;
         int have = stage.event().equals(Quest.DELIVERED)
                 ? Math.min(stage.count(), Materials.count(player.getInventory(), stage.match().get("material"))) : now.count();

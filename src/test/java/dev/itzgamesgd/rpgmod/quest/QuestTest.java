@@ -47,6 +47,7 @@ class QuestTest {
             keys.add(quest.name());
             for (Quest.Stage stage : quest.stages()) {
                 keys.add(stage.text());
+                stage.again().ifPresent(keys::add);
                 keys.addAll(stage.lines().values());
                 // Npcs, mobs and materials are checked when the game loads the files.
                 switch (stage.target()) {
@@ -68,6 +69,14 @@ class QuestTest {
             JsonObject lines = json(Files.readString(RESOURCES.resolve("assets/rpgmod/lang/" + lang + ".json"))).getAsJsonObject();
             for (String key : keys) assertTrue(lines.has(key), lang + " is missing " + key);
         }
+    }
+
+    @Test
+    void onlyAFightCanBeTriedAgain() {
+        refused("\"event\": \"rpgmod:place_entered\", \"match\": {\"place\": \"a\"}, \"again\": \"x\"");
+        Quest.Stage stage = quest("\"event\": \"rpgmod:mob_killed\", \"match\": {\"mob\": \"a\"}, \"again\": \"x\", \"unlock\": \"u\"").stages().getFirst();
+        assertEquals("x", stage.again().orElseThrow());
+        assertEquals("u", stage.unlock().orElseThrow());
     }
 
     @Test

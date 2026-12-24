@@ -25,12 +25,12 @@ import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
-/** The goblins' entity types and where they appear. */
+/** The entity types of the goblins and the bandits and where they appear. */
 public final class Goblins {
     /** Blocks around the world's start that stay free of them. */
     private static final int QUIET = 48;
     /** Places goblins stay out of, and off anyone inside, with how far from the middle that holds (decisions 0031 to 0033). */
-    private static final Map<String, Integer> SAFE = Map.of("forest_village", 58);
+    private static final Map<String, Integer> SAFE = Map.of("forest_village", 58, "forest_clearing", 30);
     /** They do not appear this close to such a place either. */
     private static final int MARGIN = 16;
     private static PlaceLookup places;

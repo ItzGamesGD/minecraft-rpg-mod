@@ -24,7 +24,7 @@ public final class GoblinGameTests {
         floor(ctx);
         var cows = new java.util.ArrayList<net.minecraft.world.entity.LivingEntity>();
         for (Goblin.Kind kind : Goblin.Kind.values()) {
-            int x = 1 + 3 * kind.ordinal();
+            int x = 1 + 2 * kind.ordinal();
             var cow = ctx.spawnWithNoFreeWill(EntityTypes.COW, x, 2, 5);
             Goblin goblin = ctx.spawn(Goblins.type(kind), new BlockPos(x, 2, 1));
             goblin.setPersistenceRequired();

@@ -1,0 +1,56 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "forest"
+  ],
+  "min": [
+    -30,
+    -1,
+    -26
+  ],
+  "size": [
+    57,
+    17,
+    54
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/bandit_clearing/0_0",
+      "offset": [
+        -30,
+        -1,
+        -26
+      ]
+    },
+    {
+      "template": "rpgmod:site/bandit_clearing/0_1",
+      "offset": [
+        -30,
+        -1,
+        22
+      ]
+    },
+    {
+      "template": "rpgmod:site/bandit_clearing/1_0",
+      "offset": [
+        18,
+        -1,
+        -26
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/bandit_clearing/foundation",
+    "offset": [
+      -30,
+      -2,
+      -26
+    ],
+    "block": "minecraft:dirt"
+  },
+  "place": "forest_clearing"
+}

@@ -20,6 +20,7 @@
 | `rpgmod:iron_scrap` | 아이템 (강화 재료) | 바닐라 대체 | 철 조각 + `custom_data` 표시 | 모든 강화 단계 (결정 0024) |
 | `rpgmod:royal_smith`, `city_guard`(마을 경비병도), `village_chief`, `village_farmer` | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 대장장이 (결정 0026), 수도 (결정 0029), 마을 (결정 0032) |
 | `rpgmod:mossear_goblin`, `oliveear_goblin`, `coinpouch_goblin` | 몹 | 완성 | 현서님이 준 Blockbench 모델 (`tools/mobs/source`). 소리는 바닐라 피글린 | 숲, 고블린의 소굴 (결정 0028) |
+| `rpgmod:bandit` | 몹 | 임시 | 사람 몸 + `tools/skins/build.py`가 그린 스킨. 소리는 바닐라 변명자 | 산적 두목의 부하 (결정 0040) |
 | `rpgmod:bandit_chief` | 보스 | 임시 | 사람 몸을 키운 모습 + `tools/skins/build.py`가 그린 스킨, 철 도끼. 소리는 바닐라 변명자. 3D 모델은 현서님이 맡기는 중 | 산적 두목 (결정 0038) |
 | `rpgmod:panel`, `title`, `button*`, `inset`, `slot`, `pip*`, `arrow`, `coin` | 창 그림 (`textures/gui/sprites`) | 임시 | `tools/ui/build.py`가 그린 그림 | 모든 모드 창 (결정 0024) |
 | `MoveCues`의 `WARNING`, `DODGE`, `DODGED`, `GUARD`, `PARRIED`, `COUNTER`, `DAZED`, `ROAR`, `BROKEN` | 소리와 이펙트 | 바닐라 대체 | 바닐라 소리와 파티클 | 회피, 패링, 공격 예고 (결정 0034), 보스 (결정 0038) |

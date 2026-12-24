@@ -1,0 +1,39 @@
+{
+  "category": "main",
+  "order": 20,
+  "name": "quest.rpgmod.bandit_chief",
+  "stages": [
+    {
+      "text": "quest.rpgmod.bandit_chief.ask",
+      "target": { "npc": "city_guard" },
+      "event": "rpgmod:talked_to",
+      "match": { "npc": "city_guard" },
+      "lines": { "done": "quest.rpgmod.bandit_chief.ask.done" },
+      "unlock": "bandit_request"
+    },
+    {
+      "text": "quest.rpgmod.bandit_chief.go",
+      "target": "forest_clearing",
+      "event": "rpgmod:place_entered",
+      "match": { "place": "forest_clearing" }
+    },
+    {
+      "text": "quest.rpgmod.bandit_chief.fight",
+      "target": "forest_clearing",
+      "event": "rpgmod:mob_killed",
+      "match": { "mob": "rpgmod:bandit_chief" },
+      "again": "quest.rpgmod.bandit_chief.again"
+    },
+    {
+      "text": "quest.rpgmod.bandit_chief.report",
+      "target": { "npc": "city_guard" },
+      "event": "rpgmod:talked_to",
+      "match": { "npc": "city_guard" },
+      "lines": { "done": "quest.rpgmod.bandit_chief.report.done" }
+    }
+  ],
+  "rewards": {
+    "money": 200,
+    "materials": { "iron_scrap": 15 }
+  }
+}
