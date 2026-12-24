@@ -4,6 +4,7 @@ import dev.itzgamesgd.rpgmod.RpgMod;
 import dev.itzgamesgd.rpgmod.client.combat.ClassScreen;
 import dev.itzgamesgd.rpgmod.client.combat.MoveKeys;
 import dev.itzgamesgd.rpgmod.client.combat.boss.BossRenderer;
+import dev.itzgamesgd.rpgmod.client.combat.mob.BanditRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.mob.GoblinRenderer;
 import dev.itzgamesgd.rpgmod.client.gear.SmithingScreen;
 import dev.itzgamesgd.rpgmod.client.npc.DialogueScreen;
@@ -41,7 +42,8 @@ public final class RpgModClient implements ClientModInitializer {
         ScreenType<DialogueView> dialogue = NpcModule.npcs().screen();
         ClientScreens.register(dialogue, view -> new DialogueScreen(dialogue, view));
         for (Goblin.Kind kind : Goblin.Kind.values()) {
-            EntityRendererRegistry.register(Goblins.type(kind), context -> new GoblinRenderer(context, kind));
+            if (kind.goblin()) EntityRendererRegistry.register(Goblins.type(kind), context -> new GoblinRenderer(context, kind));
+            else EntityRendererRegistry.register(Goblins.type(kind), BanditRenderer::new);
         }
         EntityRendererRegistry.register(Bosses.banditChief(), context -> new BossRenderer(context, "bandit_chief"));
         ClientHuds.install();

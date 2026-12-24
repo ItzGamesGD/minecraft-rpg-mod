@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.resources.Identifier;
 
 /**
  * How a boss fights, read from {@code data/rpgmod/bosses/<boss>.json} (decision 0038):
@@ -36,11 +37,33 @@ import java.util.Optional;
  *       "parryable": true,                   // false: only a dodge or leaving helps
  *       "then": "smash"                      // optional: what follows at once in the second phase
  *     }
+ *   },
+ *   "site": {                                // optional: where it comes out by itself, see Site
+ *     "place": "forest_clearing", "for": "bandit_request", "until": "bandit_chief_down",
+ *     "respawn_seconds": 600, "entrance": [-13, 0],
+ *     "minions": {"mob": "rpgmod:bandit", "at_start": 2, "second_phase": 2}
  *   }
  * }
  * }</pre>
  */
-public record BossPlan(double health, double healthPerExtraPlayer, double secondPhaseAt, int arena, Groggy groggy, Map<String, Attack> attacks) {
+public record BossPlan(double health, double healthPerExtraPlayer, double secondPhaseAt, int arena, Groggy groggy, Map<String, Attack> attacks,
+                       Optional<Site> site) {
+    /**
+     * Where the boss comes out by itself (decision 0040).
+     *
+     * @param place          a place of the world's layout; its middle is the middle of the fight
+     * @param callUnlock     the unlock a player needs for the boss to come out for them
+     * @param doneUnlock     whoever lacks this has not beaten it, and does not wait for it to come back
+     * @param respawnSeconds how long after it fell it stays away for those who have
+     * @param entranceX      from the middle to where one comes in
+     */
+    public record Site(String place, String callUnlock, String doneUnlock, int respawnSeconds, int entranceX, int entranceZ, Minions minions) {
+    }
+
+    /** Who fights beside it at its own place: at the start, behind whoever came, and more in the second phase. */
+    public record Minions(Identifier mob, int atStart, int secondPhase) {
+    }
+
     /** The gauge: what an answer adds, how much fills it, and what it is worth once full. */
     public record Groggy(int full, int parry, int counter, int ticks, double damageTaken) {
     }
@@ -53,7 +76,7 @@ public record BossPlan(double health, double healthPerExtraPlayer, double second
 
     /** What a boss without a readable file does: next to nothing, but it stands and can be beaten. */
     static final BossPlan FALLBACK = new BossPlan(100, 0.5, 0.5, 14, new Groggy(100, 25, 20, 80, 1.5),
-            Map.of("sweep", new Attack("sweep", 1, 1, 3.6, List.of(14), 28, 20, 4, Shape.ARC, 3.8, 130, true, Optional.empty())));
+            Map.of("sweep", new Attack("sweep", 1, 1, 3.6, List.of(14), 28, 20, 4, Shape.ARC, 3.8, 130, true, Optional.empty())), Optional.empty());
 
     private static final int LONGEST = 200;
 
@@ -83,7 +106,19 @@ public record BossPlan(double health, double healthPerExtraPlayer, double second
             }
         }
         return new BossPlan(number(json, "health", 1, 1024), number(json, "health_per_extra_player", 0, 10), number(json, "second_phase_at", 0, 1),
-                whole(json, "arena", 4, 48), groggy, Map.copyOf(attacks));
+                whole(json, "arena", 4, 48), groggy, Map.copyOf(attacks), json.has("site") ? Optional.of(site(object(json, "site"))) : Optional.empty());
+    }
+
+    private static Site site(JsonObject json) {
+        if (!(json.get("entrance") instanceof JsonArray entrance) || entrance.size() != 2) throw new IllegalArgumentException("site.entrance must be two numbers");
+        int x = Json.integer(entrance.get(0), "site.entrance");
+        int z = Json.integer(entrance.get(1), "site.entrance");
+        if (Math.hypot(x, z) < 4) throw new IllegalArgumentException("site.entrance must be at least 4 blocks from the middle");
+        JsonObject minions = object(json, "minions");
+        Identifier mob = Identifier.tryParse(text(minions, "mob"));
+        if (mob == null) throw new IllegalArgumentException("site.minions.mob is not an id");
+        return new Site(text(json, "place"), text(json, "for"), text(json, "until"), whole(json, "respawn_seconds", 1, 86400), x, z,
+                new Minions(mob, whole(minions, "at_start", 0, 8), whole(minions, "second_phase", 0, 8)));
     }
 
     private static Attack attack(JsonElement element) {

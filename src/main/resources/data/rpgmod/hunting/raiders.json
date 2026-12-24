@@ -1,7 +1,8 @@
 {
   "mobs": [
     "minecraft:pillager",
-    "minecraft:vindicator"
+    "minecraft:vindicator",
+    "rpgmod:bandit"
   ],
   "money": {
     "min": 20,

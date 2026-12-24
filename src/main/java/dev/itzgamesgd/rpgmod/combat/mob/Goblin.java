@@ -31,7 +31,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A goblin. It hops when it spots someone, runs at them, and winds up before it strikes: the blow lands only at the
+ * A goblin, or a bandit, who fights the same way (decision 0040). A goblin hops when it spots someone; both runs at them, and winds up before it strikes: the blow lands only at the
  * moment the animation does, so stepping back in time avoids it. The kinds differ in numbers and looks; how each
  * strikes is its {@link AttackPattern}. A dodged or parried blow can stagger it (decision 0034).
  */
@@ -39,7 +39,9 @@ public final class Goblin extends Monster implements Staggers {
     public enum Kind {
         MOSSEAR("mossear_goblin", 14, 2.5, 0.27, 1.45F),
         OLIVEEAR("oliveear_goblin", 18, 4, 0.27, 1.5F),
-        COINPOUCH("coinpouch_goblin", 20, 3.5, 0.25, 1.7F);
+        COINPOUCH("coinpouch_goblin", 20, 3.5, 0.25, 1.7F),
+        /** The bandit chief's men. A person, not a goblin: no hop, and no place is closed to them. */
+        BANDIT("bandit", 24, 4, 0.28, 1.95F);
 
         private final String id;
         private final double health;
@@ -57,6 +59,10 @@ public final class Goblin extends Monster implements Staggers {
 
         public String id() {
             return id;
+        }
+
+        public boolean goblin() {
+            return this != BANDIT;
         }
 
         AttributeSupplier.Builder attributes() {
@@ -96,6 +102,15 @@ public final class Goblin extends Monster implements Staggers {
 
     public Kind kind() {
         return kind;
+    }
+
+    /** The tick of its swing at which the blow falls, as the server has it. */
+    public int strikeTicks() {
+        return entityData.get(STRIKE);
+    }
+
+    private boolean keptOut(ServerLevel level, double x, double z) {
+        return kind.goblin() && Goblins.isSafe(level, x, z);
     }
 
     @Override
@@ -164,7 +179,7 @@ public final class Goblin extends Monster implements Staggers {
     public void setTarget(LivingEntity target) {
         boolean spotted = target != null && getTarget() == null;
         super.setTarget(target);
-        if (spotted && getTarget() != null && hopLeft == 0 && onGround() && level() instanceof ServerLevel level) {
+        if (kind.goblin() && spotted && getTarget() != null && hopLeft == 0 && onGround() && level() instanceof ServerLevel level) {
             hopLeft = HOP_TICKS;
             level.broadcastEntityEvent(this, SPOTTED_EVENT);
             playAmbientSound();
@@ -179,8 +194,8 @@ public final class Goblin extends Monster implements Staggers {
         if (tickCount % 10 != 0) return;
         // Whoever reaches a safe place is left alone, and a goblin that ran in after them turns around.
         LivingEntity target = getTarget();
-        if (target != null && (Goblins.isSafe(level, target.getX(), target.getZ()) || tooFarFromHome(target))) setTarget(null);
-        if (Goblins.isSafe(level, getX(), getZ())) {
+        if (target != null && (keptOut(level, target.getX(), target.getZ()) || tooFarFromHome(target))) setTarget(null);
+        if (keptOut(level, getX(), getZ())) {
             setTarget(null);
             Vec3 out = Goblins.wayOut(level, position());
             getNavigation().moveTo(out.x, out.y, out.z, 1.2);
@@ -217,7 +232,7 @@ public final class Goblin extends Monster implements Staggers {
      */
     @Override
     public boolean canAttack(LivingEntity target) {
-        return super.canAttack(target) && !tooFarFromHome(target) && !(level() instanceof ServerLevel level && Goblins.isSafe(level, target.getX(), target.getZ()));
+        return super.canAttack(target) && !tooFarFromHome(target) && !(level() instanceof ServerLevel level && keptOut(level, target.getX(), target.getZ()));
     }
 
     private boolean reaches(LivingEntity target) {
@@ -226,27 +241,28 @@ public final class Goblin extends Monster implements Staggers {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.PIGLIN_AMBIENT;
+        return kind.goblin() ? SoundEvents.PIGLIN_AMBIENT : SoundEvents.VINDICATOR_AMBIENT;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.PIGLIN_HURT;
+        return kind.goblin() ? SoundEvents.PIGLIN_HURT : SoundEvents.VINDICATOR_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.PIGLIN_DEATH;
+        return kind.goblin() ? SoundEvents.PIGLIN_DEATH : SoundEvents.VINDICATOR_DEATH;
     }
 
     @Override
     public float getVoicePitch() {
-        return super.getVoicePitch() * 1.5F;
+        return super.getVoicePitch() * (kind.goblin() ? 1.5F : 1.0F);
     }
 
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) {
-        playSound(SoundEvents.PIGLIN_STEP, 0.12F, 1.3F);
+        if (kind.goblin()) playSound(SoundEvents.PIGLIN_STEP, 0.12F, 1.3F);
+        else super.playStepSound(pos, state);
     }
 
     private final class StrikeGoal extends MeleeAttackGoal {

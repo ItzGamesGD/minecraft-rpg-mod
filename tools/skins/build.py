@@ -273,10 +273,35 @@ def bandit_chief():
     return s
 
 
+def bandit():
+    s = Skin(10)
+    s.fill("head", "skin")
+    s.face("skin", "brown", "brown")
+    for side in ("right", "left", "back"):
+        s.fill("head", "brown", (0, 6), (side,), 1.6)
+    # A green rag over the head and a scarf over the mouth.
+    s.fill("hat", "olive", None, ("top",), 2.4)
+    for side in SIDES:
+        s.fill("hat", "olive", (0, 1), (side,), 2.2)
+        s.fill("hat", "olive", (6, 7), (side,), 1.6)
+    s.fill("body", "linen", shade=1.4)
+    s.fill("jacket", "leather", (0, 11), ("front", "back"), 2.2, columns=(1, 6))
+    s.rows("jacket", "front", 0, ["   ll   ", "   ll   "], {"l": ("linen", 1.6)})
+    s.ring("jacket", 8, "dark_leather", 2.0)
+    for arm in s.limbs("arm"):
+        s.fill(arm, "linen", shade=1.4)
+        s.fill(arm, "skin", (7, 11), ("bottom", *SIDES), 2.0)
+        s.ring(arm, 7, "linen", 2.8)
+    for leg in s.limbs("leg"):
+        s.fill(leg, "brown", shade=1.8)
+    s.boots("dark_leather", 8)
+    return s
+
+
 PEOPLE = {"royal_smith": smith, "city_guard": city_guard,
           "village_chief": village_chief, "village_farmer": village_farmer}
-# Bosses until their own model is there (decision 0038), one folder up.
-BOSSES = {"bandit_chief": bandit_chief}
+# Bosses and their men until models of their own are there (decisions 0038 and 0040), one folder up.
+BOSSES = {"bandit_chief": bandit_chief, "bandit": bandit}
 
 
 def look(skin, back=False):

@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.gametest.quest;
 
+import dev.itzgamesgd.rpgmod.core.event.BossFightLost;
 import dev.itzgamesgd.rpgmod.core.event.PlaceEntered;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
@@ -13,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -122,7 +124,7 @@ public final class QuestGameTests {
 
         int before = money(ctx, player);
         enter(player, "plains_town");
-        expect(ctx, player, "finished", "the capital ends the quest");
+        expect(ctx, player, "0:0", "the capital ends the quest, and the next one begins");
         ctx.assertTrue(money(ctx, player) == before + 100 && scrap(player) == 6, "it pays 100 and 5 scrap, got "
                 + (money(ctx, player) - before) + " and " + (scrap(player) - 1));
         enter(player, "plains_town");
@@ -132,6 +134,42 @@ public final class QuestGameTests {
         farmer.discard();
         ctx.getLevel().getServer().getPlayerList().remove(player);
         ctx.succeed();
+    }
+
+    @GameTest
+    public void theBanditQuestAsksToTryAgainAndPaysOnce(GameTestHelper ctx) {
+        ServerPlayer player = join(ctx);
+        Entity guard = stand(ctx, "city_guard");
+        for (int i = 0; i < 5; i++) command(ctx, "rpgmod quest skip " + player.getScoreboardName());
+        PlayerProfiles profiles = PlayerProfiles.of(ctx.getLevel().getServer());
+        ctx.assertTrue(!profiles.get(player.getUUID()).unlocks().contains("bandit_request"), "nobody has asked yet");
+        NpcModule.npcs().talk(player, "city_guard");
+        expect(ctx, player, "1:0", "talking to the guard ends the first stage");
+        ctx.assertTrue(profiles.get(player.getUUID()).unlocks().contains("bandit_request"), "the request should open the chief's place");
+        enter(player, "forest_clearing");
+        expect(ctx, player, "2:0", "walking in ends the second");
+
+        Mob chief = (Mob) BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("rpgmod:bandit_chief")).create(ctx.getLevel(), EntitySpawnReason.COMMAND);
+        String asked = objective(player);
+        RpgEvents.post(new BossFightLost(player, chief));
+        ctx.assertTrue(!objective(player).equals(asked) && objective(player).contains("bandit_chief.again"), "a lost fight should ask to try again, says " + objective(player));
+        expect(ctx, player, "2:0", "losing ends nothing");
+
+        int before = money(ctx, player);
+        kill(ctx, "rpgmod:bandit_chief", player);
+        expect(ctx, player, "3:0", "the kill ends the third");
+        NpcModule.npcs().talk(player, "city_guard");
+        expect(ctx, player, "finished", "the report ends the quest");
+        int got = money(ctx, player) - before;
+        ctx.assertTrue(got >= 200 + 60 && got <= 200 + 90 && scrap(player) >= 15 + 12 + 5, "200 and 15 scrap on top of the chief's own, got " + got + " and " + scrap(player));
+        guard.discard();
+        ctx.getLevel().getServer().getPlayerList().remove(player);
+        ctx.succeed();
+    }
+
+    /** What the quest says on the screen. The test world has no places, so it is read from the quest itself. */
+    private static String objective(ServerPlayer player) {
+        return QuestModule.quests().objective(player).map(Component::toString).orElse("");
     }
 
     @GameTest

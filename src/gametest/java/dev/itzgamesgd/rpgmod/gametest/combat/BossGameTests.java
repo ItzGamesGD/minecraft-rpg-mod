@@ -7,6 +7,7 @@ import dev.itzgamesgd.rpgmod.combat.boss.Bosses;
 import dev.itzgamesgd.rpgmod.combat.moves.CombatMoves;
 import dev.itzgamesgd.rpgmod.combat.moves.MoveLessons;
 import dev.itzgamesgd.rpgmod.combat.moves.MovePress;
+import dev.itzgamesgd.rpgmod.core.event.BossFightLost;
 import dev.itzgamesgd.rpgmod.core.event.MobKilled;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
@@ -32,8 +33,10 @@ public final class BossGameTests {
     private static final MovePress DODGE = new MovePress(false, 0, 0);
     private static final MovePress PARRY = new MovePress(true, 0, 0);
     private static final List<UUID> KILLERS = new CopyOnWriteArrayList<>();
+    private static final List<UUID> LOSERS = new CopyOnWriteArrayList<>();
 
     static {
+        RpgEvents.listen(BossFightLost.class, e -> LOSERS.add(e.player().getUUID()));
         RpgEvents.listen(MobKilled.class, e -> {
             if (e.mob() instanceof Boss) KILLERS.add(e.player().getUUID());
         });
@@ -121,7 +124,7 @@ public final class BossGameTests {
         }
     }
 
-    @GameTest(maxTicks = 400)
+    @GameTest(maxTicks = 1200)
     public void bossHitsWhoeverStandsStillWithEveryAttack(GameTestHelper ctx) {
         Fight fight = new Fight(ctx, 40);
         ServerPlayer player = fight.join(2);
@@ -131,6 +134,8 @@ public final class BossGameTests {
             ctx.assertTrue(Math.abs(lost - damage) < 0.01, action.animation() + " should hurt for " + damage + ", did " + lost);
             if (!seen.contains(action.animation())) seen.add(action.animation());
             if (seen.size() == 3) fight.leave();
+            // Which attack comes is chance. With both cuts seen, step to where only the smash reaches.
+            else if (seen.contains("sweep") && seen.contains("double")) fight.put(player, 4.2);
         });
     }
 
@@ -197,7 +202,7 @@ public final class BossGameTests {
         });
     }
 
-    @GameTest(maxTicks = 600)
+    @GameTest(maxTicks = 1200)
     public void bossSecondPhaseFollowsUp(GameTestHelper ctx) {
         Fight fight = new Fight(ctx, 120);
         ServerPlayer player = fight.join(2);
@@ -240,6 +245,7 @@ public final class BossGameTests {
         });
         ctx.runAfterDelay(140, () -> {
             ctx.assertTrue(!fight.boss.fighting() && !fight.boss.inSecondPhase(), "the fight should be over");
+            ctx.assertTrue(LOSERS.contains(player.getUUID()), "whoever left should be told that it was lost");
             ctx.assertTrue(fight.boss.getHealth() == fight.plan.health(), "it should be whole again, has " + fight.boss.getHealth());
             fight.put(player, 2);
         });

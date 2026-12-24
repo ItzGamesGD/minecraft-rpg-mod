@@ -45,6 +45,9 @@
               "desert": {}
             },
             "place_kinds": {
+              "clearing": {
+                "reach": 1.5
+              },
               "town": {
                 "reach": 1.8
               },
@@ -84,6 +87,15 @@
                 "depth": 0.6,
                 "radius": 64,
                 "reach": 2
+              },
+              {
+                "id": "forest_clearing",
+                "region": "forest",
+                "kind": "clearing",
+                "along": 0.008025,
+                "depth": 0.90956,
+                "radius": 32,
+                "facing": "north"
               },
               {
                 "id": "plains_town",

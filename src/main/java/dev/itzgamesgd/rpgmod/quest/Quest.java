@@ -28,7 +28,9 @@ import java.util.TreeSet;
  *       "event": "rpgmod:delivered",                     // what the stage waits for, see KINDS
  *       "match": {"npc": "village_farmer", "material": "iron_scrap"},
  *       "count": 3,                                      // how many; only for kills and deliveries, 1 if left out
- *       "lines": {"ask": "...", "lacking": "...", "done": "..."} }
+ *       "lines": {"ask": "...", "lacking": "...", "done": "..."},
+ *       "unlock": "bandit_request",                      // optional: an unlock the player gets when the stage ends
+ *       "again": "quest.rpgmod.bandit_chief.again" }     // optional, kills only: the line after a fight was lost
  *   ],
  *   "rewards": {"money": 100, "materials": {"iron_scrap": 5}}   // once, after the last stage
  * }
@@ -70,7 +72,8 @@ public record Quest(int order, String name, List<Stage> stages, Rewards rewards)
         }
     }
 
-    public record Stage(String text, Target target, String event, Map<String, String> match, int count, Map<String, String> lines) {
+    public record Stage(String text, Target target, String event, Map<String, String> match, int count, Map<String, String> lines,
+                        Optional<String> unlock, Optional<String> again) {
         public Stage {
             match = Map.copyOf(match);
             lines = Map.copyOf(lines);
@@ -121,13 +124,16 @@ public record Quest(int order, String name, List<Stage> stages, Rewards rewards)
 
     private static Stage stage(JsonElement element, String where) {
         JsonObject json = object(element, where);
-        only(json, Set.of("text", "target", "event", "match", "count", "lines"), where);
+        only(json, Set.of("text", "target", "event", "match", "count", "lines", "unlock", "again"), where);
         String event = text(json, "event", where);
         Kind kind = KINDS.get(event);
         if (kind == null) throw new IllegalArgumentException(where + " waits for unknown event " + event);
         if (!kind.counted && json.has("count")) throw new IllegalArgumentException(where + ": " + event + " has no count");
+        if (!event.equals(MOB_KILLED) && json.has("again")) throw new IllegalArgumentException(where + ": " + event + " cannot be lost, so it has no again");
         return new Stage(text(json, "text", where), target(json, where), event, exactly(json, "match", kind.match, where),
-                json.has("count") ? positive(json.get("count"), where + ".count") : 1, exactly(json, "lines", kind.lines, where));
+                json.has("count") ? positive(json.get("count"), where + ".count") : 1, exactly(json, "lines", kind.lines, where),
+                json.has("unlock") ? Optional.of(text(json, "unlock", where)) : Optional.empty(),
+                json.has("again") ? Optional.of(text(json, "again", where)) : Optional.empty());
     }
 
     private static Target target(JsonObject stage, String where) {

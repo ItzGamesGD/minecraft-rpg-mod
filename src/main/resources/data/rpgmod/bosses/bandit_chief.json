@@ -21,5 +21,13 @@
       "strikes": [24], "length": 48, "rest": 16, "damage": 8,
       "shape": "circle", "reach": 3, "parryable": false
     }
+  },
+  "site": {
+    "place": "forest_clearing",
+    "for": "bandit_request",
+    "until": "bandit_chief_down",
+    "respawn_seconds": 600,
+    "entrance": [-13, 0],
+    "minions": { "mob": "rpgmod:bandit", "at_start": 2, "second_phase": 2 }
   }
 }

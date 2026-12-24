@@ -37,6 +37,8 @@ public final class Bosses {
     public static void install() {
         plans = DataFolders.register("bosses", (id, json) -> BossPlan.parse(json), (files, problem) -> {
             if (!files.containsKey(RpgIds.id(BANDIT_CHIEF_ID))) problem.accept("nothing says how " + BANDIT_CHIEF_ID + " fights");
+            files.forEach((id, plan) -> plan.site().map(site -> site.minions().mob()).filter(mob -> !BuiltInRegistries.ENTITY_TYPE.containsKey(mob))
+                    .ifPresent(mob -> problem.accept("bosses/" + id + ": no mob is called " + mob)));
         });
         ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, RpgIds.id(BANDIT_CHIEF_ID));
         banditChief = Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.<Boss>of(Boss::new, MobCategory.MONSTER)

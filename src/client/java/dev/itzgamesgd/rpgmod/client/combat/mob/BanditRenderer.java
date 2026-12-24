@@ -1,0 +1,35 @@
+package dev.itzgamesgd.rpgmod.client.combat.mob;
+
+import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
+import dev.itzgamesgd.rpgmod.core.RpgIds;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.resources.Identifier;
+
+/** A bandit as a person. He winds up and strikes like a goblin (decision 0040). */
+public final class BanditRenderer extends HumanoidMobRenderer<Goblin, BanditRenderState, BanditModel> {
+    private static final Identifier TEXTURE = RpgIds.id("textures/entity/bandit.png");
+
+    public BanditRenderer(EntityRendererProvider.Context context) {
+        super(context, new BanditModel(context.bakeLayer(ModelLayers.PLAYER)), 0.5F);
+    }
+
+    @Override
+    public Identifier getTextureLocation(BanditRenderState state) {
+        return TEXTURE;
+    }
+
+    @Override
+    public BanditRenderState createRenderState() {
+        return new BanditRenderState();
+    }
+
+    @Override
+    public void extractRenderState(Goblin bandit, BanditRenderState state, float partialTick) {
+        super.extractRenderState(bandit, state, partialTick);
+        state.swinging.copyFrom(bandit.swinging);
+        state.strikeTicks = bandit.strikeTicks();
+        state.staggered = bandit.staggered();
+    }
+}

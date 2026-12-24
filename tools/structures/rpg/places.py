@@ -232,6 +232,50 @@ def pen(w=9, d=9):
     return c
 
 
+@place("bandit_clearing", "산적의 빈터", "forest_clearing", "dirt")
+def bandit_clearing():
+    """A ring of old trees beside the road, one way in from the west, and what is left of someone who came through (decision 0040)."""
+    c = Canvas(32, 16, down=3)
+    earth = Mix(("grass_block", 7), ("coarse_dirt", 2), ("podzol", 1), ("moss_block", 1), seed=81)
+    c.ground(23, earth, clear=3, rough=1.6, depth=2)
+    # The side path from the road, narrow and half grown over.
+    c.path([(-29, 1), (-23, -1), (-17, 1), (-10, 0), (-5, 0)], 2.4, Mix(("dirt_path", 4), ("coarse_dirt", 2), ("podzol", 1), seed=82))
+    # Trodden bare where the fight is.
+    c.scatter(-7, -7, 7, 7, .22, Mix(("short_grass", 1), seed=83), 9, on=("grass_block", "moss_block", "podzol"))
+    # A cart on its side across the way in, its load strewn about.
+    c.box(-20, 1, 2, -17, 1, 2, "spruce_planks")
+    c.box(-20, 2, 2, -17, 2, 2, "spruce_slab[type=bottom]")
+    c.box(-20, 1, 3, -17, 1, 3, "spruce_trapdoor[facing=south,half=bottom,open=true]")
+    for x in (-21, -16):
+        c.set(x, 1, 2, "stripped_spruce_log[axis=z]")
+        c.set(x, 2, 2, "spruce_trapdoor[facing=west,half=bottom,open=true]")
+    for x, z, block in ((-22, -3, "barrel[facing=up]"), (-19, -2, "barrel[facing=east]"), (-15, 3, "barrel[facing=north]"),
+                        (-23, 4, "hay_block[axis=x]"), (-14, -3, "composter[level=3]"), (-18, 5, "cauldron")):
+        c.set(x, 1, z, block)
+    c.set(-19, 1, -4, "hay_block[axis=z]")
+    c.set(-19, 2, -4, "white_carpet")
+    for x, z in ((-16, -2), (-21, 1), (-13, 2), (-24, -2)):
+        c.set(x, 1, z, "brown_carpet")
+    # Where they wait: a cold fire and a fallen trunk on the far side.
+    c.set(9, 1, -5, "campfire[lit=false,facing=north,signal_fire=false,waterlogged=false]")
+    c.box(11, 1, -8, 11, 1, -3, "dark_oak_log[axis=z]")
+    c.box(8, 1, 7, 12, 1, 7, "dark_oak_log[axis=x]")
+    c.set(12, 2, 7, "lantern[hanging=false]")
+    # The wall of trees: two loose rows, open only where the path comes in.
+    ring = [(a, r) for r, step, off in ((19, 15, 0), (23, 13, 6)) for a in range(off, 360, step)]
+    for k, (a, r) in enumerate(ring):
+        x, z = round(r * math.sin(math.radians(a)) + (k % 3 - 1)), round(-r * math.cos(math.radians(a)) + (k % 2))
+        if x < 0 and abs(z) < 5:
+            continue
+        # Dark oak, so that the forest's own oaks and birches can be told apart and felled (TrailFeature).
+        c.tree(x, z, 8 + k % 4, "dark_oak_log", leaves("dark_oak"), r=3 + (k % 2) * .6, seed=40 + k)
+        # Undergrowth between the trunks, so that nobody sees or slips through.
+        if k % 2 == 0:
+            c.blob(x + 1, 1, z + 2, 1.5, leaves("dark_oak"), seed=k)
+    c.scatter(-22, -22, 22, 22, .2, Mix(("short_grass", 6), ("fern", 5), ("bush", 2), ("brown_mushroom", 1), seed=84), 6, on=("grass_block", "moss_block", "podzol"))
+    return c
+
+
 @place("forest_village", "숲속 인간 마을", "forest_village", "dirt")
 def forest_village():
     """The second stop: two dozen people between the forest and the river. The road runs through its square."""

@@ -3,9 +3,14 @@ package dev.itzgamesgd.rpgmod.combat.boss;
 import dev.itzgamesgd.rpgmod.combat.moves.CombatMoves;
 import dev.itzgamesgd.rpgmod.combat.moves.MoveCues;
 import dev.itzgamesgd.rpgmod.combat.moves.Staggers;
+import dev.itzgamesgd.rpgmod.core.event.BossFightLost;
 import dev.itzgamesgd.rpgmod.core.event.KillCredits;
+import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -27,6 +32,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -40,7 +46,8 @@ import net.minecraft.world.phys.Vec3;
  * A boss (decision 0038). It stands at its spot until someone comes near, and then fights by its {@link BossPlan}: one
  * attack at a time, each with a warning whose colour says what helps. Yellow can be parried; red only dodged or left.
  * Good answers fill a gauge; once full, the boss goes down on its knees and stands open. When everyone has left or
- * fallen the fight is over, and the next one starts from the beginning.
+ * fallen the fight is over, and the next one starts from the beginning. At its own place it also walks in first and has
+ * its men with it ({@link BossSites}).
  */
 public final class Boss extends Monster implements Staggers {
     private static final EntityDataAccessor<String> ACTION = SynchedEntityData.defineId(Boss.class, EntityDataSerializers.STRING);
@@ -80,6 +87,10 @@ public final class Boss extends Monster implements Staggers {
     private Vec3 circle = Vec3.ZERO;
     private int rest;
     private final AttackPicker picker = new AttackPicker();
+    /** Ticks of its walk onto the ground that are left. It does not fight yet and cannot be hurt. */
+    private int entranceLeft;
+    private final Set<UUID> fought = new HashSet<>();
+    private final List<Mob> minions = new ArrayList<>();
 
     Boss(EntityType<? extends Boss> type, Level level) {
         super(type, level);
@@ -156,6 +167,10 @@ public final class Boss extends Monster implements Staggers {
         BossPlan plan = plan();
         if (!ready) begin(plan);
         List<ServerPlayer> fighters = level.players().stream().filter(p -> canFight(p, plan, fighting ? EDGE : 0)).toList();
+        if (entranceLeft > 0) {
+            enter(plan, fighters);
+            return;
+        }
         if (!fighting && !fighters.isEmpty()) {
             fighting = true;
             rest = BREATH;
@@ -167,12 +182,59 @@ public final class Boss extends Monster implements Staggers {
         }
         nobodyFor = fighters.isEmpty() ? nobodyFor + 1 : 0;
         if (nobodyFor >= GIVE_UP_TICKS) {
-            startOver(plan);
+            lost(level);
+            // At its own place it goes back into the trees, and comes out again for whoever walks in (BossSites).
+            if (entityTags().contains(BossSites.TAG)) discard();
+            else startOver(plan);
             return;
         }
+        fighters.forEach(p -> fought.add(p.getUUID()));
+        minions.removeIf(mob -> !mob.isAlive());
         mostFighters = Math.max(mostFighters, fighters.size());
         showBars(plan, fighters);
         fight(level, plan, fighters);
+    }
+
+    /** Comes out: walks to the middle before it fights (decision 0040). Call it before it joins the world. */
+    void makeEntrance(int ticks) {
+        entranceLeft = ticks;
+    }
+
+    public boolean entering() {
+        return entranceLeft > 0;
+    }
+
+    /** Takes on whoever fights beside it, so that they go when it does. */
+    void join(Mob minion) {
+        minions.add(minion);
+    }
+
+    boolean leads(Entity minion) {
+        return minions.contains(minion);
+    }
+
+    private void enter(BossPlan plan, List<ServerPlayer> fighters) {
+        Vec3 home = Vec3.atBottomCenterOf(getHomePosition());
+        if (position().distanceTo(home) > 4) {
+            if (tickCount % 5 == 0 || getNavigation().isDone()) getNavigation().moveTo(home.x, home.y, home.z, SPEED * 0.7);
+        } else getNavigation().stop();
+        showBars(plan, fighters);
+        if (!fighters.isEmpty()) getLookControl().setLookAt(fighters.getFirst(), 30, 30);
+        if (--entranceLeft > 0) return;
+        getNavigation().stop();
+        act(BossAction.NONE);
+    }
+
+    private void lost(ServerLevel level) {
+        for (UUID id : fought) {
+            ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
+            if (player != null) RpgEvents.post(new BossFightLost(player, this));
+        }
+    }
+
+    private void dismissMinions() {
+        minions.forEach(Mob::discard);
+        minions.clear();
     }
 
     private void begin(BossPlan plan) {
@@ -196,6 +258,7 @@ public final class Boss extends Monster implements Staggers {
         attack = null;
         act(BossAction.NONE);
         setTarget(null);
+        fought.clear();
         healthBar.removeAllPlayers();
         gaugeBar.removeAllPlayers();
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(plan.health());
@@ -252,6 +315,7 @@ public final class Boss extends Monster implements Staggers {
             roarLeft = ROAR_TICKS;
             act(new BossAction(BossAction.ROAR, List.of(), ROAR_TICKS));
             MoveCues.ROAR.play(this, 0.8);
+            plan.site().filter(site -> entityTags().contains(BossSites.TAG)).ifPresent(site -> BossSites.callMinions(this, plan, site));
         }
         if (roarLeft > 0) {
             getNavigation().stop();
@@ -398,6 +462,7 @@ public final class Boss extends Monster implements Staggers {
     /** Only whoever stands in the fight can hurt it: nobody shoots it from where it cannot come. */
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (entranceLeft > 0 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         BossPlan plan = plan();
         if (ready && source.getEntity() instanceof ServerPlayer player && !player.isCreative() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 && !near(player, plan, fighting ? EDGE : 0)) return false;
@@ -415,6 +480,7 @@ public final class Boss extends Monster implements Staggers {
         super.die(source);
         if (level().isClientSide() || !isDeadOrDying()) return;
         act(BossAction.NONE);
+        dismissMinions();
         healthBar.removeAllPlayers();
         gaugeBar.removeAllPlayers();
     }
@@ -422,6 +488,8 @@ public final class Boss extends Monster implements Staggers {
     @Override
     public void onRemoval(RemovalReason reason) {
         super.onRemoval(reason);
+        // Not while its chunk is put away: they are put away with it, and are strays when they come back (BossSites).
+        if (!level().isClientSide() && reason.shouldDestroy()) dismissMinions();
         healthBar.removeAllPlayers();
         gaugeBar.removeAllPlayers();
     }
