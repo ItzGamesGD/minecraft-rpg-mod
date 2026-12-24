@@ -1,6 +1,9 @@
 package dev.itzgamesgd.rpgmod.combat.skill;
 
+import com.google.gson.JsonElement;
 import dev.itzgamesgd.rpgmod.core.data.Fields;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 import net.minecraft.core.particles.ParticleOptions;
@@ -26,8 +29,13 @@ sealed interface SkillPart {
      *
      * @param damage    times the player's attack
      * @param knockback on top of what every blow does
+     * @param marks     what else happens to whoever is hit
      */
-    record Strike(int at, int ticks, SkillArea area, double damage, double knockback) implements SkillPart {
+    record Strike(int at, int ticks, SkillArea area, double damage, double knockback, List<SkillMark> marks) implements SkillPart {
+        /** Against one enemy, with everything that comes after the blow. */
+        double all() {
+            return damage + marks.stream().mapToDouble(m -> m instanceof SkillMark.Burn burn ? burn.damage() * burn.seconds() : 0).sum();
+        }
     }
 
     /** Particles along the edge of an area, every tick. */
@@ -55,7 +63,7 @@ sealed interface SkillPart {
         int ticks = !type.equals("sound") && fields.has("ticks") ? fields.whole("ticks", 1, 200) : 1;
         SkillPart part = switch (type) {
             case "dash" -> new Dash(at, ticks, fields.number("distance", 0.5, 20));
-            case "strike" -> new Strike(at, ticks, area(fields), fields.number("damage", 0, 100), fields.has("knockback") ? fields.number("knockback", 0, 5) : 0);
+            case "strike" -> new Strike(at, ticks, area(fields), fields.number("damage", 0, 100), fields.has("knockback") ? fields.number("knockback", 0, 5) : 0, marks(fields));
             case "look" -> new Look(at, ticks, area(fields), Identifier.parse(fields.text("particle")), fields.whole("count", 1, 100),
                     fields.has("height") ? fields.number("height", 0, 5) : 1);
             case "sound" -> new Sound(at, Identifier.parse(fields.text("sound")), fields.number("volume", 0, 4), fields.number("pitch", 0.5, 2));
@@ -63,6 +71,14 @@ sealed interface SkillPart {
         };
         fields.end();
         return part;
+    }
+
+    private static List<SkillMark> marks(Fields fields) {
+        List<SkillMark> marks = new ArrayList<>();
+        if (fields.has("marks")) {
+            for (JsonElement mark : fields.list("marks")) marks.add(SkillMark.parse(Fields.of(mark, fields.at("marks") + "[" + marks.size() + "]")));
+        }
+        return List.copyOf(marks);
     }
 
     private static SkillArea area(Fields fields) {

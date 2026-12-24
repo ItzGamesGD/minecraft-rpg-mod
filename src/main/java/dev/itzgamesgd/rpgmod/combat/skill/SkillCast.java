@@ -1,8 +1,11 @@
 package dev.itzgamesgd.rpgmod.combat.skill;
 
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import java.util.Comparator;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -23,12 +26,14 @@ final class SkillCast {
     private final Skill skill;
     /** Of the press, so a counter that was open then makes all of it stronger and one that opens later none of it. */
     private final double attack;
+    private final Burns burns;
     private final Set<String> struck = new HashSet<>();
     private int tick;
 
-    SkillCast(Skill skill, double attack) {
+    SkillCast(Skill skill, double attack, Burns burns) {
         this.skill = skill;
         this.attack = attack;
+        this.burns = burns;
     }
 
     /** False once it is over. */
@@ -80,9 +85,40 @@ final class SkillCast {
             double dz = target.getZ() - player.getZ();
             if (!strike.area().holds(dx, dz, player.getYRot(), target.getBbWidth() / 2) || !player.hasLineOfSight(target)) continue;
             if (!struck.add(part + "/" + target.getUUID())) continue;
-            // The blow before this one must not take it away.
-            target.damageCooldownTime = 0;
-            if (target.hurtServer(level, source, damage) && strike.knockback() > 0) target.knockback(strike.knockback(), -dx, -dz, source, damage);
+            if (hurt(level, target, source, damage) && strike.knockback() > 0) target.knockback(strike.knockback(), -dx, -dz, source, damage);
+            for (SkillMark mark : strike.marks()) {
+                switch (mark) {
+                    case SkillMark.Burn burn -> burns.light(player, target, attack * burn.damage(), burn.seconds());
+                    case SkillMark.Chain chain -> chain(level, target, source, chain, part);
+                }
+            }
+        }
+    }
+
+    /** The blow before this one must not take it away. */
+    private static boolean hurt(ServerLevel level, LivingEntity target, DamageSource source, float damage) {
+        target.damageCooldownTime = 0;
+        return target.hurtServer(level, source, damage);
+    }
+
+    /** Everyone it reaches counts as hit, so nobody is hit twice by the same blow. */
+    private void chain(ServerLevel level, LivingEntity from, DamageSource source, SkillMark.Chain chain, int part) {
+        for (int jump = 0; jump < chain.jumps(); jump++) {
+            LivingEntity last = from;
+            Optional<LivingEntity> next = level.getEntitiesOfClass(LivingEntity.class, last.getBoundingBox().inflate(chain.reach()),
+                    e -> e instanceof Enemy && e.isAlive() && !struck.contains(part + "/" + e.getUUID()) && e.distanceTo(last) <= chain.reach() && last.hasLineOfSight(e))
+                    .stream().min(Comparator.comparingDouble(last::distanceToSqr));
+            if (next.isEmpty()) return;
+            LivingEntity target = next.get();
+            struck.add(part + "/" + target.getUUID());
+            Vec3 start = last.getBoundingBox().getCenter();
+            Vec3 way = target.getBoundingBox().getCenter().subtract(start);
+            for (double at = 0; at < way.length(); at += 0.25) {
+                Vec3 spark = start.add(way.scale(at / way.length()));
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, spark.x, spark.y, spark.z, 1, 0.05, 0.05, 0.05, 0);
+            }
+            hurt(level, target, source, (float) (attack * chain.damage()));
+            from = target;
         }
     }
 

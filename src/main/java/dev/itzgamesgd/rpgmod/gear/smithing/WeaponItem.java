@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.gear.smithing;
 
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import java.util.Optional;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -12,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 
 /**
- * Shows a {@link WeaponState} on the class weapon item: its name, its attack, and that it never wears out. The attack
+ * Shows a {@link WeaponState} on the class weapon item: its name, its attack, its look, and that it never wears out. The attack
  * is vanilla attack damage until the combat experiment is settled (E1); then combat reads the level itself.
  */
 final class WeaponItem {
@@ -21,7 +22,12 @@ final class WeaponItem {
     private WeaponItem() {
     }
 
-    static void show(ItemStack stack, SmithingTrack track, WeaponState weapon) {
+    static void show(ItemStack stack, SmithingTrack track, WeaponState weapon, Optional<WeaponLook> look) {
+        // Without one the item looks as it always does.
+        look.map(WeaponLook::model).or(() -> Optional.ofNullable(stack.getItem().components().get(DataComponents.ITEM_MODEL)))
+                .ifPresent(model -> stack.set(DataComponents.ITEM_MODEL, model));
+        if (look.filter(WeaponLook::shines).isPresent()) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        else stack.remove(DataComponents.ENCHANTMENT_GLINT_OVERRIDE);
         stack.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
         ItemAttributeModifiers now = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
         // Replaces the modifier of the same id.

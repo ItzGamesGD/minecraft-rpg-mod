@@ -18,7 +18,8 @@ import net.minecraft.resources.Identifier;
  *   "damage_per_point": 0.1,                // each skill point in its slot makes it this much stronger
  *   "parts": [
  *     { "type": "dash", "ticks": 6, "distance": 6 },
- *     { "type": "strike", "at": 1, "ticks": 6, "reach": 2, "angle": 200, "damage": 1.5, "knockback": 0.3 },
+ *     { "type": "strike", "at": 1, "ticks": 6, "reach": 2, "angle": 200, "damage": 1.5, "knockback": 0.3,
+ *       "marks": [ { "type": "burn", "damage": 0.2, "seconds": 3 } ] },   // {@link SkillMark}; may be left out
  *     { "type": "look", "at": 6, "particle": "minecraft:sweep_attack", "reach": 1.5, "angle": 90, "count": 3 },
  *     { "type": "sound", "sound": "minecraft:entity.player.attack.sweep", "volume": 1, "pitch": 0.9 }
  *   ]
@@ -56,6 +57,6 @@ record Skill(String name, Identifier icon, int mana, int cooldownTicks, double d
 
     /** Times the player's attack, against one enemy who is hit by all of it. */
     double damage(int points) {
-        return power(points) * parts.stream().mapToDouble(p -> p instanceof SkillPart.Strike s ? s.damage() : 0).sum();
+        return power(points) * parts.stream().mapToDouble(p -> p instanceof SkillPart.Strike s ? s.all() : 0).sum();
     }
 }

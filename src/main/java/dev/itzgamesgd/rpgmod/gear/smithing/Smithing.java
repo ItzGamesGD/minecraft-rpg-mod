@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.SortedMap;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -58,6 +59,13 @@ public final class Smithing implements WeaponLookup {
 
     private final DataFolder<SmithingTrack> tracks = DataFolders.register("smithing",
             (id, json) -> SmithingTrack.parse(json), Smithing::check);
+
+    /** What changes the look of a player's weapon, if anything does. */
+    private final Function<ServerPlayer, Optional<WeaponLook>> looks;
+
+    public Smithing(Function<ServerPlayer, Optional<WeaponLook>> looks) {
+        this.looks = looks;
+    }
 
     static void check(SortedMap<Identifier, SmithingTrack> files, Consumer<String> problem) {
         files.forEach((file, track) -> {
@@ -155,7 +163,7 @@ public final class Smithing implements WeaponLookup {
             if (stack.isEmpty()) continue;
             ItemMarks.classWeapon(stack).ifPresent(classId -> track(classId).ifPresent(track -> {
                 boolean own = profile.classId().filter(classId::equals).isPresent();
-                WeaponItem.show(stack, track, own ? profile.section(WeaponState.SECTION) : WeaponState.NEW);
+                WeaponItem.show(stack, track, own ? profile.section(WeaponState.SECTION) : WeaponState.NEW, own ? looks.apply(player) : Optional.empty());
             }));
         }
     }

@@ -10,6 +10,7 @@ import dev.itzgamesgd.rpgmod.combat.pack.Packs;
 import dev.itzgamesgd.rpgmod.combat.skill.Skills;
 import dev.itzgamesgd.rpgmod.combat.status.Status;
 import dev.itzgamesgd.rpgmod.combat.status.Vitals;
+import dev.itzgamesgd.rpgmod.core.CombatLookup;
 import dev.itzgamesgd.rpgmod.core.GrowthLookup;
 import dev.itzgamesgd.rpgmod.core.HuntLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
@@ -17,6 +18,7 @@ import dev.itzgamesgd.rpgmod.core.RegionLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
+import dev.itzgamesgd.rpgmod.core.RuneLookup;
 import dev.itzgamesgd.rpgmod.core.TrailLookup;
 import dev.itzgamesgd.rpgmod.core.WeaponLookup;
 import dev.itzgamesgd.rpgmod.core.interact.Interactions;
@@ -39,8 +41,8 @@ public final class CombatModule implements RpgModule {
         ClassSelection selection = ClassSelection.install(services);
         GrowthLookup growth = services.require(GrowthLookup.class);
         Vitals vitals = Vitals.install(selection.choice(), growth);
-        Skills skills = Skills.install(selection.choice(), growth, vitals);
-        Status.install(vitals, growth, skills, () -> services.find(WeaponLookup.class));
+        Skills skills = Skills.install(selection.choice(), growth, vitals, () -> services.find(RuneLookup.class));
+        services.register(CombatLookup.class, Status.install(vitals, growth, skills, () -> services.find(WeaponLookup.class), () -> services.find(RuneLookup.class)));
         Interactions.register(RpgIds.id("reissue_weapon"), (player, stillThere) ->
                 Optional.of(WeaponReissue.reissue(player, selection.choice())));
     }

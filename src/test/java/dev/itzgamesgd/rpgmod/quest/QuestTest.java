@@ -29,6 +29,10 @@ class QuestTest {
             fields.get("amount");
             return ctx -> { };
         });
+        Rules.effect("rpgmod:give_rune", fields -> {
+            fields.get("rune");
+            return ctx -> { };
+        });
     }
 
     private static JsonElement json(String text) {

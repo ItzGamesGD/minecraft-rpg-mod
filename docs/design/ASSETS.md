@@ -24,6 +24,8 @@
 | `rpgmod:bandit_chief` | 보스 | 임시 | 사람 몸을 키운 모습 + `tools/skins/build.py`가 그린 스킨, 철 도끼. 소리는 바닐라 변명자. 3D 모델은 현서님이 맡기는 중 | 산적 두목 (결정 0038) |
 | `rpgmod:health_potion` | 아이템 | 바닐라 대체 | 바닐라 물약 + 이름과 색 | 시작 장비, 상자 (결정 0046) |
 | `rpgmod:skill_*` | 스킬 아이콘 (`textures/gui/sprites`) | 임시 | `tools/ui/build.py`가 그린 그림 | 핫바 옆, 상태창 (결정 0049) |
+| `rpgmod:rune_*` | 룬 아이콘 (`textures/gui/sprites`) | 임시 | `tools/ui/build.py`가 그린 그림 | 룬 보관함 (결정 0050) |
+| 룬을 장착한 무기 | 아이템 모델 | 임시 | 바닐라 금 검과 다이아몬드 검을 가리키기만 함 | 화염, 전기 (결정 0050) |
 | `rpgmod:panel`, `title`, `button*`, `inset`, `slot`, `pip*`, `arrow`, `coin*`, `bar*` | 창 그림 (`textures/gui/sprites`) | 임시 | `tools/ui/build.py`가 그린 그림 | 모든 모드 창 (결정 0024), 체력, 마나, 경험치 바 (결정 0046, 0048) |
 | `MoveCues`의 `WARNING`, `DODGE`, `DODGED`, `GUARD`, `PARRIED`, `COUNTER`, `DAZED`, `ROAR`, `BROKEN` | 소리와 이펙트 | 바닐라 대체 | 바닐라 소리와 파티클 | 회피, 패링, 공격 예고 (결정 0034), 보스 (결정 0038) |
 | `rpgmod:duelist` | 몹 (E1 정예) | 바닐라 대체 | 위더 스켈레톤 + 돌 검 | E1 전투 실험 (PR #7) |

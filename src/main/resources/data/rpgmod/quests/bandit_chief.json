@@ -80,6 +80,10 @@
       "type": "rpgmod:give_material",
       "material": "iron_scrap",
       "amount": 15
+    },
+    {
+      "type": "rpgmod:give_rune",
+      "rune": "fire_1"
     }
   ]
 }

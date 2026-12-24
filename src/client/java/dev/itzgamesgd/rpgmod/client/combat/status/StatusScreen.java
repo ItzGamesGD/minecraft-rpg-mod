@@ -61,8 +61,9 @@ public final class StatusScreen extends RpgScreen<StatusView> {
         return left + panelWidth - PADDING - contentX();
     }
 
+    /** One for each page, and one that leads to the runes. */
     private static int tabsHeight() {
-        int rows = (Page.values().length + 1) / 2;
+        int rows = (Page.values().length + 2) / 2;
         return rows * TAB_HEIGHT + (rows - 1) * TAB_GAP;
     }
 
@@ -78,8 +79,8 @@ public final class StatusScreen extends RpgScreen<StatusView> {
     protected void build() {
         int tab = (FIGURE - TAB_GAP) / 2;
         for (Page each : Page.values()) {
-            int x = left + PADDING + each.ordinal() % 2 * (tab + TAB_GAP);
-            int y = top + HEADER + bodyHeight() - tabsHeight() + each.ordinal() / 2 * (TAB_HEIGHT + TAB_GAP);
+            int x = tabX(each.ordinal(), tab);
+            int y = tabY(each.ordinal());
             Runnable open = () -> {
                 page = each;
                 rebuildWidgets();
@@ -87,6 +88,9 @@ public final class StatusScreen extends RpgScreen<StatusView> {
             addRenderableWidget(each == page ? RpgButton.primary(x, y, tab, TAB_HEIGHT, each.title(), open)
                     : RpgButton.plain(x, y, tab, TAB_HEIGHT, each.title(), open));
         }
+        int last = Page.values().length;
+        addRenderableWidget(RpgButton.plain(tabX(last, tab), tabY(last), tab, TAB_HEIGHT, Component.translatable("screen.rpgmod.status.runes"),
+                () -> press(Status.RUNES, "")));
         if (page == Page.STATS) {
             StatusView.Growth growth = values().growth();
             for (int i = 0; i < growth.stats().size(); i++) plus(statTop(i), Status.SPEND, growth.stats().get(i).stat().id(), growth.points() > 0);
@@ -97,6 +101,14 @@ public final class StatusScreen extends RpgScreen<StatusView> {
                 if (slot.level() == 0) plus(skillTop(i), Status.SPEND_SKILL, Integer.toString(i), skills.points() > 0 && slot.points() < slot.maxPoints());
             }
         }
+    }
+
+    private int tabX(int index, int width) {
+        return left + PADDING + index % 2 * (width + TAB_GAP);
+    }
+
+    private int tabY(int index) {
+        return top + HEADER + bodyHeight() - tabsHeight() + index / 2 * (TAB_HEIGHT + TAB_GAP);
     }
 
     /** A button at the right edge that puts one point there. */

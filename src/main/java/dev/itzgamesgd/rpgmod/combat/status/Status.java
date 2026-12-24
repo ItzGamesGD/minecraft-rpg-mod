@@ -4,8 +4,10 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassDefinition;
 import dev.itzgamesgd.rpgmod.combat.moves.MoveLessons;
 import dev.itzgamesgd.rpgmod.combat.skill.Skills;
+import dev.itzgamesgd.rpgmod.core.CombatLookup;
 import dev.itzgamesgd.rpgmod.core.GrowthLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.RuneLookup;
 import dev.itzgamesgd.rpgmod.core.Stat;
 import dev.itzgamesgd.rpgmod.core.WeaponLookup;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
@@ -29,6 +31,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -38,11 +41,13 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
  * What a player sees of themselves (decision 0046): the line at the bottom of the screen, and the window with
  * everything in it, where points are spent. Both follow what happens while they are up. {@code /rpgmod mana <amount>} is for operators.
  */
-public final class Status {
+public final class Status implements CombatLookup {
     /** Pressed in the window: a point into the stat the argument names. */
     public static final String SPEND = "spend";
     /** A skill point into the slot the argument counts from 0. */
     public static final String SPEND_SKILL = "spend_skill";
+    /** Leads to the window with the runes. */
+    public static final String RUNES = "runes";
     private static final int EVERY_TICKS = 5;
     private static volatile Status current;
 
@@ -50,23 +55,25 @@ public final class Status {
     private final GrowthLookup growth;
     private final Skills skills;
     private final Supplier<Optional<WeaponLookup>> weapons;
+    private final Supplier<Optional<RuneLookup>> runes;
     private final HudType<StatusLine> hud = RpgHuds.register(RpgIds.id("status"), StatusLine.CODEC);
     private final ScreenType<StatusView> screen = RpgScreens.register(RpgIds.id("status"), StatusView.CODEC, this::pressed);
     private final Map<UUID, Optional<StatusLine>> lines = new HashMap<>();
     private final Map<UUID, StatusView> windows = new HashMap<>();
 
-    private Status(Vitals vitals, GrowthLookup growth, Skills skills, Supplier<Optional<WeaponLookup>> weapons) {
+    private Status(Vitals vitals, GrowthLookup growth, Skills skills, Supplier<Optional<WeaponLookup>> weapons, Supplier<Optional<RuneLookup>> runes) {
         this.vitals = vitals;
         this.growth = growth;
         this.skills = skills;
         this.weapons = weapons;
+        this.runes = runes;
     }
 
-    public static void install(Vitals vitals, GrowthLookup growth, Skills skills, Supplier<Optional<WeaponLookup>> weapons) {
-        Status status = new Status(vitals, growth, skills, weapons);
+    public static Status install(Vitals vitals, GrowthLookup growth, Skills skills, Supplier<Optional<WeaponLookup>> weapons, Supplier<Optional<RuneLookup>> runes) {
+        Status status = new Status(vitals, growth, skills, weapons, runes);
         current = status;
         PayloadTypeRegistry.serverboundPlay().register(StatusRequest.TYPE, StatusRequest.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(StatusRequest.TYPE, (request, context) -> status.open(context.player()));
+        ServerPlayNetworking.registerGlobalReceiver(StatusRequest.TYPE, (request, context) -> status.openStatus(context.player()));
         ServerTickEvents.END_SERVER_TICK.register(status::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> status.forget(listener.getPlayer().getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
@@ -80,6 +87,7 @@ public final class Status {
                             status.vitals.setMana(player, IntegerArgumentType.getInteger(c, "amount"));
                             return status.vitals.mana(player);
                         })))));
+        return status;
     }
 
     /** For the client, which draws both, and for tests. */
@@ -116,12 +124,27 @@ public final class Status {
         }
     }
 
-    private void open(ServerPlayer player) {
+    @Override
+    public boolean fighting(ServerPlayer player) {
+        return vitals.fighting(player);
+    }
+
+    @Override
+    public Optional<SkillInfo> skill(ServerPlayer player, Identifier skill, int slot) {
+        return skills.info(player, skill, slot, value(player, Stat.ATTACK));
+    }
+
+    @Override
+    public void openStatus(ServerPlayer player) {
         view(player).ifPresentOrElse(now -> show(player, now),
                 () -> player.sendOverlayMessage(Component.translatable("message.rpgmod.status.no_class")));
     }
 
     private void pressed(ServerPlayer player, String action, String argument) {
+        if (action.equals(RUNES)) {
+            runes.get().ifPresent(r -> r.open(player));
+            return;
+        }
         boolean spent = switch (action) {
             case SPEND -> Stat.byId(argument).filter(stat -> growth.spend(player, stat)).isPresent();
             case SPEND_SKILL -> argument.matches("[0-9]") && skills.spend(player, Integer.parseInt(argument));

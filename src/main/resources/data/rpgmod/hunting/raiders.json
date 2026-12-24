@@ -23,6 +23,15 @@
         "min": 3,
         "max": 5
       }
+    },
+    {
+      "type": "rpgmod:find_rune",
+      "from": [
+        "fire_1",
+        "lightning_1"
+      ],
+      "at_first": 0.02,
+      "rise": 0.002
     }
   ]
 }

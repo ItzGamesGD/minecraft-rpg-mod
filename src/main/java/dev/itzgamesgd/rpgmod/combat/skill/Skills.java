@@ -3,8 +3,10 @@ package dev.itzgamesgd.rpgmod.combat.skill;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassChoice;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassDefinition;
 import dev.itzgamesgd.rpgmod.combat.status.Vitals;
+import dev.itzgamesgd.rpgmod.core.CombatLookup;
 import dev.itzgamesgd.rpgmod.core.GrowthLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.RuneLookup;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.event.LevelGained;
@@ -22,6 +24,7 @@ import java.util.Optional;
 import java.util.SortedMap;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -62,25 +65,31 @@ public final class Skills {
     private final ClassChoice classes;
     private final GrowthLookup growth;
     private final Vitals vitals;
+    private final Supplier<Optional<RuneLookup>> runes;
+    private final Burns burns = new Burns();
     private final DataFolder<Skill> skills = DataFolders.register("skills", (id, json) -> Skill.parse(json), this::check);
     private final HudType<SkillBar> hud = RpgHuds.register(RpgIds.id("skills"), SkillBar.CODEC);
     private final Map<UUID, State> states = new HashMap<>();
 
-    private Skills(ClassChoice classes, GrowthLookup growth, Vitals vitals) {
+    private Skills(ClassChoice classes, GrowthLookup growth, Vitals vitals, Supplier<Optional<RuneLookup>> runes) {
         this.classes = classes;
         this.growth = growth;
         this.vitals = vitals;
+        this.runes = runes;
     }
 
     /** Called once by the combat module. */
-    public static Skills install(ClassChoice classes, GrowthLookup growth, Vitals vitals) {
-        Skills skills = new Skills(classes, growth, vitals);
+    public static Skills install(ClassChoice classes, GrowthLookup growth, Vitals vitals, Supplier<Optional<RuneLookup>> runes) {
+        Skills skills = new Skills(classes, growth, vitals, runes);
         current = skills;
         PayloadTypeRegistry.serverboundPlay().register(SkillPress.TYPE, SkillPress.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(SkillPress.TYPE, (press, context) -> skills.press(context.player(), press.slot()));
         ServerTickEvents.END_SERVER_TICK.register(skills::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> skills.states.remove(listener.getPlayer().getUUID()));
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> skills.states.clear());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            skills.states.clear();
+            skills.burns.clear();
+        });
         RpgEvents.listen(LevelGained.class, skills::learned);
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(Commands.literal("rpgmod")
                 .then(Commands.literal("skills").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
@@ -109,11 +118,22 @@ public final class Skills {
         }
     }
 
-    /** In the order of the keys. */
+    /** In the order of the keys. The class says which slots there are and when they open; a rune puts its own skills into them. */
     private List<Slot> slots(ServerPlayer player) {
+        List<ClassDefinition.SkillAt> own = vitals.classOf(player).map(ClassDefinition::skills).orElse(List.of());
+        List<Identifier> worn = runes.get().map(r -> r.skills(player)).orElse(List.of());
         List<Slot> slots = new ArrayList<>();
-        vitals.classOf(player).ifPresent(c -> c.skills().forEach(s -> skills.get(s.skill()).ifPresent(skill -> slots.add(new Slot(skill, s.level())))));
+        for (int i = 0; i < own.size(); i++) {
+            int level = own.get(i).level();
+            skills.get(i < worn.size() ? worn.get(i) : own.get(i).skill()).ifPresent(skill -> slots.add(new Slot(skill, level)));
+        }
         return slots;
+    }
+
+    /** What this skill would be in the player's slot. {@code attack} is theirs, with the class weapon. */
+    public Optional<CombatLookup.SkillInfo> info(ServerPlayer player, Identifier skill, int slot, double attack) {
+        int points = spent(player).in(slot);
+        return skills.get(skill).map(s -> new CombatLookup.SkillInfo(s.name(), s.icon(), s.mana(), s.cooldownTicks() / 20.0, attack * s.damage(points)));
     }
 
     private SkillPoints spent(ServerPlayer player) {
@@ -179,13 +199,14 @@ public final class Skills {
         Skill skill = slots.get(slot).skill();
         if (!vitals.spendMana(player, skill.mana())) return Outcome.NO_MANA;
         state.readyAt[slot] = now + skill.cooldownTicks();
-        state.cast = new SkillCast(skill, player.getAttributeValue(Attributes.ATTACK_DAMAGE) * skill.power(spent(player).in(slot)));
+        state.cast = new SkillCast(skill, player.getAttributeValue(Attributes.ATTACK_DAMAGE) * skill.power(spent(player).in(slot)), burns);
         player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), true);
         show(player, state);
         return Outcome.CAST;
     }
 
     private void tick(MinecraftServer server) {
+        burns.tick();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             State state = state(player);
             if (state.cast != null && (player.isDeadOrDying() || !state.cast.run(player))) state.cast = null;
