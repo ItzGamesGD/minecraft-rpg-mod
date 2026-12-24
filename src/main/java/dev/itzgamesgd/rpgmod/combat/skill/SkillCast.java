@@ -81,7 +81,7 @@ final class SkillCast {
             if (!strike.area().holds(dx, dz, player.getYRot(), target.getBbWidth() / 2) || !player.hasLineOfSight(target)) continue;
             if (!struck.add(part + "/" + target.getUUID())) continue;
             // The blow before this one must not take it away.
-            target.setInvulnerableTime(0);
+            target.damageCooldownTime = 0;
             if (target.hurtServer(level, source, damage) && strike.knockback() > 0) target.knockback(strike.knockback(), -dx, -dz, source, damage);
         }
     }

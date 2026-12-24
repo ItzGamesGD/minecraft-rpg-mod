@@ -10,15 +10,15 @@ import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Amount;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
+import dev.itzgamesgd.rpgmod.core.ui.Titles;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -126,8 +126,8 @@ public final class PlayerGrowth implements GrowthLookup {
 
     private void announce(ServerPlayer player, int level) {
         Component points = Component.translatable("message.rpgmod.growth.points", of(player).points(), Component.keybind("key.rpgmod.status"));
-        player.connection.send(new ClientboundSetSubtitleTextPacket(points));
-        player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("message.rpgmod.growth.level", level)));
+        // Most levels are gained between two blows, so it is short.
+        Titles.show(player, Component.translatable("message.rpgmod.growth.level", level), Optional.empty(), 20);
         // The title may give way to that of a finished quest.
         player.sendSystemMessage(Component.translatable("message.rpgmod.growth.level_up", level).append(" ").append(points));
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 1);

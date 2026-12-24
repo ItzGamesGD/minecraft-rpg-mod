@@ -42,6 +42,7 @@ public final class SkillViewClientTest implements FabricClientGameTest {
 
             run(server, "kill @e[type=rpgmod:mossear_goblin]");
             goblins(server, 2, 2, -2, 2, 0, 3);
+            run(server, "execute as @a run rpgmod mana 110");
             context.waitTicks(30);
             context.getInput().pressKey(InputConstants.KEY_X);
             for (int i = 1; i <= 3; i++) {

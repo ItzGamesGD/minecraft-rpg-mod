@@ -23,6 +23,7 @@ import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import dev.itzgamesgd.rpgmod.core.ui.HudType;
 import dev.itzgamesgd.rpgmod.core.ui.RpgHuds;
+import dev.itzgamesgd.rpgmod.core.ui.Titles;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
@@ -43,8 +44,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -213,8 +212,7 @@ public final class Quests {
     private static void finish(ServerPlayer player, Quest quest) {
         Component gained = Rules.apply(quest.rewards(), player).orElse(Component.empty());
         Component name = Component.translatable(quest.name());
-        player.connection.send(new ClientboundSetSubtitleTextPacket(gained));
-        player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("message.rpgmod.quest.finished")));
+        Titles.show(player, Component.translatable("message.rpgmod.quest.finished"), Optional.of(gained), 50);
         player.sendSystemMessage(Component.translatable("message.rpgmod.quest.finished.line", name, gained));
         sound(player, SoundEvents.PLAYER_LEVELUP, 1.0F);
     }
