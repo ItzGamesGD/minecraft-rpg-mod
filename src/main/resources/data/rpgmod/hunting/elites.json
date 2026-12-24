@@ -1,7 +1,8 @@
 {
   "mobs": [
     "minecraft:ravager",
-    "minecraft:evoker"
+    "minecraft:evoker",
+    "rpgmod:bandit_chief"
   ],
   "money": {
     "min": 60,

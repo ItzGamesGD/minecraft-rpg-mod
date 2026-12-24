@@ -1,6 +1,9 @@
 package dev.itzgamesgd.rpgmod.gametest.measure;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.itzgamesgd.rpgmod.combat.boss.Boss;
+import dev.itzgamesgd.rpgmod.combat.boss.BossAction;
+import dev.itzgamesgd.rpgmod.combat.boss.Bosses;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
 import dev.itzgamesgd.rpgmod.combat.pack.PackKeeper;
@@ -16,6 +19,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Random;
 import java.util.TreeMap;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -40,7 +44,9 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * only when it cannot play. {@code -Drpgmod.measure=kill}: how long each goblin takes at +0, +3 and +5
  * (or only {@code -Drpgmod.measure.level}), trading blows
  * or parrying. {@code -Drpgmod.measure=road}: from the glade to the capital in {@code -Drpgmod.measure.minutes}
- * (default 20; 0 walks straight there), and what it earned on the way.
+ * (default 20; 0 walks straight there), and what it earned on the way. {@code -Drpgmod.measure=boss}: whether it beats
+ * the bandit chief, once for each {@code <weapon level>:<skill>} of {@code -Drpgmod.measure.fights}. Skill is how many
+ * percent of the attacks it answers in time; with 0 it only trades blows, with -1 it stands still (decision 0038).
  * The game cannot be made to run faster than real time here: the client never ticks more than 20 times a second. To run
  * parts of it side by side, give each its own copy of the project and its own {@code -Drpgmod.view.port}.
  */
@@ -64,12 +70,13 @@ public final class MeasureClientTest implements FabricClientGameTest {
     public void runTest(ClientGameTestContext context) {
         String what = System.getProperty("rpgmod.measure", "");
         if (what.isEmpty()) {
-            System.out.println("RPG_MEASURE_SKIPPED (set -Drpgmod.measure=kill or road to run)");
+            System.out.println("RPG_MEASURE_SKIPPED (set -Drpgmod.measure=kill, road or boss to run)");
             return;
         }
         this.context = context;
         System.setProperty("rpgmod.classSelect.autoOpen", "false");
         if (what.equals("kill")) kill();
+        else if (what.equals("boss")) boss(System.getProperty("rpgmod.measure.fights", "3:80,3:80,3:0,3:-1").split(","));
         else road(Integer.getInteger("rpgmod.measure.minutes", 20));
         System.out.println("RPG_MEASURE_COMPLETE");
     }
@@ -77,6 +84,18 @@ public final class MeasureClientTest implements FabricClientGameTest {
     // ---- kill times
 
     private void kill() {
+        platform(() -> {
+            for (int level : new int[] {0, 3, 5}) {
+                if (Integer.getInteger("rpgmod.measure.level", level) != level) continue;
+                command("execute as @a run rpgmod smith set " + level);
+                for (Goblin.Kind kind : Goblin.Kind.values()) {
+                    for (boolean parry : new boolean[] {false, true}) fights(level, kind, parry);
+                }
+            }
+        });
+    }
+
+    private void platform(Runnable measure) {
         Properties properties = new Properties();
         properties.setProperty("online-mode", "false");
         properties.setProperty("difficulty", "normal");
@@ -90,13 +109,7 @@ public final class MeasureClientTest implements FabricClientGameTest {
                 for (BlockPos at : BlockPos.betweenClosed(-24, 100, -24, 24, 100, 24)) s.overworld().setBlockAndUpdate(at, Blocks.SMOOTH_STONE.defaultBlockState());
                 RpgWorldView.command(s, "rpgmod moves unlock @a[limit=1]");
             });
-            for (int level : new int[] {0, 3, 5}) {
-                if (Integer.getInteger("rpgmod.measure.level", level) != level) continue;
-                command("execute as @a run rpgmod smith set " + level);
-                for (Goblin.Kind kind : Goblin.Kind.values()) {
-                    for (boolean parry : new boolean[] {false, true}) fights(level, kind, parry);
-                }
-            }
+            measure.run();
         }
     }
 
@@ -151,6 +164,90 @@ public final class MeasureClientTest implements FabricClientGameTest {
         double pace = (look(1).time - gameBegan) / 20.0 / ((System.nanoTime() - began) / 1.0E9);
         System.out.printf("RPG_MEASURE kill +%d (attack %.1f) %s %s: %.1f hits, %.2f s, %.1f damage taken, game ran at %.2f times real time%n", level, attack, kind,
                 parry ? "parrying" : "trading", (double) blows / ROUNDS, ticks / 20.0 / ROUNDS, hurt / ROUNDS, pace);
+    }
+
+    // ---- the boss
+
+    private record BossView(double x, double z, boolean alive, float health, BossAction action, int into, boolean groggy) {
+    }
+
+    private void boss(String[] fights) {
+        platform(() -> {
+            command("gamerule keep_inventory true");
+            for (int i = 0; i < fights.length; i++) {
+                String[] fight = fights[i].split(":");
+                command("execute as @a run rpgmod smith set " + fight[0]);
+                bossFight(Integer.parseInt(fight[0]), Integer.parseInt(fight[1]), new Random(i));
+            }
+        });
+    }
+
+    private void bossFight(int level, int skill, Random luck) {
+        Boss boss = server.computeOnServer(s -> {
+            RpgWorldView.command(s, "kill @e[type=!minecraft:player]");
+            ServerPlayer player = RpgWorldView.player(s);
+            player.teleportTo(s.overworld(), 0.5, 101, -7.5, java.util.Set.of(), 0, 0, true);
+            player.setHealth(20);
+            // Nobody goes there hungry.
+            player.getFoodData().setFoodLevel(20);
+            player.getFoodData().setSaturation(5);
+            return Bosses.banditChief().spawn(s.overworld(), new BlockPos(0, 101, 0), EntitySpawnReason.COMMAND);
+        });
+        context.waitTicks(3);
+        long from = look(1).time;
+        BossAction seen = BossAction.NONE;
+        int seenInto = 0;
+        boolean[] answers = new boolean[8];
+        int downs = 0;
+        boolean wasDown = false;
+        float hurt = 0;
+        float health = 20;
+        View view;
+        BossView now;
+        while (true) {
+            view = look(1);
+            now = server.computeOnServer(s -> new BossView(boss.getX(), boss.getZ(), boss.isAlive(), boss.getHealth(), boss.action(), boss.attackTicks(), boss.staggered()));
+            hurt += Math.max(0, health - view.health);
+            health = view.health;
+            if (now.groggy && !wasDown) downs++;
+            wasDown = now.groggy;
+            if (health <= 0 || !now.alive || view.time - from > 300 * 20) break;
+            if (skill < 0) {
+                context.waitTick();
+                continue;
+            }
+            if (!now.action.equals(seen) || now.into < seenInto) for (int i = 0; i < answers.length; i++) answers[i] = luck.nextInt(100) < skill;
+            seen = now.action;
+            seenInto = now.into;
+            double distance = Math.hypot(now.x - view.x, now.z - view.z);
+            face(now.x, view.y + 1.4, now.z, view);
+            int next = -1;
+            for (int i = 0; now.into >= 0 && i < now.action.strikes().size(); i++) if (now.action.strikes().get(i) > now.into) {
+                next = i;
+                break;
+            }
+            int left = next < 0 ? 99 : now.action.strikes().get(next) - now.into;
+            boolean red = now.action.animation().equals("smash");
+            // Someone who watches: hits until the blow is near, then waits for it.
+            if (next >= 0 && left <= 4 && answers[next]) {
+                walk(false);
+                if (red) context.getInput().pressKey(InputConstants.KEY_LALT);
+                else context.getInput().pressKey(InputConstants.KEY_R);
+                context.waitTicks(3);
+                continue;
+            }
+            walk(distance > 2.4);
+            if (distance < 3 && view.charge >= 1 && (left > 8 || skill == 0)) context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            else context.waitTick();
+        }
+        walk(false);
+        System.out.printf("RPG_MEASURE boss +%d skill %d: %s after %.1f s, %.0f of %.0f health left to it, %.1f damage taken, down %d times%n", level, skill,
+                !now.alive ? "won" : health <= 0 ? "lost" : "undecided", (view.time - from) / 20.0, now.health, Bosses.plan(Bosses.banditChief()).health(), hurt, downs);
+        if (health > 0) return;
+        context.waitFor(c -> c.gui.screen() != null);
+        context.runOnClient(c -> c.player.respawn());
+        context.waitFor(c -> c.player != null && c.player.isAlive() && c.gui.screen() == null);
+        context.runOnClient(c -> c.player.getInventory().setSelectedSlot(0));
     }
 
     // ---- the road

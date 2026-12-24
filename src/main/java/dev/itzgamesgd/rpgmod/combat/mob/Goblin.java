@@ -120,7 +120,7 @@ public final class Goblin extends Monster implements Staggers {
     }
 
     @Override
-    public void stagger(int ticks, double damageTaken) {
+    public void stagger(Cause cause, int ticks, double damageTaken) {
         // A counter on one that a parry already opened does not close it again.
         staggerLeft = Math.max(staggerLeft, ticks);
         this.damageTaken = Math.max(this.damageTaken, damageTaken);

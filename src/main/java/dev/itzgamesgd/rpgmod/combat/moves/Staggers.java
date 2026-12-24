@@ -5,12 +5,15 @@ package dev.itzgamesgd.rpgmod.combat.moves;
  * {@link CombatMoves} by themselves, through the game's own damage.
  */
 public interface Staggers {
+    /** What the player did. */
+    enum Cause { PARRY, COUNTER }
+
     /**
-     * Drops what it is doing and stands open.
+     * Drops what it is doing and stands open. A boss has a gauge for this instead (decision 0038).
      *
      * @param damageTaken what damage to it is multiplied by meanwhile
      */
-    void stagger(int ticks, double damageTaken);
+    void stagger(Cause cause, int ticks, double damageTaken);
 
     boolean staggered();
 }

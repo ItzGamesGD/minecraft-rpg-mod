@@ -237,8 +237,46 @@ def village_farmer():
     return s
 
 
+def bandit_chief():
+    s = Skin(9)
+    s.fill("head", "tan")
+    s.face("tan", "gold", "black", False)
+    # Shaved at the sides, a red band, a scar, and a scarf over the mouth.
+    s.fill("head", "black", None, ("top",), 1.6)
+    s.rows("head", "front", 0, ["kkkkkkkk", "kkkkkkkk"], {"k": ("black", 1.6)})
+    for side in ("right", "left", "back"):
+        s.fill("head", "black", (0, 5), (side,), 1.4)
+    for side in SIDES:
+        s.ring("hat", 2, "crimson", 3.0, (side,))
+        s.fill("hat", "crimson", (6, 7), (side,), 1.8)
+    s.rows("hat", "back", 3, ["   cc   ", "   cc   ", "    c   "], {"c": ("crimson", 2.4)})
+    s.rows("head", "front", 3, ["      r ", "        ", "      r "], {"r": ("red_hair", 3)})
+    # Studded leather, open over a dark shirt, with a fur collar.
+    s.fill("body", "black", shade=1.6)
+    s.fill("jacket", "dark_leather", (0, 11), ("front", "back", "right", "left"), 2.4)
+    s.rows("jacket", "front", 2, ["llkkkkll", "llkkkkll", "lskkkksl", "llkkkkll", "lskkkksl"], {"l": ("leather", 2), "k": ("black", 1.6), "s": ("steel", 3.4)})
+    for side in SIDES:
+        s.fill("jacket", "gray", (0, 1), (side,), 1.8, 1.0)
+    s.ring("jacket", 8, "leather", 3.4)
+    s.rows("jacket", "front", 8, ["   gg   "], {"g": ("gold", 3)})
+    for arm in s.limbs("arm"):
+        s.fill(arm, "tan", shade=2.0)
+        s.fill(arm, "dark_leather", (7, 11), ("bottom", *SIDES), 2.2)
+        s.ring(arm, 8, "steel", 3)
+    for arm in s.limbs("sleeve"):
+        s.fill(arm, "gray", (0, 2), ("top", *SIDES), 1.8, 1.0)
+        s.ring(arm, 3, "steel", 2.4)
+    for leg in s.limbs("leg"):
+        s.fill(leg, "brown", shade=1.4)
+        s.ring(leg, 5, "steel", 2.4)
+    s.boots("black", 7)
+    return s
+
+
 PEOPLE = {"royal_smith": smith, "city_guard": city_guard,
           "village_chief": village_chief, "village_farmer": village_farmer}
+# Bosses until their own model is there (decision 0038), one folder up.
+BOSSES = {"bandit_chief": bandit_chief}
 
 
 def look(skin, back=False):
@@ -261,7 +299,7 @@ def main():
     options = argparse.ArgumentParser()
     options.add_argument("--preview")
     args = options.parse_args()
-    made = {name: draw() for name, draw in PEOPLE.items()}
+    made = {name: draw() for name, draw in (PEOPLE | BOSSES).items()}
     if args.preview:
         sheet = Image.new("RGBA", (len(made) * 40, 36), (96, 116, 100, 255))
         for i, skin in enumerate(made.values()):
@@ -271,7 +309,7 @@ def main():
         return
     OUT.mkdir(parents=True, exist_ok=True)
     for name, skin in made.items():
-        Image.fromarray(skin.a).save(OUT / f"{name}.png", optimize=True)
+        Image.fromarray(skin.a).save((OUT.parent if name in BOSSES else OUT) / f"{name}.png", optimize=True)
     print(len(made), "skins")
 
 

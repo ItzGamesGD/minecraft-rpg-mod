@@ -16,6 +16,7 @@
       "dev.itzgamesgd.rpgmod.gametest.npc.NpcGameTests",
       "dev.itzgamesgd.rpgmod.gametest.combat.GoblinGameTests",
       "dev.itzgamesgd.rpgmod.gametest.combat.MoveGameTests",
+      "dev.itzgamesgd.rpgmod.gametest.combat.BossGameTests",
       "dev.itzgamesgd.rpgmod.gametest.combat.PackGameTests",
       "dev.itzgamesgd.rpgmod.gametest.quest.QuestGameTests",
       "dev.itzgamesgd.rpgmod.gametest.level.HuntingGameTests"
@@ -31,6 +32,7 @@
       "dev.itzgamesgd.rpgmod.gametest.npc.GuideViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.QuestViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.TrackerViewClientTest",
+      "dev.itzgamesgd.rpgmod.gametest.npc.BossViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.measure.MeasureClientTest",
       "dev.itzgamesgd.rpgmod.gametest.world.RoomViewClientTest"
     ]

@@ -43,6 +43,11 @@ public final class KillCredits {
         });
     }
 
+    /** For a fight that starts over: whoever hurt it before has no part in the next one. */
+    public static void forget(Mob mob) {
+        HURT_BY.remove(mob);
+    }
+
     /** The source's owner, so an arrow counts for the archer. */
     private static void remember(Mob mob, DamageSource source) {
         if (source.getEntity() instanceof ServerPlayer player) {
