@@ -256,8 +256,9 @@ public record TrailFeature(boolean clearing) implements Feature {
                     double away = Math.hypot(x + 0.5 - middle.x(), z + 0.5 - middle.z());
                     if (away > wall) continue;
                     int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
-                    // A trunk stands a little over the ground; higher up is what reaches in from around.
-                    for (int y = floor - 12; y <= floor + 2; y++) {
+                    boolean inside = away <= slot.radius() * cut.open();
+                    // A trunk stands on the ground, which a place may have raised; near the wall what is higher up reaches in from around.
+                    for (int y = floor - 12; y <= floor + (inside ? CROWNS : 2); y++) {
                         BlockState state = level.getBlockState(pos.set(x, y, z));
                         if (!natural(state)) continue;
                         fell(level, chunk, pos.immutable(), at -> Math.hypot(at.getX() + 0.5 - middle.x(), at.getZ() + 0.5 - middle.z()) <= wall + CUT_PAST);
@@ -266,7 +267,7 @@ public record TrailFeature(boolean clearing) implements Feature {
                         placed = true;
                     }
                     // The crowns of what is felled would hang in the air until they wither.
-                    if (away > slot.radius() * cut.open()) continue;
+                    if (!inside) continue;
                     for (int y = floor; y <= floor + CROWNS; y++) {
                         BlockState leaf = level.getBlockState(pos.set(x, y, z));
                         if (leaf.is(BlockTags.LEAVES) && !leaf.getValueOrElse(LeavesBlock.PERSISTENT, false)) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
