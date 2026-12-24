@@ -71,6 +71,8 @@
   "screen.rpgmod.class.sure": "You cannot change it later.",
   "screen.rpgmod.class.yes": "Start",
   "screen.rpgmod.class.no": "Go back",
+  "message.rpgmod.barrier.bandit_chief": "Defeat the bandit chief to get through",
+  "message.rpgmod.barrier.opened": "The way is open",
   "entity.rpgmod.bandit_chief": "Bandit Chief",
   "bossbar.rpgmod.groggy": "Balance",
   "bossbar.rpgmod.groggy.down": "Down! Strike now",

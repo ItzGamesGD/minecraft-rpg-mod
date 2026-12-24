@@ -6,6 +6,8 @@ import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
 import dev.itzgamesgd.rpgmod.core.TrailLookup;
+import dev.itzgamesgd.rpgmod.zone.barrier.BarrierCommands;
+import dev.itzgamesgd.rpgmod.zone.barrier.Barriers;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
 import dev.itzgamesgd.rpgmod.zone.structure.SiteStructure;
 import dev.itzgamesgd.rpgmod.zone.world.LandmarkLakeFeature;
@@ -84,12 +86,15 @@ public final class ZoneModule implements RpgModule {
             LOGGER.info("RPG world: map radius {}, {} regions, {} places recorded ({} new)", layout.radius(),
                     layout.regionIds().size(), ZoneRegistry.of(server).places().size(), added);
         }));
+        Barriers.install();
         PlaceWatch watch = new PlaceWatch();
         ServerTickEvents.END_SERVER_TICK.register(watch::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> watch.forget(listener.getPlayer().getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> watch.clear());
-        CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) ->
-                ZoneCommands.register(dispatcher, services));
+        CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> {
+            ZoneCommands.register(dispatcher, services);
+            BarrierCommands.register(dispatcher);
+        });
     }
 
     /** Moves the world spawn of a new world to the layout's start, so players do not begin in the crown of the World Tree. */
