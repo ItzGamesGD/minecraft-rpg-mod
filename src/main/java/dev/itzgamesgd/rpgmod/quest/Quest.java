@@ -81,6 +81,11 @@ public record Quest(int order, String name, List<Stage> stages, Rewards rewards)
             return event.equals(happened) && value.equals(match.get(field));
         }
 
+        /** Whether the stage is about getting somewhere. */
+        boolean travels() {
+            return event.equals(PLACE_ENTERED) || event.equals(REGION_ENTERED);
+        }
+
         Optional<String> line(String which) {
             return Optional.ofNullable(lines.get(which));
         }

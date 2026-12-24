@@ -24,7 +24,11 @@
   },
   "mixins": [
     "rpgmod.mixins.json",
-    "rpgmod.gear.mixins.json"
+    "rpgmod.gear.mixins.json",
+    {
+      "config": "rpgmod.client.mixins.json",
+      "environment": "client"
+    }
   ],
   "depends": {
     "fabricloader": ">=0.19.5",

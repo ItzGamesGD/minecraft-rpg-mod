@@ -101,4 +101,12 @@ class QuestTest {
         refused("\"event\": \"rpgmod:talked_to\", \"match\": {\"npc\": \"a\"}");
         refused("\"event\": \"rpgmod:delivered\", \"match\": {\"npc\": \"a\", \"material\": \"b\"}, \"lines\": {\"ask\": \"a\", \"done\": \"b\"}");
     }
+
+    /** Decision 0037: the arrow is for getting somewhere, not for what is done there. */
+    @Test
+    void onlyArrivalsAreTravel() {
+        assertTrue(quest("\"event\": \"rpgmod:place_entered\", \"match\": {\"place\": \"p\"}").stages().getFirst().travels());
+        assertTrue(quest("\"event\": \"rpgmod:region_entered\", \"match\": {\"region\": \"r\"}").stages().getFirst().travels());
+        assertFalse(quest("\"event\": \"rpgmod:talked_to\", \"match\": {\"npc\": \"n\"}, \"lines\": {\"done\": \"d\"}").stages().getFirst().travels());
+    }
 }

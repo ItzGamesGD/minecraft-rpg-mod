@@ -7,6 +7,8 @@ import dev.itzgamesgd.rpgmod.client.combat.mob.GoblinRenderer;
 import dev.itzgamesgd.rpgmod.client.gear.SmithingScreen;
 import dev.itzgamesgd.rpgmod.client.npc.DialogueScreen;
 import dev.itzgamesgd.rpgmod.client.quest.ObjectiveHud;
+import dev.itzgamesgd.rpgmod.client.quest.QuestTracker;
+import dev.itzgamesgd.rpgmod.client.quest.TrackerArrow;
 import dev.itzgamesgd.rpgmod.client.ui.ClientHuds;
 import dev.itzgamesgd.rpgmod.client.ui.ClientScreens;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassSelection;
@@ -21,6 +23,7 @@ import dev.itzgamesgd.rpgmod.npc.NpcModule;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 
@@ -40,6 +43,8 @@ public final class RpgModClient implements ClientModInitializer {
         ClientHuds.install();
         ClientHuds.register(QuestModule.quests().hud(), ObjectiveHud.INSTANCE::show);
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, QuestModule.quests().hud().id(), ObjectiveHud.INSTANCE);
+        PictureInPictureRendererRegistry.register(renderer -> new TrackerArrow());
+        HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, QuestTracker.ID, QuestTracker.INSTANCE);
         MoveKeys.install();
         RpgMod.LOGGER.info("rpgmod client initialization complete.");
     }

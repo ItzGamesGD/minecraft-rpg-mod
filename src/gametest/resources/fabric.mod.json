@@ -30,6 +30,7 @@
       "dev.itzgamesgd.rpgmod.gametest.npc.PackViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.GuideViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.QuestViewClientTest",
+      "dev.itzgamesgd.rpgmod.gametest.npc.TrackerViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.measure.MeasureClientTest",
       "dev.itzgamesgd.rpgmod.gametest.world.RoomViewClientTest"
     ]
