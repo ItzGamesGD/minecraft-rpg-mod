@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.combat.pack;
 
+import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -70,7 +71,8 @@ public final class PackKeeper {
         if (!(type.create(level, null, at, EntitySpawnReason.EVENT, false, false) instanceof Mob mob)) return;
         // Stays however long someone lingers nearby, and does not count towards the game's limit on monsters.
         mob.setPersistenceRequired();
-        mob.setHomeTo(home.atY(road.getY()), pack.spread() + 2);
+        if (mob instanceof Goblin goblin) goblin.belongTo(home.atY(road.getY()), pack.spread() + 2);
+        else mob.setHomeTo(home.atY(road.getY()), pack.spread() + 2);
         mob.addTag(TAG);
         // First, so that it is not taken for a stray as it joins the world.
         standing.put(member, mob);

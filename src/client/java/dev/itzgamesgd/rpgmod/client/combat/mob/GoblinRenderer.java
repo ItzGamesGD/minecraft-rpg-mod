@@ -2,14 +2,17 @@ package dev.itzgamesgd.rpgmod.client.combat.mob;
 
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
 
 /** Draws one kind of goblin. */
 public final class GoblinRenderer extends MobRenderer<Goblin, GoblinRenderState, GoblinModel> {
-    /** How long the hop animation is, in ticks. */
-    private static final float HOP_TICKS = 24;
+    /** From how far its name can be read, squared. */
+    static final double NAME = 24 * 24;
+    /** How long the hop is seen, in ticks. */
+    private static final float HOP_TICKS = Goblin.HOP_TICKS;
 
     private final Identifier texture;
 
@@ -21,6 +24,12 @@ public final class GoblinRenderer extends MobRenderer<Goblin, GoblinRenderState,
     @Override
     public Identifier getTextureLocation(GoblinRenderState state) {
         return texture;
+    }
+
+    /** Always, not only for one with a name tag: they are what the player looks for (decision 0042). */
+    @Override
+    protected boolean shouldShowName(Goblin goblin, double distance) {
+        return distance < NAME && goblin.isAlive() && !goblin.isInvisible() && !Minecraft.getInstance().gui.hud.isHidden();
     }
 
     @Override

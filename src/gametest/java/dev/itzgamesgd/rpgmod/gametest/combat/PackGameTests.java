@@ -7,6 +7,8 @@ import dev.itzgamesgd.rpgmod.combat.pack.PackKeeper;
 import dev.itzgamesgd.rpgmod.combat.pack.PackMemory;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import java.util.List;
+import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
+import net.minecraft.server.level.ServerPlayer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -91,6 +93,37 @@ public final class PackGameTests {
         saved.addTag(PackKeeper.TAG);
         ctx.getLevel().addFreshEntity(saved);
         ctx.succeedWhen(() -> ctx.assertTrue(saved.isRemoved(), "still there"));
+    }
+
+    /** Decision 0042: it used to stop at every other step, because the game's goals drop whoever is outside of a mob's home. */
+    @GameTest(maxTicks = 400)
+    public void oneOfAPackRunsAllTheWayAndGoesHomeAfterwards(GameTestHelper ctx) {
+        var level = ctx.getLevel();
+        BlockPos home = ctx.absolutePos(new BlockPos(4, 40, 4));
+        for (BlockPos at : BlockPos.betweenClosed(home.offset(-3, -1, -3), home.offset(3, -1, 18))) level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+        ServerPlayer player = SurvivalPlayer.join(ctx);
+        player.snapTo(home.getX() + 0.5, home.getY(), home.getZ() + 14.5, 180, 0);
+        Goblin goblin = Goblins.type(Goblin.Kind.MOSSEAR).spawn(level, home, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        goblin.setPersistenceRequired();
+        goblin.belongTo(home, 5);
+        int[] seen = {-1};
+        int[] there = {-1};
+        ctx.onEachTick(() -> {
+            player.setHealth(20);
+            int now = (int) ctx.getTick();
+            if (seen[0] < 0 && goblin.getTarget() == player) seen[0] = now;
+            if (there[0] >= 0 || goblin.distanceTo(player) > 2.5) return;
+            there[0] = now;
+            ctx.assertTrue(now - seen[0] < 110, "12 blocks should take it less than 5 seconds, took " + (now - seen[0]) + " ticks");
+            player.snapTo(home.getX() + 0.5, home.getY() + 60, home.getZ() + 0.5);
+            player.setNoGravity(true);
+        });
+        ctx.succeedWhen(() -> {
+            ctx.assertTrue(there[0] >= 0, "it is still on its way, " + goblin.distanceTo(player) + " off");
+            ctx.assertTrue(ctx.getTick() > there[0] + 40 && Math.hypot(goblin.getX() - home.getX() - 0.5, goblin.getZ() - home.getZ() - 0.5) < 8, "it should go home");
+            level.getServer().getPlayerList().remove(player);
+            goblin.discard();
+        });
     }
 
     @GameTest

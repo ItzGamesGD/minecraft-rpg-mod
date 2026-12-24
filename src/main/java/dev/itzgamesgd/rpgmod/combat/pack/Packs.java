@@ -63,8 +63,8 @@ public final class Packs {
         keeper.sweep();
         if (server.getTickCount() % EVERY_TICKS != 0) return;
         ServerLevel level = server.overworld();
-        // Where the game may not spawn monsters, nobody counts as being around.
-        List<Vec3> players = !level.isSpawningMonsters() || level.getDifficulty() == Difficulty.PEACEFUL ? List.of() : level.getPlayers(p -> !p.isSpectator()).stream().map(p -> p.position()).toList();
+        // Not up to the game rule for monsters: that is off in an 'RPG' world, for the game's own (decision 0042).
+        List<Vec3> players = level.getDifficulty() == Difficulty.PEACEFUL ? List.of() : level.getPlayers(p -> !p.isSpectator()).stream().map(p -> p.position()).toList();
         keeper.keepOnly(folder.all().keySet());
         for (Map.Entry<Identifier, Pack> entry : folder.all().entrySet()) {
             Pack pack = entry.getValue();
