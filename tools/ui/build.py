@@ -37,10 +37,10 @@ THEMES = {
         "accent": "0f2a20 18432f 246042 348058 4fa273",
     },
 }
-# Red is health (green when poisoned, black when withering) and blue is mana, whatever the windows look like.
+# Red is health (green when poisoned, black when withering), blue is mana and yellow is experience, whatever the windows look like.
 for theme in THEMES.values():
     theme |= {"health": "4a0a12 8c1622 c8303a ef6a62", "mana": "0c1c52 1c3f9c 2f6fd6 7db4f6",
-              "poison": "1c3308 3f6a12 6a9c24 a6d052", "wither": "0c0a0c 221c22 3c343c 6a5f6a"}
+              "poison": "1c3308 3f6a12 6a9c24 a6d052", "wither": "0c0a0c 221c22 3c343c 6a5f6a", "experience": "3c2806 8a6410 d2a024 f8dc6c"}
 
 
 class Canvas:
@@ -321,6 +321,7 @@ PIECES = {
     "bar": (bar, 2),
     "bar_health": (lambda: fill("health"), 1),
     "bar_mana": (lambda: fill("mana"), 1),
+    "bar_experience": (lambda: fill("experience"), 1),
     "bar_poison": (lambda: fill("poison"), 1),
     "bar_wither": (lambda: fill("wither"), 1),
 }

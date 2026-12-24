@@ -11,7 +11,7 @@ public record Amount(int min, int max) {
         if (min < 1 || max < min) throw new IllegalArgumentException("1 <= min <= max is needed, not " + min + " to " + max);
     }
 
-    static Amount parse(JsonElement element, String where) {
+    public static Amount parse(JsonElement element, String where) {
         if (!element.isJsonObject()) {
             int number = Json.integer(element, where);
             return new Amount(number, number);
@@ -22,7 +22,7 @@ public record Amount(int min, int max) {
         return amount;
     }
 
-    int roll(RandomSource random) {
+    public int roll(RandomSource random) {
         return min == max ? min : min + random.nextInt(max - min + 1);
     }
 }

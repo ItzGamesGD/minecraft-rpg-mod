@@ -9,12 +9,18 @@ import net.minecraft.network.chat.ComponentSerialization;
 /**
  * What stays at the bottom of the screen. Health is not in it: the client knows its own.
  *
+ * @param needed experience for the next level; 0 at the highest one
+ * @param points stat points not spent yet
  * @param weapon its name with its level, unless it is not on the player
  */
-public record StatusLine(int mana, int maxMana, int money, Optional<Component> weapon, int weaponLevel) {
+public record StatusLine(int mana, int maxMana, int level, int experience, int needed, int points, int money, Optional<Component> weapon, int weaponLevel) {
     public static final Codec<StatusLine> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.fieldOf("mana").forGetter(StatusLine::mana),
             Codec.INT.fieldOf("max_mana").forGetter(StatusLine::maxMana),
+            Codec.INT.fieldOf("level").forGetter(StatusLine::level),
+            Codec.INT.fieldOf("experience").forGetter(StatusLine::experience),
+            Codec.INT.fieldOf("needed").forGetter(StatusLine::needed),
+            Codec.INT.fieldOf("points").forGetter(StatusLine::points),
             Codec.INT.fieldOf("money").forGetter(StatusLine::money),
             ComponentSerialization.CODEC.optionalFieldOf("weapon").forGetter(StatusLine::weapon),
             Codec.INT.fieldOf("weapon_level").forGetter(StatusLine::weaponLevel)).apply(i, StatusLine::new));

@@ -1,0 +1,12 @@
+{
+  "experience": [30, 50, 80, 120, 170, 230, 300, 380, 470],
+  "points_per_level": 3,
+  "stats": {
+    "health": { "per_level": 2, "per_point": 1 },
+    "health_regen": { "per_level": 0, "per_point": 0.1 },
+    "attack": { "per_level": 0.2, "per_point": 0.3 },
+    "defense": { "per_level": 0, "per_point": 0.3 },
+    "mana": { "per_level": 5, "per_point": 5 },
+    "mana_regen": { "per_level": 0, "per_point": 0.2 }
+  }
+}

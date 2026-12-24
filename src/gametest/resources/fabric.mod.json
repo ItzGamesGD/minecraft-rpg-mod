@@ -21,6 +21,7 @@
       "dev.itzgamesgd.rpgmod.gametest.combat.PackGameTests",
       "dev.itzgamesgd.rpgmod.gametest.combat.StatusGameTests",
       "dev.itzgamesgd.rpgmod.gametest.quest.QuestGameTests",
+      "dev.itzgamesgd.rpgmod.gametest.level.GrowthGameTests",
       "dev.itzgamesgd.rpgmod.gametest.level.HuntingGameTests"
     ],
     "fabric-client-gametest": [

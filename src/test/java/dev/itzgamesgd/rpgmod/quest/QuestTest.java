@@ -8,17 +8,28 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /** Decision 0036: the quest files point to what exists, in words that exist, and a broken one is refused. */
 class QuestTest {
     private static final Path RESOURCES = Path.of("src/main/resources");
+
+    /** Another feature's part, which adds itself when the mod starts. */
+    @BeforeAll
+    static void parts() {
+        Rules.effect("rpgmod:give_experience", fields -> {
+            fields.get("amount");
+            return ctx -> { };
+        });
+    }
 
     private static JsonElement json(String text) {
         return JsonParser.parseString(text);

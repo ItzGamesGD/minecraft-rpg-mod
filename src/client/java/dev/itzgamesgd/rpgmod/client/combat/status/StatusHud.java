@@ -19,7 +19,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.HumanoidArm;
 
-/** The bottom of the screen: a health bar in place of the hearts, mana in place of the food, money and weapon beside the hotbar. */
+/**
+ * The bottom of the screen: a health bar in place of the hearts, mana in place of the food, the level between them over
+ * its experience, and money and weapon beside the hotbar.
+ */
 public final class StatusHud {
     public static final StatusHud INSTANCE = new StatusHud();
     public static final Identifier PURSE = RpgIds.id("purse");
@@ -27,6 +30,8 @@ public final class StatusHud {
     private static final int BAR_HEIGHT = 10;
     /** Where the hearts and the food were. */
     private static final int BAR_TOP = 40;
+    private static final int EXPERIENCE_TOP = 29;
+    private static final int EXPERIENCE_HEIGHT = 5;
     private static final int HOTBAR_HALF = 91;
     private static final int BACK = 0x90100C08;
 
@@ -39,6 +44,9 @@ public final class StatusHud {
     public static void install() {
         HudElementRegistry.replaceElement(VanillaHudElements.HEALTH_BAR, hearts -> INSTANCE::health);
         HudElementRegistry.replaceElement(VanillaHudElements.FOOD_BAR, food -> INSTANCE::mana);
+        // The game's own experience is not shown and not used; its bar and number make room for ours.
+        HudElementRegistry.replaceElement(VanillaHudElements.INFO_BAR, bar -> INSTANCE::experience);
+        HudElementRegistry.removeElement(VanillaHudElements.EXPERIENCE_LEVEL);
         // One bar however much health there is, so what stands on it does not move up.
         HudStatusBarHeightRegistry.addLeft(VanillaHudElements.HEALTH_BAR, player -> BAR_HEIGHT);
         HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, PURSE, INSTANCE::purse);
@@ -71,13 +79,34 @@ public final class StatusHud {
                 (float) now.mana() / now.maxMana(), now.mana() + " / " + now.maxMana()));
     }
 
+    private void experience(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+        Minecraft minecraft = Minecraft.getInstance();
+        // Neither creative nor watching: whoever has the two bars above.
+        if (minecraft.gameMode == null || !minecraft.gameMode.canHurtPlayer()) return;
+        Font font = minecraft.font;
+        line.ifPresent(now -> {
+            bar(graphics, "bar_experience", graphics.guiWidth() / 2 - HOTBAR_HALF, graphics.guiHeight() - EXPERIENCE_TOP,
+                    2 * HOTBAR_HALF, EXPERIENCE_HEIGHT, now.needed() == 0 ? 1 : (float) now.experience() / now.needed());
+            // The level, with a plus while there are points to spend.
+            String level = Integer.toString(now.level());
+            int x = graphics.guiWidth() / 2 - font.width(level + (now.points() > 0 ? "+" : "")) / 2;
+            int y = graphics.guiHeight() - BAR_TOP + 1;
+            graphics.text(font, level, x, y, RpgStyle.ACCENT);
+            if (now.points() > 0) graphics.text(font, "+", x + font.width(level), y, RpgStyle.ENOUGH);
+        });
+    }
+
     /** A bar filled this far from 0 to 1, with words on it. Its height is always {@link #BAR_HEIGHT}. */
     static void bar(GuiGraphicsExtractor graphics, Font font, String fill, int x, int y, int width, float part, String text) {
-        RpgStyle.sprite(graphics, "bar", x, y, width, BAR_HEIGHT);
+        bar(graphics, fill, x, y, width, BAR_HEIGHT, part);
+        graphics.centeredText(font, text, x + width / 2, y + 1, RpgStyle.TEXT);
+    }
+
+    private static void bar(GuiGraphicsExtractor graphics, String fill, int x, int y, int width, int height, float part) {
+        RpgStyle.sprite(graphics, "bar", x, y, width, height);
         // Nearly nothing left still shows, and nothing left does not.
         int filled = part <= 0 ? 0 : Math.clamp(Math.round((width - 2) * part), 2, width - 2);
-        if (filled > 0) RpgStyle.sprite(graphics, fill, x + 1, y + 1, filled, BAR_HEIGHT - 2);
-        graphics.centeredText(font, text, x + width / 2, y + 1, RpgStyle.TEXT);
+        if (filled > 0) RpgStyle.sprite(graphics, fill, x + 1, y + 1, filled, height - 2);
     }
 
     private void purse(GuiGraphicsExtractor graphics, DeltaTracker delta) {

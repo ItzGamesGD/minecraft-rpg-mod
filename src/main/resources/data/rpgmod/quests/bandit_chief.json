@@ -69,6 +69,10 @@
   ],
   "rewards": [
     {
+      "type": "rpgmod:give_experience",
+      "amount": 150
+    },
+    {
       "type": "rpgmod:give_money",
       "amount": 200
     },

@@ -4,13 +4,14 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.itzgamesgd.rpgmod.client.combat.status.StatusHud;
 import dev.itzgamesgd.rpgmod.client.combat.status.StatusScreen;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 
 /**
- * Decision 0046 in a real world: the bars, the purse and the status window. Opt-in with {@code -Drpgmod.statusview=true}.
+ * Decisions 0046 and 0048 in a real world: the bars, the level, the purse and the status window, where points are spent. Opt-in with {@code -Drpgmod.statusview=true}.
  */
 public final class StatusViewClientTest implements FabricClientGameTest {
     @Override
@@ -48,13 +49,30 @@ public final class StatusViewClientTest implements FabricClientGameTest {
             run(server, "rpgmod moves unlock @p", "execute as @a run rpgmod mana 80");
             context.waitTicks(20);
             context.takeScreenshot("statusview-05-window-later");
+
+            ScreenClicks.click(context, "스탯");
+            context.takeScreenshot("statusview-06-stats-none");
+            run(server, "rpgmod level give @p 100");
+            context.waitTicks(20);
+            context.takeScreenshot("statusview-07-level-up");
+            ScreenClicks.click(context, "+");
+            ScreenClicks.click(context, "+");
+            context.waitFor(c -> StatusHud.INSTANCE.shown().orElseThrow().points() == 4);
+            context.waitTicks(80);
+            context.takeScreenshot("statusview-08-spent");
+            ScreenClicks.click(context, "상태");
+            context.takeScreenshot("statusview-09-status-page");
             context.getInput().pressKey(InputConstants.KEY_K);
             context.waitTicks(3);
             if (context.computeOnClient(c -> c.gui.screen() != null)) throw new AssertionError("the same key should close the window");
 
+            context.runOnClient(c -> c.gui.hud.getChat().clearMessages(false));
+            run(server, "rpgmod level give @p 200");
+            context.waitTicks(20);
+            context.takeScreenshot("statusview-10-hud");
             run(server, "gamemode creative @p");
             context.waitTicks(10);
-            context.takeScreenshot("statusview-06-creative");
+            context.takeScreenshot("statusview-11-creative");
             System.out.println("RPG_STATUSVIEW_COMPLETE");
         }
     }

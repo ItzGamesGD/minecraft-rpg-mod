@@ -5,6 +5,10 @@
   ],
   "effects": [
     {
+      "type": "rpgmod:give_experience",
+      "amount": 60
+    },
+    {
       "type": "rpgmod:give_money",
       "amount": {
         "min": 60,

@@ -4,7 +4,9 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassChoice;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassDefinition;
 import dev.itzgamesgd.rpgmod.combat.moves.MoveLessons;
+import dev.itzgamesgd.rpgmod.core.GrowthLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.Stat;
 import dev.itzgamesgd.rpgmod.core.WeaponLookup;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
@@ -13,6 +15,7 @@ import dev.itzgamesgd.rpgmod.core.ui.HudType;
 import dev.itzgamesgd.rpgmod.core.ui.RpgHuds;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
 import dev.itzgamesgd.rpgmod.core.ui.ScreenType;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -29,30 +32,34 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
 /**
  * What a player sees of themselves (decision 0046): the line at the bottom of the screen, and the window with
- * everything in it. Both follow what happens while they are up. {@code /rpgmod mana <amount>} is for operators.
+ * everything in it, where stat points are spent. Both follow what happens while they are up. {@code /rpgmod mana <amount>} is for operators.
  */
 public final class Status {
+    /** The window's one action: a point into the stat the argument names. */
+    public static final String SPEND = "spend";
     private static final int EVERY_TICKS = 5;
     private static volatile Status current;
 
     private final Vitals vitals;
+    private final GrowthLookup growth;
     private final Supplier<Optional<WeaponLookup>> weapons;
     private final HudType<StatusLine> hud = RpgHuds.register(RpgIds.id("status"), StatusLine.CODEC);
-    /** Nothing can be pressed in it. */
-    private final ScreenType<StatusView> screen = RpgScreens.register(RpgIds.id("status"), StatusView.CODEC, (player, action, argument) -> { });
+    private final ScreenType<StatusView> screen = RpgScreens.register(RpgIds.id("status"), StatusView.CODEC, this::pressed);
     private final Map<UUID, Optional<StatusLine>> lines = new HashMap<>();
     private final Map<UUID, StatusView> windows = new HashMap<>();
 
-    private Status(Vitals vitals, Supplier<Optional<WeaponLookup>> weapons) {
+    private Status(Vitals vitals, GrowthLookup growth, Supplier<Optional<WeaponLookup>> weapons) {
         this.vitals = vitals;
+        this.growth = growth;
         this.weapons = weapons;
     }
 
-    public static void install(ClassChoice classes, Supplier<Optional<WeaponLookup>> weapons) {
-        Status status = new Status(Vitals.install(classes), weapons);
+    public static void install(ClassChoice classes, GrowthLookup growth, Supplier<Optional<WeaponLookup>> weapons) {
+        Status status = new Status(Vitals.install(classes, growth), growth, weapons);
         current = status;
         PayloadTypeRegistry.serverboundPlay().register(StatusRequest.TYPE, StatusRequest.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(StatusRequest.TYPE, (request, context) -> status.open(context.player()));
@@ -110,6 +117,11 @@ public final class Status {
                 () -> player.sendOverlayMessage(Component.translatable("message.rpgmod.status.no_class")));
     }
 
+    private void pressed(ServerPlayer player, String action, String argument) {
+        if (!action.equals(SPEND) || !Stat.byId(argument).filter(stat -> growth.spend(player, stat)).isPresent()) return;
+        view(player).ifPresent(now -> show(player, now));
+    }
+
     private void show(ServerPlayer player, StatusView now) {
         if (RpgScreens.open(player, screen, now)) windows.put(player.getUUID(), now);
     }
@@ -118,19 +130,39 @@ public final class Status {
     public Optional<StatusLine> line(ServerPlayer player) {
         if (vitals.classOf(player).isEmpty()) return Optional.empty();
         Optional<WeaponLookup.Weapon> weapon = weapon(player);
-        return Optional.of(new StatusLine(vitals.mana(player), vitals.maxMana(player), profile(player).money(),
+        GrowthLookup.Growth grown = growth.of(player);
+        return Optional.of(new StatusLine(vitals.mana(player), vitals.maxMana(player),
+                grown.level(), grown.experience(), grown.needed(), grown.points(), profile(player).money(),
                 weapon.map(w -> w.item().getHoverName()), weapon.map(WeaponLookup.Weapon::level).orElse(0)));
     }
 
     /** Empty until there is a class. */
     public Optional<StatusView> view(ServerPlayer player) {
         return vitals.classOf(player).map(ClassDefinition::name).map(name -> new StatusView(
-                new StatusView.Body(name, Mth.ceil(player.getHealth()), Mth.ceil(player.getMaxHealth()), vitals.mana(player), vitals.maxMana(player),
-                        player.getArmorValue()),
-                weapon(player).map(w -> new StatusView.Weapon(w.item().copy(), w.level(), w.maxLevel(), w.attack())),
+                new StatusView.Body(name, Mth.ceil(player.getHealth()), Mth.ceil(player.getMaxHealth()), vitals.mana(player), vitals.maxMana(player)),
+                growth(player),
+                weapon(player).map(w -> new StatusView.Weapon(w.item().copy(), w.level(), w.maxLevel())),
                 profile(player).money(),
                 Materials.ids().stream().map(id -> new StatusView.Material(Materials.stack(id, 1), Materials.count(player.getInventory(), id))).toList(),
                 profile(player).unlocks().contains(MoveLessons.MOVES)));
+    }
+
+    private StatusView.Growth growth(ServerPlayer player) {
+        GrowthLookup.Growth now = growth.of(player);
+        return new StatusView.Growth(now.level(), now.experience(), now.needed(), now.points(), Arrays.stream(Stat.values())
+                .map(stat -> new StatusView.StatNow(stat, value(player, stat), now.spent().getOrDefault(stat, 0), growth.perPoint(stat))).toList());
+    }
+
+    private double value(ServerPlayer player, Stat stat) {
+        return switch (stat) {
+            case HEALTH -> player.getMaxHealth();
+            case HEALTH_REGEN -> vitals.recovery(player).health();
+            // With the class weapon, whatever is in the hand right now; without it only the player's own 1.
+            case ATTACK -> weapon(player).map(WeaponLookup.Weapon::attack).orElse(1.0) + growth.bonus(player, stat);
+            case DEFENSE -> player.getAttributeValue(Attributes.ARMOR);
+            case MANA -> vitals.maxMana(player);
+            case MANA_REGEN -> vitals.recovery(player).mana();
+        };
     }
 
     private Optional<WeaponLookup.Weapon> weapon(ServerPlayer player) {

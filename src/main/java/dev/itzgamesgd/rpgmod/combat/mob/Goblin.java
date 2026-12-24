@@ -101,7 +101,7 @@ public final class Goblin extends Monster implements Staggers {
     Goblin(EntityType<? extends Goblin> type, Level level, Kind kind) {
         super(type, level);
         this.kind = kind;
-        xpReward = 3;
+        xpReward = 0; // Experience comes from the hunting files (decision 0048).
     }
 
     public Kind kind() {

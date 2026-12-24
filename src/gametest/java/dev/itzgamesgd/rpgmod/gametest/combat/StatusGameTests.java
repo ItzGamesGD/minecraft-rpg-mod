@@ -123,7 +123,7 @@ public final class StatusGameTests {
         StatusLine line = Status.current().line(player).orElseThrow();
         ctx.assertTrue(line.money() == 350 && line.weaponLevel() == 4 && line.maxMana() == 100 && line.weapon().isPresent(), "the line is " + line);
         StatusView view = Status.current().view(player).orElseThrow();
-        ctx.assertTrue(view.weapon().orElseThrow().attack() > 6 && view.weapon().get().maxLevel() == 10, "the weapon is " + view.weapon());
+        ctx.assertTrue(view.weapon().orElseThrow().level() == 4 && view.weapon().get().maxLevel() == 10, "the weapon is " + view.weapon());
         ctx.assertTrue(view.materials().size() == 1 && view.materials().getFirst().count() == 7, "the materials are " + view.materials());
         ctx.assertTrue(!view.moves(), "no moves learned yet");
         ctx.assertTrue(view.equals(Status.current().view(player).orElseThrow()), "nothing changed, so the window is not sent again");
