@@ -18,7 +18,9 @@ public final class RpgContent {
             "quests",
             "materials",
             "smithing",
-            "classes");
+            "classes",
+            "moves",
+            "mobs");
 
     private RpgContent() {
     }

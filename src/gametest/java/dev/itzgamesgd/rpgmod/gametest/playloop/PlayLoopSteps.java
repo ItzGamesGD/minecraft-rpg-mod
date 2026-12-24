@@ -14,6 +14,7 @@ public final class PlayLoopSteps {
         return List.of(
                 new ClassStep(),
                 new GoblinStep(),
+                new MovesStep(),
                 new LapStep(),
                 new SmithStep(),
                 new SmithNpcStep(),

@@ -2,9 +2,12 @@ package dev.itzgamesgd.rpgmod.client;
 
 import dev.itzgamesgd.rpgmod.RpgMod;
 import dev.itzgamesgd.rpgmod.client.combat.ClassScreen;
+import dev.itzgamesgd.rpgmod.client.combat.MoveKeys;
 import dev.itzgamesgd.rpgmod.client.combat.mob.GoblinRenderer;
 import dev.itzgamesgd.rpgmod.client.gear.SmithingScreen;
 import dev.itzgamesgd.rpgmod.client.npc.DialogueScreen;
+import dev.itzgamesgd.rpgmod.client.quest.ObjectiveHud;
+import dev.itzgamesgd.rpgmod.client.ui.ClientHuds;
 import dev.itzgamesgd.rpgmod.client.ui.ClientScreens;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassSelection;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassView;
@@ -15,8 +18,11 @@ import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingView;
 import dev.itzgamesgd.rpgmod.npc.DialogueView;
 import dev.itzgamesgd.rpgmod.npc.NpcModule;
+import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 
 public final class RpgModClient implements ClientModInitializer {
     @Override
@@ -31,6 +37,11 @@ public final class RpgModClient implements ClientModInitializer {
         for (Goblin.Kind kind : Goblin.Kind.values()) {
             EntityRendererRegistry.register(Goblins.type(kind), context -> new GoblinRenderer(context, kind));
         }
+        ClientHuds.install();
+        ObjectiveHud objective = new ObjectiveHud();
+        ClientHuds.register(QuestModule.guidance().hud(), objective::show);
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, QuestModule.guidance().hud().id(), objective);
+        MoveKeys.install();
         RpgMod.LOGGER.info("rpgmod client initialization complete.");
     }
 }

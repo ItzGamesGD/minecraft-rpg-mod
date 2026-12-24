@@ -1,0 +1,195 @@
+package dev.itzgamesgd.rpgmod.combat.moves;
+
+import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.data.DataFolder;
+import dev.itzgamesgd.rpgmod.core.data.DataFolders;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Dodge and parry, the moves every class has (decision 0034). The client only says that a key was pressed; what comes
+ * of it, and of every blow, is decided here on the server. Blows come in through the game's own damage, so this
+ * works against every mob.
+ */
+public final class CombatMoves {
+    private static final Identifier SHARED = RpgIds.id("shared");
+    private static final Identifier COUNTER = RpgIds.id("counter");
+
+    private static volatile CombatMoves current;
+
+    private final DataFolder<MoveRules> files = DataFolders.register("moves", (id, json) -> MoveRules.parse(json), (all, problem) -> {
+        if (!all.containsKey(SHARED)) problem.accept("the file shared.json is missing");
+        all.keySet().stream().filter(id -> !id.equals(SHARED) && !DataFolders.has("classes", id))
+                .forEach(id -> problem.accept(id + " is neither shared nor a class"));
+    });
+    private final Map<UUID, MoveState> states = new HashMap<>();
+
+    private CombatMoves() {
+    }
+
+    /** Registers the moves, their message and what opens them. Called once by the combat module. */
+    public static CombatMoves install() {
+        CombatMoves moves = new CombatMoves();
+        current = moves;
+        PayloadTypeRegistry.serverboundPlay().register(MovePress.TYPE, MovePress.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(MovePress.TYPE, (press, context) -> moves.press(context.player(), press));
+        ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> moves.states.remove(listener.getPlayer().getUUID()));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> moves.states.clear());
+        ServerTickEvents.END_SERVER_TICK.register(moves::closeCounters);
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+                !(entity instanceof ServerPlayer player) || moves.blow(player, source) == MoveState.Outcome.HIT);
+        ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, dealt, taken, blocked) -> {
+            if (taken > 0) moves.struck(entity, source);
+        });
+        // The blow that kills is not reported as damage.
+        ServerLivingEntityEvents.AFTER_DEATH.register(moves::struck);
+        MoveLessons.install();
+        return moves;
+    }
+
+    /** The installed moves, for mobs and tests. */
+    public static CombatMoves current() {
+        return current;
+    }
+
+    /** The numbers that count for this player: their class's own, if it has any, or everyone's. */
+    public MoveRules rules(ServerPlayer player) {
+        return PlayerProfiles.of(player.level().getServer()).get(player.getUUID()).classId().flatMap(id -> files.get(RpgIds.id(id)))
+                .or(() -> files.get(SHARED)).orElse(MoveRules.FALLBACK);
+    }
+
+    /** Does the move if it is open to the player and ready. */
+    public boolean press(ServerPlayer player, MovePress press) {
+        if (player.isDeadOrDying() || player.isSpectator() || player.isSleeping() || player.isPassenger()) return false;
+        PlayerProfile profile = PlayerProfiles.of(player.level().getServer()).get(player.getUUID());
+        if (!profile.unlocks().contains(MoveLessons.MOVES)) {
+            player.sendOverlayMessage(Component.translatable("message.rpgmod.moves.locked"));
+            return false;
+        }
+        MoveRules rules = rules(player);
+        MoveState state = states.computeIfAbsent(player.getUUID(), id -> new MoveState());
+        int now = now(player);
+        if (press.parry()) {
+            if (!state.parry(rules, now)) return false;
+            MoveCues.GUARD.play(player, 0.7);
+            return true;
+        }
+        // Pushing off needs ground; in the air the same push would carry five times as far.
+        if (!player.onGround() || !state.dodge(rules, now)) return false;
+        slide(player, press, rules.dodge().distance());
+        MoveCues.DODGE.play(player, 0.1);
+        return true;
+    }
+
+    /** Pushes the player's own client, which moves them past walls and up steps as walking does. */
+    private static void slide(ServerPlayer player, MovePress press, double distance) {
+        // Standing still, it goes back.
+        int forward = press.forward() == 0 && press.right() == 0 ? -1 : press.forward();
+        Vec3 ahead = Vec3.directionFromRotation(0, player.getYRot());
+        Vec3 way = ahead.scale(forward).add(new Vec3(-ahead.z, 0, ahead.x).scale(press.right())).normalize();
+        // Each tick keeps this much of the speed, so all ticks together make the distance.
+        float slip = player.level().getBlockState(player.getBlockPosBelowThatAffectsMyMovement()).getBlock().getFriction() * 0.91F;
+        Vec3 push = way.scale(distance * (1 - Mth.clamp(slip, 0, 0.95F)));
+        player.connection.send(new ClientboundSetEntityMotionPacket(player.getId(), new Vec3(push.x, player.getDeltaMovement().y, push.z)));
+    }
+
+    /** What becomes of damage on its way to a player. Only a mob's blow can be answered, not a fall or fire. */
+    private MoveState.Outcome blow(ServerPlayer player, DamageSource source) {
+        MoveState state = states.get(player.getUUID());
+        if (state == null || !(source.getEntity() instanceof Mob mob)) return MoveState.Outcome.HIT;
+        boolean parryable = source.getDirectEntity() == mob && !source.is(DamageTypeTags.IS_EXPLOSION) && !source.is(DamageTypeTags.BYPASSES_SHIELD);
+        return answer(player, state, mob, parryable);
+    }
+
+    /**
+     * A mob tells this when its blow found nobody within reach any more. Someone who has just slid out of it has dodged
+     * it as well as someone who slid through it.
+     */
+    public void whiffed(Mob mob, LivingEntity target, double reach) {
+        if (!(target instanceof ServerPlayer player)) return;
+        MoveState state = states.get(player.getUUID());
+        if (state == null || !state.sliding(now(player)) || mob.distanceTo(player) > reach + rules(player).dodge().distance() + 1) return;
+        answer(player, state, mob, false);
+    }
+
+    private MoveState.Outcome answer(ServerPlayer player, MoveState state, Mob mob, boolean parryable) {
+        MoveRules rules = rules(player);
+        MoveState.Outcome outcome = state.blow(rules, now(player), parryable);
+        if (outcome == MoveState.Outcome.DODGED) {
+            setCounter(player, rules.counter().damage());
+            MoveCues.DODGED.play(player, 0.5);
+            player.sendOverlayMessage(Component.translatable("message.rpgmod.moves.dodged"));
+        } else if (outcome == MoveState.Outcome.PARRIED) {
+            stagger(mob, player, rules.parry().staggerTicks(), rules.parry().damageTaken());
+            MoveCues.PARRIED.play(player, 0.7);
+            player.sendOverlayMessage(Component.translatable("message.rpgmod.moves.parried"));
+        }
+        return outcome;
+    }
+
+    /** A blow of the player's own landed: if it was the counter, it staggers and the counter is used up. */
+    private void struck(LivingEntity target, DamageSource source) {
+        if (!(target instanceof Mob mob) || !(source.getEntity() instanceof ServerPlayer player) || source.getDirectEntity() != player) return;
+        MoveState state = states.get(player.getUUID());
+        if (state == null || !state.counterOpen(now(player))) return;
+        state.counterUsed();
+        setCounter(player, 1);
+        stagger(mob, player, rules(player).counter().staggerTicks(), 1);
+        MoveCues.COUNTER.play(mob, 0.6);
+    }
+
+    private static void stagger(Mob mob, ServerPlayer from, int ticks, double damageTaken) {
+        if (mob instanceof Staggers staggers) staggers.stagger(ticks, damageTaken);
+        // Others are at least pushed back.
+        else mob.push(new Vec3(mob.getX() - from.getX(), 0, mob.getZ() - from.getZ()).normalize().scale(0.6).add(0, 0.2, 0));
+    }
+
+    private void closeCounters(MinecraftServer server) {
+        states.forEach((id, state) -> {
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if (player != null && !state.counterOpen(server.getTickCount())) setCounter(player, 1);
+        });
+    }
+
+    /** The counter is a stronger attack while it is open, so the game's own blow, with its charge and armor, delivers it. */
+    private static void setCounter(ServerPlayer player, double damage) {
+        AttributeInstance attack = player.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (attack == null) return;
+        if (damage > 1) attack.addOrUpdateTransientModifier(new AttributeModifier(COUNTER, damage - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        else attack.removeModifier(COUNTER);
+    }
+
+    /** Whether the player's next blow is a counter. For tests. */
+    public boolean counterOpen(ServerPlayer player) {
+        MoveState state = states.get(player.getUUID());
+        return state != null && state.counterOpen(now(player));
+    }
+
+    private static int now(ServerPlayer player) {
+        return ((ServerLevel) player.level()).getServer().getTickCount();
+    }
+}

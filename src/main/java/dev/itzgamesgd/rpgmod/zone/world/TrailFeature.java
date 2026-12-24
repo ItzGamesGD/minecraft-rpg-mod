@@ -14,20 +14,26 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.StandingSignBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.storage.TagValueInput;
 
 /**
  * Draws the layout's trails (decision 0032): a dirt road that is dug into rises and banked over dips so that it climbs
- * gently, a plank bridge over water, and a lantern every so often. Runs once per chunk after the borders,
+ * gently, a plank bridge over water, a lantern every so often, and the signposts the layout names. Runs once per chunk after the borders,
  * so rivers are there already, and before the trees, which find no soil on it. A second time, {@code clearing}, it runs
  * after the trees and cuts away the leaves that hang into the road.
  */
@@ -159,7 +165,20 @@ public record TrailFeature(boolean clearing) implements Feature {
         }
         for (int point = LAMP_EVERY; point < trail.way().size(); point += LAMP_EVERY) {
             int side = point / LAMP_EVERY % 2 == 0 ? 1 : -1;
-            placed |= lamp(level, profile, layout, trail, chunk, pos, trail.beside(point, side * (half + 1.6)));
+            BlockPos foot = foot(level, profile, layout, trail, chunk, trail.beside(point, side * (half + 1.6)));
+            if (foot == null) continue;
+            level.setBlock(foot, Blocks.SPRUCE_FENCE.defaultBlockState(), 2);
+            level.setBlock(foot.above(), Blocks.SPRUCE_FENCE.defaultBlockState(), 2);
+            level.setBlock(foot.above(2), Blocks.LANTERN.defaultBlockState(), 2);
+            placed = true;
+        }
+        for (Trail.Sign sign : trail.signs()) {
+            // Between two lanterns, never in the place of one.
+            int point = sign.point() % LAMP_EVERY == 0 ? sign.point() - 1 : sign.point();
+            BlockPos foot = foot(level, profile, layout, trail, chunk, trail.beside(point, half + 1.6));
+            if (foot == null) continue;
+            signpost(level, foot, sign, trail.way().get(point - 1), trail.way().get(Math.min(point + 1, trail.way().size() - 1)));
+            placed = true;
         }
         return placed;
     }
@@ -247,23 +266,45 @@ public record TrailFeature(boolean clearing) implements Feature {
         return true;
     }
 
-    private static boolean lamp(WorldGenLevel level, Profile profile, RegionLayout layout, Trail trail, ChunkPos chunk, BlockPos.MutableBlockPos pos, RegionLayout.Point at) {
+    /** A post with a sign on it that faces whoever comes from {@code from}. */
+    private static void signpost(WorldGenLevel level, BlockPos foot, Trail.Sign sign, RegionLayout.Point from, RegionLayout.Point to) {
+        double yaw = Math.toDegrees(Math.atan2(to.x() - from.x(), from.z() - to.z()));
+        level.setBlock(foot, Blocks.SPRUCE_FENCE.defaultBlockState(), 2);
+        level.setBlock(foot.above(), Blocks.SPRUCE_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION, Math.floorMod(Math.round(yaw / 22.5), 16)), 2);
+        BlockEntity board = level.getBlockEntity(foot.above());
+        if (board == null) return;
+        ListTag lines = new ListTag();
+        for (int i = 0; i < 4; i++) {
+            CompoundTag line = new CompoundTag();
+            if (i < 2) line.putString("translate", sign.text() + "." + i);
+            else line.putString("text", "");
+            lines.add(line);
+        }
+        CompoundTag front = new CompoundTag();
+        front.put("messages", lines);
+        // Light letters with a rim: dark ones cannot be read in passing.
+        front.putString("color", "white");
+        front.putBoolean("has_glowing_text", true);
+        CompoundTag data = new CompoundTag();
+        data.put("front_text", front);
+        board.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), data));
+    }
+
+    /** Where a post beside the road stands: its first free block, or null if it belongs to another chunk or has no room. */
+    private static BlockPos foot(WorldGenLevel level, Profile profile, RegionLayout layout, Trail trail, ChunkPos chunk, RegionLayout.Point at) {
         int x = at.blockX();
         int z = at.blockZ();
-        if (x >> 4 != chunk.x() || z >> 4 != chunk.z() || onRiver(layout, x, z)) return false;
+        if (x >> 4 != chunk.x() || z >> 4 != chunk.z() || onRiver(layout, x, z)) return null;
         // Not in the road itself, where it bends back on this spot.
-        if (trail.nearest(x + 0.5, z + 0.5, trail.width() / 2 + 1.0) != null) return false;
+        if (trail.nearest(x + 0.5, z + 0.5, trail.width() / 2 + 1.0) != null) return null;
         // Towns have their own.
-        if (layout.placeAt(x, z).isPresent()) return false;
+        if (layout.placeAt(x, z).isPresent()) return null;
         int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
-        if (level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) > floor) return false;
+        if (level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) > floor) return null;
         // On the bank as it is now, not on the land that was there before.
         Trail.Spot spot = trail.nearest(x + 0.5, z + 0.5, trail.width() / 2 + SHOULDER);
         int top = spot == null ? floor : top(spot, trail.width() / 2, profile.at(spot.along()), floor);
-        level.setBlock(pos.set(x, top, z), Blocks.SPRUCE_FENCE.defaultBlockState(), 2);
-        level.setBlock(pos.set(x, top + 1, z), Blocks.SPRUCE_FENCE.defaultBlockState(), 2);
-        level.setBlock(pos.set(x, top + 2, z), Blocks.LANTERN.defaultBlockState(), 2);
-        return true;
+        return new BlockPos(x, top, z);
     }
 
     /** An even random number from 0 to 1 that belongs to the column. */

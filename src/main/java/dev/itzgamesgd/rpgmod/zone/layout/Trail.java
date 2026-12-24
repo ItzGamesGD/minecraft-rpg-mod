@@ -7,12 +7,25 @@ import java.util.List;
  * A road over the land (decision 0032), as a line of points {@link #STEP} blocks apart. It runs through the spots the
  * layout names and sways a little between them, so that it does not look drawn with a ruler. Plain Java.
  */
-public record Trail(String id, double width, List<RegionLayout.Point> way) {
+public record Trail(String id, double width, List<RegionLayout.Point> way, List<Sign> signs) {
     /** Blocks between two points of the way. */
     public static final double STEP = 4.0;
     /** The farthest the road strays from the straight line, and the length of one sway. */
     private static final double SWAY = 9.0;
     private static final double SWAY_LENGTH = 110.0;
+
+    /**
+     * A signpost beside the road, for whoever comes along it from its start (decision 0034).
+     *
+     * @param at   blocks along the way
+     * @param text the start of its translation keys: {@code <text>.0} and {@code <text>.1} are its two lines
+     */
+    public record Sign(int at, String text) {
+        /** The point of the way it stands at. */
+        public int point() {
+            return (int) Math.round(at / STEP);
+        }
+    }
 
     /** The spot of the road nearest to a column: how far it is, and where along the way, in points. */
     public record Spot(double distance, double along) {
@@ -20,12 +33,16 @@ public record Trail(String id, double width, List<RegionLayout.Point> way) {
 
     public Trail {
         way = List.copyOf(way);
+        signs = List.copyOf(signs);
         if (way.size() < 2) throw new IllegalArgumentException("trail " + id + " needs at least two spots");
         if (width < 1.0 || width > 16.0) throw new IllegalArgumentException("trail " + id + ": width must be in [1, 16]");
+        for (Sign sign : signs) {
+            if (sign.point() < 1 || sign.point() >= way.size()) throw new IllegalArgumentException("trail " + id + ": no sign can stand at " + sign.at());
+        }
     }
 
     /** The road through these spots, in order. They are in world directions: a place turned by its facing needs them moved by hand. */
-    static Trail through(String id, double width, List<RegionLayout.Point> spots) {
+    static Trail through(String id, double width, List<RegionLayout.Point> spots, List<Sign> signs) {
         if (spots.size() < 2) throw new IllegalArgumentException("trail " + id + " needs at least two spots");
         List<RegionLayout.Point> way = new ArrayList<>();
         for (int i = 0; i + 1 < spots.size(); i++) {
@@ -46,7 +63,7 @@ public record Trail(String id, double width, List<RegionLayout.Point> way) {
             }
         }
         way.add(spots.getLast());
-        return new Trail(id, width, way);
+        return new Trail(id, width, way, signs);
     }
 
     /** The nearest spot of the road, or null if it is farther than {@code within}. */

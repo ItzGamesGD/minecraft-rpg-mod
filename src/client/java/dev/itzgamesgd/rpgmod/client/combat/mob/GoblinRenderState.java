@@ -7,4 +7,6 @@ import net.minecraft.world.entity.AnimationState;
 public final class GoblinRenderState extends LivingEntityRenderState {
     final AnimationState swinging = new AnimationState();
     final AnimationState hopping = new AnimationState();
+    float swingSpeed = 1;
+    boolean staggered;
 }

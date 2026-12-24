@@ -1,6 +1,5 @@
 package dev.itzgamesgd.rpgmod.client.combat.mob;
 
-import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import java.util.function.Function;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.EntityModel;
@@ -35,7 +34,12 @@ public final class GoblinModel extends EntityModel<GoblinRenderState> {
         body.xRot += 0.03F * breath;
         head.xRot -= 0.03F * breath;
         if (!state.hopping.isStarted()) run.applyWalk(state.walkAnimationPos, state.walkAnimationSpeed, 1.1F, 2.2F);
-        attack.apply(state.swinging, state.ageInTicks, Goblin.SWING_SPEED);
+        attack.apply(state.swinging, state.ageInTicks, state.swingSpeed);
         hop.apply(state.hopping, state.ageInTicks);
+        if (!state.staggered) return;
+        // Bent over and swaying.
+        body.xRot += 0.35F;
+        body.zRot += 0.12F * Mth.sin(state.ageInTicks * 0.35F);
+        head.xRot += 0.4F;
     }
 }

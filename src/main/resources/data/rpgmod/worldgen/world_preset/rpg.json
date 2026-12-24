@@ -216,6 +216,12 @@
                   { "place": "forest_village", "x": 0, "z": 66 },
                   { "place": "forest_village", "x": 0, "z": -66 },
                   { "place": "plains_town", "x": 0, "z": 92 }
+                ],
+                "signs": [
+                  { "at": 36, "text": "sign.rpgmod.road.village" },
+                  { "at": 130, "text": "sign.rpgmod.road.goblins" },
+                  { "at": 220, "text": "sign.rpgmod.road.arm" },
+                  { "at": 315, "text": "sign.rpgmod.road.learn" }
                 ]
               }
             ],

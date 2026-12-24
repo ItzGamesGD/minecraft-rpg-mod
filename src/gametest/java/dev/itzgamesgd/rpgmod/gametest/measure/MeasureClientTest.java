@@ -1,0 +1,282 @@
+package dev.itzgamesgd.rpgmod.gametest.measure;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
+import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
+import dev.itzgamesgd.rpgmod.core.event.MobKilled;
+import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
+import dev.itzgamesgd.rpgmod.core.item.Materials;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.gametest.npc.RpgWorldView;
+import dev.itzgamesgd.rpgmod.zone.RpgWorld;
+import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
+import dev.itzgamesgd.rpgmod.zone.layout.Trail;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import java.util.TreeMap;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+/**
+ * Numbers for balancing, from a simple bot that plays with the real keys (decision 0034). It proves nothing and fails
+ * only when it cannot play. {@code -Drpgmod.measure=kill}: how long each goblin takes at +0, +3 and +5, trading blows
+ * or parrying. {@code -Drpgmod.measure=road}: from the glade to the capital in {@code -Drpgmod.measure.minutes}
+ * (default 20; 0 walks straight there), and what it earned on the way.
+ */
+public final class MeasureClientTest implements FabricClientGameTest {
+    private static final int ROUNDS = 5;
+
+    /** What the bot knows each tick. The target is the nearest enemy it may fight. */
+    private record View(double x, double y, double z, float health, float charge, double targetX, double targetY, double targetZ,
+                        double targetDistance, boolean winding, boolean staggered) {
+        boolean hasTarget() {
+            return targetDistance < 1000;
+        }
+    }
+
+    private ClientGameTestContext context;
+    private TestDedicatedServerContext server;
+    private boolean forward;
+
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        String what = System.getProperty("rpgmod.measure", "");
+        if (what.isEmpty()) {
+            System.out.println("RPG_MEASURE_SKIPPED (set -Drpgmod.measure=kill or road to run)");
+            return;
+        }
+        this.context = context;
+        System.setProperty("rpgmod.classSelect.autoOpen", "false");
+        if (what.equals("kill")) kill();
+        else road(Integer.getInteger("rpgmod.measure.minutes", 20));
+        System.out.println("RPG_MEASURE_COMPLETE");
+    }
+
+    // ---- kill times
+
+    private void kill() {
+        Properties properties = new Properties();
+        properties.setProperty("online-mode", "false");
+        properties.setProperty("difficulty", "normal");
+        properties.setProperty("spawn-monsters", "false");
+        try (TestDedicatedServerContext started = context.worldBuilder().createServer(properties);
+             TestDedicatedServerConnection connection = started.connect()) {
+            server = started;
+            begin();
+            server.runOnServer(s -> {
+                for (BlockPos at : BlockPos.betweenClosed(-24, 100, -24, 24, 100, 24)) s.overworld().setBlockAndUpdate(at, Blocks.SMOOTH_STONE.defaultBlockState());
+                RpgWorldView.command(s, "rpgmod moves unlock @a[limit=1]");
+            });
+            for (int level : new int[] {0, 3, 5}) {
+                command("execute as @a run rpgmod smith set " + level);
+                for (Goblin.Kind kind : Goblin.Kind.values()) {
+                    for (boolean parry : new boolean[] {false, true}) fights(level, kind, parry);
+                }
+            }
+        }
+    }
+
+    private void fights(int level, Goblin.Kind kind, boolean parry) {
+        int ticks = 0;
+        int blows = 0;
+        float hurt = 0;
+        for (int round = 0; round < ROUNDS; round++) {
+            server.runOnServer(s -> {
+                RpgWorldView.command(s, "kill @e[type=!minecraft:player]");
+                ServerPlayer player = RpgWorldView.player(s);
+                player.teleportTo(s.overworld(), 0.5, 101, 0.5, java.util.Set.of(), 0, 0, true);
+                player.setHealth(20);
+                player.getFoodData().setFoodLevel(17);
+                player.getFoodData().setSaturation(0);
+                Goblin goblin = Goblins.type(kind).spawn(s.overworld(), new BlockPos(0, 101, 7), EntitySpawnReason.COMMAND);
+                goblin.setTarget(player);
+            });
+            context.waitTicks(3);
+            int from = -1;
+            int winding = 0;
+            int strike = server.computeOnServer(s -> Goblins.pattern(kind).strike());
+            for (int tick = 0; tick < 1200; tick++) {
+                View view = look(12);
+                if (!view.hasTarget()) {
+                    ticks += tick - from;
+                    break;
+                }
+                // It counts from the moment they are in each other's reach.
+                if (from < 0 && view.targetDistance < 3) from = tick;
+                if (tick == 1199) throw new AssertionError(kind + " at +" + level + " would not die");
+                winding = view.winding ? winding + 1 : 0;
+                face(view.targetX, view.targetY, view.targetZ, view);
+                walk(view.targetDistance > 2.4);
+                if (parry && winding == strike - 4) context.getInput().pressKey(InputConstants.KEY_R);
+                else if (view.targetDistance < 2.9 && view.charge >= 1 && (!parry || view.staggered || winding == 0)) {
+                    context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+                    blows++;
+                } else context.waitTick();
+            }
+            walk(false);
+            hurt += 20 - server.computeOnServer(s -> RpgWorldView.player(s).getHealth());
+        }
+        System.out.printf("RPG_MEASURE kill +%d %s %s: %.1f blows, %.2f s, %.1f damage taken%n", level, kind, parry ? "parrying" : "trading",
+                (double) blows / ROUNDS, ticks / 20.0 / ROUNDS, hurt / ROUNDS);
+    }
+
+    // ---- the road
+
+    private void road(int minutes) {
+        Map<String, Integer> kills = new TreeMap<>();
+        RpgEvents.listen(MobKilled.class, e -> kills.merge(BuiltInRegistries.ENTITY_TYPE.getKey(e.mob().getType()).getPath(), 1, Integer::sum));
+        try (TestDedicatedServerContext started = RpgWorldView.create(context, "normal");
+             TestDedicatedServerConnection connection = started.connect()) {
+            server = started;
+            begin();
+            RegionLayout layout = server.computeOnServer(s -> RpgWorld.layout(s).orElseThrow());
+            Trail road = layout.trails().getFirst();
+            RegionLayout.Point village = layout.places().stream().filter(p -> p.id().equals("forest_village")).findFirst().map(layout::centerOf).orElseThrow();
+            // The last point before the village: the bot hunts between here and the glade.
+            int gate = 0;
+            while (Math.hypot(road.way().get(gate).x() - village.x(), road.way().get(gate).z() - village.z()) > 74) gate++;
+            int end = minutes * 60 * 20;
+            // Walking the rest takes about 4.3 blocks a second.
+            int leave = Math.max(0, end - (int) ((road.way().size() - gate) * Trail.STEP / 4.3 * 20) - 1200);
+            int next = 2;
+            int step = 1;
+            int stuck = 0;
+            int rescued = 0;
+            int rested = 0;
+            double lastX = 0;
+            double lastZ = 0;
+            float health = 20;
+            float hurt = 0;
+            int tick = 0;
+            int arrivedVillage = -1;
+            for (; next < road.way().size(); tick++) {
+                if (tick > 60 * 60 * 20) throw new AssertionError("the bot never arrived, at point " + next);
+                View view = look(minutes == 0 ? 7 : 24);
+                hurt += Math.max(0, health - view.health);
+                health = view.health;
+                if (health < 8) {
+                    // Rests: what bread and a retreat would do.
+                    server.runOnServer(s -> RpgWorldView.player(s).setHealth(20));
+                    health = 20;
+                    rested++;
+                }
+                if (tick % 1200 == 0) {
+                    server.runOnServer(s -> RpgWorldView.player(s).getFoodData().setFoodLevel(18));
+                    report("minute " + tick / 1200, kills, hurt, rested, rescued);
+                }
+                RegionLayout.Point goal = road.way().get(next);
+                if (Math.hypot(goal.x() - view.x, goal.z() - view.z) < 3) {
+                    next += step;
+                    if (minutes > 0 && tick < leave && next >= gate) step = -1;
+                    if (next <= 2) step = 1;
+                    if (tick >= leave) step = 1;
+                    if (arrivedVillage < 0 && next >= gate) arrivedVillage = tick;
+                    continue;
+                }
+                if (view.hasTarget()) {
+                    face(view.targetX, view.targetY, view.targetZ, view);
+                    walk(view.targetDistance > 2.4);
+                    if (view.targetDistance < 2.9 && view.charge >= 1) {
+                        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+                        stuck = 0;
+                    } else context.waitTick();
+                } else {
+                    face(goal.x(), view.y + 1.6, goal.z(), view);
+                    walk(true);
+                    context.waitTick();
+                }
+                if (tick % 10 != 0) continue;
+                boolean moved = Math.hypot(view.x - lastX, view.z - lastZ) > 0.6;
+                lastX = view.x;
+                lastZ = view.z;
+                stuck = moved ? 0 : stuck + 1;
+                if (stuck > 0 && stuck < 12) context.getInput().holdKeyFor(o -> o.keyJump, 2);
+                if (stuck >= 12) {
+                    // Behind a tree or in a hole: back onto the road.
+                    server.runOnServer(s -> {
+                        ServerLevel level = s.overworld();
+                        int x = (int) Math.floor(goal.x());
+                        int z = (int) Math.floor(goal.z());
+                        level.getChunk(x >> 4, z >> 4);
+                        RpgWorldView.player(s).teleportTo(level, x + 0.5, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5, java.util.Set.of(), 0, 0, true);
+                    });
+                    rescued++;
+                    stuck = 0;
+                }
+            }
+            walk(false);
+            report("arrived after " + tick / 1200.0 + " minutes, at the village after " + arrivedVillage / 1200.0, kills, hurt, rested, rescued);
+        }
+    }
+
+    private void report(String when, Map<String, Integer> kills, float hurt, int rested, int rescued) {
+        String earned = server.computeOnServer(s -> {
+            ServerPlayer player = RpgWorldView.player(s);
+            return PlayerProfiles.of(s).get(player.getUUID()).money() + " money, " + Materials.count(player.getInventory(), "iron_scrap") + " scrap";
+        });
+        System.out.println("RPG_MEASURE road " + when + ": kills " + kills + ", " + earned + ", damage taken " + Math.round(hurt) + ", rests " + rested + ", rescued " + rescued);
+    }
+
+    // ---- hands and eyes
+
+    private void begin() {
+        context.waitFor(c -> c.player != null && c.level != null);
+        context.runOnClient(c -> c.options.renderDistance().set(4));
+        command("execute as @a run rpgmod class choose swordsman");
+        server.runOnServer(s -> RpgWorldView.player(s).setGameMode(GameType.SURVIVAL));
+        context.waitTicks(20);
+        context.runOnClient(c -> c.player.getInventory().setSelectedSlot(0));
+    }
+
+    private void command(String text) {
+        server.runOnServer(s -> RpgWorldView.command(s, text));
+    }
+
+    private View look(double sight) {
+        return server.computeOnServer(s -> view(s, sight));
+    }
+
+    private static View view(MinecraftServer s, double sight) {
+        ServerPlayer player = RpgWorldView.player(s);
+        List<LivingEntity> enemies = player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(sight, 6, sight),
+                e -> e instanceof Enemy && e.isAlive() && (player.hasLineOfSight(e) || e.distanceTo(player) < 4));
+        LivingEntity target = enemies.stream().min(Comparator.comparingDouble(e -> e.distanceTo(player))).orElse(null);
+        if (target == null) return new View(player.getX(), player.getY(), player.getZ(), player.getHealth(), player.getAttackStrengthScale(0), 0, 0, 0, 9999, false, false);
+        Goblin goblin = target instanceof Goblin g ? g : null;
+        return new View(player.getX(), player.getY(), player.getZ(), player.getHealth(), player.getAttackStrengthScale(0), target.getX(),
+                target.getY() + target.getBbHeight() * 0.6, target.getZ(), target.distanceTo(player), goblin != null && goblin.windingUp(), goblin != null && goblin.staggered());
+    }
+
+    private void face(double x, double y, double z, View from) {
+        double dx = x - from.x;
+        double dz = z - from.z;
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        float pitch = (float) -Math.toDegrees(Math.atan2(y - from.y - 1.62, Math.hypot(dx, dz)));
+        context.runOnClient(c -> {
+            c.player.setYRot(yaw);
+            c.player.setXRot(pitch);
+        });
+    }
+
+    private void walk(boolean go) {
+        if (go == forward) return;
+        forward = go;
+        if (go) context.getInput().holdKey(o -> o.keyUp);
+        else context.getInput().releaseKey(o -> o.keyUp);
+    }
+}

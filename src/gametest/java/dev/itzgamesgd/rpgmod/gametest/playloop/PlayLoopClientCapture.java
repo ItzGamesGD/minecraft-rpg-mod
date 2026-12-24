@@ -56,7 +56,7 @@ public final class PlayLoopClientCapture implements FabricClientGameTest {
     }
 
     /** Shows the game in the given language (Korean by default), so the screenshots read as players see them. */
-    private static void useLanguage(ClientGameTestContext context, String code) {
+    public static void useLanguage(ClientGameTestContext context, String code) {
         CompletableFuture<Void> reload = context.computeOnClient(c -> {
             if (c.options.languageCode.equals(code)) return CompletableFuture.<Void>completedFuture(null);
             c.options.languageCode = code;

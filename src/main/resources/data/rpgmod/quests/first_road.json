@@ -1,0 +1,17 @@
+{
+  "category": "main",
+  "stages": [
+    {
+      "text": "quest.rpgmod.first_road.village",
+      "target": "forest_village",
+      "event": "rpgmod:place_entered",
+      "match": { "place": "forest_village" }
+    },
+    {
+      "text": "quest.rpgmod.first_road.kingdom",
+      "target": "plains_town",
+      "event": "rpgmod:place_entered",
+      "match": { "place": "plains_town" }
+    }
+  ]
+}

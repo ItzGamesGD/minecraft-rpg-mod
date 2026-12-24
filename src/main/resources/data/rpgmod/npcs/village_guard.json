@@ -1,0 +1,12 @@
+{
+  "name": "npc.rpgmod.village_guard",
+  "place": "forest_village",
+  "offset": [
+    3,
+    54
+  ],
+  "yaw": 0,
+  "dialogue": "village_guard",
+  "skin": "city_guard",
+  "hand": "minecraft:iron_spear"
+}

@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.gametest.npc;
 
+import dev.itzgamesgd.rpgmod.gametest.playloop.PlayLoopClientCapture;
 import java.util.Properties;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
@@ -17,7 +18,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
 
 /** What the client tests that look around in the real 'RPG' world share. */
-final class RpgWorldView {
+public final class RpgWorldView {
     static final int CHUNK_TIMEOUT = 20 * 240;
     /** Another one with {@code -Drpgmod.view.seed}: the places stay where they are, the land between them does not. */
     private static final long SEED = Long.getLong("rpgmod.view.seed", 20261222L);
@@ -26,7 +27,7 @@ final class RpgWorldView {
     }
 
     /** A new 'RPG' world on a dedicated server, without the class selection in front of the pictures. */
-    static TestDedicatedServerContext create(ClientGameTestContext context, String difficulty) {
+    public static TestDedicatedServerContext create(ClientGameTestContext context, String difficulty) {
         System.setProperty("rpgmod.classSelect.autoOpen", "false");
         Properties properties = new Properties();
         properties.setProperty("online-mode", "false");
@@ -43,6 +44,11 @@ final class RpgWorldView {
                     creator.setSeed(Long.toString(SEED));
                 })
                 .createServer(properties);
+    }
+
+    /** Shows the game in Korean, as its players see it. */
+    public static void korean(ClientGameTestContext context) {
+        PlayLoopClientCapture.useLanguage(context, "ko_kr");
     }
 
     /** Puts the player on the ground of a column. */
@@ -76,11 +82,11 @@ final class RpgWorldView {
         context.takeScreenshot(name);
     }
 
-    static ServerPlayer player(MinecraftServer server) {
+    public static ServerPlayer player(MinecraftServer server) {
         return server.getPlayerList().getPlayers().getFirst();
     }
 
-    static void command(MinecraftServer server, String command) {
+    public static void command(MinecraftServer server, String command) {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), command);
     }
 }

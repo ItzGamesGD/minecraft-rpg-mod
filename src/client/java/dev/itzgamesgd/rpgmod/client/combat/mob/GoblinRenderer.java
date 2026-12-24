@@ -32,6 +32,8 @@ public final class GoblinRenderer extends MobRenderer<Goblin, GoblinRenderState,
     public void extractRenderState(Goblin goblin, GoblinRenderState state, float partialTick) {
         super.extractRenderState(goblin, state, partialTick);
         state.swinging.copyFrom(goblin.swinging);
+        state.swingSpeed = goblin.swingSpeed();
+        state.staggered = goblin.staggered();
         // Once the hop is over it must not hold back the run.
         if (goblin.hopping.isStarted() && goblin.hopping.getTimeInMillis(state.ageInTicks) > HOP_TICKS * 50) goblin.hopping.stop();
         state.hopping.copyFrom(goblin.hopping);

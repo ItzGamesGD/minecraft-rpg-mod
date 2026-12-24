@@ -203,7 +203,7 @@ class StructureDataTest {
 
     @Test
     void aTrailIsAsWideAsItSaysAndKnowsItsNearestSpot() {
-        Trail trail = Trail.through("t", 4, List.of(new RegionLayout.Point(0, 0), new RegionLayout.Point(200, 0)));
+        Trail trail = Trail.through("t", 4, List.of(new RegionLayout.Point(0, 0), new RegionLayout.Point(200, 0)), List.of());
         assertEquals(new RegionLayout.Point(0, 0), trail.way().getFirst());
         assertEquals(new RegionLayout.Point(200, 0), trail.way().getLast());
         for (RegionLayout.Point p : trail.way()) {
@@ -211,11 +211,11 @@ class StructureDataTest {
             assertEquals(0.0, trail.nearest(p.x(), p.z(), 3).distance(), 1.0E-6);
         }
         assertEquals(null, trail.nearest(100, 40, 10));
-        Trail twice = Trail.through("t", 4, List.of(new RegionLayout.Point(0, 0), new RegionLayout.Point(0, 0), new RegionLayout.Point(200, 0)));
+        Trail twice = Trail.through("t", 4, List.of(new RegionLayout.Point(0, 0), new RegionLayout.Point(0, 0), new RegionLayout.Point(200, 0)), List.of());
         assertEquals(trail.way().size(), twice.way().size());
-        assertThrows(IllegalArgumentException.class, () -> Trail.through("t", 4, List.of()));
+        assertThrows(IllegalArgumentException.class, () -> Trail.through("t", 4, List.of(), List.of()));
         assertEquals(2.0, Math.abs(trail.beside(0, 2).z()), 0.6);
-        assertThrows(IllegalArgumentException.class, () -> Trail.through("t", 40, List.of(new RegionLayout.Point(0, 0), new RegionLayout.Point(9, 0))));
-        assertThrows(IllegalArgumentException.class, () -> Trail.through("t", 4, List.of(new RegionLayout.Point(0, 0))));
+        assertThrows(IllegalArgumentException.class, () -> Trail.through("t", 40, List.of(new RegionLayout.Point(0, 0), new RegionLayout.Point(9, 0)), List.of()));
+        assertThrows(IllegalArgumentException.class, () -> Trail.through("t", 4, List.of(new RegionLayout.Point(0, 0)), List.of()));
     }
 }

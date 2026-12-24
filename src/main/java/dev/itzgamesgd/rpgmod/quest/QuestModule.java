@@ -1,10 +1,13 @@
 package dev.itzgamesgd.rpgmod.quest;
 
+import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
 
-/** Phase 0 placeholder. Quests: main path, discovery and guild daily quests. */
+/** Quests: main path, discovery and guild daily quests. For now only the line that says where to go (decision 0034). */
 public final class QuestModule implements RpgModule {
+    private static volatile Guidance guidance;
+
     @Override
     public String id() {
         return "quest";
@@ -12,6 +15,12 @@ public final class QuestModule implements RpgModule {
 
     @Override
     public void initialize(RpgServices services) {
-        // Nothing yet: the quest system is built in a later phase.
+        guidance = new Guidance(services.require(PlaceLookup.class));
+        guidance.install();
+    }
+
+    /** The installed guidance, for the client and tests. */
+    public static Guidance guidance() {
+        return guidance;
     }
 }
