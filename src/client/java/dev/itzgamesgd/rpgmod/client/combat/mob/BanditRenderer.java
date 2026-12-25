@@ -10,15 +10,16 @@ import net.minecraft.resources.Identifier;
 
 /** A bandit as a person. He winds up and strikes like a goblin (decision 0040). */
 public final class BanditRenderer extends HumanoidMobRenderer<Goblin, BanditRenderState, BanditModel> {
-    private static final Identifier TEXTURE = RpgIds.id("textures/entity/bandit.png");
+    private final Identifier texture;
 
-    public BanditRenderer(EntityRendererProvider.Context context) {
+    public BanditRenderer(EntityRendererProvider.Context context, Goblin.Kind kind) {
         super(context, new BanditModel(context.bakeLayer(ModelLayers.PLAYER)), 0.5F);
+        texture = RpgIds.id("textures/entity/" + kind.id() + ".png");
     }
 
     @Override
     public Identifier getTextureLocation(BanditRenderState state) {
-        return TEXTURE;
+        return texture;
     }
 
     @Override

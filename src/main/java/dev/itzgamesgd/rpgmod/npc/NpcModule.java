@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.npc;
 
+import dev.itzgamesgd.rpgmod.core.EscortLookup;
 import dev.itzgamesgd.rpgmod.core.NpcLookup;
 import dev.itzgamesgd.rpgmod.core.CombatLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
@@ -26,6 +27,7 @@ public final class NpcModule implements RpgModule {
     private static volatile Townsfolk townsfolk;
     private static volatile Scenes scenes;
     private static volatile Defences defences;
+    private static volatile Escorts escorts;
     private static volatile Speech speech;
 
     @Override
@@ -47,25 +49,34 @@ public final class NpcModule implements RpgModule {
         scenes = story;
         Defences nights = new Defences(places, people, others, words, () -> services.find(StoryLookup.class), () -> services.find(RaidLookup.class));
         defences = nights;
+        Escorts rides = new Escorts(places, services.require(TrailLookup.class), words, () -> services.find(StoryLookup.class), () -> services.find(RaidLookup.class));
+        escorts = rides;
         services.register(NpcLookup.class, people);
         services.register(VoiceLookup.class, words);
+        services.register(EscortLookup.class, rides);
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             people.tick(server);
             others.tick(server);
             story.tick(server);
             nights.tick(server);
+            rides.tick(server);
             words.tick(server);
         });
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> {
             nights.forget(listener.getPlayer());
+            rides.forget(listener.getPlayer());
             words.forget(listener.getPlayer().getUUID());
         });
-        ServerPlayerEvents.AFTER_RESPAWN.register((before, player, alive) -> nights.respawned(player));
+        ServerPlayerEvents.AFTER_RESPAWN.register((before, player, alive) -> {
+            nights.respawned(player);
+            rides.respawned(player);
+        });
         ServerLifecycleEvents.SERVER_STARTED.register(Townsfolk::begin);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             others.clear();
             story.clear();
             nights.clear();
+            rides.clear();
             words.clear();
         });
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> people.register(dispatcher));
@@ -73,7 +84,7 @@ public final class NpcModule implements RpgModule {
             // Tags are not sent to clients, so only the server can tell who this is.
             if (hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer server)) return InteractionResult.PASS;
             boolean answered = Npcs.idOf(entity).filter(id -> people.talk(server, id)).isPresent() || others.touched(server, entity) || story.touched(server, entity)
-                    || nights.touched(server, entity);
+                    || nights.touched(server, entity) || rides.touched(server, entity);
             return answered ? InteractionResult.SUCCESS : InteractionResult.PASS;
         });
     }
@@ -100,6 +111,11 @@ public final class NpcModule implements RpgModule {
     /** The nights in which a place is fought for, for tests. */
     public static Defences defences() {
         return defences;
+    }
+
+    /** The carts on their way, for tests. */
+    public static Escorts escorts() {
+        return escorts;
     }
 
     /** The people without a name, for tests. */

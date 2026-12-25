@@ -35,6 +35,10 @@
 | 환전상 | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 왕국의 환전상 (결정 0052) |
 | `rpgmod:stoneclad_goblin` | 몹 | 임시 | 현서님이 준 올리브귀 고블린 모델에 `tools/mobs/build.py`가 회색 돌판과 보랏빛 줄을 입힌 것. 소리는 바닐라 피글린 | 지하 유적의 돌 갑옷 고블린 (결정 0070) |
 | 순찰대장, 순찰대원 | 이야기의 사람 | 임시 | 기사와 수도 경비병의 스킨에 바닐라 무기와 방패 | 마을의 밤 (결정 0070) |
+| 상인 | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 수레를 모는 상인 (결정 0071) |
+| 상인의 수레 | 표시용 엔티티 | 임시 | 바닐라 블록(가문비나무, 통, 철, 자수정)을 줄이고 돌려서 쓰고, 바닐라 말이 끈다 | 끊긴 상인 길 (결정 0071) |
+| `rpgmod:bandit_deputy` | 몹 | 임시 | 사람 몸을 1.18배로 키움 + `tools/skins/build.py`가 그린 스킨, 철 도끼. 소리는 바닐라 변명자 | 산적 부두목 (결정 0071) |
+| `bandit_hideout` | 구조물 | 임시 | `tools/structures/rpg/grounds.py`가 만든 구조물 (바닐라 블록) | 산적의 은신처 (결정 0071) |
 | `rpgmod:goblin_captain` | 몹 | 임시 | 올리브귀 고블린 모델을 1.45배로 키움. 소리도 고블린과 같음 | 고블린 대장 (결정 0053) |
 | `goblin_hunting_ground` | 구조물 | 임시 | `tools/structures/rpg/grounds.py`가 만든 구조물 (바닐라 블록) | 고블린 사냥터 (결정 0053) |
 | 길드 접수원 | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 왕국의 길드 접수원 (결정 0054) |

@@ -221,6 +221,15 @@
                 "depth": 0.88346,
                 "radius": 48,
                 "facing": "west"
+              },
+              {
+                "id": "forest_hideout",
+                "region": "forest",
+                "kind": "hunting",
+                "along": 0.031622,
+                "depth": 0.829737,
+                "radius": 40,
+                "facing": "east"
               }
             ],
             "start": {

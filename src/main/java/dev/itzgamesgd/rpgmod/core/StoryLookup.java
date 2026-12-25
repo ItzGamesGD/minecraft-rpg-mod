@@ -24,4 +24,7 @@ public interface StoryLookup {
 
     /** The place whose people the player's quest has them stand by, from the quest's first stage to its last (decision 0070). */
     Optional<Watch> watch(ServerPlayer player);
+
+    /** The cart the player is to see safely along a road now: a file of {@code escorts}, or empty (decision 0071). */
+    Optional<String> escort(ServerPlayer player);
 }

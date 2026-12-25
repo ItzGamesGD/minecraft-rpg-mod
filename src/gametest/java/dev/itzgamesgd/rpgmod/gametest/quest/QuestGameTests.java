@@ -4,6 +4,7 @@ import com.google.gson.JsonParser;
 import dev.itzgamesgd.rpgmod.combat.moves.MoveLessons;
 import dev.itzgamesgd.rpgmod.core.event.Ambushed;
 import dev.itzgamesgd.rpgmod.core.event.BossFightLost;
+import dev.itzgamesgd.rpgmod.core.event.Escorted;
 import dev.itzgamesgd.rpgmod.core.event.PlaceEntered;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.event.SceneBegun;
@@ -24,6 +25,8 @@ import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import dev.itzgamesgd.rpgmod.quest.Requests;
 import dev.itzgamesgd.rpgmod.waypoint.WaypointModule;
 import java.util.Optional;
+import java.util.Set;
+import java.util.HashSet;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -296,7 +299,7 @@ public final class QuestGameTests {
         int before = money(ctx, player);
         int had = scrap(player);
         // Decision 0068: the letter is in the chest, and there is nothing in it for whoever has not beaten him.
-        Entity chest = chest(ctx);
+        Entity chest = chest(ctx, "bandit_box");
         touch(player, chest);
         expect(ctx, player, "2:0", "he still stands in the way");
         kill(ctx, "rpgmod:bandit_chief", player);
@@ -318,9 +321,71 @@ public final class QuestGameTests {
         ctx.succeed();
     }
 
-    /** What a hand meets where the bandits' chest stands. The test world has no such place. */
-    private static Entity chest(GameTestHelper ctx) {
-        return new Fixture("find").touch(ctx.getLevel(), "bandit_box", ctx.absolutePos(STAND), 1, 1);
+    /** Decision 0071: the cart, what the merchant thinks of it, the smith, and the ledger in the hideout. */
+    @GameTest(maxTicks = 300)
+    public void theBrokenRoadLeadsToTheLedger(GameTestHelper ctx) {
+        ServerPlayer player = join(ctx);
+        Entity chief = stand(ctx, "village_chief");
+        QuestSkips.to(player, "merchant_road", 0);
+        command(ctx, "execute as " + player.getScoreboardName() + " run rpgmod class choose swordsman");
+        GearModule.smithing().set(player, new WeaponState(5, false));
+        Set<Entity> there = new HashSet<>(Set.of(chief));
+        ctx.runAfterDelay(50, () -> {
+            // Nobody asked him.
+            pages(ctx, player, 3, "0:0");
+            expect(ctx, player, "1:0", "the chief has asked for one more thing");
+            chief.discard();
+            RpgEvents.post(new Escorted(player, "merchant_cart", false));
+            expect(ctx, player, "1:0", "a lost cart ends nothing");
+            ctx.assertTrue(objective(player).contains("ride.again"), "it asks to try again, says " + objective(player));
+            RpgEvents.post(new Escorted(player, "another", true));
+            expect(ctx, player, "1:0", "it is about this cart");
+            RpgEvents.post(new Escorted(player, "merchant_cart", true));
+            expect(ctx, player, "2:0", "the cart has arrived");
+            ctx.assertTrue(PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID()).unlocks().contains("merchant_arrived"), "and so has the merchant");
+            there.add(stand(ctx, "merchant"));
+        });
+        ctx.runAfterDelay(110, () -> {
+            int before = money(ctx, player);
+            pages(ctx, player, 3, "2:0");
+            expect(ctx, player, "3:0", "the merchant speaks first as well");
+            ctx.assertTrue(money(ctx, player) - before == 700, "and pays, " + (money(ctx, player) - before));
+            Entity clerk = stand(ctx, "guild_clerk");
+            there.add(clerk);
+            NpcModule.npcs().talk(player, "guild_clerk");
+            pages(ctx, player, 3, "3:0");
+            expect(ctx, player, "4:0", "the clerk sends them to the smith");
+            GearModule.smithing().set(player, new WeaponState(6, false));
+        });
+        ctx.runAfterDelay(140, () -> {
+            expect(ctx, player, "5:0", "+6 is enough");
+            enter(player, "forest_hideout");
+            expect(ctx, player, "6:0", "the hideout is found");
+            Entity chest = chest(ctx, "hideout_box");
+            touch(player, chest);
+            expect(ctx, player, "6:0", "the deputy still stands in the way");
+            kill(ctx, "rpgmod:bandit", player);
+            expect(ctx, player, "6:0", "it is not about his men");
+            kill(ctx, "rpgmod:bandit_deputy", player);
+            expect(ctx, player, "7:0", "the deputy is down");
+            touch(player, chest);
+            expect(ctx, player, "8:0", "the ledger is found");
+            chest.discard();
+            ctx.assertTrue(QuestModule.quests().requests().offers(player).stream().noneMatch("bandits"::equals), "nobody asks for the rest of them yet");
+            int before = money(ctx, player);
+            NpcModule.npcs().talk(player, "guild_clerk");
+            pages(ctx, player, 3, "8:0");
+            ctx.assertTrue(QuestModule.quests().finished(player, "merchant_road"), "that is all of it");
+            ctx.assertTrue(money(ctx, player) - before == 1200, "the merchants have thanked them, " + (money(ctx, player) - before));
+            there.forEach(Entity::discard);
+            ctx.getLevel().getServer().getPlayerList().remove(player);
+            ctx.succeed();
+        });
+    }
+
+    /** What a hand meets where that chest stands. The test world has no such place. */
+    private static Entity chest(GameTestHelper ctx, String find) {
+        return new Fixture("find").touch(ctx.getLevel(), find, ctx.absolutePos(STAND), 1, 1);
     }
 
     private static void touch(ServerPlayer player, Entity what) {

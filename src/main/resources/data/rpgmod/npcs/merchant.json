@@ -1,0 +1,15 @@
+{
+  "name": "npc.rpgmod.merchant",
+  "place": "plains_town",
+  "offset": [
+    8,
+    65
+  ],
+  "yaw": 120,
+  "dialogue": "merchant",
+  "skin": "merchant",
+  "when": {
+    "type": "rpgmod:unlocked",
+    "unlock": "merchant_arrived"
+  }
+}
