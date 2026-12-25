@@ -14,6 +14,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
@@ -133,6 +134,7 @@ public final class TownsfolkGameTests {
         boolean[] sides = {false, false};
         ctx.onEachTick(() -> camp.figure("walker").ifPresent(walker -> {
             Vec3 at = walker.position();
+            ctx.assertTrue(!EntitySelector.pushableBy(walker).test(player), "whoever walks past should push nobody aside");
             if (last[0] != null && at.equals(last[0]) && Math.abs(at.z - middle) < 2 && Math.abs(at.z - middle) > 0.9) waited[0]++;
             if (Math.abs(at.z - middle) > 0.9) sides[at.z < middle ? 0 : 1] = true;
             last[0] = at;

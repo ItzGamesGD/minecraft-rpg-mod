@@ -3,6 +3,7 @@ package dev.itzgamesgd.rpgmod.combat.boss;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
+import java.util.List;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -17,8 +18,10 @@ public final class Bosses {
     /** A blow no guard can turn aside; the tag {@code bypasses_shield} says so. */
     static final ResourceKey<DamageType> HEAVY_BLOW = ResourceKey.create(Registries.DAMAGE_TYPE, RpgIds.id("heavy_blow"));
     private static final String BANDIT_CHIEF_ID = "bandit_chief";
+    private static final String SPARRING_KNIGHT_ID = "sparring_knight";
 
     private static EntityType<Boss> banditChief;
+    private static EntityType<Boss> sparringKnight;
     private static DataFolder<BossPlan> plans;
 
     private Bosses() {
@@ -26,6 +29,11 @@ public final class Bosses {
 
     public static EntityType<Boss> banditChief() {
         return banditChief;
+    }
+
+    /** The knight of the training yard, who fights like a boss but only to teach (decision 0063). */
+    public static EntityType<Boss> sparringKnight() {
+        return sparringKnight;
     }
 
     /** How this boss fights. */
@@ -36,7 +44,12 @@ public final class Bosses {
     /** Registers them. Called once by the combat module. */
     public static void install() {
         plans = DataFolders.register("bosses", (id, json) -> BossPlan.parse(json), (files, problem) -> {
-            if (!files.containsKey(RpgIds.id(BANDIT_CHIEF_ID))) problem.accept("nothing says how " + BANDIT_CHIEF_ID + " fights");
+            for (String boss : List.of(BANDIT_CHIEF_ID, SPARRING_KNIGHT_ID)) {
+                if (!files.containsKey(RpgIds.id(boss))) problem.accept("nothing says how " + boss + " fights");
+            }
+            files.forEach((id, plan) -> {
+                if (!BuiltInRegistries.ITEM.containsKey(plan.weapon())) problem.accept("bosses/" + id + ": no item is called " + plan.weapon());
+            });
             files.forEach((id, plan) -> plan.site().map(site -> site.minions().mob()).filter(mob -> !BuiltInRegistries.ENTITY_TYPE.containsKey(mob))
                     .ifPresent(mob -> problem.accept("bosses/" + id + ": no mob is called " + mob)));
             files.forEach((id, plan) -> plan.site().ifPresent(site -> {
@@ -44,9 +57,15 @@ public final class Bosses {
                 site.beatenWhen().check(text -> problem.accept("bosses/" + id + ": " + text));
             }));
         });
-        ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, RpgIds.id(BANDIT_CHIEF_ID));
-        banditChief = Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.<Boss>of(Boss::new, MobCategory.MONSTER)
-                .sized(0.8F, 2.4F).eyeHeight(2.1F).clientTrackingRange(8).notInPeaceful().noLootTable().build(key));
-        FabricDefaultAttributeRegistry.register(banditChief, Boss.attributes());
+        banditChief = register(BANDIT_CHIEF_ID, 0.8F, 2.4F);
+        sparringKnight = register(SPARRING_KNIGHT_ID, 0.7F, 2.0F);
+    }
+
+    private static EntityType<Boss> register(String id, float width, float height) {
+        ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, RpgIds.id(id));
+        EntityType<Boss> type = Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.<Boss>of(Boss::new, MobCategory.MONSTER)
+                .sized(width, height).eyeHeight(height * 0.875F).clientTrackingRange(8).notInPeaceful().noLootTable().build(key));
+        FabricDefaultAttributeRegistry.register(type, Boss.attributes());
+        return type;
     }
 }

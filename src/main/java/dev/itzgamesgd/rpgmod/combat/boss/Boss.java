@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -38,7 +39,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -163,9 +163,10 @@ public final class Boss extends Monster implements Staggers {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!(level() instanceof ServerLevel level) || !isAlive() || isNoAi()) return;
+        if (!(level() instanceof ServerLevel level) || !isAlive()) return;
         BossPlan plan = plan();
         if (!ready) begin(plan);
+        if (isNoAi()) return;
         List<ServerPlayer> fighters = level.players().stream().filter(p -> canFight(p, plan, fighting ? EDGE : 0)).toList();
         if (entranceLeft > 0) {
             enter(plan, fighters);
@@ -251,7 +252,7 @@ public final class Boss extends Monster implements Staggers {
         ready = true;
         setPersistenceRequired();
         if (!hasHome()) setHomeTo(blockPosition(), plan.arena());
-        setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_AXE));
+        setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(BuiltInRegistries.ITEM.getValue(plan.weapon())));
         setDropChance(EquipmentSlot.MAINHAND, 0);
         startOver(plan);
     }
@@ -297,6 +298,7 @@ public final class Boss extends Monster implements Staggers {
     }
 
     private void showBars(BossPlan plan, List<ServerPlayer> fighters) {
+        if (plan.sparring()) return;
         healthBar.setName(getDisplayName());
         healthBar.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0, 1));
         boolean down = groggyLeft > 0;
@@ -452,7 +454,7 @@ public final class Boss extends Monster implements Staggers {
     /** An answer does not stop a boss; it adds to the gauge. */
     @Override
     public void stagger(Cause cause, int ticks, double damageTaken) {
-        if (!fighting || groggyLeft > 0 || roarLeft > 0) return;
+        if (!fighting || groggyLeft > 0 || roarLeft > 0 || plan().sparring()) return;
         BossPlan.Groggy groggy = plan().groggy();
         gauge += cause == Cause.PARRY ? groggy.parry() : groggy.counter();
         if (gauge < groggy.full()) return;
@@ -476,6 +478,12 @@ public final class Boss extends Monster implements Staggers {
         BossPlan plan = plan();
         if (ready && source.getEntity() instanceof ServerPlayer player && !player.isCreative() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 && !near(player, plan, fighting ? EDGE : 0)) return false;
+        if (plan.sparring() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            // It shows that it was hit, and that is all.
+            boolean hit = super.hurtServer(level, source, Math.min(amount, 1));
+            setHealth(getMaxHealth());
+            return hit;
+        }
         return super.hurtServer(level, source, (float) (amount * (groggyLeft > 0 ? plan.groggy().damageTaken() : 1) / toughness(plan)));
     }
 

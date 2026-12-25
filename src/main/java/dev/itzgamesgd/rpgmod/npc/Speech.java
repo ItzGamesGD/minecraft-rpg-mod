@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.npc;
 
+import dev.itzgamesgd.rpgmod.core.ui.PrivateText;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -15,8 +16,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Display;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.decoration.Mannequin;
 
 /**
@@ -45,21 +44,15 @@ final class Speech {
         private Bubble bubble;
     }
 
-    /** Words only one player sees. Not saved with the world. */
-    static final class Bubble extends Display.TextDisplay {
-        private final UUID listener;
+    static final class Bubble extends PrivateText {
         private final Mannequin speaker;
         private final int until;
 
         private Bubble(ServerPlayer listener, Mannequin speaker, Component text, int until) {
-            super(EntityTypes.TEXT_DISPLAY, listener.level());
-            this.listener = listener.getUUID();
+            super(listener, text, 2);
             this.speaker = speaker;
             this.until = until;
-            setText(text);
             setLineWidth(200);
-            setBillboardConstraints(Display.BillboardConstraints.CENTER);
-            setPosRotInterpolationDuration(2);
             follow();
         }
 
@@ -67,16 +60,6 @@ final class Speech {
             // Someone who sits is as tall as someone who stands, for the game. A name keeps its own place under the words.
             double over = 0.25 + (speaker.hasCustomName() ? 0.45 : 0) - (speaker.isPassenger() ? 0.55 : 0);
             setPos(speaker.getX(), speaker.getY() + speaker.getBbHeight() + over, speaker.getZ());
-        }
-
-        @Override
-        public boolean broadcastToPlayer(ServerPlayer player) {
-            return player.getUUID().equals(listener) && super.broadcastToPlayer(player);
-        }
-
-        @Override
-        public boolean shouldBeSaved() {
-            return false;
         }
     }
 

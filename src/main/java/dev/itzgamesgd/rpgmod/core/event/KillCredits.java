@@ -18,6 +18,8 @@ import net.minecraft.world.entity.Mob;
  */
 public final class KillCredits {
     public static final double RANGE = 64.0;
+    /** An entity tag for mobs that are only there to practise on (decision 0063): nobody gets anything for them, and they do not count. */
+    public static final String PRACTICE = "rpgmod.practice";
 
     private static final Map<Mob, Set<UUID>> HURT_BY = new WeakHashMap<>();
 
@@ -34,7 +36,7 @@ public final class KillCredits {
             if (!(entity instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)) return;
             remember(mob, source);
             Set<UUID> players = HURT_BY.remove(mob);
-            if (players == null) return;
+            if (players == null || mob.entityTags().contains(PRACTICE)) return;
             for (UUID id : players) {
                 if (level.getPlayerByUUID(id) instanceof ServerPlayer player && player.distanceToSqr(mob) <= RANGE * RANGE) {
                     RpgEvents.post(new MobKilled(player, mob));

@@ -1,0 +1,219 @@
+package dev.itzgamesgd.rpgmod.gametest.world;
+
+import dev.itzgamesgd.rpgmod.combat.boss.Boss;
+import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
+import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
+import dev.itzgamesgd.rpgmod.combat.moves.CombatMoves;
+import dev.itzgamesgd.rpgmod.combat.moves.MoveLessons;
+import dev.itzgamesgd.rpgmod.combat.moves.MovePress;
+import dev.itzgamesgd.rpgmod.core.event.KillCredits;
+import dev.itzgamesgd.rpgmod.core.event.MobKilled;
+import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
+import dev.itzgamesgd.rpgmod.zone.ZoneModule;
+import dev.itzgamesgd.rpgmod.zone.training.Training;
+import dev.itzgamesgd.rpgmod.zone.training.TrainingRun;
+import dev.itzgamesgd.rpgmod.zone.training.TrainingView;
+import dev.itzgamesgd.rpgmod.zone.training.Trainings;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
+
+/** Decision 0063: the shipped exercises on a real server, from the door to the record. */
+public final class TrainingGameTests {
+    private static final String TRIAL = "knight_trial";
+    private static final String HOLD = "goblin_hold";
+    /** The name, and the count from three. */
+    private static final int READY = 125;
+    private static final List<UUID> KILLERS = new CopyOnWriteArrayList<>();
+
+    static {
+        RpgEvents.listen(MobKilled.class, e -> KILLERS.add(e.player().getUUID()));
+    }
+
+    private static Trainings trainings() {
+        return ZoneModule.trainings();
+    }
+
+    private static PlayerProfile profile(ServerPlayer player) {
+        return PlayerProfiles.of(player.level().getServer()).get(player.getUUID());
+    }
+
+    /** Someone whom the knight lets in. */
+    private static ServerPlayer join(GameTestHelper ctx) {
+        ServerPlayer player = SurvivalPlayer.join(ctx);
+        PlayerProfiles profiles = PlayerProfiles.of(ctx.getLevel().getServer());
+        profiles.reset(player.getUUID());
+        profiles.update(player.getUUID(), p -> p.withUnlock(MoveLessons.MOVES));
+        for (int i = 0; i < 5; i++) goblin(ctx, player);
+        return player;
+    }
+
+    /** One goblin more in the profile. */
+    private static void goblin(GameTestHelper ctx, ServerPlayer player) {
+        Mob mob = Goblins.type(Goblin.Kind.MOSSEAR).create(ctx.getLevel(), EntitySpawnReason.COMMAND);
+        RpgEvents.post(new MobKilled(player, mob));
+    }
+
+    private static TrainingRun begin(GameTestHelper ctx, ServerPlayer player, String id) {
+        trainings().start(player, id).ifPresent(why -> {
+            throw ctx.assertionException("not in: " + why.getString());
+        });
+        // What a client says once it is there. Until then nothing hurts the player.
+        player.hasChangedDimension();
+        player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        return trainings().run(player).orElseThrow();
+    }
+
+    private static void leave(GameTestHelper ctx, ServerPlayer player) {
+        trainings().leave(player);
+        ctx.getLevel().getServer().getPlayerList().remove(player);
+    }
+
+    @GameTest
+    public void everyRoomIsInTheMod(GameTestHelper ctx) {
+        ctx.assertTrue(trainings().all().size() == 2, "there are two exercises, not " + trainings().all().size());
+        for (Training training : trainings().all().values()) {
+            var size = ctx.getLevel().getServer().getStructureTemplateManager().get(training.room())
+                    .orElseThrow(() -> ctx.assertionException(training.room() + " is missing")).getSize();
+            ctx.assertTrue(size.getX() / 2 >= training.reach() && size.getZ() / 2 >= training.reach(), training.room() + " is smaller than its reach");
+        }
+        ctx.succeed();
+    }
+
+    @GameTest
+    public void aBeginnerIsToldWhatIsMissing(GameTestHelper ctx) {
+        ServerPlayer player = SurvivalPlayer.join(ctx);
+        PlayerProfiles.of(ctx.getLevel().getServer()).reset(player.getUUID());
+        List<TrainingView.Entry> closed = trainings().view(player, "royal_knight").entries();
+        ctx.assertTrue(closed.size() == 2 && closed.getFirst().id().equals(TRIAL), "the trial comes first");
+        ctx.assertTrue(closed.stream().allMatch(entry -> entry.closed().isPresent()), "both are closed");
+        ctx.assertTrue(trainings().start(player, TRIAL).isPresent() && player.level() == ctx.getLevel(), "and nobody gets in");
+        for (int i = 0; i < 5; i++) goblin(ctx, player);
+        List<TrainingView.Entry> open = trainings().view(player, "royal_knight").entries();
+        ctx.assertTrue(open.get(0).closed().isPresent() && open.get(1).closed().isEmpty(), "five goblins open the hold, but not the trial without the moves");
+        leave(ctx, player);
+        ctx.succeed();
+    }
+
+    /** Presses just before each blow of the knight. */
+    @GameTest(maxTicks = 1500)
+    public void tenAnswersPassTheTrialAndPayOnce(GameTestHelper ctx) {
+        ServerPlayer player = join(ctx);
+        Vec3 from = player.position();
+        TrainingRun run = begin(ctx, player, TRIAL);
+        ServerLevel inside = player.level();
+        int gold = profile(player).money("gold");
+        boolean[] over = {false};
+        ctx.onEachTick(() -> {
+            if (over[0]) return;
+            if (!run.over() && run.running()) {
+                var knight = (Boss) run.mobs().getFirst();
+                player.setOnGround(true);
+                if (knight.attackTicks() >= 0 && knight.action().strikes().contains(knight.attackTicks() + 2)) {
+                    // Players here do not move by themselves, so the red one is stepped out of by hand.
+                    CombatMoves.current().press(player, new MovePress(!knight.action().animation().equals("smash"), 0, 0));
+                }
+                ctx.assertTrue(run.hits() < 3, "too many got through: " + run.hits() + ", answered " + run.count());
+                return;
+            }
+            if (run.over()) {
+                over[0] = true;
+                ctx.assertTrue(run.count() == 10, "ten answers end it, not " + run.count());
+                ctx.assertTrue(profile(player).money("gold") == gold + 300, "it pays 300 gold");
+                ctx.assertTrue(profile(player).unlocks().contains("knight_trial"), "and is remembered");
+                ctx.assertTrue(Trainings.record(player).best(TRIAL) == 10, "with the record");
+                ctx.assertTrue(trainings().view(player, "royal_knight").entries().getFirst().mark().isEmpty(), "and there is nothing more to get");
+                ctx.runAfterDelay(110, () -> {
+                    ctx.assertTrue(player.level() == ctx.getLevel() && player.position().distanceTo(from) < 1, "then one is back where one was");
+                    ctx.assertTrue(run.mobs().isEmpty(), "and the knight is gone");
+                    begin(ctx, player, TRIAL);
+                    ctx.assertTrue(player.level() == inside, "one may do it again");
+                    leave(ctx, player);
+                    ctx.succeed();
+                });
+            }
+        });
+    }
+
+    @GameTest(maxTicks = 700)
+    public void threeHitsEndTheTrialWithoutAReward(GameTestHelper ctx) {
+        ServerPlayer player = join(ctx);
+        TrainingRun run = begin(ctx, player, TRIAL);
+        int gold = profile(player).money("gold");
+        boolean[] over = {false};
+        ctx.onEachTick(() -> {
+            if (over[0] || !run.over()) return;
+            over[0] = true;
+            ctx.assertTrue(run.hits() == 3 && run.count() == 0, "it ends at the third, not after " + run.hits());
+            ctx.assertTrue(player.isAlive() && player.getHealth() == player.getMaxHealth(), "nobody is hurt by it");
+            ctx.assertTrue(profile(player).money("gold") == gold && !profile(player).unlocks().contains("knight_trial"), "and it pays nothing");
+            leave(ctx, player);
+            ctx.succeed();
+        });
+    }
+
+    @GameTest(maxTicks = 900)
+    public void theHoldCountsWhoFallsAndPaysOnlyForMarks(GameTestHelper ctx) {
+        ServerPlayer player = join(ctx);
+        TrainingRun run = begin(ctx, player, HOLD);
+        ServerLevel inside = player.level();
+        int gold = profile(player).money("gold");
+        long kills = KILLERS.stream().filter(player.getUUID()::equals).count();
+        boolean[] over = {false};
+        ctx.runAfterDelay(READY - 15, () -> ctx.assertTrue(run.mobs().isEmpty(), "nobody comes before the count is over"));
+        ctx.onEachTick(() -> {
+            if (over[0] || !run.running()) return;
+            // The test server only moves what is in the player's own chunk, so they stand where they came out.
+            run.mobs().stream().filter(Mob::isAlive).forEach(mob -> {
+                ctx.assertTrue(mob.entityTags().contains(KillCredits.PRACTICE), "they are there to practise on");
+                mob.hurtServer(inside, inside.damageSources().playerAttack(player), 1000);
+            });
+            player.setHealth(20);
+            if (run.count() < 17) return;
+            over[0] = true;
+            player.setHealth(1);
+            player.hurtServer(inside, inside.damageSources().generic(), 1000);
+            ctx.assertTrue(player.isAlive() && run.over(), "whoever would die only loses");
+            ctx.assertTrue(player.getHealth() == player.getMaxHealth(), "and is on their feet again");
+            ctx.assertTrue(KILLERS.stream().filter(player.getUUID()::equals).count() == kills, "none of them counts as hunted");
+            ctx.assertTrue(profile(player).money("gold") == gold + 200, "but the first mark is paid, " + (profile(player).money("gold") - gold));
+            ctx.assertTrue(Trainings.record(player).best(HOLD) == run.count(), "and the record kept");
+            ctx.runAfterDelay(110, () -> {
+                ctx.assertTrue(player.level() == ctx.getLevel(), "then one is out");
+                leave(ctx, player);
+                ctx.succeed();
+            });
+        });
+    }
+
+    @GameTest(maxTicks = 200)
+    public void whoeverLeavesTheGameInsideComesBackOutside(GameTestHelper ctx) {
+        ServerPlayer player = join(ctx);
+        Vec3 from = player.position();
+        TrainingRun run = begin(ctx, player, HOLD);
+        ServerPlayer other = join(ctx);
+        TrainingRun beside = begin(ctx, other, HOLD);
+        ctx.assertTrue(run != beside && player.position().distanceTo(other.position()) > 100, "everyone has a room of their own");
+        ctx.runAfterDelay(5, () -> ctx.getLevel().getServer().getPlayerList().remove(player));
+        ctx.runAfterDelay(8, () -> {
+            ctx.assertTrue(trainings().run(player).isEmpty(), "the room is given up");
+            ServerPlayer again = SurvivalPlayer.join(ctx, player.getGameProfile());
+            ctx.assertTrue(again.level() == ctx.getLevel() && again.position().distanceTo(from) < 1.5, "and they are back outside, at " + again.position());
+            ctx.assertTrue(trainings().run(other).orElseThrow() == beside, "which does not disturb the other one");
+            leave(ctx, again);
+            leave(ctx, other);
+            ctx.succeed();
+        });
+    }
+}

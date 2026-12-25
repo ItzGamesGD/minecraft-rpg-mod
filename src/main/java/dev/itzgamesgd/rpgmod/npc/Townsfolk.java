@@ -26,6 +26,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Scoreboard;
+import net.minecraft.world.scores.Team;
 
 /**
  * The people without a name who fill the towns (decision 0061): they stand, sit or walk about and say a line in passing.
@@ -41,6 +44,7 @@ public final class Townsfolk {
     private static final double IN_THE_WAY = 1.8;
     /** After waiting this long they squeeze past. */
     private static final int PATIENCE = 60;
+    private static final String TEAM = "rpgmod.townsfolk";
 
     private static final class Figure extends Mannequin {
         private Figure(ServerLevel level) {
@@ -62,6 +66,26 @@ public final class Townsfolk {
         public boolean shouldBeSaved() {
             return false;
         }
+    }
+
+    /**
+     * Nobody is pushed aside by someone who walks past. The client moves its own player, and what it knows of who pushes
+     * whom are the teams. Whoever is gone leaves the team by themselves, except when the server stops.
+     */
+    private static void letPass(Figure figure) {
+        Scoreboard scoreboard = figure.level().getScoreboard();
+        PlayerTeam team = scoreboard.getPlayerTeam(TEAM);
+        if (team == null) {
+            team = scoreboard.addPlayerTeam(TEAM);
+            team.setCollisionRule(Team.CollisionRule.NEVER);
+        }
+        scoreboard.addPlayerToTeam(figure.getScoreboardName(), team);
+    }
+
+    /** Before anyone comes: those of the last time are gone. */
+    static void begin(MinecraftServer server) {
+        PlayerTeam team = server.getScoreboard().getPlayerTeam(TEAM);
+        if (team != null) server.getScoreboard().removePlayerTeam(team);
     }
 
     /** One of them in the world, with or without a figure at the moment. */
@@ -124,6 +148,7 @@ public final class Townsfolk {
                 figure.startRiding(seat, true, false);
             }
             home.level.addFreshEntity(figure);
+            letPass(figure);
         }
 
         private void leave() {

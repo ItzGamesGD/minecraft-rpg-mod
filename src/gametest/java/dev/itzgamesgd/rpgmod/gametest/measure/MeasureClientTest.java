@@ -53,7 +53,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * men at the start, and as many as the file says in the second phase. Skill is how many
  * percent of the attacks it answers in time; with 0 it only trades blows, with -1 it stands still (decision 0038).
  * {@code -Drpgmod.measure=play}: what a player of a certain strength gets out of the goblin hunting ground and how the
- * dungeon goes, with skills and parries, for each {@code hunt/<player>/<minutes>} and {@code dungeon/<player>} of
+ * dungeon goes, with skills and parries, for each {@code hunt/<player>/<minutes>}, {@code dungeon/<player>} and {@code hold/<player>} of
  * {@code -Drpgmod.measure.runs}; a player is {@code <level>:<tier>:<weapon level>:<rune or ->}, tiers counted from 0 (decision 0056).
  * The game cannot be made to run faster than real time here: the client never ticks more than 20 times a second. To run
  * parts of it side by side, give each its own copy of the project and its own {@code -Drpgmod.view.port}.
