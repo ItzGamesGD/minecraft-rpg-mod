@@ -9,11 +9,13 @@ import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
 import dev.itzgamesgd.rpgmod.npc.NpcModule;
+import dev.itzgamesgd.rpgmod.npc.Npcs;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import dev.itzgamesgd.rpgmod.zone.ZoneModule;
 import dev.itzgamesgd.rpgmod.zone.dungeon.DungeonRun;
 import dev.itzgamesgd.rpgmod.zone.dungeon.Dungeons;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
@@ -25,7 +27,9 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerCon
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -76,8 +80,7 @@ public final class StoneViewClientTest implements FabricClientGameTest {
     private void trade() {
         PlaceLookup.Anchor market = anchor("plains_town");
         RpgWorldView.go(server, connection, market.column(5, 65), 0, market.yaw(-90), 4);
-        context.waitTicks(100);
-        context.getInput().pressKey(options -> options.keyUse);
+        talk("merchant");
         dialogue("merchant", 4);
         until("the trade is next", 100, () -> stage().equals("stone_buyer 1"));
         PlaceLookup.Anchor stones = anchor("forest_stones");
@@ -120,12 +123,10 @@ public final class StoneViewClientTest implements FabricClientGameTest {
         picture("crystal");
         PlaceLookup.Anchor town = anchor("plains_town");
         RpgWorldView.go(server, connection, town.column(-23, 24), 0, town.yaw(90), 2);
-        context.waitTicks(80);
-        context.getInput().pressKey(options -> options.keyUse);
+        talk("guild_clerk");
         dialogue("clerk", 3);
         RpgWorldView.go(server, connection, town.column(-47, -6), 0, town.yaw(90), 2);
-        context.waitTicks(80);
-        context.getInput().pressKey(options -> options.keyUse);
+        talk("royal_smith");
         dialogue("smith", 4);
         until("the stones spread", 100, () -> stage().equals("spreading_stones 0"));
     }
@@ -163,14 +164,7 @@ public final class StoneViewClientTest implements FabricClientGameTest {
                 stand(8);
                 context.waitTicks(20);
             }
-            if (server.computeOnServer(s -> player(s).getHealth() < player(s).getMaxHealth() * 0.4F)) {
-                // It neither dodges nor parries, so it gets more of them than anyone carries. How many is what matters.
-                server.runOnServer(s -> {
-                    if (!drink(player(s))) player(s).heal(8);
-                });
-                potions++;
-                context.waitTicks(16);
-            }
+            if (sip()) potions++;
             if (tick() - began > 20 * 400) throw new AssertionError("it takes too long: " + server.computeOnServer(s -> bosses(s).map(LivingEntity::getHealth).toList().toString()));
         }
         say("the mercenary took " + (tick() - began) / 20 + " seconds, " + blows + " blows and " + potions + " potions");
@@ -191,8 +185,7 @@ public final class StoneViewClientTest implements FabricClientGameTest {
     private void back() {
         PlaceLookup.Anchor town = anchor("plains_town");
         RpgWorldView.go(server, connection, town.column(-23, 24), 0, town.yaw(90), 2);
-        context.waitTicks(80);
-        context.getInput().pressKey(options -> options.keyUse);
+        talk("guild_clerk");
         dialogue("clerk-asks", 2);
         until("the hunt is next", 100, () -> stage().equals("spreading_stones 1"));
         server.runOnServer(s -> GearModule.smithing().set(player(s), new WeaponState(8, false)));
@@ -202,7 +195,7 @@ public final class StoneViewClientTest implements FabricClientGameTest {
         context.waitTicks(20);
         stand(5);
         picture("stonetouched");
-        int began = tick(), blows = 0;
+        int began = tick(), blows = 0, potions = 0;
         while (foes() != null && away(foes()) < 20) {
             if (!alive()) throw new AssertionError("fell among them");
             stand(2.2);
@@ -212,9 +205,10 @@ public final class StoneViewClientTest implements FabricClientGameTest {
                 picture("stonetouched-fight");
             }
             context.waitTicks(14);
+            if (sip()) potions++;
             if (tick() - began > 20 * 200) throw new AssertionError("it takes too long");
         }
-        say("one pack took " + (tick() - began) / 20 + " seconds and " + blows + " blows, the player has " + server.computeOnServer(s -> Math.round(player(s).getHealth() / player(s).getMaxHealth() * 100)) + "% left");
+        say("one pack took " + (tick() - began) / 20 + " seconds, " + blows + " blows and " + potions + " potions, the player has " + server.computeOnServer(s -> Math.round(player(s).getHealth() / player(s).getMaxHealth() * 100)) + "% left");
         server.runOnServer(s -> {
             QuestSkips.to(player(s), "breakthrough", 0);
             GearModule.smithing().set(player(s), new WeaponState(1, 0, false));
@@ -245,8 +239,7 @@ public final class StoneViewClientTest implements FabricClientGameTest {
         server.runOnServer(s -> ZoneModule.dungeons().leave(player(s)));
         context.waitFor(c -> c.gui.screen() == null && c.level.dimension() != Dungeons.DIMENSION, RpgWorldView.CHUNK_TIMEOUT);
         RpgWorldView.go(server, connection, town.column(-23, 24), 0, town.yaw(90), 2);
-        context.waitTicks(80);
-        context.getInput().pressKey(options -> options.keyUse);
+        talk("guild_clerk");
         dialogue("clerk-tower", 4);
         context.waitTicks(40);
         picture("end");
@@ -270,13 +263,7 @@ public final class StoneViewClientTest implements FabricClientGameTest {
             }
             if (blows % 6 == 2) picture("stoneclad-fight");
             context.waitTicks(11);
-            if (server.computeOnServer(s -> player(s).getHealth() < player(s).getMaxHealth() * 0.4F)) {
-                server.runOnServer(s -> {
-                    if (!drink(player(s))) player(s).heal(8);
-                });
-                potions++;
-                context.waitTicks(16);
-            }
+            if (sip()) potions++;
             if (tick() - began > 20 * 300) throw new AssertionError("it takes too long");
         }
         say("the stoneclad goblin took " + (tick() - began) / 20 + " seconds, " + blows + " blows (broken by the " + broke + "th) and " + potions + " potions");
@@ -308,6 +295,27 @@ public final class StoneViewClientTest implements FabricClientGameTest {
 
     private String phase() {
         return server.computeOnServer(s -> NpcModule.defences().phase(player(s)).orElse(""));
+    }
+
+    /** Once they stand there: how long that takes depends on the computer. */
+    private void talk(String npc) {
+        until(npc + " is there", 20 * 120, () -> server.computeOnServer(s -> person(s, npc).isPresent()));
+        for (int i = 0; i < 10 && context.computeOnClient(c -> c.gui.screen() == null); i++) {
+            face(() -> server.computeOnServer(s -> person(s, npc).map(who -> new double[] {who.getX(), who.getY(), who.getZ()}).orElse(null)));
+            // At the chest, not over the head.
+            context.runOnClient(c -> c.player.setXRot(15));
+            context.waitTicks(1);
+            context.getInput().pressKey(options -> options.keyUse);
+            context.waitTicks(20);
+        }
+        String shows = context.computeOnClient(c -> String.valueOf(c.gui.screen()));
+        if (shows.contains("DialogueScreen")) return;
+        picture("no-talk");
+        throw new AssertionError(npc + " does not talk, at " + stage() + ", the screen is " + shows + ", the player at " + server.computeOnServer(s -> player(s).position() + " and they at " + person(s, npc).map(Entity::position)));
+    }
+
+    private static Optional<Mannequin> person(MinecraftServer s, String npc) {
+        return player(s).level().getEntitiesOfClass(Mannequin.class, player(s).getBoundingBox().inflate(6), one -> Npcs.idOf(one).filter(npc::equals).isPresent()).stream().findFirst();
     }
 
     private void dialogue(String who, int pages) {
@@ -354,6 +362,16 @@ public final class StoneViewClientTest implements FabricClientGameTest {
 
     private boolean alive() {
         return server.computeOnServer(s -> player(s).isAlive());
+    }
+
+    /** It neither dodges nor parries, so it gets more potions than anyone carries. How many is what matters. */
+    private boolean sip() {
+        if (server.computeOnServer(s -> player(s).getHealth() >= player(s).getMaxHealth() * 0.4F)) return false;
+        server.runOnServer(s -> {
+            if (!drink(player(s))) player(s).heal(8);
+        });
+        context.waitTicks(16);
+        return true;
     }
 
     private static boolean drink(ServerPlayer player) {

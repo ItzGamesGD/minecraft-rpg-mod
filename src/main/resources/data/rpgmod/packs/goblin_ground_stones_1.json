@@ -10,7 +10,7 @@
   },
   "tougher": {
     "health": 1.6,
-    "damage": 1.2
+    "damage": 1.0
   },
   "respawn_seconds": 60,
   "when": {
