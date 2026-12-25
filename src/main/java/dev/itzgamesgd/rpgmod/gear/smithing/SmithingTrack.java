@@ -28,6 +28,7 @@ import net.minecraft.resources.Identifier;
  *       "attack": 0,                   // at +0; not below the last step of the tier before
  *       "steps": [                     // the first step leads to +1
  *         { "attack": 1.0,             // attack added at this level in total, not on top of the level before
+ *           "opens": "wide_slash",     // the technique it opens for good, a file of techniques (decision 0073); may be left out
  *           "money": { "gold": 50 }, "materials": { "iron_scrap": 5 } }
  *       ],
  *       "breakthrough": {              // to the next tier; none for the last
@@ -65,7 +66,7 @@ public record SmithingTrack(Identifier model, Identifier cracked, List<Tier> tie
         }
     }
 
-    public record Step(double attack, Cost cost) {
+    public record Step(double attack, Cost cost, Optional<String> opens) {
     }
 
     /**
@@ -110,6 +111,16 @@ public record SmithingTrack(Identifier model, Identifier cracked, List<Tier> tie
         return tier(weapon).attack(weapon.level());
     }
 
+    /** The techniques that are open to it, in the order they were opened. A breakthrough takes none away. */
+    public List<String> opened(WeaponState weapon) {
+        List<String> opened = new ArrayList<>();
+        for (int i = 0; i <= Math.min(weapon.tier(), tiers.size() - 1); i++) {
+            List<Step> steps = tiers.get(i).steps();
+            steps.subList(0, i < weapon.tier() ? steps.size() : Math.min(weapon.level(), steps.size())).forEach(step -> step.opens().ifPresent(opened::add));
+        }
+        return opened;
+    }
+
     /** Reads a track. Throws {@link IllegalArgumentException} with a readable reason. */
     public static SmithingTrack parse(JsonElement element) {
         Fields fields = Fields.of(element, "track");
@@ -142,7 +153,7 @@ public record SmithingTrack(Identifier model, Identifier cracked, List<Tier> tie
             double next = step.number("attack", 0, 100_000);
             if (next <= before) throw new IllegalArgumentException(step.at("attack") + " must be higher than the step before");
             before = next;
-            steps.add(new Step(next, Cost.parse(step)));
+            steps.add(new Step(next, Cost.parse(step), step.optionalText("opens")));
             step.end();
         }
         if (steps.isEmpty()) throw new IllegalArgumentException(fields.at("steps") + " must not be empty");

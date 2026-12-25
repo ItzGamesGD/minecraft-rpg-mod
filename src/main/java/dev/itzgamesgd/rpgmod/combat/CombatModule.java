@@ -10,6 +10,7 @@ import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
 import dev.itzgamesgd.rpgmod.combat.moves.CombatMoves;
 import dev.itzgamesgd.rpgmod.combat.pack.Packs;
 import dev.itzgamesgd.rpgmod.combat.skill.Skills;
+import dev.itzgamesgd.rpgmod.combat.skill.Techniques;
 import dev.itzgamesgd.rpgmod.combat.status.Status;
 import dev.itzgamesgd.rpgmod.combat.status.Vitals;
 import dev.itzgamesgd.rpgmod.core.CombatLookup;
@@ -52,6 +53,7 @@ public final class CombatModule implements RpgModule {
         ClassSelection selection = ClassSelection.install(services);
         GrowthLookup growth = services.require(GrowthLookup.class);
         Vitals vitals = Vitals.install(selection.choice(), growth);
+        Techniques.install(() -> services.find(WeaponLookup.class));
         Skills skills = Skills.install(selection.choice(), growth, vitals, () -> services.find(RuneLookup.class));
         services.register(CombatLookup.class, Status.install(vitals, growth, skills, () -> services.find(WeaponLookup.class), () -> services.find(RuneLookup.class)));
         Interactions.register(RpgIds.id("reissue_weapon"), (player, stillThere) ->

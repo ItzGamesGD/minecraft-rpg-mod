@@ -17,12 +17,13 @@ import net.minecraft.world.item.ItemStack;
  * @param maxLevel   of its tier
  * @param attack     its attack now
  * @param nextAttack its attack after what comes next, the same as now if nothing does
+ * @param opens      the name of the technique that comes with it, if one does
  * @param costs      what that takes
  * @param ready      whether pressing the button would do it
  * @param note       what the player is told below: why not, or that it cannot fail
  */
 public record SmithingView(ItemStack weapon, Optional<ItemStack> next, WeaponState state, int maxLevel, double attack, double nextAttack,
-                           List<Cost> costs, boolean ready, Component note) {
+                           Optional<Component> opens, List<Cost> costs, boolean ready, Component note) {
     /** One currency or material: how much of it the player has, and how much it takes. */
     public record Cost(Good good, int need) {
         static final Codec<Cost> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -41,6 +42,7 @@ public record SmithingView(ItemStack weapon, Optional<ItemStack> next, WeaponSta
             Codec.INT.fieldOf("max_level").forGetter(SmithingView::maxLevel),
             Codec.DOUBLE.fieldOf("attack").forGetter(SmithingView::attack),
             Codec.DOUBLE.fieldOf("next_attack").forGetter(SmithingView::nextAttack),
+            ComponentSerialization.CODEC.optionalFieldOf("opens").forGetter(SmithingView::opens),
             Cost.CODEC.listOf().fieldOf("costs").forGetter(SmithingView::costs),
             Codec.BOOL.fieldOf("ready").forGetter(SmithingView::ready),
             ComponentSerialization.CODEC.fieldOf("note").forGetter(SmithingView::note)).apply(i, SmithingView::new));

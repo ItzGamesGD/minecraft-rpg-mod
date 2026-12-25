@@ -15,6 +15,8 @@ import net.minecraft.world.item.ItemStack;
 public final class SmithingScreen extends RpgScreen<SmithingView> {
     private static final int WIDTH = 250;
     private static final int WEAPON_HEIGHT = 68;
+    /** What a new technique adds to that. */
+    private static final int OPENS_HEIGHT = 12;
     private static final int COST_HEIGHT = 28;
     private static final int BUTTON_HEIGHT = 24;
     private static final int GAP = 6;
@@ -22,20 +24,22 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
 
     /** The most it has had to show since it was opened. */
     private int rows = 1;
+    private boolean opens;
 
     public SmithingScreen(ScreenType<SmithingView> type, SmithingView view) {
-        super(type, view, Component.translatable("screen.rpgmod.smithing.title"), WIDTH, heightWith(costRows(view)));
+        super(type, view, Component.translatable("screen.rpgmod.smithing.title"), WIDTH, heightWith(costRows(view), view.opens().isPresent()));
     }
 
-    private static int heightWith(int rows) {
-        return HEADER + WEAPON_HEIGHT + rows * COST_HEIGHT + BUTTON_HEIGHT + 2 * GAP + 11 + PADDING;
+    private static int heightWith(int rows, boolean opens) {
+        return HEADER + WEAPON_HEIGHT + (opens ? OPENS_HEIGHT : 0) + rows * COST_HEIGHT + BUTTON_HEIGHT + 2 * GAP + 11 + PADDING;
     }
 
-    /** A later step may cost more kinds of things. It grows for that but does not shrink again under the mouse. */
+    /** A later step may cost more kinds of things or open a technique. It grows for that but does not shrink again under the mouse. */
     @Override
     protected int neededHeight() {
         rows = Math.max(rows, costRows(values()));
-        return heightWith(rows);
+        opens |= values().opens().isPresent();
+        return heightWith(rows, opens);
     }
 
     /** Two in a row. When nothing comes next the row stays, so the window keeps its size. */
@@ -63,7 +67,8 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
         int x = left + PADDING;
         int y = top + HEADER;
         int width = panelWidth - 2 * PADDING;
-        RpgStyle.inset(graphics, x, y, width, WEAPON_HEIGHT);
+        int weaponHeight = WEAPON_HEIGHT + (opens ? OPENS_HEIGHT : 0);
+        RpgStyle.inset(graphics, x, y, width, weaponHeight);
         int middle = x + width / 2;
         if (view.finished()) {
             weapon(graphics, middle - RpgStyle.SLOT / 2, y + 6, view.weapon(), mouseX, mouseY);
@@ -79,8 +84,9 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
                     middle, y + 36, RpgStyle.TEXT);
         }
         if (view.next().isPresent()) centered(graphics, view.next().get().getHoverName(), middle, y + 50, RpgStyle.ACCENT);
-        else steps(graphics, view, middle, y + 50, width - 16);
-        int row = y + WEAPON_HEIGHT + GAP;
+        else steps(graphics, view, middle, y + weaponHeight - 18, width - 16);
+        view.opens().ifPresent(name -> centered(graphics, Component.translatable("screen.rpgmod.smithing.opens", name), middle, y + 48, RpgStyle.ENOUGH));
+        int row = y + weaponHeight + GAP;
         int cell = (width - GAP) / 2;
         for (int i = 0; i < view.costs().size(); i++) {
             SmithingView.Cost cost = view.costs().get(i);

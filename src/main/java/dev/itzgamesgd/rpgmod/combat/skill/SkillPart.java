@@ -38,11 +38,18 @@ sealed interface SkillPart {
         }
     }
 
+    /**
+     * Flies off to where the player looks as it begins, up to a wall, and hits every enemy in its way once.
+     *
+     * @param width from one of its ends to the other
+     */
+    record Wave(int at, int ticks, double distance, double width, double damage, double knockback, Identifier particle) implements SkillPart {
+    }
+
     /** Particles along the edge of an area, every tick. */
     record Look(int at, int ticks, SkillArea area, Identifier particle, int count, double height) implements SkillPart {
         Optional<ParticleOptions> options() {
-            // Only particles that need nothing further, such as a color.
-            return BuiltInRegistries.PARTICLE_TYPE.getOptional(particle).map(type -> type instanceof ParticleOptions simple ? simple : null);
+            return simple(particle);
         }
     }
 
@@ -57,6 +64,11 @@ sealed interface SkillPart {
         }
     }
 
+    /** Only particles that need nothing further, such as a color. */
+    static Optional<ParticleOptions> simple(Identifier particle) {
+        return BuiltInRegistries.PARTICLE_TYPE.getOptional(particle).map(type -> type instanceof ParticleOptions simple ? simple : null);
+    }
+
     static SkillPart parse(Fields fields) {
         String type = fields.text("type");
         int at = fields.has("at") ? fields.whole("at", 0, 200) : 0;
@@ -64,10 +76,12 @@ sealed interface SkillPart {
         SkillPart part = switch (type) {
             case "dash" -> new Dash(at, ticks, fields.number("distance", 0.5, 20));
             case "strike" -> new Strike(at, ticks, area(fields), fields.number("damage", 0, 100), fields.has("knockback") ? fields.number("knockback", 0, 5) : 0, marks(fields));
+            case "wave" -> new Wave(at, ticks, fields.number("distance", 1, 40), fields.number("width", 0.2, 10), fields.number("damage", 0, 100),
+                    fields.has("knockback") ? fields.number("knockback", 0, 5) : 0, Identifier.parse(fields.text("particle")));
             case "look" -> new Look(at, ticks, area(fields), Identifier.parse(fields.text("particle")), fields.whole("count", 1, 100),
                     fields.has("height") ? fields.number("height", 0, 5) : 1);
             case "sound" -> new Sound(at, Identifier.parse(fields.text("sound")), fields.number("volume", 0, 4), fields.number("pitch", 0.5, 2));
-            default -> throw new IllegalArgumentException(fields.at("type") + " must be dash, strike, look or sound, not " + type);
+            default -> throw new IllegalArgumentException(fields.at("type") + " must be dash, strike, wave, look or sound, not " + type);
         };
         fields.end();
         return part;
@@ -88,6 +102,7 @@ sealed interface SkillPart {
     /** Reports names the game does not know. */
     default void check(Consumer<String> problem) {
         if (this instanceof Look look && look.options().isEmpty()) problem.accept("shows unknown particle " + look.particle());
+        if (this instanceof Wave wave && simple(wave.particle()).isEmpty()) problem.accept("shows unknown particle " + wave.particle());
         if (this instanceof Sound sound && sound.event().isEmpty()) problem.accept("plays unknown sound " + sound.sound());
     }
 }

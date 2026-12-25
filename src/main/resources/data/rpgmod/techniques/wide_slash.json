@@ -1,0 +1,9 @@
+{
+  "on": "third_strike",
+  "parts": [
+    { "type": "strike", "at": 1, "reach": 3.8, "angle": 180, "damage": 1, "knockback": 0.3 },
+    { "type": "look", "at": 1, "particle": "minecraft:sweep_attack", "reach": 2.2, "angle": 130, "count": 5, "height": 1 },
+    { "type": "look", "at": 1, "ticks": 2, "particle": "minecraft:crit", "reach": 3.4, "angle": 170, "count": 20, "height": 0.9 },
+    { "type": "sound", "at": 1, "sound": "minecraft:entity.player.attack.sweep", "volume": 1, "pitch": 0.7 }
+  ]
+}

@@ -22,7 +22,7 @@ public final class RpgContent {
             "materials", "supplies",
             "smithing",
             "classes",
-            "skills",
+            "skills", "techniques",
             "runes",
             "moves",
             "mobs",

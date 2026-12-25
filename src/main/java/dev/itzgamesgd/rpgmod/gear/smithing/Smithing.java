@@ -12,6 +12,7 @@ import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -82,7 +83,11 @@ public final class Smithing implements WeaponLookup {
         files.forEach((file, track) -> {
             if (!DataFolders.has("classes", file)) problem.accept(file + " is for a class that does not exist");
             for (SmithingTrack.Tier tier : track.tiers()) {
-                for (int level = 0; level < tier.maxLevel(); level++) check(tier.next(level).cost(), file + " " + tier.name() + " +" + (level + 1), problem);
+                for (int level = 0; level < tier.maxLevel(); level++) {
+                    String where = file + " " + tier.name() + " +" + (level + 1);
+                    check(tier.next(level).cost(), where, problem);
+                    tier.next(level).opens().filter(id -> !DataFolders.has("techniques", RpgIds.id(id))).ifPresent(id -> problem.accept(where + " opens unknown technique " + id));
+                }
                 tier.breakthrough().ifPresent(way -> {
                     check(way.cost(), file + " " + tier.name() + " breakthrough", problem);
                     way.when().ifPresent(when -> when.check(text -> problem.accept(file + " " + tier.name() + " breakthrough " + text)));
@@ -119,6 +124,11 @@ public final class Smithing implements WeaponLookup {
     @Override
     public Optional<Weapon> of(ServerPlayer player) {
         return trackOf(player).flatMap(track -> weapon(player).map(item -> new Weapon(item, state(player).level(), track.tier(state(player)).maxLevel(), attack(item))));
+    }
+
+    @Override
+    public List<String> techniques(ServerPlayer player) {
+        return trackOf(player).map(track -> track.opened(state(player))).orElse(List.of());
     }
 
     public WeaponState state(ServerPlayer player) {
@@ -172,6 +182,8 @@ public final class Smithing implements WeaponLookup {
         WeaponState weapon = state(player);
         SmithingTrack.Tier tier = trackOf(player).orElseThrow().tier(weapon);
         pay(player, tier.next(toLevel - 1).cost(), new WeaponState(weapon.tier(), toLevel, false), toLevel == tier.maxLevel() ? Optional.of(MAX_UNLOCK) : Optional.empty());
+        tier.next(toLevel - 1).opens().ifPresent(id -> Notices.card(player, Notice.Look.LESSON,
+                Component.translatable("message.rpgmod.technique.learned", Component.translatable("technique.rpgmod." + id)), Component.translatable("technique.rpgmod." + id + ".about")));
         return outcome;
     }
 

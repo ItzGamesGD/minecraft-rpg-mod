@@ -85,12 +85,13 @@ public final class SmithingWindow {
         if (state.level() < tier.maxLevel()) {
             SmithingTrack.Step step = tier.next(state.level());
             Smithing.Outcome outcome = smithing.check(player, state.level() + 1);
-            return new SmithingView(weapon.copy(), Optional.empty(), state, tier.maxLevel(), attack, without + step.attack(), costs(player, step.cost()),
+            return new SmithingView(weapon.copy(), Optional.empty(), state, tier.maxLevel(), attack, without + step.attack(),
+                    step.opens().map(id -> Component.translatable("technique.rpgmod." + id)), costs(player, step.cost()),
                     outcome == Smithing.Outcome.DONE, outcome != Smithing.Outcome.DONE ? outcome.message()
                             : Component.translatable(state.cracked() ? "screen.rpgmod.smithing.mends" : "screen.rpgmod.smithing.never_fails"));
         }
         if (tier.breakthrough().isEmpty()) {
-            return new SmithingView(weapon.copy(), Optional.empty(), state, tier.maxLevel(), attack, attack, List.of(), false, Smithing.Outcome.MAX_LEVEL.message());
+            return new SmithingView(weapon.copy(), Optional.empty(), state, tier.maxLevel(), attack, attack, Optional.empty(), List.of(), false, Smithing.Outcome.MAX_LEVEL.message());
         }
         SmithingTrack.Breakthrough way = tier.breakthrough().get();
         WeaponState reached = new WeaponState(state.tier() + 1, 0, false);
@@ -102,7 +103,7 @@ public final class SmithingWindow {
             case LOCKED -> Component.translatable(way.message().orElseThrow());
             default -> outcome.message();
         };
-        return new SmithingView(weapon.copy(), Optional.of(next), state, tier.maxLevel(), attack, without + track.attack(reached), costs(player, way.cost()),
+        return new SmithingView(weapon.copy(), Optional.of(next), state, tier.maxLevel(), attack, without + track.attack(reached), Optional.empty(), costs(player, way.cost()),
                 outcome == Smithing.Outcome.DONE, note);
     }
 

@@ -3,7 +3,8 @@
   "package": "dev.itzgamesgd.rpgmod.combat.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
-    "FoodDataMixin"
+    "FoodDataMixin",
+    "ServerGamePacketListenerImplMixin"
   ],
   "injectors": {
     "defaultRequire": 1
