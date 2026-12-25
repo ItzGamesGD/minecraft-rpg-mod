@@ -70,7 +70,7 @@
 
 - JUnit `EscortFilesTest`: 스킨과 이름, 도착하는 자리, 습격의 순서. `QuestTest`: 새 단계와 `traces`.
 - JUnit `PlaceGuardTest`: 장소와 길에는 용암 호수가 없고, 그 밖의 곳은 그대로다.
-- GameTest `EscortGameTests`(뒤처지면 기다리기, 습격 두 번, 돌만 들고 달아나는 도둑, 도착 / 수레가 부서지거나 쓰러지면 습격 앞에서 다시 시작), `QuestGameTests`(이장부터 장부까지), `RpgStructureGameTests`(은신처의 자리).
+- GameTest `EscortGameTests`(뒤처지면 기다리기, 습격 두 번, 돌만 들고 달아나는 도둑, 도착 / 수레가 부서지거나 쓰러지면 습격 앞에서 다시 시작 / 둘이 지키다 한 명이 쓰러져도 남은 사람은 도착), `QuestGameTests`(이장부터 장부까지), `RpgStructureGameTests`(은신처의 자리).
 - 선택 시험 `CartViewClientTest`(`-Drpgmod.cartview=true`): 새 세계에서 마을부터 왕국까지, 숲길부터 부두목까지 실제로 한다.
 
 ## 정하지 않은 것

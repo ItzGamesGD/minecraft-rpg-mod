@@ -182,4 +182,43 @@ public final class EscortGameTests {
                 })
                 .thenSucceed();
     }
+
+    /** Whoever comes along with someone rides with them, and goes on without them. */
+    @GameTest(maxTicks = 2400)
+    public void twoSeeOneCartHome(GameTestHelper ctx) {
+        Vec3 start = field(ctx, 2, true);
+        ServerPlayer first = come(ctx, start), second = come(ctx, start);
+        boolean[] fell = {false};
+        ctx.onEachTick(() -> {
+            if (!fell[0]) walk(first);
+            escorts().horse(second).or(() -> escorts().horse(first)).ifPresent(horse -> second.snapTo(horse.getX(), horse.getY(), horse.getZ() - 3));
+            // One blow each, as they come.
+            if (fell[0]) escorts().attackers(second).forEach(bandit -> slay(ctx, bandit, second));
+        });
+        ctx.startSequence()
+                .thenWaitUntil(() -> ctx.assertTrue(ctx.getLevel().isPositionEntityTicking(BlockPos.containing(start.add(40, 0, 0))), "the field is there"))
+                .thenExecute(() -> escorts().ride(first, ID, JsonParser.parseString(RIDE.formatted(1000)), start, new Vec3(1, 0, 0)))
+                .thenWaitUntil(() -> ctx.assertTrue(escorts().phase(second).isPresent(), "the second one joins them"))
+                .thenExecute(() -> ctx.assertTrue(escorts().horse(first).equals(escorts().horse(second)), "it is the same cart"))
+                .thenWaitUntil(() -> phase(ctx, second, "FIGHT"))
+                .thenExecute(() -> {
+                    fell[0] = true;
+                    first.getAbilities().invulnerable = false;
+                    first.setHealth(0);
+                    first.die(ctx.getLevel().damageSources().genericKill());
+                })
+                .thenExecuteAfter(2, () -> {
+                    ctx.assertTrue(escorts().phase(first).isEmpty(), "the first one is out of it");
+                    ctx.assertTrue(escorts().phase(second).isPresent(), "the second one goes on");
+                })
+                .thenWaitUntil(() -> ctx.assertTrue(escorts().phase(second).isEmpty(), "it arrives, it is " + escorts().phase(second)))
+                .thenExecute(() -> {
+                    ctx.assertTrue(stage(second) == 2 && stage(first) == 1, "only the second one has seen it home: " + stage(second) + " and " + stage(first));
+                    escorts().stop(second);
+                    ctx.getLevel().getServer().getPlayerList().remove(first);
+                    ctx.getLevel().getServer().getPlayerList().remove(second);
+                    field(ctx, 2, false);
+                })
+                .thenSucceed();
+    }
 }
