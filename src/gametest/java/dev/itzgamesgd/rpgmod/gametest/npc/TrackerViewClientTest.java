@@ -35,6 +35,8 @@ public final class TrackerViewClientTest implements FabricClientGameTest {
             context.waitTicks(30);
             expect(context, null, "before there is a class");
             server.runOnServer(s -> RpgWorldView.command(s, "execute as @a run rpgmod class choose swordsman"));
+            // In the glade, where nobody turns up and ends a stage: to the first fight, to the leader, after the young man.
+            for (int stage = 1; stage <= 3; stage++) arrowAfterSkip(context, server, stage);
 
             PlaceLookup.Anchor village = server.computeOnServer(s -> new RpgWorld().anchor(s, "forest_village").orElseThrow());
             BlockPos road = village.column(0, 90);
@@ -63,18 +65,20 @@ public final class TrackerViewClientTest implements FabricClientGameTest {
             context.waitTicks(5);
             expect(context, 60F, "back in first person");
 
-            // To follow the young man, to talk to the guard, to kill, to deliver, to the capital: always (decision 0043).
-            for (int stage = 1; stage <= 6; stage++) {
-                server.runOnServer(s -> RpgWorldView.command(s, "execute as @a run rpgmod quest skip @s"));
-                context.waitTicks(25);
-                int now = server.computeOnServer(s -> QuestModule.quests().current(RpgWorldView.player(s)).orElseThrow().index());
-                if (now != stage) throw new AssertionError("expected stage " + stage + ", got " + now);
-                boolean shown = context.computeOnClient(c -> QuestTracker.INSTANCE.angle(1).isPresent());
-                if (!shown) throw new AssertionError("stage " + stage + " does not show the arrow");
-                if (stage == 3) context.takeScreenshot("trackerview-10-talk-stage");
-            }
+            // To talk to the guard, to kill, to deliver, to the capital: always (decision 0043).
+            for (int stage = 4; stage <= 7; stage++) arrowAfterSkip(context, server, stage);
             System.out.println("RPG_TRACKERVIEW_COMPLETE");
         }
+    }
+
+    private static void arrowAfterSkip(ClientGameTestContext context, TestDedicatedServerContext server, int stage) {
+        server.runOnServer(s -> RpgWorldView.command(s, "execute as @a run rpgmod quest skip @s"));
+        context.waitTicks(25);
+        int now = server.computeOnServer(s -> QuestModule.quests().current(RpgWorldView.player(s)).orElseThrow().index());
+        if (now != stage) throw new AssertionError("expected stage " + stage + ", got " + now);
+        boolean shown = context.computeOnClient(c -> QuestTracker.INSTANCE.angle(1).isPresent());
+        if (!shown) throw new AssertionError("stage " + stage + " does not show the arrow");
+        if (stage == 4) context.takeScreenshot("trackerview-10-talk-stage");
     }
 
     private static void bar(net.minecraft.server.MinecraftServer server, String id, String name) {

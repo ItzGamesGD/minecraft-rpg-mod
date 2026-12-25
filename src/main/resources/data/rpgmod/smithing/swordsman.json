@@ -1,6 +1,6 @@
 {
   "model": "rpgmod:swordsman_sword",
-  "cracked_attack": -2.0,
+  "cracked_model": "rpgmod:swordsman_sword_cracked",
   "tiers": [
     {
       "name": "weapon.rpgmod.crude",

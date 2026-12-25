@@ -9,7 +9,12 @@
       "event": "rpgmod:scene_begun",
       "match": {
         "scene": "young_man_chased"
-      }
+      },
+      "effects": [
+        {
+          "type": "rpgmod:teach_moves"
+        }
+      ]
     },
     {
       "text": "quest.rpgmod.first_road.rescue",
@@ -23,6 +28,24 @@
       },
       "count": 3,
       "scene": "young_man_chased"
+    },
+    {
+      "text": "quest.rpgmod.first_road.leader",
+      "target": {
+        "trail": "forest_road",
+        "at": 90
+      },
+      "event": "rpgmod:mob_killed",
+      "match": {
+        "mob": "rpgmod:goblin_leader"
+      },
+      "again": "quest.rpgmod.first_road.leader.again",
+      "effects": [
+        {
+          "type": "rpgmod:crack_weapon"
+        }
+      ],
+      "scene": "young_man_leader"
     },
     {
       "text": "quest.rpgmod.first_road.follow",

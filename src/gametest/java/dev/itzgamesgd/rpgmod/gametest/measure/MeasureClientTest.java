@@ -49,7 +49,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * (or only {@code -Drpgmod.measure.level}), trading blows
  * or parrying. {@code -Drpgmod.measure=road}: from the glade to the capital in {@code -Drpgmod.measure.minutes}
  * (default 20; 0 walks straight there), and what it earned on the way. {@code -Drpgmod.measure=boss}: whether it beats
- * the bandit chief, once for each {@code <weapon level>:<skill>[:<men>[:<potions>[:<level>]]]} of {@code -Drpgmod.measure.fights}; so many
+ * the bandit chief (or {@code -Drpgmod.measure.boss=goblin_leader}), once for each {@code <weapon level>:<skill>[:<men>[:<potions>[:<level>]]]} of {@code -Drpgmod.measure.fights}; so many
  * men at the start, and as many as the file says in the second phase. Skill is how many
  * percent of the attacks it answers in time; with 0 it only trades blows, with -1 it stands still (decision 0038).
  * {@code -Drpgmod.measure=play}: what a player of a certain strength gets out of the goblin hunting ground and how the
@@ -175,6 +175,8 @@ public final class MeasureClientTest implements FabricClientGameTest {
 
     // ---- the boss
 
+    private static final Bosses.Kind BOSS = Bosses.Kind.valueOf(System.getProperty("rpgmod.measure.boss", "bandit_chief").toUpperCase(java.util.Locale.ROOT));
+
     private record BossView(double x, double z, boolean alive, float health, BossAction action, int into, boolean groggy, boolean dash, boolean area) {
     }
 
@@ -206,7 +208,7 @@ public final class MeasureClientTest implements FabricClientGameTest {
             Status.current().vitals().setMana(player, 1000);
             if (potion.isEmpty()) for (ItemStack stack : player.getInventory()) if (stack.is(Items.POTION)) potion = stack.copy();
             player.getInventory().setItem(1, potion.copyWithCount(potions));
-            Boss made = Bosses.banditChief().spawn(s.overworld(), new BlockPos(0, 101, 0), EntitySpawnReason.COMMAND);
+            Boss made = Bosses.type(BOSS).spawn(s.overworld(), new BlockPos(0, 101, 0), EntitySpawnReason.COMMAND);
             men(s, made, men);
             return made;
         });
@@ -231,9 +233,9 @@ public final class MeasureClientTest implements FabricClientGameTest {
             hurt += Math.max(0, health - view.health);
             health = view.health;
             if (now.groggy && !wasDown) downs++;
-            if (more && now.alive && now.health <= Bosses.plan(Bosses.banditChief()).health() * Bosses.plan(Bosses.banditChief()).secondPhaseAt()) {
+            if (more && now.alive && now.health <= Bosses.plan(Bosses.type(BOSS)).health() * Bosses.plan(Bosses.type(BOSS)).secondPhaseAt()) {
                 more = false;
-                server.runOnServer(s -> men(s, boss, Bosses.plan(Bosses.banditChief()).site().orElseThrow().minions().secondPhase()));
+                server.runOnServer(s -> men(s, boss, Bosses.plan(Bosses.type(BOSS)).site().orElseThrow().minions().secondPhase()));
             }
             wasDown = now.groggy;
             if (health <= 0 || !now.alive || view.time - from > 300 * 20) break;
@@ -292,7 +294,7 @@ public final class MeasureClientTest implements FabricClientGameTest {
         }
         walk(false);
         System.out.printf("RPG_MEASURE boss +%d skill %d: %s after %.1f s, %.0f of %.0f health left to it, %.1f damage taken, down %d times, %d of %d potions drunk%n", level, skill,
-                !now.alive ? "won" : health <= 0 ? "lost" : "undecided", (view.time - from) / 20.0, now.health, Bosses.plan(Bosses.banditChief()).health(), hurt, downs, potions - left, potions);
+                !now.alive ? "won" : health <= 0 ? "lost" : "undecided", (view.time - from) / 20.0, now.health, Bosses.plan(Bosses.type(BOSS)).health(), hurt, downs, potions - left, potions);
         if (health > 0) return;
         context.waitFor(c -> c.gui.screen() != null);
         context.runOnClient(c -> c.player.respawn());

@@ -1,16 +1,22 @@
 package dev.itzgamesgd.rpgmod.gametest.npc;
 
+import dev.itzgamesgd.rpgmod.combat.boss.Boss;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
+import dev.itzgamesgd.rpgmod.combat.moves.MoveLessons;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.npc.NpcModule;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
+import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
@@ -22,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Decision 0057 in a real new 'RPG' world, on foot from the glade to the village: the young man comes running, goblins
- * after him, turns up again when he was lost, and leads the way. Opt-in with {@code -Drpgmod.roadview=true}.
+ * after him, turns up again when he was lost, their leader comes and is beaten at the second try, and he leads the way. Opt-in with {@code -Drpgmod.roadview=true}.
  */
 public final class RoadViewClientTest implements FabricClientGameTest {
     private static final String ROAD = "forest_road";
@@ -82,9 +88,11 @@ public final class RoadViewClientTest implements FabricClientGameTest {
             face();
             picture("hides");
             expect(1);
+            if (!server.computeOnServer(s -> PlayerProfiles.of(s).get(player(s).getUUID()).unlocks().contains(MoveLessons.MOVES))) throw new AssertionError("the moves are not open");
             kill(3);
             context.waitTicks(15);
             expect(2);
+            leader(connection);
 
             // Back to where he leads from.
             BlockPos back = server.computeOnServer(s -> new RpgWorld().column(s, ROAD, 170, 0).orElseThrow());
@@ -103,7 +111,7 @@ public final class RoadViewClientTest implements FabricClientGameTest {
             picture("danger");
             walk("the goblins of the road", 0, 400, () -> nearest() < 4);
             kill(3);
-            walk("the village", 0, 1200, () -> stage() == 3);
+            walk("the village", 0, 1200, () -> stage() == 4);
             say("the village, he is " + away() + " blocks away");
             face();
             picture("village");
@@ -116,6 +124,67 @@ public final class RoadViewClientTest implements FabricClientGameTest {
             picture("home");
             System.out.println("RPG_ROADVIEW_COMPLETE after " + ticks / 20 + " seconds");
         }
+    }
+
+    /** Decision 0058: the leader comes last. Someone who falls to it finds it again, and its end cracks the sword. */
+    private void leader(TestDedicatedServerConnection connection) {
+        BlockPos road = server.computeOnServer(s -> new RpgWorld().column(s, ROAD, 110, 0).orElseThrow());
+        RpgWorldView.go(server, connection, road, 0, 0, 4);
+        until("the leader comes", 400, () -> boss() != null);
+        say("the leader is there, " + bossAway() + " blocks away");
+        until("the leader is near", 300, () -> bossAway() < 7);
+        faceBoss();
+        picture("leader");
+        until("the leader strikes", 300, () -> server.computeOnServer(s -> player(s).getHealth() < player(s).getMaxHealth()));
+        say("the leader has struck");
+        faceBoss();
+        picture("leader-fights");
+        server.runOnServer(s -> player(s).hurtServer(s.overworld(), s.overworld().damageSources().mobAttack(boss(s).orElseThrow()), 1000));
+        context.waitFor(c -> c.gui.screen() instanceof DeathScreen);
+        context.runOnClient(c -> c.player.respawn());
+        context.waitFor(c -> c.player != null && c.player.isAlive() && c.gui.screen() == null);
+        context.waitTicks(20);
+        say("back on their feet at " + along() + " of the road, the leader " + bossAway() + " blocks away");
+        walk("the leader again", 0, 1400, () -> boss() != null && bossAway() < 8);
+        say("the leader again at " + along() + " of the road");
+        String goal = server.computeOnServer(s -> QuestModule.quests().objective(player(s)).orElseThrow().getString());
+        say("the goal is " + goal);
+        if (!goal.contains("다시")) throw new AssertionError("nothing asks to try again");
+        faceBoss();
+        picture("leader-again");
+        // Whoever runs off is followed.
+        until("the fight is on", 200, () -> server.computeOnServer(s -> boss(s).orElseThrow().fighting()));
+        int farther = along() + 50;
+        BlockPos off = server.computeOnServer(s -> new RpgWorld().column(s, ROAD, farther, 0).orElseThrow());
+        RpgWorldView.go(server, connection, off, 0, 0, 4);
+        until("the leader follows", 1200, () -> bossAway() < 7);
+        say("the leader has followed to " + along() + " of the road");
+        expect(2);
+        server.runOnServer(s -> boss(s).orElseThrow().hurtServer(s.overworld(), s.overworld().damageSources().playerAttack(player(s)), 10000));
+        context.waitTicks(12);
+        picture("cracked");
+        expect(3);
+        if (!server.computeOnServer(s -> GearModule.smithing().state(player(s)).cracked())) throw new AssertionError("the sword is whole");
+        until("he speaks of the crack", 400, () -> said().equals("say.rpgmod.young_man.crack.0"));
+        face();
+        picture("crack-said");
+    }
+
+    private static Optional<Boss> boss(MinecraftServer s) {
+        return s.overworld().getEntitiesOfClass(Boss.class, player(s).getBoundingBox().inflate(96), LivingEntity::isAlive).stream().findFirst();
+    }
+
+    private Vec3 boss() {
+        return server.computeOnServer(s -> boss(s).map(Boss::position).orElse(null));
+    }
+
+    private int bossAway() {
+        return server.computeOnServer(s -> boss(s).map(boss -> Math.round(boss.distanceTo(player(s)))).orElse(999));
+    }
+
+    private void faceBoss() {
+        Vec3 boss = boss();
+        if (boss != null) face(boss);
     }
 
     private static ServerPlayer player(MinecraftServer s) {
@@ -176,9 +245,12 @@ public final class RoadViewClientTest implements FabricClientGameTest {
     /** Looks at the young man. */
     private void face() {
         Vec3 man = man();
-        if (man == null) return;
+        if (man != null) face(man);
+    }
+
+    private void face(Vec3 at) {
         context.runOnClient(c -> {
-            Vec3 to = man.add(0, 1.6, 0).subtract(c.player.getEyePosition());
+            Vec3 to = at.add(0, 1.6, 0).subtract(c.player.getEyePosition());
             c.player.setYRot((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
             c.player.setXRot((float) -Math.toDegrees(Math.atan2(to.y, Math.hypot(to.x, to.z))));
         });

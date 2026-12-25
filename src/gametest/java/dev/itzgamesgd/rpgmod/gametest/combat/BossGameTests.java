@@ -47,7 +47,7 @@ public final class BossGameTests {
         final ServerLevel level;
         final BlockPos middle;
         final Boss boss;
-        final BossPlan plan = Bosses.plan(Bosses.banditChief());
+        final BossPlan plan = Bosses.plan(Bosses.type(Bosses.Kind.BANDIT_CHIEF));
         final List<ServerPlayer> players = new ArrayList<>();
         boolean over;
 
@@ -56,7 +56,7 @@ public final class BossGameTests {
             level = ctx.getLevel();
             middle = ctx.absolutePos(new BlockPos(4, floor, 4));
             for (BlockPos at : BlockPos.betweenClosed(middle.offset(-8, -1, -8), middle.offset(8, -1, 8))) level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
-            boss = Bosses.banditChief().spawn(level, middle, EntitySpawnReason.COMMAND);
+            boss = Bosses.type(Bosses.Kind.BANDIT_CHIEF).spawn(level, middle, EntitySpawnReason.COMMAND);
             // Rooted, so that how far away a player is stays what the test says.
             boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
             // With its back to where the players stand. The game would turn it any way; it has to find them itself.

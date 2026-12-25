@@ -158,16 +158,17 @@ public final class SmithingGameTests {
     }
 
     @GameTest
-    public void aCrackedSwordIsWeakerAndTheFirstSmithingMendsIt(GameTestHelper ctx) {
+    public void aCrackIsOnlySeenAndTheFirstSmithingMendsIt(GameTestHelper ctx) {
         ServerPlayer player = swordsman(ctx);
         SmithingTrack track = smithing().track("swordsman").orElseThrow();
         double base = attack(player.getMainHandItem());
         smithing().set(player, new WeaponState(0, true));
-        ctx.assertTrue(attack(player.getMainHandItem()) == base + track.crackedAttack(), "a cracked sword should be weaker");
-        ctx.assertTrue(attack(player.getMainHandItem()) > PLAYER_ATTACK, "a cracked sword should still beat a bare hand");
+        ctx.assertTrue(attack(player.getMainHandItem()) == base, "a crack should cost no attack");
+        ctx.assertTrue(track.cracked().equals(player.getMainHandItem().get(DataComponents.ITEM_MODEL)), "the crack should be seen");
         supply(player, track.tiers().getFirst().next(0).cost());
         ctx.assertTrue(smithing().smith(player, 1) == Outcome.DONE, "mending should succeed");
-        ctx.assertTrue(smithing().state(player).equals(new WeaponState(1, false)), "the crack should be gone");
+        ctx.assertTrue(smithing().state(player).equals(new WeaponState(1, false)) && track.model().equals(player.getMainHandItem().get(DataComponents.ITEM_MODEL)),
+                "the crack should be gone");
         ctx.assertTrue(attack(player.getMainHandItem()) == base + track.tiers().getFirst().next(0).attack(), "the sword should be +1");
         leave(ctx, player);
     }

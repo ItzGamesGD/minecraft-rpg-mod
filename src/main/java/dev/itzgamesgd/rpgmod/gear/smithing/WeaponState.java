@@ -7,7 +7,7 @@ import net.minecraft.util.ExtraCodecs;
 
 /**
  * How far a player's class weapon has come. It is kept in the profile, and the item only shows it, so losing or copying
- * the item changes nothing. The first smithing is also the repair: any step up mends a cracked weapon (decision 0020).
+ * the item changes nothing. The first smithing is also the repair: any step up mends a cracked weapon (decision 0020). A crack is seen and spoken of, but costs no attack (decision 0058).
  *
  * @param tier  counted from 0; a breakthrough leads to the next one's level 0 (decision 0051)
  * @param level within the tier

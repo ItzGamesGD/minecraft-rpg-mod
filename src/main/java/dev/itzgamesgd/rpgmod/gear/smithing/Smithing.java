@@ -10,6 +10,7 @@ import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
+import dev.itzgamesgd.rpgmod.core.ui.Titles;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -21,6 +22,8 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
@@ -70,6 +73,7 @@ public final class Smithing implements WeaponLookup {
 
     public Smithing(Function<ServerPlayer, Optional<Identifier>> looks) {
         this.looks = looks;
+        Rules.effect("rpgmod:crack_weapon", fields -> ctx -> crack(ctx.player()));
         Rules.condition("rpgmod:weapon_at_least", fields -> new WeaponAtLeast(this, fields.whole("tier", 0, 100), fields.whole("level", 0, 100)));
     }
 
@@ -188,7 +192,16 @@ public final class Smithing implements WeaponLookup {
         });
     }
 
-    /** Cracks the weapon, or sets its level without paying. The forest story cracks it; the rest is for operators. */
+    /** What the forest story does to the weapon, seen and heard (decision 0058). The next smithing mends it. */
+    private void crack(ServerPlayer player) {
+        WeaponState weapon = state(player);
+        if (weapon.cracked() || trackOf(player).isEmpty()) return;
+        set(player, new WeaponState(weapon.tier(), weapon.level(), true));
+        Titles.show(player, Component.translatable("message.rpgmod.smith.cracks"), Optional.of(Component.translatable("message.rpgmod.smith.cracks.below")), 70);
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ITEM_BREAK.value(), SoundSource.PLAYERS, 1, 0.6F);
+    }
+
+    /** Sets what the weapon has come to without paying. */
     public void set(ServerPlayer player, WeaponState weapon) {
         change(player, p -> p.withSection(WeaponState.SECTION, weapon));
     }
