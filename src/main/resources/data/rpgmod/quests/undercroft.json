@@ -50,7 +50,7 @@
       "effects": [
         {
           "type": "rpgmod:give_money",
-          "amount": 300
+          "amount": 500
         },
         {
           "type": "rpgmod:give_material",
