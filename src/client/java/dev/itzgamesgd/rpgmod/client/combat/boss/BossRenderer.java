@@ -8,14 +8,15 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.resources.Identifier;
 
-/** A boss as a person, larger than any. Stands in until the model of its own is there (decision 0038). */
+/** A boss as a person, larger than most. Stands in until the model of its own is there (decision 0038). */
 public final class BossRenderer extends HumanoidMobRenderer<Boss, BossRenderState, BossModel> {
-    private static final float SIZE = 1.3F;
-
     private final Identifier texture;
+    private final float size;
 
-    public BossRenderer(EntityRendererProvider.Context context, String id) {
-        super(context, new BossModel(context.bakeLayer(ModelLayers.PLAYER)), 0.6F);
+    /** @param id of its texture */
+    public BossRenderer(EntityRendererProvider.Context context, String id, float size) {
+        super(context, new BossModel(context.bakeLayer(ModelLayers.PLAYER)), 0.45F * size);
+        this.size = size;
         texture = RpgIds.id("textures/entity/" + id + ".png");
     }
 
@@ -31,7 +32,7 @@ public final class BossRenderer extends HumanoidMobRenderer<Boss, BossRenderStat
 
     @Override
     protected void scale(BossRenderState state, PoseStack pose) {
-        pose.scale(SIZE, SIZE, SIZE);
+        pose.scale(size, size, size);
     }
 
     @Override

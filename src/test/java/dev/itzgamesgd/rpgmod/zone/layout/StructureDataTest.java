@@ -136,6 +136,11 @@ class StructureDataTest {
                 }
             }
         }
+        try (Stream<Path> trainings = Files.list(DATA.resolve("training"))) {
+            for (Path training : trainings.toList()) {
+                used.add(DATA.resolve("structure/room/" + JsonParser.parseString(Files.readString(training)).getAsJsonObject().get("room").getAsString() + ".nbt"));
+            }
+        }
         for (Path p : used) assertTrue(Files.isRegularFile(p), p + " is missing");
         try (Stream<Path> files = Files.walk(DATA.resolve("structure"))) {
             assertEquals(used, Set.copyOf(files.filter(Files::isRegularFile).toList()));

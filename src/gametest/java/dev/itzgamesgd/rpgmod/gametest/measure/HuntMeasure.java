@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.gametest.measure;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
+import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
 import dev.itzgamesgd.rpgmod.combat.skill.SkillBar;
 import dev.itzgamesgd.rpgmod.combat.skill.Skills;
 import dev.itzgamesgd.rpgmod.combat.status.Status;
@@ -19,6 +20,8 @@ import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import dev.itzgamesgd.rpgmod.zone.ZoneModule;
 import dev.itzgamesgd.rpgmod.zone.dungeon.DungeonRun;
 import dev.itzgamesgd.rpgmod.zone.dungeon.Dungeons;
+import dev.itzgamesgd.rpgmod.zone.training.TrainingRun;
+import dev.itzgamesgd.rpgmod.zone.training.Trainings;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +37,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.levelgen.Heightmap;
 
@@ -86,6 +90,7 @@ final class HuntMeasure {
                 String[] parts = run.split("/");
                 become(parts[1].split(":"));
                 if (parts[0].equals("hunt")) hunt(ground, parts[1], Double.parseDouble(parts[2]));
+                else if (parts[0].equals("hold")) hold(parts[1]);
                 else dungeon(ground, parts[1]);
             }
         }
@@ -225,6 +230,30 @@ final class HuntMeasure {
             context.waitTicks(20);
             server.runOnServer(s -> RpgWorldView.player(s).setHealth(RpgWorldView.player(s).getMaxHealth()));
         }
+    }
+
+    /** How many it beats in the training yard (decision 0063). */
+    private void hold(String as) {
+        server.runOnServer(s -> {
+            ServerPlayer player = RpgWorldView.player(s);
+            for (int i = 0; i < 5; i++) RpgEvents.post(new MobKilled(player, Goblins.type(Goblin.Kind.MOSSEAR).create(player.level(), EntitySpawnReason.COMMAND)));
+        });
+        start();
+        server.runOnServer(s -> ZoneModule.trainings().start(RpgWorldView.player(s), "goblin_hold").ifPresent(why -> {
+            throw new AssertionError(why.getString());
+        }));
+        TrainingRun run = server.computeOnServer(s -> ZoneModule.trainings().run(RpgWorldView.player(s)).orElseThrow());
+        long begun = 0;
+        float lowest = 1;
+        while (!server.computeOnServer(s -> run.over())) {
+            if (begun == 0 && server.computeOnServer(s -> run.running())) begun = look().time;
+            context.waitTick();
+            lowest = Math.min(lowest, fight(20));
+        }
+        long end = look().time;
+        System.out.printf("RPG_MEASURE hold %s: %d in %.0f s, %.0f damage taken, health down to %.0f%%%n", as, run.count(), (end - begun) / 20.0, hurt, lowest * 100);
+        context.waitFor(c -> c.level != null && c.level.dimension() != Trainings.DIMENSION && c.player != null);
+        context.waitTicks(20);
     }
 
     /** Until nobody is left or it falls. How far down the health went, from 0 to 1. */

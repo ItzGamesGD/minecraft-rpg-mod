@@ -224,6 +224,7 @@ TRIM = "deepslate_tiles"  # door frames, beams and the lines on the floor
 DOOR = (2, 5)  # from -2 to 2, five high
 FLOOR = Mix(("stone_bricks", 6), ("cracked_stone_bricks", 2), ("mossy_stone_bricks", 2), ("andesite", 1), seed=104)
 BARE.update(f"test_dungeon_{name}" for name in ROOMS)  # nothing may stand on the floor
+BARE.add("training_ring")
 
 
 def dungeon_room(name, lamps, lamp_y, doors=("north", "south")):
@@ -278,4 +279,73 @@ def test_dungeon_boss():
     for x in (-13, 13):
         for z in (-13, 13):
             c.box(x - 1, 1, z - 1, x + 1, 13, z + 1, OLD_STONE)
+    return c
+
+
+# --- the room of the training yard
+
+RING = 11  # from the middle to its walls
+
+
+@room("training_ring", "왕국 훈련장 안쪽 방")
+def training_ring():
+    """A hall of the knights with sand to fight on (decision 0063). What decorates it stands in the walls, so that nothing is in the way."""
+    half, high = RING, 9
+    out = half + WALL
+    stone = Mix(("stone_bricks", 8), ("cracked_stone_bricks", 1), ("polished_andesite", 1), seed=121)
+    sand = Mix(("sand", 6), ("sandstone", 1), ("packed_mud", 1), ("coarse_dirt", 1), seed=122)
+    c = Canvas(out, high + 3, down=2)
+    c.box(-out, -1, -out, out, high + 3, out, stone)
+    c.box(-half, 0, -half, half, 0, half, "polished_andesite")
+    c.box(-half, -1, -half, half, -1, half, "stone_bricks")
+    c.cyl(0, 0, 9, 0, 0, sand)
+    c.cyl(0, 0, 10, 0, 0, "stripped_dark_oak_log[axis=y]", thick=1)
+    c.box(-half, 1, -half, half, high, half, "air")
+    c.box(-half, high + 1, -half, half, high + 1, half, "dark_oak_planks")
+    for k in (-8, 0, 8):  # beams, and the lamps on them
+        c.box(k, high, -half, k, high, half, log("stripped_dark_oak_log", "z"))
+        for z in (-7, 0, 7):
+            c.hang(k, high - 1, z, 1)
+    # Along each wall: posts, and between them niches with what the knights practise with.
+    for f, (dx, dz) in DIRS.items():
+        a, b = half + 1, half + 2
+        turn = {"north": "south", "south": "north", "east": "west", "west": "east"}[f]
+
+        def at(k, depth):
+            return (k, dz * depth) if dz else (dx * depth, k)
+
+        for k in (-11, -5, 5, 11):
+            x, z = at(k, half + 1)
+            c.box(x, 1, z, x, high, z, log("stripped_dark_oak_log"))
+        for n, k in enumerate((-8, 0, 8)):
+            if f == "south" and k == 0:
+                continue
+            for j in (k - 1, k, k + 1):
+                for depth in (a, b):
+                    x, z = at(j, depth)
+                    c.box(x, 1, z, x, 4, z, "air")
+                    c.set(x, 0, z, "polished_andesite")
+                x, z = at(j, a)
+                c.set(x, 5, z, "dark_oak_planks")
+                c.set(x, 4, z, slab("dark_oak", "top"))
+            x, z = at(k, b)
+            if k == 0:
+                c.set(x, 1, z, "chiseled_stone_bricks")
+                c.set(x, 2, z, "lantern[hanging=false]")
+            elif (n + (dx + dz)) % 4 < 2:  # a straw man
+                c.set(x, 1, z, "dark_oak_fence")
+                c.set(x, 2, z, "hay_block[axis=y]")
+                c.set(x, 3, z, f"carved_pumpkin[facing={turn}]")
+            else:
+                c.box(x, 1, z, x, 3, z, "hay_block[axis=y]")
+                c.set(x, 2, z, "target")
+                x, z = at(k + 1, b)
+                c.set(x, 1, z, "barrel[facing=up,open=false]")
+            x, z = at(k, half)
+            c.banner(x, 6, z, turn, "red" if k == 0 else "blue")
+    w, h = DOOR
+    c.box(-w - 1, 1, half + 1, w + 1, h + 1, out, "stripped_dark_oak_log[axis=y]")
+    c.box(-w, 1, half + 1, w, h, out, "air")
+    c.box(-w, 0, half + 1, w, 0, out, "polished_andesite")
+    c.box(-w, 1, out, w, h, out, "dark_oak_planks")
     return c

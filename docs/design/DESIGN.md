@@ -34,6 +34,7 @@
 - **NPC와 대화 (결정 0026, 0029):** NPC는 `npcs` JSON, 말과 선택지는 `dialogues` JSON. 화면 아래 자체 대화창에서 말하고, 선택지는 `core.interact`에 등록한 동작을 연다. 첫 NPC는 대장장이이고, 잃은 직업 무기를 새로 주기도 한다.
 - **마을 사람 (결정 0061):** 이름 없는 사람은 `townsfolk` JSON. 서 있거나 앉거나 걷고, 가까이 가면 머리 위에 한마디를 띄운다. 길을 가리키고, 플레이어가 한 일에 반응한다.
 - **이야기 장면 (결정 0057):** `scenes` JSON 하나가 장면 하나. 이야기 속 사람이 보이지 않는 곳에서 달려오거나, 앞장서서 길을 안내하거나, 정해진 자리로 간다. 퀘스트 단계가 어떤 장면인지 정하고, 그 플레이어에게만 보인다. 놓치면 다시 나타난다. 첫 장면은 숲길에서 고블린에게 쫓기는 청년이다.
+- **훈련장 (결정 0063):** 허수아비는 때린 피해를 숫자로 보여 준다. 기사에게 말하면 혼자 쓰는 방에서 시험(회피와 패링 10번)과 버티기(90초)를 한다. 죽지 않고, 보상은 기록마다 한 번이다.
 - **직업 무기 귀속 (결정 0025):** 버리거나 맡기거나 남에게 줄 수 없고, 죽어도 가진 채로 되살아난다.
 - **고블린 (결정 0028):** 이끼귀(맨손), 올리브귀(검), 동전주머니(창). 휘두르기 시작하고 0.45초, 0.55초, 0.7초 뒤에 맞는다(`mobs` JSON, 결정 0034). 마을 안에는 들어오지 않는다(결정 0033). 모델은 Blockbench 원본을 `tools/mobs/build.py`로 옮긴다.
 - **길가의 무리 (결정 0035):** `packs` JSON 하나가 무리 하나. 배치도의 길 위 정해진 자리에 서 있다가, 쓰러지면 몇 분 뒤 사람이 안 볼 때 돌아온다. 고블린 무리가 빈터와 숲속 마을 사이에 둘, 마을 북쪽 왕국 가는 길에 둘 있다.
@@ -131,7 +132,7 @@ S1 기획 한 줄 → S2 JSON → S3 임시 에셋 → S4 GameTest → S5 플레
 ## 6. 데이터
 
 - 콘텐츠는 datapack JSON, 코드는 엔진만 (결정 0004).
-- 예약된 폴더 (`core/RpgContent.java`): `data/rpgmod/zones`, `region_levels`, `waypoints`, `npcs`, `dialogues`, `quests`, `materials`(강화 재료), `hunting`(사냥 보상, 결정 0023), `growth`(레벨과 스탯, 결정 0048), `smithing`(직업별 무기 등급과 강화 단계, 결정 0051), `currencies`(화폐, 결정 0051), `classes`(직업과 시작 장비, 결정 0017), `skills`(스킬, 결정 0049), `runes`(룬, 결정 0050), `moves`(회피와 패링, 결정 0034), `mobs`(몹의 공격 시간, 결정 0034), `packs`(길가의 무리, 결정 0035), `bosses`(보스의 공격, 결정 0038), `barriers`(지역을 막는 막, 결정 0039), `requests`(길드 의뢰, 결정 0054), `scenes`(이야기 장면, 결정 0057), `dungeons`(던전, 결정 0055), `townsfolk`(이름 없는 마을 사람, 결정 0061). 몹 묶음은 `tags/entity_type/`의 태그(`#rpgmod:goblins`).
+- 예약된 폴더 (`core/RpgContent.java`): `data/rpgmod/zones`, `region_levels`, `waypoints`, `npcs`, `dialogues`, `quests`, `materials`(강화 재료), `hunting`(사냥 보상, 결정 0023), `growth`(레벨과 스탯, 결정 0048), `smithing`(직업별 무기 등급과 강화 단계, 결정 0051), `currencies`(화폐, 결정 0051), `classes`(직업과 시작 장비, 결정 0017), `skills`(스킬, 결정 0049), `runes`(룬, 결정 0050), `moves`(회피와 패링, 결정 0034), `mobs`(몹의 공격 시간, 결정 0034), `packs`(길가의 무리, 결정 0035), `bosses`(보스의 공격, 결정 0038), `barriers`(지역을 막는 막, 결정 0039), `requests`(길드 의뢰, 결정 0054), `scenes`(이야기 장면, 결정 0057), `dungeons`(던전, 결정 0055), `townsfolk`(이름 없는 마을 사람, 결정 0061), `training`(훈련장의 시험과 버티기, 결정 0063), `dummies`(칠 수 있는 허수아비 자리, 결정 0063). 몹 묶음은 `tags/entity_type/`의 태그(`#rpgmod:goblins`).
 - 검증: Gradle `validateResourceJson`(모든 JSON 파싱)과 GameTest `SkeletonGameTests.contentJsonLoadsAsObjects`(실제 서버가 읽은 JSON 확인).
 - 폴더별 내용 검사는 공용 GameTest `registeredContentFoldersLoadCleanly` 하나가 맡는다. 새 폴더는 `DataFolders.register`로 등록만 하면 검사에 들어간다 (결정 0018, 0021).
 

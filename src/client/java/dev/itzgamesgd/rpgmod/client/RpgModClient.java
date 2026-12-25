@@ -22,9 +22,11 @@ import dev.itzgamesgd.rpgmod.client.ui.ClientScreens;
 import dev.itzgamesgd.rpgmod.client.waypoint.WaypointScreen;
 import dev.itzgamesgd.rpgmod.client.zone.BarrierWalls;
 import dev.itzgamesgd.rpgmod.client.zone.DungeonScreen;
+import dev.itzgamesgd.rpgmod.client.zone.TrainingScreen;
 import dev.itzgamesgd.rpgmod.combat.boss.Bosses;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassSelection;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassView;
+import dev.itzgamesgd.rpgmod.combat.dummy.Dummies;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
 import dev.itzgamesgd.rpgmod.combat.skill.Skills;
@@ -43,11 +45,13 @@ import dev.itzgamesgd.rpgmod.waypoint.WaypointModule;
 import dev.itzgamesgd.rpgmod.waypoint.WaypointsView;
 import dev.itzgamesgd.rpgmod.zone.ZoneModule;
 import dev.itzgamesgd.rpgmod.zone.dungeon.DungeonView;
+import dev.itzgamesgd.rpgmod.zone.training.TrainingView;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 
 public final class RpgModClient implements ClientModInitializer {
     @Override
@@ -63,6 +67,8 @@ public final class RpgModClient implements ClientModInitializer {
         ClientScreens.register(runes, view -> new RuneScreen(runes, view));
         ScreenType<DungeonView> dungeons = ZoneModule.dungeons().window();
         ClientScreens.register(dungeons, view -> new DungeonScreen(dungeons, view));
+        ScreenType<TrainingView> trainings = ZoneModule.trainings().window();
+        ClientScreens.register(trainings, view -> new TrainingScreen(trainings, view));
         ScreenType<RequestsView> requests = QuestModule.quests().requests().window();
         ClientScreens.register(requests, view -> new RequestScreen(requests, view));
         ScreenType<ClassView> classes = ClassSelection.current().screen();
@@ -73,7 +79,10 @@ public final class RpgModClient implements ClientModInitializer {
             if (kind.goblin()) EntityRendererRegistry.register(Goblins.type(kind), context -> new GoblinRenderer(context, kind));
             else EntityRendererRegistry.register(Goblins.type(kind), BanditRenderer::new);
         }
-        EntityRendererRegistry.register(Bosses.banditChief(), context -> new BossRenderer(context, "bandit_chief"));
+        EntityRendererRegistry.register(Bosses.banditChief(), context -> new BossRenderer(context, "bandit_chief", 1.3F));
+        EntityRendererRegistry.register(Bosses.sparringKnight(), context -> new BossRenderer(context, "npc/knight", 1.05F));
+        // The town's own blocks are what one sees of it.
+        EntityRendererRegistry.register(Dummies.type(), NoopRenderer::new);
         ClientHuds.install();
         ScreenType<StatusView> status = Status.current().screen();
         ClientScreens.register(status, view -> new StatusScreen(status, view));

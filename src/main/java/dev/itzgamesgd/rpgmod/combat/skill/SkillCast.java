@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.combat.skill;
 
+import dev.itzgamesgd.rpgmod.combat.dummy.TrainingDummy;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -83,7 +84,7 @@ final class SkillCast {
                 e -> e instanceof Enemy && e.isAlive())) {
             double dx = target.getX() - player.getX();
             double dz = target.getZ() - player.getZ();
-            if (!strike.area().holds(dx, dz, player.getYRot(), target.getBbWidth() / 2) || !player.hasLineOfSight(target)) continue;
+            if (!strike.area().holds(dx, dz, player.getYRot(), target.getBbWidth() / 2) || !sees(player, target)) continue;
             if (!struck.add(part + "/" + target.getUUID())) continue;
             if (hurt(level, target, source, damage) && strike.knockback() > 0) target.knockback(strike.knockback(), -dx, -dz, source, damage);
             for (SkillMark mark : strike.marks()) {
@@ -93,6 +94,11 @@ final class SkillCast {
                 }
             }
         }
+    }
+
+    /** A straw man stands inside the blocks he is made of, which would hide him. */
+    private static boolean sees(LivingEntity from, LivingEntity target) {
+        return from instanceof TrainingDummy || target instanceof TrainingDummy || from.hasLineOfSight(target);
     }
 
     /** The blow before this one must not take it away. */
@@ -106,7 +112,7 @@ final class SkillCast {
         for (int jump = 0; jump < chain.jumps(); jump++) {
             LivingEntity last = from;
             Optional<LivingEntity> next = level.getEntitiesOfClass(LivingEntity.class, last.getBoundingBox().inflate(chain.reach()),
-                    e -> e instanceof Enemy && e.isAlive() && !struck.contains(part + "/" + e.getUUID()) && e.distanceTo(last) <= chain.reach() && last.hasLineOfSight(e))
+                    e -> e instanceof Enemy && e.isAlive() && !struck.contains(part + "/" + e.getUUID()) && e.distanceTo(last) <= chain.reach() && sees(last, e))
                     .stream().min(Comparator.comparingDouble(last::distanceToSqr));
             if (next.isEmpty()) return;
             LivingEntity target = next.get();

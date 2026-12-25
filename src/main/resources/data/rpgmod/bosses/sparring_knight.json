@@ -1,0 +1,26 @@
+{
+  "health": 1000,
+  "health_per_extra_player": 0,
+  "second_phase_at": 0,
+  "arena": 16,
+  "weapon": "minecraft:iron_sword",
+  "sparring": true,
+  "groggy": { "full": 100, "parry": 0, "counter": 0, "ticks": 80, "damage_taken": 1 },
+  "attacks": {
+    "cut": {
+      "animation": "sweep", "weight": 3, "phase": 1, "range": 3.2,
+      "strikes": [14], "length": 26, "rest": 16, "damage": 2,
+      "shape": "arc", "reach": 3.6, "degrees": 130, "parryable": true
+    },
+    "double": {
+      "animation": "double", "weight": 2, "phase": 1, "range": 3.2,
+      "strikes": [14, 26], "length": 40, "rest": 18, "damage": 2,
+      "shape": "arc", "reach": 3.6, "degrees": 130, "parryable": true
+    },
+    "smash": {
+      "animation": "smash", "weight": 2, "phase": 1, "range": 4.5,
+      "strikes": [24], "length": 44, "rest": 16, "damage": 3,
+      "shape": "circle", "reach": 3, "parryable": false
+    }
+  }
+}

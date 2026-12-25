@@ -1,0 +1,128 @@
+{
+  "name": "training.rpgmod.goblin_hold",
+  "order": 2,
+  "npc": "royal_knight",
+  "when": {
+    "type": "rpgmod:hunted",
+    "mob": "#rpgmod:goblins",
+    "at_least": 5
+  },
+  "room": "training_ring",
+  "reach": 11,
+  "start": [
+    0,
+    5
+  ],
+  "leave": [
+    0,
+    10
+  ],
+  "hold": {
+    "seconds": 90,
+    "from": [
+      [
+        -8,
+        -8
+      ],
+      [
+        0,
+        -9
+      ],
+      [
+        8,
+        -8
+      ],
+      [
+        -9,
+        0
+      ],
+      [
+        9,
+        0
+      ]
+    ],
+    "stages": [
+      {
+        "after": 0,
+        "at_once": 2,
+        "mobs": [
+          "rpgmod:mossear_goblin"
+        ]
+      },
+      {
+        "after": 10,
+        "at_once": 3,
+        "mobs": [
+          "rpgmod:mossear_goblin",
+          "rpgmod:oliveear_goblin"
+        ]
+      },
+      {
+        "after": 20,
+        "at_once": 3,
+        "mobs": [
+          "rpgmod:oliveear_goblin"
+        ],
+        "tougher": {
+          "health": 1.3,
+          "damage": 1.1
+        }
+      },
+      {
+        "after": 40,
+        "at_once": 4,
+        "mobs": [
+          "rpgmod:oliveear_goblin"
+        ],
+        "tougher": {
+          "health": 1.8,
+          "damage": 1.25
+        }
+      }
+    ]
+  },
+  "marks": [
+    {
+      "at": 15,
+      "rewards": [
+        {
+          "type": "rpgmod:give_money",
+          "amount": 200
+        },
+        {
+          "type": "rpgmod:give_material",
+          "material": "iron_scrap",
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "at": 30,
+      "rewards": [
+        {
+          "type": "rpgmod:give_money",
+          "amount": 400
+        },
+        {
+          "type": "rpgmod:give_material",
+          "material": "iron_scrap",
+          "amount": 40
+        }
+      ]
+    },
+    {
+      "at": 50,
+      "rewards": [
+        {
+          "type": "rpgmod:give_money",
+          "amount": 600
+        },
+        {
+          "type": "rpgmod:give_material",
+          "material": "steel",
+          "amount": 15
+        }
+      ]
+    }
+  ]
+}
