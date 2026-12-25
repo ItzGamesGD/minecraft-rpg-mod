@@ -200,7 +200,7 @@
   "quest.rpgmod.first_road.farmer": "Hand iron scrap to the farmer",
   "quest.rpgmod.first_road.farmer.ask": "You saved me! But the goblins broke my plough, and I cannot work the field like this. Could you spare three pieces of the iron scrap they dropped?",
   "quest.rpgmod.first_road.farmer.lacking": "That's not enough yet. I need three pieces to fix the plough.",
-  "quest.rpgmod.first_road.farmer.done": "Thank you! With the scrap on it, it is sturdier than before. They say the smith in the kingdom mends swords with this, and makes them stronger too. Take this steel from my field as well!",
+  "quest.rpgmod.first_road.farmer.done": "Thank you! With the scrap on it, it is sturdier than before. They say the smith in the kingdom mends swords with this, and makes them stronger too.",
   "quest.rpgmod.first_road.letter": "Go back to the village chief",
   "quest.rpgmod.first_road.letter.done.0": "Thank you for saving the field. Goblins have never come into the village before.",
   "quest.rpgmod.first_road.letter.done.1": "Now that they have, they will come again. We cannot hold them off on our own, so I have written a letter to ask the guild in the kingdom for help.",

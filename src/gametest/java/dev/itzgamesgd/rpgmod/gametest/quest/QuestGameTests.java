@@ -186,8 +186,8 @@ public final class QuestGameTests {
             NpcModule.npcs().answer(player, 0);
         }
         expect(ctx, player, "8:0", "the letter is on its way");
-        // Decision 0069: the young man, the farmer and the chief each gave something, and no gold.
-        ctx.assertTrue(potions(player) == 5 && Materials.count(player, "steel") >= 10, "two potions and three, and ten steel, got " + potions(player) + " and " + Materials.count(player, "steel"));
+        // Decision 0069: the young man and the chief each gave some, and no gold.
+        ctx.assertTrue(potions(player) == 5, "two potions and three, got " + potions(player));
 
         // Decision 0053: with this the goblins stay away from the road once the quest is done.
         Condition finished = Rules.condition(JsonParser.parseString("{\"type\": \"rpgmod:quest_finished\", \"quest\": \"first_road\"}"), "test");
