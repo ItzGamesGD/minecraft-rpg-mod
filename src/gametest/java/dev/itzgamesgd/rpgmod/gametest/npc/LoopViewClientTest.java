@@ -95,7 +95,7 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         go(town, 0, 24, 180);
         until(s -> WaypointModule.waypoints().found(RpgWorldView.player(s)).contains("kingdom"), "the waypoint of the kingdom was not found");
         // What the first quest paid is enough for the first step.
-        smith("+1 강화");
+        smith("수리 후 +1 강화");
         weapon(0, 1);
         asks("guild_start.guild");
     }

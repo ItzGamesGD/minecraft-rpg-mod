@@ -401,7 +401,7 @@
   "message.rpgmod.dungeon.fell": "쓰러져서 던전 밖으로 나왔습니다.",
   "message.rpgmod.dungeon.unknown": "지금은 들어갈 수 없는 던전입니다.",
   "message.rpgmod.dungeon.too_far": "입구와 너무 멀리 떨어졌습니다.",
-  "message.rpgmod.dungeon.fighting": "전투 중에는 들어갈 수 없습니다.",
+  "message.rpgmod.dungeon.fighting": "전투가 끝나면 들어갈 수 있습니다.",
   "message.rpgmod.dungeon.locked": "아직 들어갈 수 없습니다.",
   "message.rpgmod.dungeon.peaceful": "평화로움 난이도에서는 들어갈 수 없습니다.",
   "message.rpgmod.dungeon.begun": "먼저 들어간 사람들이 이미 전투를 시작했습니다.",

@@ -92,7 +92,7 @@ public final class TrainingViewClientTest implements FabricClientGameTest {
             window(context);
             context.takeScreenshot("trainingview-06-window-open");
             // ---- the trial
-            start(server, "knight_trial");
+            start(context, 0);
             inside(context);
             context.waitTicks(40);
             context.takeScreenshot("trainingview-07-room");
@@ -120,8 +120,18 @@ public final class TrainingViewClientTest implements FabricClientGameTest {
             context.takeScreenshot("trainingview-11-passed");
             context.waitFor(c -> c.level.dimension() != Trainings.DIMENSION, RpgWorldView.CHUNK_TIMEOUT);
             RpgWorldView.shot(context, connection, "trainingview-12-back");
+            // ---- once more, and out again at once: it can be entered as often as one likes (decision 0064)
+            window(context);
+            context.takeScreenshot("trainingview-12b-window-again");
+            start(context, 0);
+            inside(context);
+            context.waitTicks(20);
+            server.runOnServer(s -> ZoneModule.trainings().leave(RpgWorldView.player(s)));
+            context.waitFor(c -> c.level.dimension() != Trainings.DIMENSION, RpgWorldView.CHUNK_TIMEOUT);
+            context.waitTicks(20);
             // ---- the hold
-            start(server, "goblin_hold");
+            window(context);
+            start(context, 1);
             inside(context);
             until(context, server, run -> run.running() && run.mobs().size() >= 2);
             context.waitTicks(25);
@@ -176,16 +186,12 @@ public final class TrainingViewClientTest implements FabricClientGameTest {
         return (Boss) run.mobs().getFirst();
     }
 
-    private static void start(TestDedicatedServerContext server, String id) {
-        server.runOnServer(s -> ZoneModule.trainings().start(RpgWorldView.player(s), id).ifPresent(why -> {
-            throw new AssertionError(why.getString());
-        }));
+    /** Presses "start" of the so manieth exercise with the mouse, where it is seen. */
+    private static void start(ClientGameTestContext context, int which) {
+        ScreenClicks.click(context, "시작하기", which);
     }
 
     private static void inside(ClientGameTestContext context) {
-        context.runOnClient(c -> {
-            if (c.gui.screen() != null) c.gui.screen().onClose();
-        });
         context.waitFor(c -> c.gui.screen() == null && c.level.dimension() == Trainings.DIMENSION, RpgWorldView.CHUNK_TIMEOUT);
     }
 

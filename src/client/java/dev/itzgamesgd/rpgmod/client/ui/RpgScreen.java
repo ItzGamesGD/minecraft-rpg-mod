@@ -46,7 +46,7 @@ public abstract class RpgScreen<T> extends Screen {
     /** Adds the widgets for {@link #values()}. Runs again after a resize and whenever the values change. */
     protected abstract void build();
 
-    /** Draws what is not a widget, over the panel. */
+    /** Draws what is not a widget, over the panel and under the widgets. */
     protected abstract void drawContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta);
 
     protected final T values() {
@@ -113,8 +113,9 @@ public abstract class RpgScreen<T> extends Screen {
 
     @Override
     public final void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        // The buttons last, so that nothing drawn here can hide one.
         drawContent(graphics, mouseX, mouseY, delta);
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
     }
 
     /** The server keeps running while a mod screen is open. */

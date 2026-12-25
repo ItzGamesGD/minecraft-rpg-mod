@@ -18,9 +18,15 @@ public final class ScreenClicks {
 
     /** Moves the real cursor onto the button and clicks; the test API's own button click knows only vanilla buttons. */
     public static void click(ClientGameTestContext context, String label) {
+        click(context, label, 0);
+    }
+
+    /** With several of that name, the so manieth from the top. */
+    public static void click(ClientGameTestContext context, String label, int which) {
         double[] at = context.computeOnClient(c -> {
+            int before = 0;
             for (var child : c.gui.screen().children()) {
-                if (child instanceof RpgButton b && b.getMessage().getString().equals(label)) {
+                if (child instanceof RpgButton b && b.getMessage().getString().equals(label) && before++ == which) {
                     double scale = c.getWindow().getGuiScale();
                     return new double[] {(b.getX() + b.getWidth() / 2.0) * scale, (b.getY() + b.getHeight() / 2.0) * scale};
                 }

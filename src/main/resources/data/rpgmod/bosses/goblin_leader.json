@@ -13,7 +13,7 @@
     },
     "smash": {
       "animation": "smash", "weight": 2, "phase": 1, "range": 4.5,
-      "strikes": [26], "length": 52, "rest": 22, "damage": 6,
+      "strikes": [26], "length": 52, "rest": 22, "damage": 5,
       "shape": "circle", "reach": 2.6, "parryable": false
     }
   }
