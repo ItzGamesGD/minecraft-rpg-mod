@@ -1,0 +1,14 @@
+{
+  "name": "rune.rpgmod.lightning_2",
+  "icon": "rpgmod:icon/rune_lightning_2",
+  "grade": 2,
+  "classes": {
+    "swordsman": {
+      "weapon": "rpgmod:swordsman_sword_lightning_2",
+      "skills": [
+        "rpgmod:lightning_2_dash",
+        "rpgmod:lightning_2_area"
+      ]
+    }
+  }
+}

@@ -12,6 +12,7 @@ import java.util.UUID;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -109,9 +110,15 @@ public final class ClassSelection {
     /** The screen's contents, the same for everyone. */
     public ClassView view() {
         return new ClassView(choice.roster().classes().stream().map(c -> new ClassView.Entry(c.id(), c.name(), c.selectable(),
-                c.show().weapon().map(ClassSelection::item).orElse(ItemStack.EMPTY),
+                weapon(c.show()),
                 c.show().outfit().stream().map(ClassSelection::item).filter(stack -> !stack.isEmpty()).toList(),
                 c.show().health(), c.show().mana(), c.show().stats())).toList());
+    }
+
+    private static ItemStack weapon(ClassDefinition.Show show) {
+        ItemStack weapon = show.weapon().map(ClassSelection::item).orElse(ItemStack.EMPTY);
+        if (!weapon.isEmpty()) show.weaponModel().ifPresent(model -> weapon.set(DataComponents.ITEM_MODEL, model));
+        return weapon;
     }
 
     private static ItemStack item(Identifier id) {

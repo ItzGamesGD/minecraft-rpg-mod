@@ -1,0 +1,56 @@
+{
+  "category": "main",
+  "order": 30,
+  "name": "quest.rpgmod.undercroft",
+  "stages": [
+    {
+      "text": "quest.rpgmod.undercroft.ask",
+      "target": {
+        "npc": "guild_clerk"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "guild_clerk"
+      },
+      "lines": {
+        "done": "quest.rpgmod.undercroft.ask.done"
+      }
+    },
+    {
+      "text": "quest.rpgmod.undercroft.clear",
+      "target": "forest_hunting",
+      "event": "rpgmod:dungeon_cleared",
+      "match": {
+        "dungeon": "goblin_undercroft"
+      }
+    },
+    {
+      "text": "quest.rpgmod.undercroft.report",
+      "target": {
+        "npc": "guild_clerk"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "guild_clerk"
+      },
+      "lines": {
+        "done": "quest.rpgmod.undercroft.report.done"
+      }
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 150
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 300
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 10
+    }
+  ]
+}

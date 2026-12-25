@@ -1,13 +1,15 @@
 package dev.itzgamesgd.rpgmod.zone;
 
+import dev.itzgamesgd.rpgmod.core.CombatLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RegionLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
 import dev.itzgamesgd.rpgmod.core.TrailLookup;
-import dev.itzgamesgd.rpgmod.zone.barrier.BarrierCommands;
 import dev.itzgamesgd.rpgmod.zone.barrier.Barriers;
+import dev.itzgamesgd.rpgmod.zone.dungeon.DungeonGate;
+import dev.itzgamesgd.rpgmod.zone.dungeon.Dungeons;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
 import dev.itzgamesgd.rpgmod.zone.structure.SiteStructure;
 import dev.itzgamesgd.rpgmod.zone.world.LandmarkLakeFeature;
@@ -16,13 +18,19 @@ import dev.itzgamesgd.rpgmod.zone.world.RegionBiomeSource;
 import dev.itzgamesgd.rpgmod.zone.world.RegionBorderFeature;
 import dev.itzgamesgd.rpgmod.zone.world.RegionTerrain;
 import dev.itzgamesgd.rpgmod.zone.world.TrailFeature;
+import java.util.Optional;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectionContext;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -31,7 +39,13 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -45,6 +59,7 @@ import org.slf4j.LoggerFactory;
  * of reserved places, and {@link RegionLookup} for other features.
  */
 public final class ZoneModule implements RpgModule {
+    private static volatile Dungeons dungeons;
     private static final Logger LOGGER = LoggerFactory.getLogger(RpgIds.MOD_ID + "/zone");
     public static final ResourceKey<PlacedFeature> BORDER_FEATURE = ResourceKey.create(Registries.PLACED_FEATURE,
             RpgIds.id("region_border"));
@@ -91,14 +106,47 @@ public final class ZoneModule implements RpgModule {
                     layout.regionIds().size(), ZoneRegistry.of(server).places().size(), added);
         }));
         Barriers.install();
+        dungeons(services, world);
         PlaceWatch watch = new PlaceWatch();
         ServerTickEvents.END_SERVER_TICK.register(watch::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> watch.forget(listener.getPlayer().getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> watch.clear());
-        CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> {
-            ZoneCommands.register(dispatcher, services);
-            BarrierCommands.register(dispatcher);
+        CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> ZoneCommands.register(dispatcher, services));
+    }
+
+    /** Dungeons and what they need to hear of (decision 0055). */
+    private static void dungeons(RpgServices services, RpgWorld world) {
+        // Combat starts later than this.
+        Dungeons all = new Dungeons(world, () -> services.find(CombatLookup.class));
+        dungeons = all;
+        ServerTickEvents.END_SERVER_TICK.register(all::tick);
+        ServerEntityEvents.ENTITY_LOAD.register(all::loaded);
+        ServerPlayConnectionEvents.JOIN.register((listener, sender, server) -> all.joined(listener.getPlayer()));
+        ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> all.forgetWindow(listener.getPlayer().getUUID()));
+        ServerPlayerEvents.AFTER_RESPAWN.register((before, player, alive) -> all.respawned(before, player));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> all.clear());
+        CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> all.register(dispatcher));
+        UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+            // Tags are not sent to clients, so only the server can tell what this is.
+            if (hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer server)) return InteractionResult.PASS;
+            Optional<String> id = DungeonGate.idOf(entity);
+            id.ifPresent(at -> all.use(server, at));
+            return id.isPresent() ? InteractionResult.SUCCESS : InteractionResult.PASS;
         });
+        // Nobody digs around a barred door, or builds over what is fought there.
+        PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, entity) -> level.dimension() != Dungeons.DIMENSION || player.isCreative());
+        UseBlockCallback.EVENT.register((player, level, hand, hit) ->
+                level.dimension() == Dungeons.DIMENSION && !player.isCreative() && !player.getItemInHand(hand).isEmpty() && builds(player.getItemInHand(hand).getItem())
+                        ? InteractionResult.FAIL : InteractionResult.PASS);
+    }
+
+    private static boolean builds(Item item) {
+        return item instanceof BlockItem || item instanceof BucketItem;
+    }
+
+    /** The installed dungeons, for tests and for the client that draws their window. */
+    public static Dungeons dungeons() {
+        return dungeons;
     }
 
     /** What a new 'RPG' world is played with (decision 0042). Only once, so that whoever runs it can change any of it. */

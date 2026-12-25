@@ -4,14 +4,43 @@
     "minecraft:vindicator",
     "rpgmod:bandit"
   ],
-  "money": {
-    "min": 20,
-    "max": 30
-  },
-  "materials": {
-    "iron_scrap": {
-      "min": 3,
-      "max": 5
+  "effects": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 12
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": {
+        "min": 20,
+        "max": 30
+      }
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": {
+        "min": 3,
+        "max": 5
+      }
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": {
+        "min": 1,
+        "max": 2
+      },
+      "chance": 0.5
+    },
+    {
+      "type": "rpgmod:find_rune",
+      "from": [
+        "fire_1",
+        "lightning_1"
+      ],
+      "at_first": 0.02,
+      "rise": 0.002
     }
-  }
+  ]
 }

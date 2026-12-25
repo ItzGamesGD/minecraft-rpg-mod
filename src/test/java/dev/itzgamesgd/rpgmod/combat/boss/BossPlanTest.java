@@ -63,9 +63,6 @@ class BossPlanTest {
         BossPlan.Site site = BossPlan.parse(file()).site().orElseThrow();
         String layout = Files.readString(RESOURCES.resolve("data/rpgmod/worldgen/world_preset/rpg.json"));
         assertTrue(layout.contains("\"id\": \"" + site.place() + "\""), site.place());
-        // The quest asks for the same unlock, and the barrier gives the one that says it has been beaten.
-        assertTrue(Files.readString(RESOURCES.resolve("data/rpgmod/quests/bandit_chief.json")).contains("\"" + site.callUnlock() + "\""));
-        assertTrue(Files.readString(RESOURCES.resolve("data/rpgmod/barriers/forest.json")).contains("\"" + site.doneUnlock() + "\""));
     }
 
     @Test
@@ -83,7 +80,7 @@ class BossPlanTest {
         refused(j -> attack(j, "sweep").addProperty("length", 14));
         refused(j -> attack(j, "sweep").remove("parryable"));
         refused(j -> attack(j, "sweep").remove("degrees"));
-        refused(j -> j.getAsJsonObject("site").remove("for"));
+        refused(j -> j.getAsJsonObject("site").remove("call_when"));
         refused(j -> j.getAsJsonObject("site").add("entrance", JsonParser.parseString("[1, 0]")));
         refused(j -> j.getAsJsonObject("site").getAsJsonObject("minions").addProperty("at_start", 20));
     }

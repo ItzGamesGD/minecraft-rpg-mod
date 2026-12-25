@@ -1,0 +1,148 @@
+package dev.itzgamesgd.rpgmod.core.rule;
+
+import dev.itzgamesgd.rpgmod.core.data.Fields;
+import dev.itzgamesgd.rpgmod.core.item.Currencies;
+import dev.itzgamesgd.rpgmod.core.item.Materials;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Consumer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Prediction;
+
+/** The parts that need only the profile and the materials. */
+final class CoreRules {
+    private CoreRules() {
+    }
+
+    static void register() {
+        Rules.condition("rpgmod:all_of", fields -> new AllOf(conditions(fields)));
+        Rules.condition("rpgmod:any_of", fields -> new AnyOf(conditions(fields)));
+        Rules.condition("rpgmod:not", fields -> new Not(Rules.condition(fields.get("condition"), fields.at("condition"))));
+        Rules.condition("rpgmod:unlocked", fields -> new Unlocked(fields.text("unlock")));
+        Rules.effect("rpgmod:give_money", fields -> new GiveMoney(fields.optionalText("currency").orElse(Currencies.GOLD), Amount.parse(fields.get("amount"), fields.at("amount"))));
+        Rules.effect("rpgmod:give_material", fields -> new GiveMaterial(fields.text("material"), Amount.parse(fields.get("amount"), fields.at("amount"))));
+        Rules.effect("rpgmod:unlock", fields -> new Unlock(fields.text("unlock"), fields.optionalText("message")));
+    }
+
+    private static List<Condition> conditions(Fields fields) {
+        List<Condition> conditions = new ArrayList<>();
+        fields.list("conditions").forEach(c -> conditions.add(Rules.condition(c, fields.at("conditions") + "[" + conditions.size() + "]")));
+        return List.copyOf(conditions);
+    }
+
+    private static PlayerProfiles profiles(ServerPlayer player) {
+        return PlayerProfiles.of(player.level().getServer());
+    }
+
+    record AllOf(List<Condition> conditions) implements Condition {
+        @Override
+        public boolean test(ServerPlayer player) {
+            return conditions.stream().allMatch(c -> c.test(player));
+        }
+
+        @Override
+        public void check(Consumer<String> problem) {
+            conditions.forEach(c -> c.check(problem));
+        }
+    }
+
+    record AnyOf(List<Condition> conditions) implements Condition {
+        @Override
+        public boolean test(ServerPlayer player) {
+            return conditions.stream().anyMatch(c -> c.test(player));
+        }
+
+        @Override
+        public void check(Consumer<String> problem) {
+            conditions.forEach(c -> c.check(problem));
+        }
+    }
+
+    record Not(Condition condition) implements Condition {
+        @Override
+        public boolean test(ServerPlayer player) {
+            return !condition.test(player);
+        }
+
+        @Override
+        public void check(Consumer<String> problem) {
+            condition.check(problem);
+        }
+    }
+
+    record Unlocked(String unlock) implements Condition {
+        @Override
+        public boolean test(ServerPlayer player) {
+            return profiles(player).get(player.getUUID()).unlocks().contains(unlock);
+        }
+    }
+
+    record Sometimes(double chance, Effect effect) implements Effect {
+        @Override
+        public void apply(RuleContext ctx) {
+            if (ctx.player().getRandom().nextDouble() < chance) effect.apply(ctx);
+        }
+
+        @Override
+        public void check(Consumer<String> problem) {
+            effect.check(problem);
+        }
+    }
+
+    record GiveMoney(String currency, Amount amount) implements Effect {
+        @Override
+        public void apply(RuleContext ctx) {
+            ServerPlayer player = ctx.player();
+            int money = amount.roll(player.getRandom());
+            profiles(player).update(player.getUUID(), p -> p.addMoney(currency, money));
+            ctx.gained(Component.translatable("message.rpgmod.hunting.material", Currencies.name(currency), money));
+        }
+
+        @Override
+        public Optional<Component> describe() {
+            return Optional.of(Component.translatable("message.rpgmod.hunting.material", Currencies.name(currency), amount.describe()));
+        }
+
+        @Override
+        public void check(Consumer<String> problem) {
+            if (!Currencies.exists(currency)) problem.accept("gives unknown currency " + currency);
+        }
+    }
+
+    /** Straight to the player, not onto the ground, so nobody else picks it up. What does not fit falls at their feet. */
+    record GiveMaterial(String material, Amount amount) implements Effect {
+        @Override
+        public void apply(RuleContext ctx) {
+            ServerPlayer player = ctx.player();
+            int count = amount.roll(player.getRandom());
+            player.getInventory().placeItemBackInInventory(Materials.stack(material, count), Prediction.SERVER_ONLY);
+            ctx.gained(Component.translatable("message.rpgmod.hunting.material", Materials.name(material), count));
+        }
+
+        @Override
+        public Optional<Component> describe() {
+            return Optional.of(Component.translatable("message.rpgmod.hunting.material", Materials.name(material), amount.describe()));
+        }
+
+        @Override
+        public void check(Consumer<String> problem) {
+            if (!Materials.exists(material)) problem.accept("gives unknown material " + material);
+        }
+    }
+
+    /** @param message told once, when the player did not have it before */
+    record Unlock(String unlock, Optional<String> message) implements Effect {
+        @Override
+        public void apply(RuleContext ctx) {
+            PlayerProfiles profiles = profiles(ctx.player());
+            PlayerProfile before = profiles.get(ctx.player().getUUID());
+            if (before.unlocks().contains(unlock)) return;
+            profiles.update(ctx.player().getUUID(), p -> p.withUnlock(unlock));
+            message.ifPresent(text -> ctx.player().sendSystemMessage(Component.translatable(text)));
+        }
+    }
+}

@@ -94,7 +94,7 @@ public final class Boss extends Monster implements Staggers {
 
     Boss(EntityType<? extends Boss> type, Level level) {
         super(type, level);
-        xpReward = 50;
+        xpReward = 0; // Experience comes from the hunting files (decision 0048).
     }
 
     static AttributeSupplier.Builder attributes() {

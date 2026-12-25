@@ -1,75 +1,46 @@
 {
+  "model": "rpgmod:swordsman_sword",
   "cracked_attack": -2.0,
-  "steps": [
+  "tiers": [
     {
-      "attack": 1.0,
-      "money": 50,
-      "materials": {
-        "iron_scrap": 5
+      "name": "weapon.rpgmod.crude",
+      "rune_grade": 1,
+      "attack": 0,
+      "steps": [
+        { "attack": 1, "money": { "gold": 50 }, "materials": { "iron_scrap": 5 } },
+        { "attack": 2, "money": { "gold": 150 }, "materials": { "iron_scrap": 15 } },
+        { "attack": 4, "money": { "gold": 300 }, "materials": { "iron_scrap": 30 } },
+        { "attack": 5, "money": { "gold": 600 }, "materials": { "iron_scrap": 60 } },
+        { "attack": 6, "money": { "gold": 850 }, "materials": { "iron_scrap": 85 } },
+        { "attack": 8.5, "money": { "gold": 1150 }, "materials": { "iron_scrap": 115, "steel": 10 } },
+        { "attack": 9.5, "money": { "gold": 1450 }, "materials": { "iron_scrap": 145, "steel": 20 } },
+        { "attack": 10.5, "money": { "gold": 1750 }, "materials": { "iron_scrap": 175, "steel": 30 } },
+        { "attack": 11.5, "money": { "gold": 2050 }, "materials": { "iron_scrap": 205, "steel": 40 } },
+        { "attack": 14, "money": { "gold": 2500 }, "materials": { "iron_scrap": 250, "steel": 60 } }
+      ],
+      "breakthrough": {
+        "when": { "type": "rpgmod:unlocked", "unlock": "bandit_chief_down" },
+        "message": "message.rpgmod.smith.chief_first",
+        "money": { "gold": 3000 },
+        "materials": { "steel": 70 }
       }
     },
     {
-      "attack": 2.0,
-      "money": 100,
-      "materials": {
-        "iron_scrap": 8
-      }
-    },
-    {
-      "attack": 3.0,
-      "money": 150,
-      "materials": {
-        "iron_scrap": 12
-      }
-    },
-    {
-      "attack": 4.0,
-      "money": 250,
-      "materials": {
-        "iron_scrap": 16
-      }
-    },
-    {
-      "attack": 5.0,
-      "money": 400,
-      "materials": {
-        "iron_scrap": 24
-      }
-    },
-    {
-      "attack": 6.0,
-      "money": 600,
-      "materials": {
-        "iron_scrap": 32
-      }
-    },
-    {
-      "attack": 7.0,
-      "money": 800,
-      "materials": {
-        "iron_scrap": 40
-      }
-    },
-    {
-      "attack": 8.0,
-      "money": 1100,
-      "materials": {
-        "iron_scrap": 50
-      }
-    },
-    {
-      "attack": 9.5,
-      "money": 1500,
-      "materials": {
-        "iron_scrap": 65
-      }
-    },
-    {
-      "attack": 11.0,
-      "money": 2000,
-      "materials": {
-        "iron_scrap": 80
-      }
+      "name": "weapon.rpgmod.plain",
+      "rune_grade": 2,
+      "attack": 15,
+      "steps": [
+        { "attack": 16.5, "money": { "sapphire": 10 }, "materials": { "steel": 10 } },
+        { "attack": 18, "money": { "sapphire": 14 }, "materials": { "steel": 14 } },
+        { "attack": 21, "money": { "sapphire": 18 }, "materials": { "steel": 20 } },
+        { "attack": 22.5, "money": { "sapphire": 22 }, "materials": { "steel": 24 } },
+        { "attack": 24, "money": { "sapphire": 26 }, "materials": { "steel": 30 } },
+        { "attack": 28, "money": { "sapphire": 30 }, "materials": { "steel": 38 } },
+        { "attack": 29.5, "money": { "sapphire": 35 }, "materials": { "steel": 44 } },
+        { "attack": 31, "money": { "sapphire": 40 }, "materials": { "steel": 50 } },
+        { "attack": 33, "money": { "sapphire": 45 }, "materials": { "steel": 58 } },
+        { "attack": 38, "money": { "sapphire": 60 }, "materials": { "steel": 70 } }
+      ]
     }
   ]
 }

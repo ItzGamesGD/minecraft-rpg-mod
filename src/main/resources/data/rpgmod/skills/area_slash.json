@@ -1,0 +1,14 @@
+{
+  "name": "skill.rpgmod.area_slash",
+  "icon": "rpgmod:icon/area_slash",
+  "mana": 30,
+  "cooldown": 7,
+  "damage_per_point": 0.1,
+  "parts": [
+    { "type": "sound", "sound": "minecraft:item.armor.equip_iron", "volume": 0.8, "pitch": 0.7 },
+    { "type": "strike", "at": 5, "reach": 3.5, "angle": 360, "damage": 1.2, "knockback": 0.6 },
+    { "type": "look", "at": 5, "particle": "minecraft:sweep_attack", "reach": 2.4, "angle": 360, "count": 10, "height": 1 },
+    { "type": "look", "at": 5, "ticks": 2, "particle": "minecraft:crit", "reach": 3.3, "angle": 360, "count": 24, "height": 0.6 },
+    { "type": "sound", "at": 5, "sound": "minecraft:entity.player.attack.sweep", "volume": 1.2, "pitch": 0.6 }
+  ]
+}

@@ -25,7 +25,12 @@ public final class SurvivalPlayer {
 
     /** Joins under a name of its own, so commands can name it. */
     public static ServerPlayer join(GameTestHelper ctx) {
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "survivor" + NUMBER.incrementAndGet()), false);
+        return join(ctx, new GameProfile(UUID.randomUUID(), "survivor" + NUMBER.incrementAndGet()));
+    }
+
+    /** Joins as someone who may have been here before. */
+    public static ServerPlayer join(GameTestHelper ctx, GameProfile who) {
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(who, false);
         MinecraftServer server = ctx.getLevel().getServer();
         ServerPlayer player = new ServerPlayer(server, ctx.getLevel(), cookie.gameProfile(), cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);

@@ -31,7 +31,7 @@ public final class PackKeeper {
     public static final int LEAVES = 96;
     /** On every mob of a pack, so that one that was saved with its chunk is recognized. */
     public static final String TAG = "rpgmod.pack";
-    /** How much higher or lower than the road they may stand. */
+    /** How much higher or lower than that they may stand. */
     private static final int SLOPE = 5;
 
     private record Member(String pack, int number) {
@@ -47,9 +47,9 @@ public final class PackKeeper {
     /**
      * Looks after one pack. Call it about once a second.
      *
-     * @param road    the middle of the road where the pack is, at the height one walks at
+     * @param road    ground that is surely free, at the height one walks at: the middle of the road, or the pack's own spot in a place
      * @param home    the column they gather around
-     * @param players where everyone is who counts
+     * @param players where everyone is for whom the pack is there
      */
     public void tend(ServerLevel level, String id, Pack pack, BlockPos road, BlockPos home, List<Vec3> players) {
         standing.values().removeIf(Entity::isRemoved);
@@ -82,6 +82,7 @@ public final class PackKeeper {
         mob.setPersistenceRequired();
         if (mob instanceof Goblin goblin) goblin.belongTo(home.atY(road.getY()), pack.spread() + 2);
         else mob.setHomeTo(home.atY(road.getY()), pack.spread() + 2);
+        pack.toughness().apply(mob);
         mob.addTag(TAG);
         // First, so that it is not taken for a stray as it joins the world.
         standing.put(member, mob);

@@ -1,0 +1,14 @@
+{
+  "name": "skill.rpgmod.dash_slash",
+  "icon": "rpgmod:icon/dash_slash",
+  "mana": 20,
+  "cooldown": 4,
+  "damage_per_point": 0.1,
+  "parts": [
+    { "type": "dash", "ticks": 6, "distance": 6 },
+    { "type": "strike", "ticks": 7, "reach": 1.8, "angle": 200, "damage": 1.5, "knockback": 0.2 },
+    { "type": "look", "ticks": 6, "particle": "minecraft:cloud", "reach": 0.4, "angle": 180, "count": 2, "height": 0.2 },
+    { "type": "look", "at": 2, "ticks": 5, "particle": "minecraft:sweep_attack", "reach": 1.2, "angle": 1, "count": 1, "height": 1 },
+    { "type": "sound", "sound": "minecraft:entity.player.attack.sweep", "volume": 1, "pitch": 0.8 }
+  ]
+}

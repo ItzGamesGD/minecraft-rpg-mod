@@ -1,0 +1,17 @@
+{
+  "place": "forest_hunting",
+  "offset": [
+    1,
+    -31
+  ],
+  "spread": 4,
+  "mobs": {
+    "rpgmod:goblin_captain": 1,
+    "rpgmod:oliveear_goblin": 2
+  },
+  "tougher": {
+    "health": 2,
+    "damage": 1.3
+  },
+  "respawn_seconds": 240
+}

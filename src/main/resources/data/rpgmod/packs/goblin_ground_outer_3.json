@@ -1,0 +1,13 @@
+{
+  "place": "forest_hunting",
+  "offset": [
+    33,
+    -6
+  ],
+  "spread": 5,
+  "mobs": {
+    "rpgmod:mossear_goblin": 2,
+    "rpgmod:coinpouch_goblin": 2
+  },
+  "respawn_seconds": 60
+}

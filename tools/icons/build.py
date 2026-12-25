@@ -335,7 +335,7 @@ def rune_2(own, glyph_ramp, glyph, at):
     return typed(MEDAL, own, (1, 1)).over(typed(glyph, glyph_ramp, at))
 
 
-def dash_slash():
+def dash_slash(ramp="slash"):
     """The sword flies to the upper right, with lines trailing behind it. The lower right is left for the key."""
     trail = typed("""
 .......3......
@@ -352,7 +352,7 @@ def dash_slash():
 ........11....
 .......11.....
 .......1......
-""", "slash", (1, 1))
+""", ramp, (1, 1))
     return trail.over(typed("""
 ............FF
 ...........FED
@@ -371,14 +371,14 @@ def dash_slash():
 """, at=(1, 1)))
 
 
-def area_slash():
+def area_slash(ramp="slash"):
     """Two sweeps chasing each other around the sword."""
     c = Canvas(16)
     dx, dy = c.x + 0.5 - 8, c.y + 0.5 - 8
     r = np.hypot(dx, dy)
     # Each half turn against the clock from the sword's tip (upper right): 0 where a sweep starts, 1 where it ends.
     turn = ((np.arctan2(-dy, dx) - np.pi / 4) / np.pi) % 1
-    c.put((r <= 7.2) & (r >= 4.6 + 2.4 * turn) & (turn > 0.06) & (turn < 0.94), "slash", 4.4 - 3 * turn)
+    c.put((r <= 7.2) & (r >= 4.6 + 2.4 * turn) & (turn > 0.06) & (turn < 0.94), ramp, 4.4 - 3 * turn)
     return c.outline().over(typed("""
 .........FE
 ........FED
@@ -509,6 +509,8 @@ def sword_lightning_2():
 ICON_FILES = {
     "dash_slash": dash_slash,
     "area_slash": area_slash,
+    **{f"{name}_{rune}": lambda draw=draw, ramp=ramp: draw(ramp) for rune, ramp in (("fire", "fire"), ("lightning", "spark"))
+       for name, draw in (("dash_slash", dash_slash), ("area_slash", area_slash))},
     "rune_fire_1": lambda: rune_1("fire", "fire", FLAME_1, (5, 4)),
     "rune_fire_2": lambda: rune_2("fire", "fire", FLAME_2, (4, 2)),
     "rune_lightning_1": lambda: rune_1("lightning", "spark", BOLT_1, (5, 4)),
@@ -549,14 +551,15 @@ def preview(path):
         sheet.paste(big, (x, y), big)
 
     for i, icon in enumerate(icons):
-        put(icon, 24 + i % 9 * 138, 20 + i // 9 * 150, 8)
+        put(icon, 24 + i % 10 * 124, 20 + i // 10 * 150, 7)
     for i, sword in enumerate(swords):
         put(sword, 24 + i * 250, 330, 7)
     y = 580
     for zoom in (1, 2, 3):
         for i, icon in enumerate(icons):
-            put(slot, 24 + i * (24 * zoom + 4), y, zoom)
-            put(icon, 24 + i * (24 * zoom + 4) + 4 * zoom, y + 4 * zoom, zoom)
+            x = 24 + i * (24 * zoom + (4 if zoom < 3 else -6))
+            put(slot, x, y, zoom)
+            put(icon, x + 4 * zoom, y + 4 * zoom, zoom)
         y += 24 * zoom + 10
     for i, ground in enumerate(((30, 22, 17), (92, 132, 68), (146, 186, 232), (52, 54, 60))):
         sheet.paste(ground, (i * 320, y, i * 320 + 320, 900))

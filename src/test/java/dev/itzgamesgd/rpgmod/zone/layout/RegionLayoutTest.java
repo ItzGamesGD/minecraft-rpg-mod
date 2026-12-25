@@ -169,7 +169,10 @@ class RegionLayoutTest {
     @Test
     void structuresTurnTheWayTheirPlaceFaces() throws Exception {
         RegionLayout shipped = RegionLayout.parse(shipped());
-        for (PlaceSlot slot : shipped.places()) assertEquals(0, shipped.quarterTurns(slot), slot.id() + " must stay as it was");
+        for (PlaceSlot slot : shipped.places()) {
+            // Decision 0053: its way in is turned to the road in the east.
+            assertEquals(slot.id().equals("forest_hunting") ? 3 : 0, shipped.quarterTurns(slot), slot.id() + " must stay as it was");
+        }
         String[] ids = {"north", "east", "south", "west"};
         for (int i = 0; i < 4; i++) {
             String facing = ids[i];

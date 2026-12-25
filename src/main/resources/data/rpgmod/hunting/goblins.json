@@ -2,15 +2,35 @@
   "mobs": [
     "rpgmod:mossear_goblin"
   ],
-  "money": {
-    "min": 6,
-    "max": 10
-  },
-  "materials": {
-    "iron_scrap": {
-      "chance": 0.7,
-      "min": 1,
-      "max": 2
+  "effects": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 4
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": {
+        "min": 6,
+        "max": 10
+      }
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": {
+        "min": 1,
+        "max": 2
+      },
+      "chance": 0.7
+    },
+    {
+      "type": "rpgmod:find_rune",
+      "from": [
+        "fire_1",
+        "lightning_1"
+      ],
+      "at_first": 0.005,
+      "rise": 0.0005
     }
-  }
+  ]
 }

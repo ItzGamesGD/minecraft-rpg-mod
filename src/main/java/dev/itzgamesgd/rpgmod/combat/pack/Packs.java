@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.combat.pack;
 
 import com.mojang.brigadier.CommandDispatcher;
 import dev.itzgamesgd.rpgmod.core.HuntLookup;
+import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.TrailLookup;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
@@ -34,7 +35,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The packs beside the roads (decision 0035): reads {@code packs}, finds their spots and has the {@link PackKeeper} look
+ * The packs beside the roads and in the hunting grounds (decisions 0035 and 0053): reads {@code packs}, finds their spots and has the {@link PackKeeper} look
  * after them. For operators, {@code /rpgmod packs} lists them and {@code /rpgmod packs refill} brings the fallen back.
  */
 public final class Packs implements HuntLookup {
@@ -43,14 +44,16 @@ public final class Packs implements HuntLookup {
     private final DataFolder<Pack> folder = DataFolders.register("packs", (id, json) -> Pack.parse(json), Packs::check);
     private final PackKeeper keeper = new PackKeeper();
     private final TrailLookup trails;
+    private final PlaceLookup places;
 
-    private Packs(TrailLookup trails) {
+    private Packs(TrailLookup trails, PlaceLookup places) {
         this.trails = trails;
+        this.places = places;
     }
 
     /** Called once by the combat module. */
-    public static HuntLookup install(TrailLookup trails) {
-        Packs packs = new Packs(trails);
+    public static HuntLookup install(TrailLookup trails, PlaceLookup places) {
+        Packs packs = new Packs(trails, places);
         ServerTickEvents.END_SERVER_TICK.register(packs::tick);
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> packs.keeper.loaded(entity));
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
@@ -61,6 +64,19 @@ public final class Packs implements HuntLookup {
         return packs;
     }
 
+    /** The column a pack gathers around, or empty in a world that has no such spot. */
+    private Optional<BlockPos> home(MinecraftServer server, Pack pack) {
+        return switch (pack.spot()) {
+            case Pack.Roadside road -> trails.column(server, road.trail(), road.at(), road.side());
+            case Pack.InPlace at -> places.anchor(server, at.place()).map(anchor -> anchor.column(at.dx(), at.dz()));
+        };
+    }
+
+    /** The column whose height is the pack's: beside a road the road itself, which nothing grows on. */
+    private Optional<BlockPos> level(MinecraftServer server, Pack pack) {
+        return pack.spot() instanceof Pack.Roadside road ? trails.column(server, road.trail(), road.at(), 0) : home(server, pack);
+    }
+
     @Override
     public Optional<BlockPos> nearest(ServerPlayer player, Predicate<EntityType<?>> wanted, BlockPos around, int within) {
         MinecraftServer server = player.level().getServer();
@@ -68,7 +84,8 @@ public final class Packs implements HuntLookup {
         PackMemory memory = PackMemory.of(server);
         List<BlockPos> found = new ArrayList<>();
         folder.all().forEach((id, pack) -> {
-            BlockPos home = trails.column(server, pack.trail(), pack.at(), pack.side()).orElse(null);
+            if (pack.when().filter(when -> !when.test(player)).isPresent()) return;
+            BlockPos home = home(server, pack).orElse(null);
             if (home == null || Math.hypot(home.getX() - around.getX(), home.getZ() - around.getZ()) > within) return;
             boolean left = false;
             for (int i = 0; i < pack.members().size() && !left; i++) {
@@ -84,8 +101,11 @@ public final class Packs implements HuntLookup {
     }
 
     private static void check(SortedMap<Identifier, Pack> packs, Consumer<String> problem) {
-        packs.forEach((id, pack) -> pack.members().stream().distinct().filter(mob -> !BuiltInRegistries.ENTITY_TYPE.containsKey(mob))
-                .forEach(mob -> problem.accept(id + " has unknown mob " + mob)));
+        packs.forEach((id, pack) -> {
+            pack.members().stream().distinct().filter(mob -> !BuiltInRegistries.ENTITY_TYPE.containsKey(mob))
+                    .forEach(mob -> problem.accept(id + " has unknown mob " + mob));
+            pack.when().ifPresent(when -> when.check(text -> problem.accept(id + " " + text)));
+        });
     }
 
     private void tick(MinecraftServer server) {
@@ -93,18 +113,23 @@ public final class Packs implements HuntLookup {
         if (server.getTickCount() % EVERY_TICKS != 0) return;
         ServerLevel level = server.overworld();
         // Not up to the game rule for monsters: that is off in an 'RPG' world, for the game's own (decision 0042).
-        List<Vec3> players = level.getDifficulty() == Difficulty.PEACEFUL ? List.of() : level.getPlayers(p -> !p.isSpectator()).stream().map(p -> p.position()).toList();
+        List<ServerPlayer> players = level.getDifficulty() == Difficulty.PEACEFUL ? List.of() : level.getPlayers(p -> !p.isSpectator());
         keeper.keepOnly(folder.all().keySet());
         for (Map.Entry<Identifier, Pack> entry : folder.all().entrySet()) {
             Pack pack = entry.getValue();
-            Optional<BlockPos> road = trails.column(server, pack.trail(), pack.at(), 0);
-            Optional<BlockPos> home = trails.column(server, pack.trail(), pack.at(), pack.side());
-            if (road.isEmpty() || home.isEmpty()) continue;
+            Optional<BlockPos> ground = level(server, pack);
+            Optional<BlockPos> home = home(server, pack);
+            if (ground.isEmpty() || home.isEmpty()) continue;
             // Asking for the height of land that is not there would make it.
-            boolean there = level.isPositionEntityTicking(road.get()) && level.isPositionEntityTicking(home.get());
-            BlockPos walk = there ? level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, road.get()) : road.get();
-            keeper.tend(level, entry.getKey().toString(), pack, walk, home.get(), there ? players : List.of());
+            boolean there = level.isPositionEntityTicking(ground.get()) && level.isPositionEntityTicking(home.get());
+            BlockPos walk = there ? level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ground.get()) : ground.get();
+            keeper.tend(level, entry.getKey().toString(), pack, walk, home.get(), there ? those(players, pack) : List.of());
         }
+    }
+
+    /** Where those are for whom the pack is there. */
+    private static List<Vec3> those(List<ServerPlayer> players, Pack pack) {
+        return players.stream().filter(player -> pack.when().map(when -> when.test(player)).orElse(true)).map(ServerPlayer::position).toList();
     }
 
     // ---- commands
@@ -120,8 +145,8 @@ public final class Packs implements HuntLookup {
         MinecraftServer server = source.getServer();
         PackMemory memory = PackMemory.of(server);
         folder.all().forEach((id, pack) -> {
-            String where = trails.column(server, pack.trail(), pack.at(), pack.side()).map(at -> "at " + at.getX() + " " + at.getZ())
-                    .orElse("nowhere: this world has no such spot on a road " + pack.trail());
+            String where = home(server, pack).map(at -> "at " + at.getX() + " " + at.getZ())
+                    .orElse("nowhere: this world has no " + pack.spot());
             int fallen = 0;
             for (int i = 0; i < pack.members().size(); i++) if (memory.hasFallen(id.toString(), i)) fallen++;
             String text = id + " " + where + ", " + pack.members().size() + " mobs, " + fallen + " fallen, "

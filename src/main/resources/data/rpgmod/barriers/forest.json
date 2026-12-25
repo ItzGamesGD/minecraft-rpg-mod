@@ -1,6 +1,12 @@
 {
-  "regions": ["desert", "winter", "volcano"],
-  "unlock": "bandit_chief_down",
-  "opens_on_kill": "rpgmod:bandit_chief",
+  "regions": [
+    "desert",
+    "winter",
+    "volcano"
+  ],
+  "open_when": {
+    "type": "rpgmod:unlocked",
+    "unlock": "bandit_chief_down"
+  },
   "message": "message.rpgmod.barrier.bandit_chief"
 }

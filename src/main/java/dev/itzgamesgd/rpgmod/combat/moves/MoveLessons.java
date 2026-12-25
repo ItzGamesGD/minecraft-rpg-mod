@@ -8,14 +8,13 @@ import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.interact.Interactions;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.core.ui.Titles;
 import java.util.Optional;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -50,9 +49,8 @@ public final class MoveLessons {
     public static boolean unlock(ServerPlayer player) {
         if (profile(player).unlocks().contains(MOVES)) return false;
         profiles(player).update(player.getUUID(), p -> p.withUnlock(MOVES));
-        player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("message.rpgmod.moves.unlocked.keys",
-                Component.keybind("key.rpgmod.dodge"), Component.keybind("key.rpgmod.parry"))));
-        player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("message.rpgmod.moves.unlocked")));
+        Titles.show(player, Component.translatable("message.rpgmod.moves.unlocked"), Optional.of(Component.translatable("message.rpgmod.moves.unlocked.keys",
+                Component.keybind("key.rpgmod.dodge"), Component.keybind("key.rpgmod.parry"))), 60);
         player.sendSystemMessage(Component.translatable("message.rpgmod.moves.unlocked.ask"));
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.7F, 1.2F);
         return true;

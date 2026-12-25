@@ -7,5 +7,12 @@
     "rpgmod:mossear_goblin": 2,
     "rpgmod:oliveear_goblin": 1
   },
-  "respawn_seconds": 180
+  "respawn_seconds": 180,
+  "when": {
+    "type": "rpgmod:not",
+    "condition": {
+      "type": "rpgmod:quest_finished",
+      "quest": "first_road"
+    }
+  }
 }

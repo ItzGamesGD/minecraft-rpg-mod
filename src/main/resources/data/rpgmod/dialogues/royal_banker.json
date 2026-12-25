@@ -1,0 +1,20 @@
+{
+  "text": [
+    "dialogue.rpgmod.royal_banker.hello.0",
+    "dialogue.rpgmod.royal_banker.hello.1"
+  ],
+  "options": [
+    {
+      "label": "dialogue.rpgmod.royal_banker.exchange",
+      "action": "rpgmod:exchange"
+    },
+    {
+      "label": "dialogue.rpgmod.royal_banker.why",
+      "say": "dialogue.rpgmod.royal_banker.why.say"
+    },
+    {
+      "label": "dialogue.rpgmod.royal_banker.waypoint",
+      "say": "dialogue.rpgmod.royal_banker.waypoint.say"
+    }
+  ]
+}

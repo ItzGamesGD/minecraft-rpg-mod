@@ -8,17 +8,43 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.itzgamesgd.rpgmod.core.rule.Condition;
+import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
+import net.minecraft.server.level.ServerPlayer;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /** Decision 0036: the quest files point to what exists, in words that exist, and a broken one is refused. */
 class QuestTest {
     private static final Path RESOURCES = Path.of("src/main/resources");
+
+    /** Another feature's part, which adds itself when the mod starts. */
+    @BeforeAll
+    static void parts() {
+        Rules.effect("rpgmod:give_experience", fields -> {
+            fields.get("amount");
+            return ctx -> { };
+        });
+        Rules.effect("rpgmod:give_rune", fields -> {
+            fields.get("rune");
+            return ctx -> { };
+        });
+        Rules.condition("rpgmod:requests_done", fields -> new Asked("requests", fields.whole("count", 1, 100)));
+        Rules.condition("rpgmod:weapon_at_least", fields -> new Asked("weapon", 100 * fields.whole("tier", 0, 9) + fields.whole("level", 0, 99)));
+    }
+
+    private record Asked(String of, int atLeast) implements Condition {
+        @Override
+        public boolean test(ServerPlayer player) {
+            return false;
+        }
+    }
 
     private static JsonElement json(String text) {
         return JsonParser.parseString(text);
@@ -74,9 +100,10 @@ class QuestTest {
     @Test
     void onlyAFightCanBeTriedAgain() {
         refused("\"event\": \"rpgmod:place_entered\", \"match\": {\"place\": \"a\"}, \"again\": \"x\"");
-        Quest.Stage stage = quest("\"event\": \"rpgmod:mob_killed\", \"match\": {\"mob\": \"a\"}, \"again\": \"x\", \"unlock\": \"u\"").stages().getFirst();
+        Quest.Stage stage = quest("\"event\": \"rpgmod:mob_killed\", \"match\": {\"mob\": \"a\"}, \"again\": \"x\", "
+                + "\"effects\": [{\"type\": \"rpgmod:unlock\", \"unlock\": \"u\"}]").stages().getFirst();
         assertEquals("x", stage.again().orElseThrow());
-        assertEquals("u", stage.unlock().orElseThrow());
+        assertEquals(1, stage.effects().size());
     }
 
     @Test
@@ -108,15 +135,18 @@ class QuestTest {
         refused("\"event\": \"rpgmod:mob_killed\", \"match\": {\"mob\": \"a:b\"}, \"count\": 0");
         refused("\"event\": \"rpgmod:mob_killed\", \"match\": {\"mob\": \"a:b\"}, \"cuont\": 3");
         refused("\"event\": \"rpgmod:talked_to\", \"match\": {\"npc\": \"a\"}");
+        refused("\"event\": \"rpgmod:condition\", \"lines\": {\"ask\": \"a\"}");
+        refused("\"event\": \"rpgmod:place_entered\", \"match\": {\"place\": \"a\"}, \"when\": {\"type\": \"rpgmod:unlocked\", \"unlock\": \"u\"}");
         refused("\"event\": \"rpgmod:delivered\", \"match\": {\"npc\": \"a\", \"material\": \"b\"}, \"lines\": {\"ask\": \"a\", \"done\": \"b\"}");
     }
 
-    /** Decision 0037: the arrow is for getting somewhere, not for what is done there. */
+    /** Decisions 0043 and 0056: he is not to be met with a sword that was hardly upgraded. */
     @Test
     void theSmithComesBeforeTheChief() throws IOException {
-        Quest quest = Quest.parse(json(Files.readString(RESOURCES.resolve("data/rpgmod/quests/bandit_chief.json"))));
-        assertEquals("rpgmod:unlocked", quest.stages().getFirst().event());
-        assertEquals("weapon_smithed", quest.stages().getFirst().match().get("unlock"));
-        assertEquals(new Quest.Target.Npc("royal_smith"), quest.stages().getFirst().target());
+        Quest before = Quest.parse(json(Files.readString(RESOURCES.resolve("data/rpgmod/quests/guild_start.json"))));
+        Quest chief = Quest.parse(json(Files.readString(RESOURCES.resolve("data/rpgmod/quests/bandit_chief.json"))));
+        assertTrue(before.order() < chief.order());
+        assertEquals(new Asked("weapon", 3), before.stages().getLast().when().orElseThrow());
+        assertEquals(new Quest.Target.Npc("royal_smith"), before.stages().getLast().target());
     }
 }

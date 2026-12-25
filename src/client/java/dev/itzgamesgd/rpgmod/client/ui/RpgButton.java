@@ -66,7 +66,8 @@ public final class RpgButton extends AbstractButton {
         int textY = getY() + (getHeight() - font.lineHeight) / 2 + 1;
         int inner = getWidth() - 2 * PADDING;
         if (!card) {
-            FormattedCharSequence label = RpgStyle.fit(font, getMessage(), inner);
+            // A small button has little room to give away.
+            FormattedCharSequence label = RpgStyle.fit(font, getMessage(), getWidth() - 2 * Math.min(PADDING, getWidth() / 8));
             graphics.text(font, label, getX() + (getWidth() - font.width(label)) / 2, textY, color);
             return;
         }

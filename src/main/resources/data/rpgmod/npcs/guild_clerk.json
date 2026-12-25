@@ -1,0 +1,12 @@
+{
+  "name": "npc.rpgmod.guild_clerk",
+  "place": "plains_town",
+  "offset": [
+    -26,
+    24
+  ],
+  "yaw": -90,
+  "dialogue": "guild_clerk",
+  "skin": "guild_clerk",
+  "hand": "minecraft:writable_book"
+}
