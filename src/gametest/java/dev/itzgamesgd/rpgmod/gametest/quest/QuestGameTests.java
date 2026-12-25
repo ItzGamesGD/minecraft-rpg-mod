@@ -176,7 +176,7 @@ public final class QuestGameTests {
         // Decision 0053: with this the goblins stay away from the road once the quest is done.
         Condition finished = Rules.condition(JsonParser.parseString("{\"type\": \"rpgmod:quest_finished\", \"quest\": \"first_road\"}"), "test");
         ctx.assertFalse(finished.test(player), "not finished yet");
-        // Decision 0065: nobody gets there with it. The guard who found them says what to do next.
+        // Decision 0067: nobody gets there with it. The guard who found them says what to do next.
         int before = money(ctx, player);
         enter(player, "plains_town");
         expect(ctx, player, "8:0", "whoever slipped past them is still waited for");

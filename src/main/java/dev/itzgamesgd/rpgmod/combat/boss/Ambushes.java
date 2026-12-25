@@ -58,7 +58,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Whoever lies in wait for a player whose quest says so (decision 0065). It is a fight like any other until time is up
+ * Whoever lies in wait for a player whose quest says so (decision 0067). It is a fight like any other until time is up
  * or the player would fall. Then one last blow knocks the sword away, however well they fought: the crack in it is to
  * blame. The screen goes dark, and they wake where somebody has brought them. Nobody dies, and nothing is lost but what
  * the story takes.

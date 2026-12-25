@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/** Decision 0065: whoever lies in wait has something to say in both languages, and a road, a rescuer and a quest. */
+/** Decision 0067: whoever lies in wait has something to say in both languages, and a road, a rescuer and a quest. */
 class AmbushTest {
     private static final Path RESOURCES = Path.of("src/main/resources");
     private static final Path DATA = RESOURCES.resolve("data/rpgmod");

@@ -23,7 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 
 /**
- * Decision 0065 in a real new 'RPG' world: the bandit chief stops the player on the way to the kingdom, keeps up with
+ * Decision 0067 in a real new 'RPG' world: the bandit chief stops the player on the way to the kingdom, keeps up with
  * them when they run, comes again when they were gone, wins against real blows, and the guard and the smith say why and
  * what to do. Opt-in with {@code -Drpgmod.ambushview=true}.
  */

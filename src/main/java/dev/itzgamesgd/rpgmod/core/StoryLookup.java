@@ -8,6 +8,6 @@ public interface StoryLookup {
     /** The scene that belongs to what the player is doing now: a file of {@code scenes}, or empty if nobody is to be there. */
     Optional<String> scene(ServerPlayer player);
 
-    /** Who lies in wait for the player now: a file of {@code ambushes}, or empty if nobody does (decision 0065). */
+    /** Who lies in wait for the player now: a file of {@code ambushes}, or empty if nobody does (decision 0067). */
     Optional<String> ambush(ServerPlayer player);
 }
