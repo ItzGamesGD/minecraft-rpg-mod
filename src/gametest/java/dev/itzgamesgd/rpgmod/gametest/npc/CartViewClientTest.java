@@ -11,8 +11,11 @@ import dev.itzgamesgd.rpgmod.npc.NpcModule;
 import dev.itzgamesgd.rpgmod.npc.Npcs;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
@@ -23,11 +26,14 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerCon
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.Mannequin;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -59,7 +65,7 @@ public final class CartViewClientTest implements FabricClientGameTest {
             context.waitFor(c -> c.player != null && c.level != null);
             context.runOnClient(c -> c.options.renderDistance().set(8));
             server.runOnServer(s -> {
-                for (String command : new String[] {"time set 6000", "weather clear", "execute as @a run rpgmod class choose swordsman"}) RpgWorldView.command(s, command);
+                for (String command : new String[] {"time set 6000", "weather clear", "execute as @a run rpgmod class choose swordsman", "rpgmod level set @a " + (part.equals("hideout") ? 8 : 7)}) RpgWorldView.command(s, command);
                 QuestSkips.to(player(s), "merchant_road", part.equals("hideout") ? 4 : 0);
                 GearModule.smithing().set(player(s), new WeaponState(5, false));
                 player(s).setGameMode(GameType.SURVIVAL);
@@ -114,6 +120,60 @@ public final class CartViewClientTest implements FabricClientGameTest {
         context.getInput().pressKey(options -> options.keyUse);
         dialogue("clerk", 3);
         until("the smith is next", 100, () -> stage().equals("merchant_road 4"));
+    }
+
+    /** One of the potions they carry. */
+    private static boolean drink(ServerPlayer player) {
+        for (ItemStack stack : player.getInventory()) {
+            if (!stack.is(Items.POTION)) continue;
+            stack.finishUsingItem(player.level(), player);
+            return true;
+        }
+        return false;
+    }
+
+    /** The shortest way on foot not far from the straight one: one block up and three down at a time. */
+    private static String way(ServerLevel level, BlockPos from, BlockPos to) {
+        double length = Math.hypot(to.getX() - from.getX(), to.getZ() - from.getZ());
+        double ax = (to.getX() - from.getX()) / length, az = (to.getZ() - from.getZ()) / length;
+        Map<Long, Double> best = new HashMap<>();
+        PriorityQueue<Map.Entry<Long, Double>> open = new PriorityQueue<>(Map.Entry.comparingByValue());
+        best.put(BlockPos.asLong(from.getX(), 0, from.getZ()), 0.0);
+        open.add(Map.entry(BlockPos.asLong(from.getX(), 0, from.getZ()), 0.0));
+        Map<Long, Integer> heights = new HashMap<>();
+        int ledges = 0, last = height(level, heights, from.getX(), from.getZ());
+        for (int i = 1; i < length; i++) {
+            int here = height(level, heights, (int) Math.round(from.getX() + ax * i), (int) Math.round(from.getZ() + az * i));
+            if (here - last > 1 || last - here > 3) ledges++;
+            last = here;
+        }
+        while (!open.isEmpty()) {
+            var next = open.poll();
+            int x = BlockPos.getX(next.getKey()), z = BlockPos.getZ(next.getKey());
+            if (next.getValue() > best.get(next.getKey())) continue;
+            if (Math.hypot(x - to.getX(), z - to.getZ()) < 2) return String.format("is %.0f blocks on foot, %.0f straight on, with %d places where that is too steep", next.getValue(), length, ledges);
+            int y = height(level, heights, x, z);
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                int nx = x + side.getStepX(), nz = z + side.getStepZ();
+                double along = (nx - from.getX()) * ax + (nz - from.getZ()) * az, off = Math.abs((nx - from.getX()) * az - (nz - from.getZ()) * ax);
+                if (off > 30 || along < -20 || along > length + 5) continue;
+                int up = height(level, heights, nx, nz) - y;
+                if (up > 1 || up < -3) continue;
+                long key = BlockPos.asLong(nx, 0, nz);
+                double cost = next.getValue() + 1;
+                if (cost >= best.getOrDefault(key, Double.MAX_VALUE)) continue;
+                best.put(key, cost);
+                open.add(Map.entry(key, cost));
+            }
+        }
+        return "none, " + ledges + " places are too steep straight on";
+    }
+
+    private static int height(ServerLevel level, Map<Long, Integer> known, int x, int z) {
+        return known.computeIfAbsent(BlockPos.asLong(x, 0, z), key -> {
+            level.getChunk(x >> 4, z >> 4);
+            return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        });
     }
 
     private static List<Mannequin> merchants(MinecraftServer s) {
@@ -210,6 +270,9 @@ public final class CartViewClientTest implements FabricClientGameTest {
         BlockPos begins = road(616);
         PlaceLookup.Anchor place = anchor("forest_hideout");
         BlockPos middle = place.column(0, 0);
+        String way = server.computeOnServer(s -> way(player(s).level(), begins, place.column(0, 34)));
+        say("the way to the hideout " + way);
+        if (way.startsWith("none")) throw new AssertionError("nobody can walk there");
         float there = (float) Math.toDegrees(Math.atan2(begins.getX() - middle.getX(), middle.getZ() - begins.getZ()));
         RpgWorldView.go(server, connection, begins.offset(-2, 0, 0), 0, there, 12);
         context.waitTicks(60);
@@ -260,7 +323,7 @@ public final class CartViewClientTest implements FabricClientGameTest {
 
     /** Fights whoever is around here, as far as they come. */
     private void clear(String what) {
-        int began = tick(), blows = 0;
+        int began = tick(), blows = 0, potions = 0;
         double least = 1;
         while (foes() != null && away(foes()) < 22) {
             if (!alive()) throw new AssertionError("fell at the " + what + " after " + (tick() - began) / 20 + " seconds");
@@ -273,9 +336,13 @@ public final class CartViewClientTest implements FabricClientGameTest {
             }
             context.waitTicks(14);
             least = Math.min(least, server.computeOnServer(s -> (double) player(s).getHealth() / player(s).getMaxHealth()));
+            if (server.computeOnServer(s -> player(s).getHealth() < player(s).getMaxHealth() * 0.4F && drink(player(s)))) {
+                potions++;
+                context.waitTicks(16);
+            }
             if (tick() - began > 20 * 300) throw new AssertionError("it takes too long: " + server.computeOnServer(s -> foes(s).toList().toString()));
         }
-        say("the " + what + " took " + (tick() - began) / 20 + " seconds and " + blows + " blows, the player had at least " + Math.round(least * 100) + "% of their health");
+        say("the " + what + " took " + (tick() - began) / 20 + " seconds, " + blows + " blows and " + potions + " potions, the player had at least " + Math.round(least * 100) + "% of their health");
         // Whoever goes on rests first.
         server.runOnServer(s -> player(s).setHealth(player(s).getMaxHealth()));
     }
