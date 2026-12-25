@@ -61,12 +61,7 @@ public final class DefenceGameTests {
             for (int z = 0; z < 8; z++) ctx.setBlock(x, 1, z, Blocks.STONE);
         }
         BlockPos middle = ctx.absolutePos(new BlockPos(1, 2, 1));
-        ServerPlayer[] player = {SurvivalPlayer.join(ctx)};
-        PlayerProfiles profiles = PlayerProfiles.of(ctx.getLevel().getServer());
-        profiles.reset(player[0].getUUID());
-        profiles.update(player[0].getUUID(), p -> p.withClass("swordsman"));
-        player[0].snapTo(middle.getX() + 0.5, middle.getY(), middle.getZ() + 0.5);
-        QuestSkips.to(player[0], "village_nights", 0);
+        ServerPlayer[] player = {come(ctx, middle), null};
         defences().camp(ID, JsonParser.parseString(NIGHTS), ctx.getLevel(), middle);
         ctx.startSequence()
                 .thenWaitUntil(() -> ctx.assertTrue(defences().people(ID).size() == 2, "its people are there before the first night"))
@@ -102,16 +97,46 @@ public final class DefenceGameTests {
                 // Lost on the way, not killed: another one comes.
                 .thenExecute(() -> goblins(player[0]).getFirst().discard())
                 .thenWaitUntil(() -> ctx.assertTrue(goblins(player[0]).size() == 2, "another one comes for it"))
-                .thenExecute(() -> slay(ctx, player[0]))
-                .thenWaitUntil(() -> phase(ctx, player[0], "WON"))
-                .thenWaitUntil(() -> ctx.assertTrue(QuestModule.quests().current(player[0]).orElseThrow().index() == 2, "the quest goes on"))
+                // Someone else whose night it is comes along, and goes on when the first falls.
+                .thenExecute(() -> {
+                    player[1] = come(ctx, middle);
+                    player[1].getAbilities().invulnerable = true;
+                    QuestSkips.to(player[1], "village_nights", 1);
+                })
+                .thenWaitUntil(() -> phase(ctx, player[1], "FIGHT"))
+                .thenExecute(() -> {
+                    phase(ctx, player[0], "FIGHT");
+                    // Without a client, whoever has got up again counts as still loading, and nothing hurts them.
+                    player[0].setHealth(0);
+                    player[0].die(ctx.getLevel().damageSources().genericKill());
+                })
+                .thenWaitUntil(() -> ctx.assertTrue(defences().phase(player[0]).isEmpty(), "who fell is out of it"))
+                .thenWaitUntil(() -> ctx.assertTrue(goblins(player[1]).size() == 2, "the others still have them to fight, there are " + goblins(player[1]).size()))
+                .thenExecute(() -> {
+                    phase(ctx, player[1], "FIGHT");
+                    slay(ctx, player[1]);
+                })
+                .thenWaitUntil(() -> phase(ctx, player[1], "WON"))
+                .thenWaitUntil(() -> ctx.assertTrue(QuestModule.quests().current(player[1]).orElseThrow().index() == 2, "the quest goes on"))
+                .thenExecute(() -> ctx.assertTrue(QuestModule.quests().current(player[0]).orElseThrow().index() == 1, "but not for who fell"))
                 .thenExecute(() -> {
                     List<Mannequin> people = List.copyOf(defences().people(ID).values());
                     defences().breakUp(ID);
                     ctx.assertTrue(people.size() == 2 && people.stream().allMatch(Entity::isRemoved), "they go with it");
-                    ctx.getLevel().getServer().getPlayerList().remove(player[0]);
+                    for (ServerPlayer one : player) ctx.getLevel().getServer().getPlayerList().remove(one);
                 })
                 .thenSucceed();
+    }
+
+    /** Someone in the middle of it who has yet to speak to the chief. */
+    private static ServerPlayer come(GameTestHelper ctx, BlockPos middle) {
+        ServerPlayer player = SurvivalPlayer.join(ctx);
+        PlayerProfiles profiles = PlayerProfiles.of(ctx.getLevel().getServer());
+        profiles.reset(player.getUUID());
+        profiles.update(player.getUUID(), p -> p.withClass("swordsman"));
+        player.snapTo(middle.getX() + 0.5, middle.getY(), middle.getZ() + 0.5);
+        QuestSkips.to(player, "village_nights", 0);
+        return player;
     }
 
     private static void slay(GameTestHelper ctx, ServerPlayer player) {
