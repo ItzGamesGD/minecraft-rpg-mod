@@ -24,7 +24,7 @@ class RulesTest {
     private static final String YES = "{\"type\": \"test:yes\"}";
     private static final String NO = "{\"type\": \"test:no\"}";
     /** Given by code and not by a file: the smithy's two. */
-    private static final Set<String> GIVEN_BY_CODE = Set.of("weapon_smithed", "weapon_max");
+    private static final Set<String> GIVEN_BY_CODE = Set.of("shared_moves", "weapon_smithed", "weapon_max");
 
     @BeforeAll
     static void parts() {

@@ -12,6 +12,7 @@
     {"text": "say.rpgmod.royal_knight.2", "when": {"type": "rpgmod:hunted", "mob": "rpgmod:goblin_captain", "at_least": 1}},
     {"text": "say.rpgmod.royal_knight.3", "when": {"type": "rpgmod:unlocked", "unlock": "bandit_chief_down"}},
     {"text": "say.rpgmod.royal_knight.4", "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:hunted", "mob": "#rpgmod:goblins", "at_least": 5}}},
-    "say.rpgmod.royal_knight.5"
+    {"text": "say.rpgmod.royal_knight.5", "when": {"type": "rpgmod:unlocked", "unlock": "knight_trial"}},
+    "say.rpgmod.royal_knight.6"
   ]
 }

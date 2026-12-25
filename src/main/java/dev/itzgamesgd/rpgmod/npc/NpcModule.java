@@ -38,6 +38,7 @@ public final class NpcModule implements RpgModule {
             words.tick(server);
         });
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> words.forget(listener.getPlayer().getUUID()));
+        ServerLifecycleEvents.SERVER_STARTED.register(Townsfolk::begin);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             others.clear();
             words.clear();

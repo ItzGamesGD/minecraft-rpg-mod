@@ -4,6 +4,7 @@ import dev.itzgamesgd.rpgmod.combat.boss.BossSites;
 import dev.itzgamesgd.rpgmod.combat.boss.Bosses;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassSelection;
 import dev.itzgamesgd.rpgmod.combat.classes.WeaponReissue;
+import dev.itzgamesgd.rpgmod.combat.dummy.Dummies;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
 import dev.itzgamesgd.rpgmod.combat.moves.CombatMoves;
 import dev.itzgamesgd.rpgmod.combat.pack.Packs;
@@ -37,6 +38,7 @@ public final class CombatModule implements RpgModule {
         Goblins.install(services.require(RegionLookup.class), services.require(PlaceLookup.class));
         Bosses.install();
         BossSites.install(services.require(PlaceLookup.class));
+        Dummies.install(services.require(PlaceLookup.class));
         services.register(HuntLookup.class, Packs.install(services.require(TrailLookup.class), services.require(PlaceLookup.class)));
         ClassSelection selection = ClassSelection.install(services);
         GrowthLookup growth = services.require(GrowthLookup.class);

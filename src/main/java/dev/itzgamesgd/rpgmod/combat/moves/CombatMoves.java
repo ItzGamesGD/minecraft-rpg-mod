@@ -3,6 +3,8 @@ package dev.itzgamesgd.rpgmod.combat.moves;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
+import dev.itzgamesgd.rpgmod.core.event.BlowAnswered;
+import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import java.util.HashMap;
@@ -148,6 +150,7 @@ public final class CombatMoves {
             MoveCues.PARRIED.play(player, 0.7);
             player.sendOverlayMessage(Component.translatable("message.rpgmod.moves.parried"));
         }
+        if (outcome != MoveState.Outcome.HIT) RpgEvents.post(new BlowAnswered(player, mob, outcome == MoveState.Outcome.PARRIED));
         return outcome;
     }
 

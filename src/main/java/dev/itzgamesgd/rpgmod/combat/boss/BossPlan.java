@@ -22,6 +22,8 @@ import net.minecraft.resources.Identifier;
  *   "health_per_extra_player": 0.5,          // so much tougher for each player after the first
  *   "second_phase_at": 0.5,                  // of its health
  *   "arena": 14,                             // blocks around its spot that the fight stays in
+ *   "weapon": "minecraft:iron_axe",          // optional: what it holds
+ *   "sparring": true,                        // optional: it only teaches. Nothing hurts it or opens it, and it has no bars
  *   "groggy": {"full": 100, "parry": 25, "counter": 20, "ticks": 80, "damage_taken": 1.5},
  *   "attacks": {
  *     "sweep": {
@@ -50,8 +52,8 @@ import net.minecraft.resources.Identifier;
  * }
  * }</pre>
  */
-public record BossPlan(double health, double healthPerExtraPlayer, double secondPhaseAt, int arena, Groggy groggy, Map<String, Attack> attacks,
-                       Optional<Site> site) {
+public record BossPlan(double health, double healthPerExtraPlayer, double secondPhaseAt, int arena, Identifier weapon, boolean sparring, Groggy groggy,
+                       Map<String, Attack> attacks, Optional<Site> site) {
     /**
      * Where the boss comes out by itself (decision 0040).
      *
@@ -78,8 +80,10 @@ public record BossPlan(double health, double healthPerExtraPlayer, double second
                          Shape shape, double reach, double degrees, boolean parryable, Optional<String> then) {
     }
 
+    private static final Identifier AXE = Identifier.withDefaultNamespace("iron_axe");
+
     /** What a boss without a readable file does: next to nothing, but it stands and can be beaten. */
-    static final BossPlan FALLBACK = new BossPlan(100, 0.5, 0.5, 14, new Groggy(100, 25, 20, 80, 1.5),
+    static final BossPlan FALLBACK = new BossPlan(100, 0.5, 0.5, 14, AXE, false, new Groggy(100, 25, 20, 80, 1.5),
             Map.of("sweep", new Attack("sweep", 1, 1, 3.6, List.of(14), 28, 20, 4, Shape.ARC, 3.8, 130, true, Optional.empty())), Optional.empty());
 
     private static final int LONGEST = 200;
@@ -110,7 +114,8 @@ public record BossPlan(double health, double healthPerExtraPlayer, double second
             }
         }
         return new BossPlan(number(json, "health", 1, 1024), number(json, "health_per_extra_player", 0, 10), number(json, "second_phase_at", 0, 1),
-                whole(json, "arena", 4, 48), groggy, Map.copyOf(attacks), json.has("site") ? Optional.of(site(object(json, "site"))) : Optional.empty());
+                whole(json, "arena", 4, 48), json.has("weapon") ? Identifier.parse(text(json, "weapon")) : AXE,
+                json.has("sparring") && json.get("sparring").getAsBoolean(), groggy, Map.copyOf(attacks), json.has("site") ? Optional.of(site(object(json, "site"))) : Optional.empty());
     }
 
     private static Site site(JsonObject json) {

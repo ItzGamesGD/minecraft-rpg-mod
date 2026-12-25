@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.zone;
 
 import dev.itzgamesgd.rpgmod.core.CombatLookup;
+import dev.itzgamesgd.rpgmod.core.NpcLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RegionLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
@@ -12,6 +13,7 @@ import dev.itzgamesgd.rpgmod.zone.dungeon.DungeonGate;
 import dev.itzgamesgd.rpgmod.zone.dungeon.Dungeons;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
 import dev.itzgamesgd.rpgmod.zone.structure.SiteStructure;
+import dev.itzgamesgd.rpgmod.zone.training.Trainings;
 import dev.itzgamesgd.rpgmod.zone.world.LandmarkLakeFeature;
 import dev.itzgamesgd.rpgmod.zone.world.LayoutFunction;
 import dev.itzgamesgd.rpgmod.zone.world.RegionBiomeSource;
@@ -46,6 +48,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -60,6 +63,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class ZoneModule implements RpgModule {
     private static volatile Dungeons dungeons;
+    private static volatile Trainings trainings;
     private static final Logger LOGGER = LoggerFactory.getLogger(RpgIds.MOD_ID + "/zone");
     public static final ResourceKey<PlacedFeature> BORDER_FEATURE = ResourceKey.create(Registries.PLACED_FEATURE,
             RpgIds.id("region_border"));
@@ -107,6 +111,7 @@ public final class ZoneModule implements RpgModule {
         }));
         Barriers.install();
         dungeons(services, world);
+        trainings = Trainings.install(() -> services.find(NpcLookup.class));
         PlaceWatch watch = new PlaceWatch();
         ServerTickEvents.END_SERVER_TICK.register(watch::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> watch.forget(listener.getPlayer().getUUID()));
@@ -130,14 +135,21 @@ public final class ZoneModule implements RpgModule {
             // Tags are not sent to clients, so only the server can tell what this is.
             if (hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer server)) return InteractionResult.PASS;
             Optional<String> id = DungeonGate.idOf(entity);
-            id.ifPresent(at -> all.use(server, at));
+            id.ifPresent(at -> {
+                if (level.dimension() == Trainings.DIMENSION) trainings.leave(server);
+                else all.use(server, at);
+            });
             return id.isPresent() ? InteractionResult.SUCCESS : InteractionResult.PASS;
         });
         // Nobody digs around a barred door, or builds over what is fought there.
-        PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, entity) -> level.dimension() != Dungeons.DIMENSION || player.isCreative());
+        PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, entity) -> !ownRooms(level) || player.isCreative());
         UseBlockCallback.EVENT.register((player, level, hand, hit) ->
-                level.dimension() == Dungeons.DIMENSION && !player.isCreative() && !player.getItemInHand(hand).isEmpty() && builds(player.getItemInHand(hand).getItem())
+                ownRooms(level) && !player.isCreative() && !player.getItemInHand(hand).isEmpty() && builds(player.getItemInHand(hand).getItem())
                         ? InteractionResult.FAIL : InteractionResult.PASS);
+    }
+
+    private static boolean ownRooms(Level level) {
+        return level.dimension() == Dungeons.DIMENSION || level.dimension() == Trainings.DIMENSION;
     }
 
     private static boolean builds(Item item) {
@@ -147,6 +159,11 @@ public final class ZoneModule implements RpgModule {
     /** The installed dungeons, for tests and for the client that draws their window. */
     public static Dungeons dungeons() {
         return dungeons;
+    }
+
+    /** The installed exercises, likewise. */
+    public static Trainings trainings() {
+        return trainings;
     }
 
     /** What a new 'RPG' world is played with (decision 0042). Only once, so that whoever runs it can change any of it. */

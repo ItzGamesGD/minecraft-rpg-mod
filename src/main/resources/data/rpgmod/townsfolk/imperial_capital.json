@@ -108,7 +108,7 @@
       ]
     },
     "soldier_1": {
-      "at": [-35, -13], "yaw": -90, "skin": "city_guard", "hand": "minecraft:iron_spear",
+      "at": [-32, -16], "yaw": -90, "skin": "city_guard", "hand": "minecraft:iron_spear",
       "says": [
         "say.rpgmod.imperial_capital.soldier_1.0"
       ]

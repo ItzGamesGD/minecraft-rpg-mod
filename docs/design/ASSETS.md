@@ -36,6 +36,8 @@
 | 길드 접수원 | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 왕국의 길드 접수원 (결정 0054) |
 | 던전 입구 | 표시용 엔티티 | 임시 | 바닐라 블록(석재 벽돌, 네더 차원문)을 줄이고 늘려서 씀 | 던전의 입구와 나가는 문 (결정 0055) |
 | `test_dungeon_entry`, `hall`, `boss` | 구조물 | 임시 | `tools/structures/rpg/grounds.py`가 만든 방 (바닐라 블록) | 고블린 지하 유적 (결정 0055) |
+| `training_ring` | 구조물 | 임시 | `tools/structures/rpg/grounds.py`가 만든 방 (바닐라 블록) | 왕국 훈련장의 안쪽 방 (결정 0063) |
+| `rpgmod:sparring_knight` | 몹 | 임시 | 사람 몸 + 기사 NPC의 스킨, 철 검. 소리는 바닐라 변명자 | 기사의 시험 (결정 0063) |
 | `rpgmod:panel`, `title`, `button*`, `inset`, `slot`, `pip*`, `arrow`, `bar*` | 창 그림 (`textures/gui/sprites`) | 임시 | `tools/ui/build.py`가 그린 그림 | 모든 모드 창 (결정 0024), 체력, 마나, 경험치 바 (결정 0046, 0048) |
 | `MoveCues`의 `WARNING`, `DODGE`, `DODGED`, `GUARD`, `PARRIED`, `COUNTER`, `DAZED`, `ROAR`, `BROKEN` | 소리와 이펙트 | 바닐라 대체 | 바닐라 소리와 파티클 | 회피, 패링, 공격 예고 (결정 0034), 보스 (결정 0038) |
 | `rpgmod:duelist` | 몹 (E1 정예) | 바닐라 대체 | 위더 스켈레톤 + 돌 검 | E1 전투 실험 (PR #7) |

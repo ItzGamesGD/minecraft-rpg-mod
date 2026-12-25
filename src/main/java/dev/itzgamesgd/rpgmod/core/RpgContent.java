@@ -17,7 +17,7 @@ public final class RpgContent {
             "npcs",
             "townsfolk",
             "dialogues",
-            "quests", "requests", "dungeons",
+            "quests", "requests", "dungeons", "training", "dummies",
             "currencies",
             "materials",
             "smithing",

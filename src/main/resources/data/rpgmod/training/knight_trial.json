@@ -1,0 +1,62 @@
+{
+  "name": "training.rpgmod.knight_trial",
+  "order": 1,
+  "npc": "royal_knight",
+  "when": {
+    "type": "rpgmod:all_of",
+    "conditions": [
+      {
+        "type": "rpgmod:unlocked",
+        "unlock": "shared_moves"
+      },
+      {
+        "type": "rpgmod:hunted",
+        "mob": "#rpgmod:goblins",
+        "at_least": 5
+      }
+    ]
+  },
+  "room": "training_ring",
+  "reach": 11,
+  "start": [
+    0,
+    5
+  ],
+  "leave": [
+    0,
+    10
+  ],
+  "trial": {
+    "mob": "rpgmod:sparring_knight",
+    "at": [
+      0,
+      -3
+    ],
+    "answers": 10,
+    "hits": 3
+  },
+  "marks": [
+    {
+      "at": 10,
+      "rewards": [
+        {
+          "type": "rpgmod:give_experience",
+          "amount": 60
+        },
+        {
+          "type": "rpgmod:give_money",
+          "amount": 300
+        },
+        {
+          "type": "rpgmod:give_material",
+          "material": "iron_scrap",
+          "amount": 30
+        },
+        {
+          "type": "rpgmod:unlock",
+          "unlock": "knight_trial"
+        }
+      ]
+    }
+  ]
+}
