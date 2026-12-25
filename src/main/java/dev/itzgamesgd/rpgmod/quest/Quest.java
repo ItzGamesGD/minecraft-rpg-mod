@@ -33,6 +33,7 @@ import net.minecraft.network.chat.Component;
  *       "lines": {"ask": "...", "lacking": "...", "done": "..."},   // or a list, said one after the other
  *       "effects": [{"type": "rpgmod:unlock", "unlock": "bandit_request"}], // optional: what happens when the stage ends, see Rules
  *       "again": "quest.rpgmod.bandit_chief.again",      // optional, kills only: the line after a fight was lost
+ *       "speaks_first": true,                            // optional, talks only: whoever is still beside them need not ask (decision 0066)
  *       "scene": "chased_man" }                          // optional: who of the story is around meanwhile, a file of scenes (decision 0057)
  *   ],
  *   "rewards": [{"type": "rpgmod:give_money", "amount": 100}]   // effects too; once, after the last stage
@@ -50,6 +51,8 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
     static final String SCENE_BEGUN = "rpgmod:scene_begun";
     /** Someone lay in wait, and the player has lost to them: a file of {@code ambushes}. */
     static final String AMBUSHED = "rpgmod:ambushed";
+    /** The player has looked into something: a file of {@code finds}. */
+    static final String SEARCHED = "rpgmod:searched";
     /** Not something that happens: the stage's {@code when} holds, however long it has. */
     static final String CONDITION = "rpgmod:condition";
 
@@ -72,10 +75,12 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
             DUNGEON_CLEARED, new Kind(Set.of("dungeon"), true, Set.of()),
             SCENE_BEGUN, new Kind(Set.of("scene"), false, Set.of()),
             AMBUSHED, new Kind(Set.of("ambush"), false, Set.of()),
-            // The npc the stage points to says it until then.
+            // What was in it.
+            SEARCHED, new Kind(Set.of("find"), false, Set.of(DONE)),
+            // The npc the stage points to says it until then. Without one there is nobody to say it.
             CONDITION, new Kind(Set.of(), false, Set.of(ASK)));
 
-    /** Where the arrow points: {@code "forest_village"}, {@code {"npc": "village_guard"}}, {@code {"dungeon": "goblin_undercroft"}} or {@code {"trail": "forest_road", "at": 270}}. */
+    /** Where the arrow points: {@code "forest_village"}, {@code {"npc": "village_guard"}}, {@code {"dungeon": "goblin_undercroft"}}, {@code {"find": "bandit_box"}} or {@code {"trail": "forest_road", "at": 270}}. */
     public sealed interface Target {
         record Place(String id) implements Target {
         }
@@ -87,12 +92,15 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
         record Dungeon(String id) implements Target {
         }
 
+        record Find(String id) implements Target {
+        }
+
         record Trail(String id, int at) implements Target {
         }
     }
 
     public record Stage(String text, Target target, String event, Map<String, String> match, int count, Map<String, List<String>> lines,
-                        Optional<Condition> when, List<Effect> effects, Optional<String> again, Optional<String> scene) {
+                        Optional<Condition> when, List<Effect> effects, Optional<String> again, Optional<String> scene, boolean speaksFirst) {
         public Stage {
             effects = List.copyOf(effects);
             match = Map.copyOf(match);
@@ -134,7 +142,7 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
     /** Also what a guild request asks for (decision 0054). */
     static Stage stage(JsonElement element, String where) {
         JsonObject json = object(element, where);
-        only(json, Set.of("text", "target", "event", "match", "count", "lines", "when", "effects", "again", "scene"), where);
+        only(json, Set.of("text", "target", "event", "match", "count", "lines", "when", "effects", "again", "scene", "speaks_first"), where);
         String event = text(json, "event", where);
         Kind kind = KINDS.get(event);
         if (kind == null) throw new IllegalArgumentException(where + " waits for unknown event " + event);
@@ -142,12 +150,16 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
         if (!event.equals(MOB_KILLED) && json.has("again")) throw new IllegalArgumentException(where + ": " + event + " cannot be lost, so it has no again");
         if (event.equals(CONDITION) != json.has("when")) throw new IllegalArgumentException(where + ": when belongs to " + CONDITION + " and only there");
         if (event.equals(SCENE_BEGUN) && json.has("scene")) throw new IllegalArgumentException(where + ": the scene it waits for is the one that is on");
+        if (!event.equals(TALKED_TO) && json.has("speaks_first")) throw new IllegalArgumentException(where + ": speaks_first belongs to " + TALKED_TO + " and only there");
         Map<String, String> match = exactly(json, "match", kind.match, where);
-        return new Stage(text(json, "text", where), target(json, where), event, match,
-                json.has("count") ? positive(json.get("count"), where + ".count") : 1, lines(json, event, kind.lines, where),
+        Target target = target(json, where);
+        Set<String> lines = event.equals(CONDITION) && !(target instanceof Target.Npc) ? Set.of() : kind.lines;
+        return new Stage(text(json, "text", where), target, event, match,
+                json.has("count") ? positive(json.get("count"), where + ".count") : 1, lines(json, event, lines, where),
                 json.has("when") ? Optional.of(Rules.condition(json.get("when"), where + ".when")) : Optional.empty(), effects(json, "effects", where + ".effects"),
                 json.has("again") ? Optional.of(text(json, "again", where)) : Optional.empty(),
-                json.has("scene") ? Optional.of(text(json, "scene", where)) : Optional.ofNullable(match.get("scene")));
+                json.has("scene") ? Optional.of(text(json, "scene", where)) : Optional.ofNullable(match.get("scene")),
+                json.has("speaks_first") && json.get("speaks_first").getAsBoolean());
     }
 
     private static Target target(JsonObject stage, String where) {
@@ -161,6 +173,10 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
         if (json.has("dungeon")) {
             only(json, Set.of("dungeon"), where);
             return new Target.Dungeon(text(json, "dungeon", where));
+        }
+        if (json.has("find")) {
+            only(json, Set.of("find"), where);
+            return new Target.Find(text(json, "find", where));
         }
         only(json, Set.of("trail", "at"), where);
         if (!json.has("at")) throw new IllegalArgumentException(where + " needs at");
@@ -202,6 +218,8 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
                 all.add(line.getAsString());
             }
             if (all.isEmpty()) throw new IllegalArgumentException(where + ".lines." + field + " is empty");
+            // It is shown in large words, with one line below.
+            if (event.equals(SEARCHED) && all.size() > 2) throw new IllegalArgumentException(where + ".lines." + field + " has room for two lines");
             // The answer to handing something over is one.
             if (event.equals(DELIVERED) && !field.equals(ASK) && all.size() > 1) throw new IllegalArgumentException(where + ".lines." + field + " is only one line");
             read.put(field, List.copyOf(all));

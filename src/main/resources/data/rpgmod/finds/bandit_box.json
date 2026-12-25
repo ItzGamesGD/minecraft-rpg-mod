@@ -1,0 +1,10 @@
+{
+  "name": "find.rpgmod.bandit_box",
+  "place": "forest_clearing",
+  "offset": [
+    10,
+    5
+  ],
+  "yaw": 90,
+  "block": "minecraft:chest"
+}

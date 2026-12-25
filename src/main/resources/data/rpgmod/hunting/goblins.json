@@ -10,8 +10,8 @@
     {
       "type": "rpgmod:give_money",
       "amount": {
-        "min": 6,
-        "max": 10
+        "min": 2,
+        "max": 3
       }
     },
     {

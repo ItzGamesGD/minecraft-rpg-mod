@@ -28,6 +28,7 @@
     "beaten_when": { "type": "rpgmod:unlocked", "unlock": "bandit_chief_down" },
     "respawn_seconds": 600,
     "entrance": [-13, 0],
-    "minions": { "mob": "rpgmod:bandit", "at_start": 1, "second_phase": 1 }
+    "minions": { "mob": "rpgmod:bandit", "at_start": 1, "second_phase": 1 },
+    "says": { "comes": "boss.rpgmod.bandit_chief.comes", "falls": "boss.rpgmod.bandit_chief.falls" }
   }
 }

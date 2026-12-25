@@ -13,12 +13,17 @@
         "npc": "guild_clerk"
       },
       "lines": {
-        "done": "quest.rpgmod.undercroft.ask.done"
+        "done": [
+          "quest.rpgmod.undercroft.ask.done.0",
+          "quest.rpgmod.undercroft.ask.done.1"
+        ]
       }
     },
     {
       "text": "quest.rpgmod.undercroft.clear",
-      "target": {"dungeon": "goblin_undercroft"},
+      "target": {
+        "dungeon": "goblin_undercroft"
+      },
       "event": "rpgmod:dungeon_cleared",
       "match": {
         "dungeon": "goblin_undercroft"

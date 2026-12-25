@@ -6,15 +6,19 @@
     {
       "text": "quest.rpgmod.bandit_chief.ask",
       "target": {
-        "npc": "city_guard"
+        "npc": "royal_smith"
       },
       "event": "rpgmod:talked_to",
       "match": {
-        "npc": "city_guard"
+        "npc": "royal_smith"
       },
       "lines": {
-        "done": "quest.rpgmod.bandit_chief.ask.done"
+        "done": [
+          "quest.rpgmod.bandit_chief.ask.done.0",
+          "quest.rpgmod.bandit_chief.ask.done.1"
+        ]
       },
+      "speaks_first": true,
       "effects": [
         {
           "type": "rpgmod:unlock",
@@ -40,16 +44,36 @@
       "again": "quest.rpgmod.bandit_chief.again"
     },
     {
+      "text": "quest.rpgmod.bandit_chief.search",
+      "target": {
+        "find": "bandit_box"
+      },
+      "event": "rpgmod:searched",
+      "match": {
+        "find": "bandit_box"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.bandit_chief.search.done.0",
+          "quest.rpgmod.bandit_chief.search.done.1"
+        ]
+      }
+    },
+    {
       "text": "quest.rpgmod.bandit_chief.report",
       "target": {
-        "npc": "city_guard"
+        "npc": "guild_clerk"
       },
       "event": "rpgmod:talked_to",
       "match": {
-        "npc": "city_guard"
+        "npc": "guild_clerk"
       },
       "lines": {
-        "done": "quest.rpgmod.bandit_chief.report.done"
+        "done": [
+          "quest.rpgmod.bandit_chief.report.done.0",
+          "quest.rpgmod.bandit_chief.report.done.1",
+          "quest.rpgmod.bandit_chief.report.done.2"
+        ]
       }
     }
   ],

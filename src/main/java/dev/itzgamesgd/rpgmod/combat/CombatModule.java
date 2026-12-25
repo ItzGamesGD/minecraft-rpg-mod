@@ -42,7 +42,7 @@ public final class CombatModule implements RpgModule {
         CombatMoves.install();
         Goblins.install(services.require(RegionLookup.class), services.require(PlaceLookup.class));
         Bosses.install();
-        BossSites.install(services.require(PlaceLookup.class));
+        BossSites.install(services.require(PlaceLookup.class), () -> services.find(VoiceLookup.class));
         Ambushes.install(services.require(TrailLookup.class), services.require(PlaceLookup.class), () -> services.find(StoryLookup.class),
                 () -> services.find(NpcLookup.class), () -> services.find(VoiceLookup.class));
         Dummies.install(services.require(PlaceLookup.class));

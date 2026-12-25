@@ -8,6 +8,7 @@
       "dungeon": "goblin_undercroft"
     }
   },
+  "when": {"type": "rpgmod:quest_finished", "quest": "bandit_chief"},
   "rewards": [
     {
       "type": "rpgmod:give_experience",
@@ -15,7 +16,7 @@
     },
     {
       "type": "rpgmod:give_money",
-      "amount": 400
+      "amount": 500
     },
     {
       "type": "rpgmod:give_material",

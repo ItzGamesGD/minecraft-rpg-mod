@@ -22,6 +22,25 @@
       }
     },
     {
+      "text": "quest.rpgmod.guild_start.money",
+      "target": {
+        "npc": "royal_smith"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "royal_smith"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.guild_start.money.done.0",
+          "quest.rpgmod.guild_start.money.done.1",
+          "quest.rpgmod.guild_start.money.done.2",
+          "quest.rpgmod.guild_start.money.done.3"
+        ]
+      },
+      "speaks_first": true
+    },
+    {
       "text": "quest.rpgmod.guild_start.guild",
       "target": {
         "npc": "guild_clerk"
@@ -33,8 +52,32 @@
       "lines": {
         "done": [
           "quest.rpgmod.guild_start.guild.done.0",
-          "quest.rpgmod.guild_start.guild.done.1"
+          "quest.rpgmod.guild_start.guild.done.1",
+          "quest.rpgmod.guild_start.guild.done.2",
+          "quest.rpgmod.guild_start.guild.done.3"
         ]
+      }
+    },
+    {
+      "text": "quest.rpgmod.guild_start.take",
+      "target": {
+        "npc": "guild_clerk"
+      },
+      "event": "rpgmod:condition",
+      "when": {
+        "type": "rpgmod:request_taken"
+      },
+      "lines": {
+        "ask": "quest.rpgmod.guild_start.take.ask"
+      }
+    },
+    {
+      "text": "quest.rpgmod.guild_start.waypoint",
+      "target": "forest_hunting",
+      "event": "rpgmod:condition",
+      "when": {
+        "type": "rpgmod:waypoint_found",
+        "waypoint": "goblin_ground"
       }
     },
     {
