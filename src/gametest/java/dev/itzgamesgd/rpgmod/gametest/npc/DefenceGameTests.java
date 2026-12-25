@@ -195,7 +195,7 @@ public final class DefenceGameTests {
                 })
                 .thenWaitUntil(() -> phase(ctx, player[0], "FIGHT"))
                 .thenExecute(() -> {
-                    ctx.assertTrue(heard.subList(heard.indexOf("begins again"), heard.size()).equals(List.of("begins again", "again", "stop him")), "they know why they are here, " + heard);
+                    ctx.assertTrue(heard.subList(heard.indexOf("begins again"), heard.size()).equals(List.of("begins again", "again")), "they know why they are here, " + heard);
                     player[0].getAbilities().invulnerable = true;
                     Boss boss = bosses(player[0]).getFirst();
                     boss.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(player[0]), 10000);

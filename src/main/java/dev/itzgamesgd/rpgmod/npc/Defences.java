@@ -256,7 +256,8 @@ public final class Defences {
                 case WAITS -> {
                     if (night.into < SPOKEN) return;
                     Defence.Wave wave = night.plan.waves().get(night.wave);
-                    say(wave.says());
+                    // Whoever tries again has heard the first of it, and nobody has just vanished.
+                    if (night.wave > 0 || !night.again || night.plan.opening().isEmpty()) say(wave.says());
                     night.comers.plan(wave.parties().stream().map(party -> new Comers.Party(() -> ground(party.from()), () -> ground(party.to()), party.mobs())).toList());
                     if (night.plan.opening().isEmpty()) wave.parties().forEach(party -> ground(party.from()).ifPresent(this::horn));
                     night.comers.send(night.players.getFirst());

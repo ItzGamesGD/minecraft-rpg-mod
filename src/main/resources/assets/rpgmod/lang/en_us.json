@@ -766,6 +766,7 @@
   "entity.rpgmod.stonetouched_goblin": "Stonetouched Goblin",
   "defence.rpgmod.trading_stones.1": "The Midnight Trade",
   "message.rpgmod.trade.fell": "You fell and were carried out of the standing stones.",
+  "message.rpgmod.trade.crystal": "You got a Violet Crystal!",
   "message.rpgmod.trade.fell.again": "You can fight the mercenary again in a moment.",
   "message.rpgmod.armor.breaks": "The stone armor breaks!",
   "request.rpgmod.stonetouched_goblins": "Stop the Spreading Stone",

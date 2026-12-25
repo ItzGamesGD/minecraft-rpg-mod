@@ -73,7 +73,7 @@ record Defence(String place, Map<String, Person> people, List<String> npcs, Stri
      *   "strangers": {"buyer": {...}, "mercenary": {...}},           // like people, there only until then
      *   "fighter": "mercenary",                                      // which of them the first wave is: it stands where he stood
      *   "lines": [{"who": "buyer", "says": "..."}],
-     *   "again": {"begins": "...", "lines": [...]}                   // in place of the above for whoever has fallen in it
+     *   "again": {"begins": "...", "lines": [...]}                   // in place of the above, and of what the first wave says, for whoever has fallen in it
      * }
      * }</pre>
      *

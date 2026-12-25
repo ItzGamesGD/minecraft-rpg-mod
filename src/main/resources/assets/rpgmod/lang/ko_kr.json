@@ -766,6 +766,7 @@
   "entity.rpgmod.stonetouched_goblin": "돌이 돋은 고블린",
   "defence.rpgmod.trading_stones.1": "한밤의 거래",
   "message.rpgmod.trade.fell": "쓰러져서 거석의 원 밖으로 옮겨졌습니다.",
+  "message.rpgmod.trade.crystal": "보랏빛 수정을 얻었습니다!",
   "message.rpgmod.trade.fell.again": "잠시 뒤에 용병과 다시 싸울 수 있습니다.",
   "message.rpgmod.armor.breaks": "돌 갑옷이 깨졌습니다!",
   "request.rpgmod.stonetouched_goblins": "번지는 돌 막기",

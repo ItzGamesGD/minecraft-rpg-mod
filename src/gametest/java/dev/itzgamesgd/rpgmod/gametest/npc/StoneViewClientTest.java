@@ -15,6 +15,7 @@ import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import dev.itzgamesgd.rpgmod.zone.ZoneModule;
 import dev.itzgamesgd.rpgmod.zone.dungeon.DungeonRun;
 import dev.itzgamesgd.rpgmod.zone.dungeon.Dungeons;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
@@ -41,6 +42,9 @@ import net.minecraft.world.phys.Vec3;
  * {@code -Drpgmod.stoneview.part=trade} or {@code back} only that half.
  */
 public final class StoneViewClientTest implements FabricClientGameTest {
+    /** When the stones of the mercenary come, as in its file. His smash looks the same but comes a tick earlier. */
+    private static final List<Integer> LINE = List.of(24);
+
     private ClientGameTestContext context;
     private TestDedicatedServerContext server;
     private TestDedicatedServerConnection connection;
@@ -119,7 +123,7 @@ public final class StoneViewClientTest implements FabricClientGameTest {
         until("he fights again", 900, () -> phase().equals("FIGHT"));
         mercenary();
         until("the quest goes on", 400, () -> stage().equals("stone_buyer 2"));
-        context.waitTicks(20);
+        context.waitTicks(70);
         picture("crystal");
         PlaceLookup.Anchor town = anchor("plains_town");
         RpgWorldView.go(server, connection, town.column(-23, 24), 0, town.yaw(90), 2);
@@ -137,7 +141,7 @@ public final class StoneViewClientTest implements FabricClientGameTest {
         boolean grown = false;
         while (phase().equals("FIGHT")) {
             if (!alive()) throw new AssertionError("fell after " + (tick() - began) / 20 + " seconds and " + blows + " blows");
-            String attack = server.computeOnServer(s -> bosses(s).findFirst().map(boss -> boss.action().animation() + (boss.inSecondPhase() ? " 2" : "")).orElse(""));
+            String attack = server.computeOnServer(s -> bosses(s).findFirst().map(boss -> boss.action().animation() + (boss.inSecondPhase() ? " 2" : "") + (boss.action().strikes().equals(LINE) ? " line" : "")).orElse(""));
             if (attack.contains(" 2") && !grown) {
                 grown = true;
                 context.waitTicks(20);
@@ -145,7 +149,9 @@ public final class StoneViewClientTest implements FabricClientGameTest {
                 picture("grown");
                 continue;
             }
-            if (attack.startsWith("stones") && lines++ < 4) {
+            if (attack.endsWith("line") && lines < 4) {
+                lines++;
+                stepAside();
                 for (int i = 0; i < 6; i++) {
                     context.waitTicks(4);
                     picture("line");
@@ -167,9 +173,23 @@ public final class StoneViewClientTest implements FabricClientGameTest {
             if (sip()) potions++;
             if (tick() - began > 20 * 400) throw new AssertionError("it takes too long: " + server.computeOnServer(s -> bosses(s).map(LivingEntity::getHealth).toList().toString()));
         }
+        if (lines == 0) say("he never sent the stones in a line");
         say("the mercenary took " + (tick() - began) / 20 + " seconds, " + blows + " blows and " + potions + " potions");
         context.waitTicks(20);
         picture("won");
+    }
+
+    /** Out of the line, to where one sees all of it. */
+    private void stepAside() {
+        double[] at = foes();
+        if (at == null) return;
+        server.runOnServer(s -> {
+            Vec3 off = new Vec3(player(s).getX() - at[0], 0, player(s).getZ() - at[2]).normalize();
+            Vec3 to = new Vec3(at[0], at[1], at[2]).add(off.scale(5)).add(new Vec3(-off.z, 0, off.x).scale(6));
+            Vec3 look = new Vec3(at[0], at[1], at[2]).add(off.scale(3.5)).subtract(to);
+            player(s).teleportTo(player(s).level(), to.x, to.y, to.z, Set.of(), (float) Math.toDegrees(Math.atan2(-look.x, look.z)), 12, true);
+        });
+        context.waitTicks(1);
     }
 
     /** That far from the nearest enemy, looking at it. */
