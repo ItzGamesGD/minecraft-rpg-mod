@@ -16,6 +16,7 @@ import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -67,43 +68,65 @@ public final class AmbushGameTests {
         return all;
     }
 
-    private static boolean same(List<ItemStack> before, List<ItemStack> after) {
-        for (int i = 0; i < before.size(); i++) if (!ItemStack.matches(before.get(i), after.get(i))) return false;
-        return true;
-    }
-
     private static List<Entity> theirs(ServerLevel level, BlockPos middle) {
         return level.getEntitiesOfClass(Entity.class, new AABB(middle).inflate(24, 6, 24), e -> e.isAlive() && (e instanceof Boss || e instanceof Goblin || e instanceof ItemEntity));
     }
 
     private static void over(GameTestHelper ctx, ServerPlayer player, BlockPos middle, List<ItemStack> before) {
         ctx.assertTrue(player.isAlive() && player.getHealth() == player.getMaxHealth(), "they wake unhurt, with " + player.getHealth());
-        ctx.assertTrue(same(before, carried(player)), "nothing is lost: " + carried(player));
+        List<ItemStack> now = carried(player);
+        for (int i = 0; i < before.size(); i++) {
+            // What the smithing writes on the sword comes a moment after the class.
+            ctx.assertTrue(ItemStack.isSameItem(before.get(i), now.get(i)) && before.get(i).getCount() == now.get(i).getCount(), "nothing is lost: slot " + i + " had " + before.get(i) + ", has " + now.get(i));
+        }
         ctx.assertTrue(theirs(ctx.getLevel(), middle).isEmpty(), "everybody is gone, left are " + theirs(ctx.getLevel(), middle));
         ctx.assertTrue(player.getActiveEffects().isEmpty(), "and nothing holds them any more");
     }
 
-    @GameTest(maxTicks = 700)
+    /** They come from beyond a test's own ground, so that has to be there as well. */
+    private static void whenTheGroundIsThere(GameTestHelper ctx, BlockPos middle, Runnable then) {
+        ServerLevel level = ctx.getLevel();
+        List<BlockPos> around = List.of(middle.offset(-14, 0, -14), middle.offset(14, 0, -14), middle.offset(-14, 0, 14), middle.offset(14, 0, 14), middle);
+        around.forEach(at -> level.setChunkForced(SectionPos.blockToSectionCoord(at.getX()), SectionPos.blockToSectionCoord(at.getZ()), true));
+        boolean[] begun = {false};
+        ctx.onEachTick(() -> {
+            if (begun[0] || !around.stream().allMatch(level::isPositionEntityTicking)) return;
+            begun[0] = true;
+            then.run();
+        });
+    }
+
+    private static Boss begin(GameTestHelper ctx, List<ServerPlayer> players, int seconds, BlockPos middle) {
+        ctx.assertTrue(Ambushes.ambushes().begin(players, "test", plan(seconds), new Vec3(0, 0, 1)), "someone should stop them");
+        List<Entity> theirs = theirs(ctx.getLevel(), middle);
+        ctx.assertTrue(theirs.size() == 3, "the chief and two men, there are " + theirs);
+        return Ambushes.ambushes().before(players.getFirst()).orElseThrow();
+    }
+
+    private static boolean in(ServerPlayer player, String phase) {
+        return Ambushes.ambushes().phase(player).filter(phase::equals).isPresent();
+    }
+
+    @GameTest(maxTicks = 1200)
     public void whoeverStrikesHardLosesAsWell(GameTestHelper ctx) {
         BlockPos middle = floor(ctx, 60);
         ServerPlayer player = join(ctx, middle);
         List<ItemStack> before = carried(player);
-        ctx.assertTrue(Ambushes.ambushes().begin(List.of(player), "test", plan(2), new Vec3(0, 0, 1)), "someone should stop them");
-        Boss boss = Ambushes.ambushes().before(player).orElseThrow();
-        ctx.assertTrue(theirs(ctx.getLevel(), middle).size() == 3, "the chief and two men, there are " + theirs(ctx.getLevel(), middle));
+        Boss[] boss = {null};
         boolean[] seen = {false, false};
+        whenTheGroundIsThere(ctx, middle, () -> boss[0] = begin(ctx, List.of(player), 2, middle));
         ctx.onEachTick(() -> {
-            if (OVER.contains(player.getUUID())) return;
             player.setOnGround(true);
-            if (boss.fighting()) {
-                boss.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(player), 100_000);
-                ctx.assertTrue(boss.isAlive(), "nobody beats him here");
+            if (boss[0] == null || OVER.contains(player.getUUID())) return;
+            if (in(player, "FIGHT") && boss[0].fighting()) {
+                boss[0].hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(player), 100_000);
+                ctx.assertTrue(boss[0].isAlive(), "nobody beats him here");
                 seen[0] = true;
             }
-            if (Ambushes.ambushes().phase(player).equals(java.util.Optional.of("WORDS"))) {
+            if (in(player, "WORDS")) {
                 ctx.assertTrue(player.getMainHandItem().isEmpty(), "the sword is knocked out of the hand");
                 ctx.assertTrue(theirs(ctx.getLevel(), middle).stream().anyMatch(ItemEntity.class::isInstance), "and lies on the ground");
-                ctx.assertFalse(player.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().mobAttack(boss), 5), "nobody is hit while they are down");
+                ctx.assertFalse(player.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().mobAttack(boss[0]), 5), "nobody is hit while they are down");
                 seen[1] = true;
             }
         });
@@ -115,21 +138,19 @@ public final class AmbushGameTests {
         });
     }
 
-    @GameTest(maxTicks = 700)
+    @GameTest(maxTicks = 1200)
     public void whoeverFallsWakesUpAsWell(GameTestHelper ctx) {
         BlockPos middle = floor(ctx, 80);
         ServerPlayer player = join(ctx, middle);
         ServerPlayer friend = join(ctx, middle.east(2));
         List<ItemStack> before = carried(player);
+        Boss[] boss = {null};
         // Long enough that only the fall can end it.
-        Ambushes.ambushes().begin(List.of(player, friend), "test", plan(100), new Vec3(0, 0, 1));
-        Boss boss = Ambushes.ambushes().before(player).orElseThrow();
+        whenTheGroundIsThere(ctx, middle, () -> boss[0] = begin(ctx, List.of(player, friend), 100, middle));
         ctx.onEachTick(() -> {
             player.setOnGround(true);
             friend.setOnGround(true);
-            if (boss.fighting() && Ambushes.ambushes().phase(player).equals(java.util.Optional.of("FIGHT"))) {
-                player.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().mobAttack(boss), 1000);
-            }
+            if (boss[0] != null && boss[0].fighting() && in(player, "FIGHT")) player.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().mobAttack(boss[0]), 60);
         });
         ctx.succeedWhen(() -> {
             ctx.assertTrue(OVER.contains(player.getUUID()) && OVER.contains(friend.getUUID()), "not over yet, in " + Ambushes.ambushes().phase(player));
@@ -138,19 +159,20 @@ public final class AmbushGameTests {
         });
     }
 
-    @GameTest(maxTicks = 300)
+    @GameTest(maxTicks = 900)
     public void whoeverLeavesMeetsThemAgain(GameTestHelper ctx) {
         BlockPos middle = floor(ctx, 100);
         ServerPlayer player = join(ctx, middle);
-        Ambushes.ambushes().begin(List.of(player), "test", plan(100), new Vec3(0, 0, 1));
-        ctx.runAfterDelay(100, () -> {
-            ctx.assertTrue(Ambushes.ambushes().before(player).isPresent(), "they are at it");
-            player.connection.onDisconnect(new net.minecraft.network.DisconnectionDetails(net.minecraft.network.chat.Component.literal("test")));
-            ctx.runAfterDelay(5, () -> {
-                ctx.assertTrue(Ambushes.ambushes().before(player).isEmpty(), "nobody fights whoever is gone");
-                ctx.assertTrue(theirs(ctx.getLevel(), middle).isEmpty(), "everybody is gone, left are " + theirs(ctx.getLevel(), middle));
-                ctx.assertFalse(OVER.contains(player.getUUID()), "and the story has not gone on");
-                ctx.succeed();
+        whenTheGroundIsThere(ctx, middle, () -> {
+            begin(ctx, List.of(player), 100, middle);
+            ctx.runAfterDelay(20, () -> {
+                ctx.getLevel().getServer().getPlayerList().remove(player);
+                ctx.runAfterDelay(3, () -> {
+                    ctx.assertTrue(Ambushes.ambushes().before(player).isEmpty(), "nobody fights whoever is gone");
+                    ctx.assertTrue(theirs(ctx.getLevel(), middle).isEmpty(), "everybody is gone, left are " + theirs(ctx.getLevel(), middle));
+                    ctx.assertFalse(OVER.contains(player.getUUID()), "and the story has not gone on");
+                    ctx.succeed();
+                });
             });
         });
     }

@@ -115,8 +115,10 @@ public final class RoadViewClientTest implements FabricClientGameTest {
             say("the village, he is " + away() + " blocks away");
             face();
             picture("village");
-            until("he gets home", 900, () -> server.computeOnServer(s -> NpcModule.scenes().arrived(player(s))));
             PlaceLookup.Anchor village = server.computeOnServer(s -> new RpgWorld().anchor(s, "forest_village").orElseThrow());
+            // After him: nobody is home for someone who stays that far away.
+            RpgWorldView.go(server, connection, village.column(0, 36), 0, village.yaw(180), 4);
+            until("he gets home", 900, () -> server.computeOnServer(s -> NpcModule.scenes().arrived(player(s))));
             say("home, " + server.computeOnServer(s -> NpcModule.scenes().figure(player(s)).orElseThrow().position()));
             RpgWorldView.go(server, connection, village.column(1, -5), 0, village.yaw(180), 4);
             context.waitTicks(100);
