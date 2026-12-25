@@ -238,7 +238,7 @@ public final class Defences {
                 case FIGHT -> {
                     night.comers.forEach(comer -> comer.down |= comer.mob != null && comer.mob.isDeadOrDying());
                     long left = night.comers.stream().filter(comer -> !comer.down).count();
-                    night.bar.setName(Component.translatable("hud.rpgmod.defence", Component.translatable(night.plan.name()), night.wave + 1, night.plan.waves().size(), left));
+                    night.bar.setName(Component.translatable("hud.rpgmod.defence", night.wave + 1, night.plan.waves().size(), left));
                     night.bar.setProgress((float) left / night.comers.size());
                     if (left > 0) {
                         if (night.into % EVERY_TICKS == 0) send();
@@ -420,6 +420,8 @@ public final class Defences {
         BlockPos column = place.anchor.column(place.plan.wakes().at().x(), place.plan.wakes().at().z());
         place.level.getChunk(column);
         BlockPos at = place.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
+        // The connection still belongs to who fell, so the teleport moves the new one only once the client has answered.
+        player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         player.teleportTo(place.level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), place.anchor.yaw(place.plan.wakes().yaw()), 0, true);
         player.resetFallDistance();
         Fades.show(player, 0, 20, LIGHTENS);

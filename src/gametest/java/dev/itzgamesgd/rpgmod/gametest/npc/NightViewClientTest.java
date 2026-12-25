@@ -13,6 +13,7 @@ import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import dev.itzgamesgd.rpgmod.zone.ZoneModule;
 import dev.itzgamesgd.rpgmod.zone.dungeon.DungeonRun;
 import dev.itzgamesgd.rpgmod.zone.dungeon.Dungeons;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
@@ -24,7 +25,9 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerCon
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -60,6 +63,8 @@ public final class NightViewClientTest implements FabricClientGameTest {
                 GearModule.smithing().set(player(s), new WeaponState(3, false));
                 player(s).setGameMode(GameType.SURVIVAL);
             });
+            // The news of all that was skipped, one after the other.
+            context.waitTicks(20 * 40);
             if (!part.equals("village")) ruins();
             if (!part.equals("ruins")) village();
             System.out.println("RPG_NIGHTVIEW_COMPLETE");
@@ -104,6 +109,7 @@ public final class NightViewClientTest implements FabricClientGameTest {
         until("they wake", 100, () -> alive() && stage().equals("undercroft 2"));
         context.waitTicks(20);
         picture("wakes");
+        looks(anchor("plains_town").yaw(90));
         PlaceLookup.Anchor town = anchor("plains_town");
         BlockPos spot = town.column(-23, 24);
         if (server.computeOnServer(s -> Math.hypot(player(s).getX() - spot.getX() - 0.5, player(s).getZ() - spot.getZ() - 0.5)) > 2) throw new AssertionError("they wake somewhere else");
@@ -154,6 +160,7 @@ public final class NightViewClientTest implements FabricClientGameTest {
         until("they get up", 100, this::alive);
         context.waitTicks(30);
         picture("gets-up");
+        looks(anchor("forest_village").yaw(0));
         if (phase().equals("FIGHT")) throw new AssertionError("it should begin once more");
         fight("first");
         until("the quest goes on", 400, () -> stage().equals("village_nights 2"));
@@ -194,6 +201,7 @@ public final class NightViewClientTest implements FabricClientGameTest {
                 seen = 0;
                 context.waitTicks(10);
                 picture(night + "-called");
+                aside(night);
             }
             // Goes there on foot as far as time is concerned: they come towards each other.
             if (away(foes()) > 12) {
@@ -217,6 +225,34 @@ public final class NightViewClientTest implements FabricClientGameTest {
         say("the " + night + " night took " + (tick() - began) / 20 + " seconds and " + blows + " blows, the player had at least " + Math.round(least * 100) + "% of their health");
         context.waitTicks(20);
         picture(night + "-won");
+    }
+
+    /** Stands beside the first of the people who has come to blows, and lets them be for a while. */
+    private void aside(String night) {
+        for (int i = 0; i < 20 * 20 && server.computeOnServer(s -> fights(s).isEmpty()); i += 10) context.waitTicks(10);
+        for (int i = 0; i < 5 && phase().equals("FIGHT"); i++) {
+            server.runOnServer(s -> fights(s).ifPresent(who -> {
+                // From the side of both of them.
+                Goblin foe = foes(s).min((a, b) -> Double.compare(a.distanceToSqr(who), b.distanceToSqr(who))).orElseThrow();
+                Vec3 between = who.position().add(foe.position()).scale(0.5);
+                Vec3 side = foe.position().subtract(who.position()).multiply(1, 0, 1).normalize().yRot((float) Math.PI / 2).scale(4);
+                for (Vec3 off : new Vec3[] {side, side.reverse()}) {
+                    Vec3 at = between.add(off);
+                    int y = player(s).level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(at.x), (int) Math.floor(at.z));
+                    if (Math.abs(y - who.getY()) > 1) continue;
+                    player(s).teleportTo(player(s).level(), at.x, y, at.z, Set.of(), (float) Math.toDegrees(Math.atan2(off.x, -off.z)), 6, true);
+                    return;
+                }
+            }));
+            context.waitTicks(3);
+            picture(night + "-people");
+            context.waitTicks(11);
+        }
+    }
+
+    /** One of the people with an enemy before them. */
+    private static Optional<Mannequin> fights(MinecraftServer s) {
+        return NpcModule.defences().people("forest_village").values().stream().filter(who -> foes(s).anyMatch(foe -> foe.distanceTo(who) < 2.6)).findFirst();
     }
 
     /** Steps back a little, to where the nearest of the people can be seen at work. */
@@ -252,6 +288,12 @@ public final class NightViewClientTest implements FabricClientGameTest {
     }
 
     // ---- helpers
+
+    /** Whoever gets up again looks where the file says. */
+    private void looks(float yaw) {
+        float is = context.computeOnClient(c -> c.player.getYRot());
+        if (Math.abs(Mth.wrapDegrees(is - yaw)) > 5) throw new AssertionError("they look towards " + Mth.wrapDegrees(is) + " and not " + Mth.wrapDegrees(yaw) + ", the server has " + server.computeOnServer(s -> player(s).getYRot()));
+    }
 
     private void go(int x, int z, float yaw) {
         PlaceLookup.Anchor village = anchor("forest_village");

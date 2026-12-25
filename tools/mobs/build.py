@@ -206,9 +206,11 @@ def from_other(name, done, pictures):
         image[y:y + size, x:x + size, :3], image[y:y + size, x:x + size, 3] = stone(), 255
     if plates:
         x, y, size = ROCK_AT
-        for image, part in zip((skin, glow), rock()):
-            image[y:y + size, x:x + size, :3], image[y:y + size, x:x + size, 3] = part, 255
-    # Added on top of what is there, so it has to be dim.
+        solid, veins = rock()
+        skin[y:y + size, x:x + size, :3], skin[y:y + size, x:x + size, 3] = solid, 255
+        # Black would cover the rock, not leave it as it is.
+        glow[y:y + size, x:x + size, :3], glow[y:y + size, x:x + size, 3] = veins, veins.any(axis=-1) * 255
+    # Always at full light, so it has to be dim.
     glow[..., :3] //= 2
     return model, {name: skin, f"{name}_glow": glow}
 
