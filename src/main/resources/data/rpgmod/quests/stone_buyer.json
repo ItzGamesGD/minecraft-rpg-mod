@@ -44,8 +44,7 @@
         },
         {
           "type": "rpgmod:unlock",
-          "unlock": "trade_over",
-          "message": "message.rpgmod.trade.crystal"
+          "unlock": "trade_over"
         }
       ]
     },

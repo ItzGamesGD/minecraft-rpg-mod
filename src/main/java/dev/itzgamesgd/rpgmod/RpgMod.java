@@ -7,6 +7,7 @@ import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.event.KillCredits;
 import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
+import dev.itzgamesgd.rpgmod.core.item.Supplies;
 import dev.itzgamesgd.rpgmod.core.profile.UnlockCommands;
 import dev.itzgamesgd.rpgmod.core.ui.RpgHuds;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
@@ -28,6 +29,7 @@ public final class RpgMod implements ModInitializer {
         DataFolders.install();
         Currencies.install();
         Materials.install();
+        Supplies.install();
         KillCredits.install();
         UnlockCommands.install();
         RpgScreens.install();

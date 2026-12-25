@@ -185,7 +185,7 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         asks("bandit_chief.report");
         talk(town, -23, 24, 90);
         shot("clerk-letter");
-        next(2);
+        next(3);
         shot("clerk-pays");
         asks("undercroft.ask");
     }

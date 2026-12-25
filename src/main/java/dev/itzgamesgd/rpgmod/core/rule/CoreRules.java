@@ -3,6 +3,7 @@ package dev.itzgamesgd.rpgmod.core.rule;
 import dev.itzgamesgd.rpgmod.core.data.Fields;
 import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
+import dev.itzgamesgd.rpgmod.core.item.Supplies;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
@@ -26,6 +27,7 @@ final class CoreRules {
         Rules.condition("rpgmod:unlocked", fields -> new Unlocked(fields.text("unlock")));
         Rules.effect("rpgmod:give_money", fields -> new GiveMoney(fields.optionalText("currency").orElse(Currencies.GOLD), Amount.parse(fields.get("amount"), fields.at("amount"))));
         Rules.effect("rpgmod:give_material", fields -> new GiveMaterial(fields.text("material"), Amount.parse(fields.get("amount"), fields.at("amount"))));
+        Rules.effect("rpgmod:give_supply", fields -> new GiveSupply(fields.text("supply"), Amount.parse(fields.get("amount"), fields.at("amount"))));
         Rules.effect("rpgmod:unlock", fields -> new Unlock(fields.text("unlock"), fields.optionalText("message")));
     }
 
@@ -132,6 +134,26 @@ final class CoreRules {
         @Override
         public void check(Consumer<String> problem) {
             if (!Materials.exists(material)) problem.accept("gives unknown material " + material);
+        }
+    }
+
+    /** Something to use, as an item. */
+    record GiveSupply(String supply, Amount amount) implements Effect {
+        @Override
+        public void apply(RuleContext ctx) {
+            int count = amount.roll(ctx.player().getRandom());
+            Supplies.give(ctx.player(), supply, count);
+            ctx.gained(Component.translatable("message.rpgmod.hunting.material", Supplies.name(supply), count));
+        }
+
+        @Override
+        public Optional<Component> describe() {
+            return Optional.of(Component.translatable("message.rpgmod.hunting.material", Supplies.name(supply), amount.describe()));
+        }
+
+        @Override
+        public void check(Consumer<String> problem) {
+            if (!Supplies.exists(supply)) problem.accept("gives unknown supply " + supply);
         }
     }
 

@@ -303,7 +303,8 @@ public final class Quests implements StoryLookup {
         boolean last = now.index() + 1 >= quest.stages().size();
         // Marked first, so that whatever the effects set off cannot give them a second time.
         profiles(player).update(player.getUUID(), p -> with(p, now.quest(), new Progress(now.index() + 1, 0, last, false)));
-        Rules.apply(now.stage().effects(), player).ifPresent(player::sendOverlayMessage);
+        // A card waits until the conversation is closed, in which most of it is handed over.
+        Rules.apply(now.stage().effects(), player).ifPresent(gained -> Notices.card(player, Notice.Look.DONE, Component.translatable("message.rpgmod.quest.gained"), gained));
         if (last) finish(player, quest);
         else sound(player, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8F);
         show(player);

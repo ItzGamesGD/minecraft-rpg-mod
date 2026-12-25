@@ -131,7 +131,7 @@ public final class StoneViewClientTest implements FabricClientGameTest {
         mercenary();
         until("the quest goes on", 400, () -> stage().equals("stone_buyer 2"));
         // Cards go by the real time and the dark by ticks, so where this runs slowly the card may be gone before it is light.
-        until("they are told of the crystal", 20, () -> context.computeOnClient(c -> NoticeHud.INSTANCE.shown().toString()).contains("trade.crystal"));
+        until("they are told of the crystal", 20, () -> context.computeOnClient(c -> NoticeHud.INSTANCE.shown().toString()).contains("violet_crystal"));
         for (int i = 0; i < 3; i++) {
             context.waitTicks(15);
             picture("crystal");

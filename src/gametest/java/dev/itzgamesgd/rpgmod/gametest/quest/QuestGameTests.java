@@ -13,6 +13,7 @@ import dev.itzgamesgd.rpgmod.core.event.SceneBegun;
 import dev.itzgamesgd.rpgmod.core.interact.Fixture;
 import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
+import dev.itzgamesgd.rpgmod.core.item.Supplies;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Condition;
@@ -44,6 +45,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /** Decision 0036: the shipped quest from its first stage to its reward, on a real server. */
 public final class QuestGameTests {
@@ -187,6 +192,8 @@ public final class QuestGameTests {
             NpcModule.npcs().answer(player, 0);
         }
         expect(ctx, player, "8:0", "the letter is on its way");
+        // Decision 0069: the young man and the chief each gave some, and no gold.
+        ctx.assertTrue(potions(player) == 5, "two potions and three, got " + potions(player));
 
         // Decision 0053: with this the goblins stay away from the road once the quest is done.
         Condition finished = Rules.condition(JsonParser.parseString("{\"type\": \"rpgmod:quest_finished\", \"quest\": \"first_road\"}"), "test");
@@ -314,12 +321,37 @@ public final class QuestGameTests {
         touch(player, chest);
         chest.discard();
         NpcModule.npcs().talk(player, "guild_clerk");
-        pages(ctx, player, 3, "4:0");
+        pages(ctx, player, 4, "4:0");
         expect(ctx, player, "0:0", "handing it over ends the quest");
         ctx.assertTrue(objective(player).contains("undercroft.ask"), "the ruins come next, says " + objective(player));
         int got = money(ctx, player) - before;
-        ctx.assertTrue(got >= 200 + 60 && got <= 200 + 90 && scrap(player) - had >= 15 + 12, "200 and 15 scrap on top of the chief's own, got " + got + " and " + (scrap(player) - had));
+        ctx.assertTrue(got >= 1000 + 60 && got <= 1000 + 90 && scrap(player) - had >= 60 + 12, "1000 and 60 scrap on top of the chief's own, got " + got + " and " + (scrap(player) - had));
         clerk.discard();
+        ctx.getLevel().getServer().getPlayerList().remove(player);
+        ctx.succeed();
+    }
+
+    private static int potions(ServerPlayer player) {
+        int potions = 0;
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            if (player.getInventory().getItem(slot).is(Items.POTION)) potions += player.getInventory().getItem(slot).getCount();
+        }
+        return potions;
+    }
+
+    /** Decision 0069: a potion somebody gives is the same as those from the start. */
+    @GameTest
+    public void givenPotionsLieWithTheOthers(GameTestHelper ctx) {
+        ServerPlayer player = join(ctx);
+        command(ctx, "execute as " + player.getScoreboardName() + " run rpgmod class choose swordsman");
+        int before = potions(player);
+        int free = player.getInventory().getFreeSlot();
+        Supplies.give(player, "health_potion", 3);
+        ctx.assertTrue(potions(player) == before + 3 && player.getInventory().getFreeSlot() == free, "three more on the same pile, got " + (potions(player) - before));
+        for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) player.getInventory().setItem(slot, new ItemStack(Items.STONE, 64));
+        Supplies.give(player, "health_potion", 3);
+        int dropped = ctx.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(4), item -> item.getItem().is(Items.POTION)).stream().mapToInt(item -> item.getItem().getCount()).sum();
+        ctx.assertTrue(dropped == 3, "with full hands they lie at the feet, there are " + dropped);
         ctx.getLevel().getServer().getPlayerList().remove(player);
         ctx.succeed();
     }
