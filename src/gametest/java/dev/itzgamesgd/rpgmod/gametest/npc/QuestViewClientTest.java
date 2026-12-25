@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.itzgamesgd.rpgmod.client.quest.ObjectiveHud;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
+import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
@@ -148,7 +149,7 @@ public final class QuestViewClientTest implements FabricClientGameTest {
     }
 
     private static int money(TestDedicatedServerContext server) {
-        return server.computeOnServer(s -> PlayerProfiles.of(s).get(RpgWorldView.player(s).getUUID()).money());
+        return server.computeOnServer(s -> PlayerProfiles.of(s).get(RpgWorldView.player(s).getUUID()).money(Currencies.GOLD));
     }
 
     private static void expect(TestDedicatedServerContext server, String where) {

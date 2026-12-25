@@ -59,6 +59,9 @@
               },
               "glade": {
                 "reach": 1.8
+              },
+              "hunting": {
+                "reach": 1.5
               }
             },
             "places": [
@@ -209,6 +212,15 @@
                 "along": 0.0,
                 "depth": 0.65,
                 "radius": 64
+              },
+              {
+                "id": "forest_hunting",
+                "region": "forest",
+                "kind": "hunting",
+                "along": 0.965304,
+                "depth": 0.88346,
+                "radius": 48,
+                "facing": "west"
               }
             ],
             "start": {
@@ -233,7 +245,19 @@
                   { "at": 36, "text": "sign.rpgmod.road.village" },
                   { "at": 130, "text": "sign.rpgmod.road.goblins" },
                   { "at": 220, "text": "sign.rpgmod.road.arm" },
-                  { "at": 315, "text": "sign.rpgmod.road.learn" }
+                  { "at": 315, "text": "sign.rpgmod.road.learn" },
+                  { "at": 597, "text": "sign.rpgmod.road.hunting" }
+                ]
+              },
+              {
+                "id": "hunting_path",
+                "width": 4,
+                "through": [
+                  { "place": "forest_village", "x": -6, "z": -196 },
+                  { "place": "forest_hunting", "x": 49, "z": 0 }
+                ],
+                "signs": [
+                  { "at": 12, "text": "sign.rpgmod.path.hunting" }
                 ]
               }
             ],

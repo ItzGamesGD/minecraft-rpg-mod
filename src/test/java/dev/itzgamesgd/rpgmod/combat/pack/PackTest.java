@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.google.gson.JsonParser;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 
@@ -21,8 +22,22 @@ class PackTest {
     void everyMobIsAMember() {
         Pack pack = parse(GOOD);
         assertEquals(List.of(Identifier.parse("a:one"), Identifier.parse("a:one"), Identifier.parse("a:two")), pack.members());
-        assertEquals(-6, pack.side());
+        assertEquals(new Pack.Roadside("road", 100, -6), pack.spot());
+        assertEquals(Optional.empty(), pack.when());
         assertEquals(60, pack.respawnSeconds());
+    }
+
+    /** Decision 0053. */
+    @Test
+    void aPackCanBeInAPlaceAndOnlyForSome() {
+        Pack pack = parse("""
+                {"place": "ground", "offset": [-12, 20], "spread": 4, "mobs": {"a:one": 1}, "respawn_seconds": 60,
+                 "when": {"type": "rpgmod:unlocked", "unlock": "x"}}""");
+        assertEquals(new Pack.InPlace("ground", -12, 20), pack.spot());
+        assertEquals(true, pack.when().isPresent());
+        for (String wrong : new String[] {"{\"place\": \"ground\", \"offset\": [1], ", "{\"place\": \"ground\", \"offset\": [1, 2], \"side\": 3, "}) {
+            assertThrows(IllegalArgumentException.class, () -> parse(wrong + "\"spread\": 4, \"mobs\": {\"a:one\": 1}, \"respawn_seconds\": 60}"), wrong);
+        }
     }
 
     @Test

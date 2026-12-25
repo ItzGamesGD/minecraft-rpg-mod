@@ -357,7 +357,10 @@ public final class RpgTerrainGameTests {
         ctx.assertTrue(w.random().sampleBlockValueUncached(read, 10 + 192, 0, 1822) == 100.0F, "beyond it");
         JsonObject layout = w.layout().toJson();
         layout.remove("place_kinds");
-        layout.getAsJsonArray("places").forEach(p -> p.getAsJsonObject().remove("reach"));
+        layout.getAsJsonArray("places").forEach(p -> {
+            p.getAsJsonObject().remove("reach");
+            p.getAsJsonObject().remove("facing");
+        });
         for (PlaceSlot slot : RegionLayout.parse(layout).places()) {
             ctx.assertTrue(slot.range() == slot.radius() && slot.facing() == Facing.NORTH, slot + " should be as it was");
         }

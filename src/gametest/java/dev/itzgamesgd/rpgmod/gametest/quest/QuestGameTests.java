@@ -1,11 +1,15 @@
 package dev.itzgamesgd.rpgmod.gametest.quest;
 
+import com.google.gson.JsonParser;
 import dev.itzgamesgd.rpgmod.core.event.BossFightLost;
 import dev.itzgamesgd.rpgmod.core.event.PlaceEntered;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
+import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.core.rule.Condition;
+import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.smithing.Smithing;
@@ -37,7 +41,7 @@ public final class QuestGameTests {
         ctx.assertTrue(at(player).equals(where), why + ": expected " + where + ", got " + at(player));
     }
 
-    private static ServerPlayer join(GameTestHelper ctx) {
+    static ServerPlayer join(GameTestHelper ctx) {
         ServerPlayer player = SurvivalPlayer.join(ctx);
         PlayerProfiles.of(ctx.getLevel().getServer()).reset(player.getUUID());
         player.getInventory().clearContent();
@@ -50,12 +54,12 @@ public final class QuestGameTests {
         RpgEvents.post(new PlaceEntered(player, place));
     }
 
-    private static void command(GameTestHelper ctx, String command) {
+    static void command(GameTestHelper ctx, String command) {
         ctx.getLevel().getServer().getCommands().performPrefixedCommand(ctx.getLevel().getServer().createCommandSourceStack().withSuppressedOutput(), command);
     }
 
     /** A mob that everyone given hit once, the first of them for good. */
-    private static void kill(GameTestHelper ctx, String type, ServerPlayer killer, ServerPlayer... helpers) {
+    static void kill(GameTestHelper ctx, String type, ServerPlayer killer, ServerPlayer... helpers) {
         EntityType<?> entity = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(type));
         Mob mob = (Mob) entity.create(ctx.getLevel(), EntitySpawnReason.COMMAND);
         BlockPos at = ctx.absolutePos(STAND);
@@ -68,16 +72,16 @@ public final class QuestGameTests {
         ctx.assertTrue(mob.isDeadOrDying(), type + " should be dead");
     }
 
-    private static Entity stand(GameTestHelper ctx, String npc) {
+    static Entity stand(GameTestHelper ctx, String npc) {
         return NpcModule.npcs().spawn(ctx.getLevel(), npc, ctx.absolutePos(STAND), 0).orElseThrow();
     }
 
-    private static int scrap(ServerPlayer player) {
+    static int scrap(ServerPlayer player) {
         return Materials.count(player.getInventory(), "iron_scrap");
     }
 
-    private static int money(GameTestHelper ctx, ServerPlayer player) {
-        return PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID()).money();
+    static int money(GameTestHelper ctx, ServerPlayer player) {
+        return PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID()).money(Currencies.GOLD);
     }
 
     @GameTest
@@ -124,8 +128,12 @@ public final class QuestGameTests {
         NpcModule.npcs().answer(player, 0);
         ctx.assertTrue(scrap(player) == 1, "three were taken once, left are " + scrap(player));
 
+        // Decision 0053: with this the goblins stay away from the road once the quest is done.
+        Condition finished = Rules.condition(JsonParser.parseString("{\"type\": \"rpgmod:quest_finished\", \"quest\": \"first_road\"}"), "test");
+        ctx.assertFalse(finished.test(player), "not finished yet");
         int before = money(ctx, player);
         enter(player, "plains_town");
+        ctx.assertTrue(finished.test(player), "finished");
         expect(ctx, player, "0:0", "the capital ends the quest, and the next one begins");
         ctx.assertTrue(money(ctx, player) == before + 100 && scrap(player) == 6, "it pays 100 and 5 scrap, got "
                 + (money(ctx, player) - before) + " and " + (scrap(player) - 1));

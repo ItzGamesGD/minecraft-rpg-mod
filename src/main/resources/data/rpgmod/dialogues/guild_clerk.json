@@ -1,0 +1,20 @@
+{
+  "text": [
+    "dialogue.rpgmod.guild_clerk.hello.0",
+    "dialogue.rpgmod.guild_clerk.hello.1"
+  ],
+  "options": [
+    {
+      "label": "dialogue.rpgmod.guild_clerk.requests",
+      "action": "rpgmod:requests"
+    },
+    {
+      "label": "dialogue.rpgmod.guild_clerk.how",
+      "say": "dialogue.rpgmod.guild_clerk.how.say"
+    },
+    {
+      "label": "dialogue.rpgmod.guild_clerk.where",
+      "say": "dialogue.rpgmod.guild_clerk.where.say"
+    }
+  ]
+}

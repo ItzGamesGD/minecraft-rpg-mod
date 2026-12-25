@@ -1,0 +1,35 @@
+{
+  "name": "request.rpgmod.bandit_chief",
+  "goal": {
+    "text": "request.rpgmod.bandit_chief.goal",
+    "target": "forest_clearing",
+    "event": "rpgmod:mob_killed",
+    "match": {
+      "mob": "rpgmod:bandit_chief"
+    }
+  },
+  "when": {
+    "type": "rpgmod:quest_finished",
+    "quest": "bandit_chief"
+  },
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 120
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 500
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": 50
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 15
+    }
+  ]
+}

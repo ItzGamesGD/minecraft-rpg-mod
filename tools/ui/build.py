@@ -37,10 +37,12 @@ THEMES = {
         "accent": "0f2a20 18432f 246042 348058 4fa273",
     },
 }
-# Red is health (green when poisoned, black when withering) and blue is mana, whatever the windows look like.
+# Red is health (green when poisoned, black when withering), blue is mana and yellow is experience, whatever the windows look like.
 for theme in THEMES.values():
     theme |= {"health": "4a0a12 8c1622 c8303a ef6a62", "mana": "0c1c52 1c3f9c 2f6fd6 7db4f6",
-              "poison": "1c3308 3f6a12 6a9c24 a6d052", "wither": "0c0a0c 221c22 3c343c 6a5f6a"}
+              "poison": "1c3308 3f6a12 6a9c24 a6d052", "wither": "0c0a0c 221c22 3c343c 6a5f6a", "experience": "3c2806 8a6410 d2a024 f8dc6c",
+              "fire": "4a1204 b03a0c f0801c ffd45c", "lightning": "2a1464 5a3cc8 9a86f8 f0ecff",
+              "sapphire": "08184e 1846b4 3c82f0 b4dcff", "crystal": "2a4a5c 6aa6b8 b4e6ea ffffff"}
 
 
 class Canvas:
@@ -302,6 +304,64 @@ def coin_small():
     return c
 
 
+def sapphire(size=16):
+    """A cut stone: a flat top, and facets that come together below."""
+    c = Canvas(size, size)
+    x, y = (c.x - size / 2) / size * 16, (c.y - size / 2) / size * 16
+    grow = 1 if size > 9 else 1.4
+    stone = lambda s: (np.abs(x) <= 6.6 * s) & (y >= -5.4 * s) & (np.abs(x) <= 9.4 * s + y) & (np.abs(x) + y * 0.95 <= 6.2 * s)
+    c.put(stone(grow), "sapphire", 0, 0)
+    c.put(stone(grow * 0.78), "sapphire", 0, np.where(y < -1.4, np.where(x < 0, 3, 2.4), np.where(x < -2, 2, np.where(x < 2, 2.5, 1))))
+    return c
+
+
+def crystal(size=16):
+    """Two splinters of ice, one behind the other."""
+    c = Canvas(size, size)
+    x, y = (c.x - size / 2) / size * 16, (c.y - size / 2) / size * 16
+    grow = 1 if size > 9 else 1.3
+    for cx, top, low, wide in ((3, -2.5, 6, 2.6), (-1.6, -6.8, 6.8, 3.4)):
+        d = np.abs(x - cx)
+        splinter = lambda s: (d <= wide * s) & (d * 1.1 <= y - top + s) & (d * 0.8 <= low - y + s)
+        c.put(splinter(grow), "crystal", 0, 0)
+        c.put(splinter(grow * 0.62), "crystal", 0, np.where(x < cx - 0.4, 3, np.where(x < cx + 1, 2, 1.2)))
+    return c
+
+
+def skill_dash_slash(material="mana"):
+    """Stand-in: a blade's crescent with streaks behind it."""
+    c = Canvas(16, 16)
+    outer, inner = disc(c, 7, 8, 7.2), disc(c, 4.2, 8, 7.2)
+    c.put((outer <= 1) & (inner > 1), material, 0, np.where(c.x > 12, 3.4, 2.2))
+    for y, start in ((4.5, 3), (8, 1), (11.5, 3)):
+        c.put((np.abs(c.y - y) < 0.7) & (c.x > start) & (c.x < 9.5), "metal", 0, 2 + (c.x - start) * 0.3)
+    return c
+
+
+def skill_area_slash(material="mana"):
+    """Stand-in: a cut all the way around."""
+    c = Canvas(16, 16)
+    d = np.hypot((c.x - 8) / 7.4, (c.y - 8) / 7.4)
+    turn = (np.degrees(np.arctan2(c.y - 8, c.x - 8)) + 360 + 40) % 360
+    c.put((d <= 1) & (d > 0.45 + turn / 360 * 0.4), material, 0, np.where(d > 0.85, 3.4, 2.2) - turn / 360 * 1.2)
+    c.put(np.abs(c.x - 8) + np.abs(c.y - 8) < 2.6, "metal", 0, np.where(c.x + c.y < 16, 5, 3.4))
+    return c
+
+
+def rune(material, grade):
+    """Stand-in: a stone with the element's color in it, and a notch for each grade."""
+    c = Canvas(16, 16)
+    x, y = np.abs(c.x - 8), np.abs(c.y - 8)
+    stone = (x <= 6) & (y <= 7) & (x + y <= 10)
+    c.put(stone, "metal", 0, 0)
+    c.put(stone & (x <= 5) & (y <= 6) & (x + y <= 9), "cloth", 0, np.where(c.x + c.y < 14, 3, 2))
+    for i in range(grade):
+        at = 8 + (i - (grade - 1) / 2) * 3
+        c.put((np.abs(c.x - at) < 1) & (y < 4), material, 0, np.where(c.y < 7, 3, 2))
+    c.put((y >= 4) & (y < 5) & (x < 2.5 + grade), material, 0, 1.6)
+    return c
+
+
 # name: (drawing, border that is kept when stretched, or None for a fixed size)
 PIECES = {
     "panel": (panel, 32),
@@ -318,9 +378,19 @@ PIECES = {
     "arrow": (arrow, None),
     "coin": (coin, None),
     "coin_small": (coin_small, None),
+    "sapphire": (sapphire, None),
+    "sapphire_small": (lambda: sapphire(9), None),
+    "crystal": (crystal, None),
+    "crystal_small": (lambda: crystal(9), None),
+    "skill_dash_slash": (skill_dash_slash, None),
+    "skill_area_slash": (skill_area_slash, None),
+    **{f"skill_{e}_dash": (lambda e=e: skill_dash_slash(e), None) for e in ("fire", "lightning")},
+    **{f"skill_{e}_area": (lambda e=e: skill_area_slash(e), None) for e in ("fire", "lightning")},
+    **{f"rune_{e}_{g}": (lambda e=e, g=g: rune(e, g), None) for e in ("fire", "lightning") for g in (1, 2)},
     "bar": (bar, 2),
     "bar_health": (lambda: fill("health"), 1),
     "bar_mana": (lambda: fill("mana"), 1),
+    "bar_experience": (lambda: fill("experience"), 1),
     "bar_poison": (lambda: fill("poison"), 1),
     "bar_wither": (lambda: fill("wither"), 1),
 }

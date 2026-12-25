@@ -1,22 +1,29 @@
 package dev.itzgamesgd.rpgmod.gear;
 
+import dev.itzgamesgd.rpgmod.core.CombatLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
+import dev.itzgamesgd.rpgmod.core.RuneLookup;
 import dev.itzgamesgd.rpgmod.core.WeaponLookup;
 import dev.itzgamesgd.rpgmod.core.interact.Interactions;
 import dev.itzgamesgd.rpgmod.gear.bound.BoundItems;
+import dev.itzgamesgd.rpgmod.gear.exchange.Exchange;
+import dev.itzgamesgd.rpgmod.gear.rune.Runes;
 import dev.itzgamesgd.rpgmod.gear.smithing.Smithing;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingCommands;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingWindow;
+import dev.itzgamesgd.rpgmod.gear.smithing.WeaponLook;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
-/** Gear: the class weapon and how it grows. Smithing and the weapon staying with its owner; enchanting and breakthrough come later (decision 0020). */
+/** Gear: the class weapon, how it grows and stays with its owner, the runes that change it, and changing the currencies that pay for it (decision 0045). */
 public final class GearModule implements RpgModule {
     private static final int SHOW_EVERY_TICKS = 20;
     private static volatile Smithing smithing;
     private static volatile SmithingWindow window;
+    private static volatile Runes runes;
+    private static volatile Exchange exchange;
 
     @Override
     public String id() {
@@ -25,12 +32,20 @@ public final class GearModule implements RpgModule {
 
     @Override
     public void initialize(RpgServices services) {
-        Smithing rules = new Smithing();
+        // Each asks the other, and only once a player is there.
+        Runes owned = new Runes(services.require(CombatLookup.class), player -> smithing.runeGrade(player));
+        services.register(RuneLookup.class, owned);
+        Smithing rules = new Smithing(player -> owned.worn(player).map(worn -> new WeaponLook(worn.weapon(), worn.shines())));
+        owned.whenChanged(rules::showOnItems);
+        runes = owned;
         SmithingWindow opened = new SmithingWindow(rules);
         smithing = rules;
         services.register(WeaponLookup.class, rules);
         BoundItems.install();
         Interactions.register(RpgIds.id("smithing"), opened::openFromTalk);
+        Exchange changer = new Exchange();
+        Interactions.register(RpgIds.id("exchange"), changer::openFromTalk);
+        exchange = changer;
         window = opened;
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> SmithingCommands.register(dispatcher, rules, opened));
         // A weapon taken from a chest, handed over or copied shows its holder's level within a second.
@@ -42,6 +57,16 @@ public final class GearModule implements RpgModule {
     /** The installed rules, for tests. */
     public static Smithing smithing() {
         return smithing;
+    }
+
+    /** The installed runes, for tests and for the client that draws their window. */
+    public static Runes runes() {
+        return runes;
+    }
+
+    /** Changing currencies, for tests and for the client that draws its window. */
+    public static Exchange exchange() {
+        return exchange;
     }
 
     /** The smithing window, for whoever opens it and for the client that draws it. */

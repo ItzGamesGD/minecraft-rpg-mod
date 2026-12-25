@@ -1,0 +1,13 @@
+{
+  "name": "skill.rpgmod.lightning_2_dash",
+  "icon": "rpgmod:skill_lightning_dash",
+  "mana": 28,
+  "cooldown": 3,
+  "damage_per_point": 0.1,
+  "parts": [
+    { "type": "dash", "ticks": 5, "distance": 9 },
+    { "type": "strike", "ticks": 6, "reach": 2, "angle": 200, "damage": 1.4, "knockback": 0.1, "marks": [{ "type": "chain", "damage": 0.7, "jumps": 2, "reach": 5 }] },
+    { "type": "look", "ticks": 6, "particle": "minecraft:electric_spark", "reach": 0.7, "angle": 360, "count": 8, "height": 0.9 },
+    { "type": "sound", "sound": "minecraft:entity.breeze.shoot", "volume": 0.8, "pitch": 1.7 }
+  ]
+}

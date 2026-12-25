@@ -1,0 +1,15 @@
+{
+  "name": "skill.rpgmod.fire_2_area",
+  "icon": "rpgmod:skill_fire_area",
+  "mana": 45,
+  "cooldown": 9,
+  "damage_per_point": 0.1,
+  "parts": [
+    { "type": "sound", "sound": "minecraft:item.firecharge.use", "volume": 0.8, "pitch": 0.6 },
+    { "type": "strike", "at": 6, "reach": 5, "angle": 360, "damage": 1.5, "knockback": 0.8, "marks": [{ "type": "burn", "damage": 0.3, "seconds": 4 }] },
+    { "type": "look", "at": 6, "particle": "minecraft:flame", "reach": 2.2, "angle": 360, "count": 24, "height": 0.7 },
+    { "type": "look", "at": 7, "particle": "minecraft:flame", "reach": 3.5, "angle": 360, "count": 36, "height": 0.7 },
+    { "type": "look", "at": 8, "ticks": 2, "particle": "minecraft:flame", "reach": 4.8, "angle": 360, "count": 48, "height": 0.7 },
+    { "type": "sound", "at": 6, "sound": "minecraft:entity.generic.explode", "volume": 0.5, "pitch": 1.3 }
+  ]
+}

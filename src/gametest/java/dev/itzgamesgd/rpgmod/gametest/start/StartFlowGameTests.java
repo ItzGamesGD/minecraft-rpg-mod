@@ -96,7 +96,7 @@ public final class StartFlowGameTests {
         UUID b = UUID.randomUUID();
         PlayerProfiles before = new PlayerProfiles(Map.of(
                 a, PlayerProfile.EMPTY.withClass("swordsman").withKitGiven(true),
-                b, PlayerProfile.EMPTY.withClass("swordsman").withMoney(70).withUnlock("weapon_max")
+                b, PlayerProfile.EMPTY.withClass("swordsman").withMoney("gold", 70).withUnlock("weapon_max")
                         .withSection(WeaponState.SECTION, new WeaponState(3, true))));
         Tag saved = PlayerProfiles.CODEC.encodeStart(NbtOps.INSTANCE, before).getOrThrow();
         PlayerProfiles after = PlayerProfiles.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();

@@ -1,0 +1,43 @@
+{
+  "mobs": [
+    "rpgmod:goblin_captain"
+  ],
+  "effects": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 35
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": {
+        "min": 45,
+        "max": 65
+      }
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": {
+        "min": 6,
+        "max": 9
+      }
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": {
+        "min": 2,
+        "max": 3
+      }
+    },
+    {
+      "type": "rpgmod:find_rune",
+      "from": [
+        "fire_1",
+        "lightning_1"
+      ],
+      "at_first": 0.08,
+      "rise": 0.01
+    }
+  ]
+}

@@ -6,6 +6,7 @@ from typing import Callable
 
 SITES: dict[str, "Site"] = {}
 SHELVED: dict[str, "Site"] = {}  # finished, but not put into the mod for now
+ROOMS: dict[str, "Site"] = {}  # of dungeons; the game puts them up itself
 
 
 @dataclass
@@ -26,6 +27,14 @@ def wild(id, name, *regions, weight=2, slope=9, foundation="stone", mobs=()):
     def add(f):
         # Little of the winter region is level, so its structures put up with more.
         SITES[id] = Site(id, name, f, regions, weight, max(slope, 13) if regions[0] == "winter" else slope, foundation, mobs=mobs)
+        return f
+    return add
+
+
+def room(id, name):
+    """A room of a dungeon (decision 0055): one template, its second layer the floor, with the air inside."""
+    def add(f):
+        ROOMS[id] = Site(id, name, f, ())
         return f
     return add
 

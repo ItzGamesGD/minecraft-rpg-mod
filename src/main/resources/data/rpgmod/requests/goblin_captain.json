@@ -1,0 +1,31 @@
+{
+  "name": "request.rpgmod.goblin_captain",
+  "goal": {
+    "text": "request.rpgmod.goblin_captain.goal",
+    "target": "forest_hunting",
+    "event": "rpgmod:mob_killed",
+    "match": {
+      "mob": "rpgmod:goblin_captain"
+    }
+  },
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 70
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 250
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": 30
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 8
+    }
+  ]
+}

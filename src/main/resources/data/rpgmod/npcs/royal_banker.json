@@ -1,0 +1,12 @@
+{
+  "name": "npc.rpgmod.royal_banker",
+  "place": "plains_town",
+  "offset": [
+    6,
+    22
+  ],
+  "yaw": 90,
+  "dialogue": "royal_banker",
+  "skin": "royal_banker",
+  "hand": "minecraft:gold_ingot"
+}

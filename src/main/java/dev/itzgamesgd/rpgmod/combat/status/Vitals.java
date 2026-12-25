@@ -2,6 +2,8 @@ package dev.itzgamesgd.rpgmod.combat.status;
 
 import dev.itzgamesgd.rpgmod.combat.classes.ClassChoice;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassDefinition;
+import dev.itzgamesgd.rpgmod.core.GrowthLookup;
+import dev.itzgamesgd.rpgmod.core.Stat;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -18,7 +20,7 @@ import net.minecraft.world.level.gamerules.GameRules;
 
 /**
  * Mana, and how both bars fill again (decision 0046). Mana always comes back; health only once a fight is over. How
- * much of either is the class's. Mana is not saved: whoever joins or comes back to life has all of it.
+ * much of either is the class's, and what the player has grown on top (decision 0048). Mana is not saved: whoever joins or comes back to life has all of it.
  */
 public final class Vitals {
     /** This long without a blow given or taken, and without anyone after the player, a fight is over. */
@@ -32,14 +34,17 @@ public final class Vitals {
     }
 
     private final ClassChoice classes;
+    private final GrowthLookup growth;
     private final Map<UUID, State> states = new HashMap<>();
 
-    private Vitals(ClassChoice classes) {
+    private Vitals(ClassChoice classes, GrowthLookup growth) {
         this.classes = classes;
+        this.growth = growth;
     }
 
-    static Vitals install(ClassChoice classes) {
-        Vitals vitals = new Vitals(classes);
+    /** Called once by the combat module. */
+    public static Vitals install(ClassChoice classes, GrowthLookup growth) {
+        Vitals vitals = new Vitals(classes, growth);
         ServerTickEvents.END_SERVER_TICK.register(vitals::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> vitals.states.remove(listener.getPlayer().getUUID()));
         ServerPlayerEvents.AFTER_RESPAWN.register((old, player, alive) -> {
@@ -54,12 +59,12 @@ public final class Vitals {
     }
 
     /** The player's class; empty while none is picked, and then there is no mana either. */
-    Optional<ClassDefinition> classOf(ServerPlayer player) {
+    public Optional<ClassDefinition> classOf(ServerPlayer player) {
         return classes.classOf(player.level().getServer(), player.getUUID()).flatMap(id -> classes.roster().get(id));
     }
 
     public int maxMana(ServerPlayer player) {
-        return classOf(player).map(c -> c.show().mana()).orElse(0);
+        return classOf(player).map(c -> c.show().mana() + (int) growth.bonus(player, Stat.MANA)).orElse(0);
     }
 
     public int mana(ServerPlayer player) {
@@ -70,8 +75,21 @@ public final class Vitals {
         state(player).mana = Math.clamp(amount, 0, maxMana(player));
     }
 
+    /** Takes this much if the player has it. */
+    public boolean spendMana(ServerPlayer player, int amount) {
+        if (mana(player) < amount) return false;
+        setMana(player, mana(player) - amount);
+        return true;
+    }
+
     public boolean fighting(ServerPlayer player) {
         return player.level().getGameTime() - state(player).foughtAt < REST_TICKS;
+    }
+
+    /** Each second: health out of a fight, mana always. */
+    public ClassDefinition.Recovery recovery(ServerPlayer player) {
+        ClassDefinition.Recovery own = classOf(player).map(ClassDefinition::recovery).orElse(ClassDefinition.Recovery.USUAL);
+        return new ClassDefinition.Recovery(own.health() + growth.bonus(player, Stat.HEALTH_REGEN), own.mana() + growth.bonus(player, Stat.MANA_REGEN));
     }
 
     private State state(ServerPlayer player) {
@@ -91,7 +109,7 @@ public final class Vitals {
 
     private void recover(ServerPlayer player) {
         double seconds = EVERY_TICKS / 20.0;
-        ClassDefinition.Recovery recovery = classOf(player).map(ClassDefinition::recovery).orElse(ClassDefinition.Recovery.USUAL);
+        ClassDefinition.Recovery recovery = recovery(player);
         State state = state(player);
         state.mana = Math.min(state.mana + recovery.mana() * seconds, maxMana(player));
         // Running in circles around someone is still a fight.

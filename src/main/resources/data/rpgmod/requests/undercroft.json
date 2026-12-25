@@ -1,0 +1,31 @@
+{
+  "name": "request.rpgmod.undercroft",
+  "goal": {
+    "text": "request.rpgmod.undercroft.goal",
+    "target": "forest_hunting",
+    "event": "rpgmod:dungeon_cleared",
+    "match": {
+      "dungeon": "goblin_undercroft"
+    }
+  },
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 100
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 400
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": 40
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 12
+    }
+  ]
+}

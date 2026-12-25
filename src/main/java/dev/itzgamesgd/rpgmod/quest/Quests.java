@@ -11,6 +11,7 @@ import dev.itzgamesgd.rpgmod.core.TrailLookup;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.event.BossFightLost;
+import dev.itzgamesgd.rpgmod.core.event.DungeonCleared;
 import dev.itzgamesgd.rpgmod.core.event.MobKilled;
 import dev.itzgamesgd.rpgmod.core.event.PlaceEntered;
 import dev.itzgamesgd.rpgmod.core.event.RegionEntered;
@@ -20,8 +21,10 @@ import dev.itzgamesgd.rpgmod.core.interact.Talks;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import dev.itzgamesgd.rpgmod.core.ui.HudType;
 import dev.itzgamesgd.rpgmod.core.ui.RpgHuds;
+import dev.itzgamesgd.rpgmod.core.ui.Titles;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
@@ -42,9 +45,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -52,7 +52,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 
@@ -75,6 +74,7 @@ public final class Quests {
     /** Asked for each time: combat starts after quests do. */
     private final Supplier<Optional<HuntLookup>> hunts;
     private final DataFolder<Quest> quests = DataFolders.register("quests", (id, json) -> Quest.parse(json), Quests::check);
+    private final Requests requests = new Requests(this::show);
     private final HudType<ObjectiveView> hud = RpgHuds.register(RpgIds.id("objective"), ObjectiveView.CODEC);
     /** What each player's screen shows now. */
     private final Map<UUID, Optional<ObjectiveView>> shown = new HashMap<>();
@@ -90,12 +90,13 @@ public final class Quests {
         RpgEvents.listen(PlaceEntered.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.PLACE_ENTERED, "place", e.place())));
         RpgEvents.listen(RegionEntered.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.REGION_ENTERED, "region", e.region())));
         RpgEvents.listen(TalkedTo.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.TALKED_TO, "npc", e.npc())));
+        RpgEvents.listen(DungeonCleared.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.DUNGEON_CLEARED, "dungeon", e.dungeon())));
         RpgEvents.listen(MobKilled.class, e -> happened(e.player(), stage -> stage.event().equals(Quest.MOB_KILLED) && is(e.mob(), stage.match().get("mob"))));
         RpgEvents.listen(BossFightLost.class, e -> lost(e.player(), e.boss()));
         Talks.register(new QuestTalk());
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTickCount() % SHOW_EVERY_TICKS == 0) server.getPlayerList().getPlayers().forEach(player -> {
-                unlocked(player);
+                conditionMet(player);
                 show(player);
             });
         });
@@ -109,23 +110,24 @@ public final class Quests {
         files.forEach((file, quest) -> {
             Identifier other = byOrder.putIfAbsent(quest.order(), file);
             if (other != null) problem.accept(other + " and " + file + " both have order " + quest.order());
-            for (Quest.Stage stage : quest.stages()) {
-                String npc = stage.match().get("npc");
-                if (npc != null && !DataFolders.has("npcs", RpgIds.id(npc))) problem.accept(file + " waits for unknown npc " + npc);
-                if (stage.target() instanceof Quest.Target.Npc(String at) && !DataFolders.has("npcs", RpgIds.id(at))) {
-                    problem.accept(file + " points to unknown npc " + at);
-                }
-                String material = stage.match().get("material");
-                if (material != null && !Materials.exists(material)) problem.accept(file + " asks for unknown material " + material);
-                String mob = stage.match().get("mob");
-                if (mob != null && !mob.startsWith("#") && !BuiltInRegistries.ENTITY_TYPE.containsKey(Identifier.parse(mob))) {
-                    problem.accept(file + " waits for unknown mob " + mob);
-                }
-            }
-            for (String material : quest.rewards().materials().keySet()) {
-                if (!Materials.exists(material)) problem.accept(file + " gives unknown material " + material);
-            }
+            for (Quest.Stage stage : quest.stages()) checkGoal(stage, text -> problem.accept(file + " " + text));
+            Rules.check(quest.rewards(), text -> problem.accept(file + " " + text));
         });
+    }
+
+    /** Reports what a stage names that does not exist. */
+    static void checkGoal(Quest.Stage stage, Consumer<String> problem) {
+        String npc = stage.match().get("npc");
+        if (npc != null && !DataFolders.has("npcs", RpgIds.id(npc))) problem.accept("waits for unknown npc " + npc);
+        if (stage.target() instanceof Quest.Target.Npc(String at) && !DataFolders.has("npcs", RpgIds.id(at))) problem.accept("points to unknown npc " + at);
+        String material = stage.match().get("material");
+        if (material != null && !Materials.exists(material)) problem.accept("asks for unknown material " + material);
+        stage.when().ifPresent(when -> when.check(problem));
+        Rules.check(stage.effects(), problem);
+        String dungeon = stage.match().get("dungeon");
+        if (dungeon != null && !DataFolders.has("dungeons", RpgIds.id(dungeon))) problem.accept("waits for unknown dungeon " + dungeon);
+        String mob = stage.match().get("mob");
+        if (mob != null && !mob.startsWith("#") && !BuiltInRegistries.ENTITY_TYPE.containsKey(Identifier.parse(mob))) problem.accept("waits for unknown mob " + mob);
     }
 
     private static boolean is(Mob mob, String wanted) {
@@ -137,6 +139,11 @@ public final class Quests {
         return BuiltInRegistries.ENTITY_TYPE.getKey(type).equals(Identifier.parse(wanted));
     }
 
+    /** What the guild asks for (decision 0054). */
+    public Requests requests() {
+        return requests;
+    }
+
     /** For the client, to say how it is drawn. */
     public HudType<ObjectiveView> hud() {
         return hud;
@@ -144,6 +151,11 @@ public final class Quests {
 
     private static PlayerProfiles profiles(ServerPlayer player) {
         return PlayerProfiles.of(player.level().getServer());
+    }
+
+    /** Whether the player has done all of this quest. */
+    public boolean finished(ServerPlayer player, String quest) {
+        return profiles(player).get(player.getUUID()).section(Progress.SECTION).getOrDefault(quest, Progress.NONE).finished();
     }
 
     /** The first quest the player has not finished and their stage of it, or empty when all are finished. */
@@ -165,8 +177,9 @@ public final class Quests {
         return current(player).map(now -> line(player, now));
     }
 
-    /** Counts it for the current stage, if that stage waited for this. */
+    /** Counts it for the current stage, if that stage waited for this, and for the guild's request. */
     private void happened(ServerPlayer player, Predicate<Quest.Stage> waited) {
+        requests.happened(player, waited);
         Current now = current(player).orElse(null);
         if (now == null || !waited.test(now.stage())) return;
         if (now.count() + 1 < now.stage().count()) {
@@ -177,12 +190,11 @@ public final class Quests {
         }
     }
 
-    /** Ends a stage that waits for an unlock the player has. */
-    private void unlocked(ServerPlayer player) {
+    /** Ends a stage whose condition holds. */
+    private void conditionMet(ServerPlayer player) {
         Current now = current(player).orElse(null);
-        PlayerProfile profile = profiles(player).get(player.getUUID());
-        if (now == null || profile.classId().isEmpty() || !now.stage().event().equals(Quest.UNLOCKED)) return;
-        if (profile.unlocks().contains(now.stage().match().get("unlock"))) complete(player, now);
+        if (now == null || profiles(player).get(player.getUUID()).classId().isEmpty()) return;
+        if (now.stage().when().filter(when -> when.test(player)).isPresent()) complete(player, now);
     }
 
     /** A fight the stage waits for was lost: from now on it asks to try again. */
@@ -204,27 +216,18 @@ public final class Quests {
     private void complete(ServerPlayer player, Current now) {
         Quest quest = quests.get(now.quest()).orElseThrow();
         boolean last = now.index() + 1 >= quest.stages().size();
-        // The money and the mark that it was given are one change, so there is no way to get it twice.
-        profiles(player).update(player.getUUID(), p -> {
-            PlayerProfile opened = now.stage().unlock().map(p::withUnlock).orElse(p);
-            return with(last ? opened.addMoney(quest.rewards().money()) : opened, now.quest(), new Progress(now.index() + 1, 0, last, false));
-        });
+        // Marked first, so that whatever the effects set off cannot give them a second time.
+        profiles(player).update(player.getUUID(), p -> with(p, now.quest(), new Progress(now.index() + 1, 0, last, false)));
+        Rules.apply(now.stage().effects(), player).ifPresent(player::sendOverlayMessage);
         if (last) finish(player, quest);
         else sound(player, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8F);
         show(player);
     }
 
     private static void finish(ServerPlayer player, Quest quest) {
-        MutableComponent gained = Component.empty();
-        if (quest.rewards().money() > 0) gained.append(Component.translatable("message.rpgmod.hunting.money", quest.rewards().money()));
-        quest.rewards().materials().forEach((id, count) -> {
-            player.getInventory().placeItemBackInInventory(Materials.stack(id, count), Prediction.SERVER_ONLY);
-            if (!gained.getSiblings().isEmpty()) gained.append(Component.literal("   "));
-            gained.append(Component.translatable("message.rpgmod.hunting.material", Materials.name(id), count));
-        });
+        Component gained = Rules.apply(quest.rewards(), player).orElse(Component.empty());
         Component name = Component.translatable(quest.name());
-        player.connection.send(new ClientboundSetSubtitleTextPacket(gained));
-        player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("message.rpgmod.quest.finished")));
+        Titles.show(player, Component.translatable("message.rpgmod.quest.finished"), Optional.of(gained), 50);
         player.sendSystemMessage(Component.translatable("message.rpgmod.quest.finished.line", name, gained));
         sound(player, SoundEvents.PLAYER_LEVELUP, 1.0F);
     }
@@ -240,7 +243,7 @@ public final class Quests {
             return current(player).map(Current::stage).flatMap(stage -> {
                 if (stage.waitsFor(Quest.TALKED_TO, "npc", npc)) return stage.line(Quest.DONE);
                 if (stage.waitsFor(Quest.DELIVERED, "npc", npc)) return stage.line(Quest.ASK);
-                if (stage.event().equals(Quest.UNLOCKED) && stage.target().equals(new Quest.Target.Npc(npc))) return stage.line(Quest.ASK);
+                if (stage.event().equals(Quest.CONDITION) && stage.target().equals(new Quest.Target.Npc(npc))) return stage.line(Quest.ASK);
                 return Optional.empty();
             }).map(Component::translatable);
         }
@@ -268,10 +271,20 @@ public final class Quests {
     private void show(ServerPlayer player) {
         MinecraftServer server = player.level().getServer();
         boolean begun = player.level() == server.overworld() && profiles(player).get(player.getUUID()).classId().isPresent();
-        Optional<ObjectiveView> view = !begun ? Optional.empty() : current(player).flatMap(now -> column(server, now.stage().target())
-                .map(spot -> hunted(player, now.stage(), spot).orElse(spot)).map(at -> new ObjectiveView(line(player, now), at.getX(), at.getZ())));
+        Optional<ObjectiveView> view = Optional.empty();
+        if (begun) {
+            // Who took a request wants to go there now; the quest waits below it.
+            Optional<Component> main = objective(player);
+            view = requests.tracked(player).flatMap(at -> spot(player, at.target(), at.goal()).map(to -> new ObjectiveView(at.text(), to.getX(), to.getZ(), true, main)))
+                    .or(() -> current(player).flatMap(now -> spot(player, now.stage().target(), Optional.of(now.stage()))
+                            .map(to -> new ObjectiveView(line(player, now), to.getX(), to.getZ(), false, Optional.empty()))));
+        }
         if (view.equals(shown.getOrDefault(player.getUUID(), Optional.empty())) || !RpgHuds.show(player, hud, view)) return;
         shown.put(player.getUUID(), view);
+    }
+
+    private Optional<BlockPos> spot(ServerPlayer player, Quest.Target target, Optional<Quest.Stage> stage) {
+        return column(player.level().getServer(), target).map(at -> stage.flatMap(goal -> hunted(player, goal, at)).orElse(at));
     }
 
     /** Where what the stage wants killed is, rather than a spot on the road near it (decision 0043). */

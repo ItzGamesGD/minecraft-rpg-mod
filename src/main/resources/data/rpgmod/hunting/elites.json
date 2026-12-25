@@ -1,17 +1,44 @@
 {
   "mobs": [
     "minecraft:ravager",
-    "minecraft:evoker",
-    "rpgmod:bandit_chief"
+    "minecraft:evoker"
   ],
-  "money": {
-    "min": 60,
-    "max": 90
-  },
-  "materials": {
-    "iron_scrap": {
-      "min": 12,
-      "max": 16
+  "effects": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 60
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": {
+        "min": 60,
+        "max": 90
+      }
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": {
+        "min": 12,
+        "max": 16
+      }
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": {
+        "min": 3,
+        "max": 5
+      }
+    },
+    {
+      "type": "rpgmod:find_rune",
+      "from": [
+        "fire_1",
+        "lightning_1"
+      ],
+      "at_first": 0.1,
+      "rise": 0.01
     }
-  }
+  ]
 }

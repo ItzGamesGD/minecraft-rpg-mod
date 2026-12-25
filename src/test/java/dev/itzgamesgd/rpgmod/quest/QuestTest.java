@@ -8,17 +8,32 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /** Decision 0036: the quest files point to what exists, in words that exist, and a broken one is refused. */
 class QuestTest {
     private static final Path RESOURCES = Path.of("src/main/resources");
+
+    /** Another feature's part, which adds itself when the mod starts. */
+    @BeforeAll
+    static void parts() {
+        Rules.effect("rpgmod:give_experience", fields -> {
+            fields.get("amount");
+            return ctx -> { };
+        });
+        Rules.effect("rpgmod:give_rune", fields -> {
+            fields.get("rune");
+            return ctx -> { };
+        });
+    }
 
     private static JsonElement json(String text) {
         return JsonParser.parseString(text);
@@ -74,9 +89,10 @@ class QuestTest {
     @Test
     void onlyAFightCanBeTriedAgain() {
         refused("\"event\": \"rpgmod:place_entered\", \"match\": {\"place\": \"a\"}, \"again\": \"x\"");
-        Quest.Stage stage = quest("\"event\": \"rpgmod:mob_killed\", \"match\": {\"mob\": \"a\"}, \"again\": \"x\", \"unlock\": \"u\"").stages().getFirst();
+        Quest.Stage stage = quest("\"event\": \"rpgmod:mob_killed\", \"match\": {\"mob\": \"a\"}, \"again\": \"x\", "
+                + "\"effects\": [{\"type\": \"rpgmod:unlock\", \"unlock\": \"u\"}]").stages().getFirst();
         assertEquals("x", stage.again().orElseThrow());
-        assertEquals("u", stage.unlock().orElseThrow());
+        assertEquals(1, stage.effects().size());
     }
 
     @Test
@@ -108,6 +124,8 @@ class QuestTest {
         refused("\"event\": \"rpgmod:mob_killed\", \"match\": {\"mob\": \"a:b\"}, \"count\": 0");
         refused("\"event\": \"rpgmod:mob_killed\", \"match\": {\"mob\": \"a:b\"}, \"cuont\": 3");
         refused("\"event\": \"rpgmod:talked_to\", \"match\": {\"npc\": \"a\"}");
+        refused("\"event\": \"rpgmod:condition\", \"lines\": {\"ask\": \"a\"}");
+        refused("\"event\": \"rpgmod:place_entered\", \"match\": {\"place\": \"a\"}, \"when\": {\"type\": \"rpgmod:unlocked\", \"unlock\": \"u\"}");
         refused("\"event\": \"rpgmod:delivered\", \"match\": {\"npc\": \"a\", \"material\": \"b\"}, \"lines\": {\"ask\": \"a\", \"done\": \"b\"}");
     }
 
@@ -115,8 +133,7 @@ class QuestTest {
     @Test
     void theSmithComesBeforeTheChief() throws IOException {
         Quest quest = Quest.parse(json(Files.readString(RESOURCES.resolve("data/rpgmod/quests/bandit_chief.json"))));
-        assertEquals("rpgmod:unlocked", quest.stages().getFirst().event());
-        assertEquals("weapon_smithed", quest.stages().getFirst().match().get("unlock"));
+        assertTrue(quest.stages().getFirst().when().orElseThrow().toString().contains("weapon_smithed"));
         assertEquals(new Quest.Target.Npc("royal_smith"), quest.stages().getFirst().target());
     }
 }

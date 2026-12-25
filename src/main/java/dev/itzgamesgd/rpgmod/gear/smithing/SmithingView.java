@@ -2,45 +2,51 @@ package dev.itzgamesgd.rpgmod.gear.smithing;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.itzgamesgd.rpgmod.core.item.Good;
 import java.util.List;
+import java.util.Optional;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.world.item.ItemStack;
 
 /**
  * What the smithing window shows, filled in by the server.
  *
  * @param weapon     the player's weapon as it is now
+ * @param next       the weapon after a breakthrough, if that is what comes next
+ * @param maxLevel   of its tier
  * @param attack     its attack now
- * @param nextAttack its attack after the next step, the same as now at the highest level
- * @param costs      materials for the next step, none at the highest level
- * @param outcome    what pressing the button would do, as {@link Smithing.Outcome} in lower case
+ * @param nextAttack its attack after what comes next, the same as now if nothing does
+ * @param costs      what that takes
+ * @param ready      whether pressing the button would do it
+ * @param note       what the player is told below: why not, or that it cannot fail
  */
-public record SmithingView(ItemStack weapon, WeaponState state, int maxLevel, double attack, double nextAttack,
-                           int money, int price, List<Cost> costs, String outcome) {
-    /** One material: the item to draw, how many the player has and how many it takes. */
-    public record Cost(ItemStack icon, int have, int need) {
+public record SmithingView(ItemStack weapon, Optional<ItemStack> next, WeaponState state, int maxLevel, double attack, double nextAttack,
+                           List<Cost> costs, boolean ready, Component note) {
+    /** One currency or material: how much of it the player has, and how much it takes. */
+    public record Cost(Good good, int need) {
         static final Codec<Cost> CODEC = RecordCodecBuilder.create(i -> i.group(
-                ItemStack.CODEC.fieldOf("icon").forGetter(Cost::icon),
-                Codec.INT.fieldOf("have").forGetter(Cost::have),
+                Good.CODEC.fieldOf("good").forGetter(Cost::good),
                 Codec.INT.fieldOf("need").forGetter(Cost::need)).apply(i, Cost::new));
+
+        public boolean paid() {
+            return good.count() >= need;
+        }
     }
 
     public static final Codec<SmithingView> CODEC = RecordCodecBuilder.create(i -> i.group(
             ItemStack.CODEC.fieldOf("weapon").forGetter(SmithingView::weapon),
+            ItemStack.CODEC.optionalFieldOf("next").forGetter(SmithingView::next),
             WeaponState.CODEC.fieldOf("state").forGetter(SmithingView::state),
             Codec.INT.fieldOf("max_level").forGetter(SmithingView::maxLevel),
             Codec.DOUBLE.fieldOf("attack").forGetter(SmithingView::attack),
             Codec.DOUBLE.fieldOf("next_attack").forGetter(SmithingView::nextAttack),
-            Codec.INT.fieldOf("money").forGetter(SmithingView::money),
-            Codec.INT.fieldOf("price").forGetter(SmithingView::price),
             Cost.CODEC.listOf().fieldOf("costs").forGetter(SmithingView::costs),
-            Codec.STRING.fieldOf("outcome").forGetter(SmithingView::outcome)).apply(i, SmithingView::new));
+            Codec.BOOL.fieldOf("ready").forGetter(SmithingView::ready),
+            ComponentSerialization.CODEC.fieldOf("note").forGetter(SmithingView::note)).apply(i, SmithingView::new));
 
-    public boolean atMaximum() {
-        return state.level() >= maxLevel;
-    }
-
-    /** Whether pressing the button would raise the weapon. */
-    public boolean ready() {
-        return outcome.equals(Smithing.Outcome.DONE.key());
+    /** Nothing comes after this. */
+    public boolean finished() {
+        return state.level() >= maxLevel && next.isEmpty();
     }
 }

@@ -23,7 +23,7 @@ import numpy as np
 
 import kit
 from furnish import furnish
-from registry import SHELVED, SITES
+from registry import ROOMS, SHELVED, SITES
 import grounds  # noqa: F401  (registers the hunting grounds and dungeon rooms)
 import places  # noqa: F401  (registers the reserved places)
 import wild  # noqa: F401  (registers the scattered structures)
@@ -152,6 +152,19 @@ def site_files(site) -> dict[str, bytes]:
     return files
 
 
+def room_files(site) -> dict[str, bytes]:
+    c = site.build()
+    furnish(site.id, c)
+    i, j, k = np.nonzero(c.a != kit.EMPTY)
+    lo = np.array([i.min(), j.min(), k.min()])
+    size = np.array([i.max(), j.max(), k.max()]) - lo + 1
+    if lo[1] != c.down - 1 or any(size[d] % 2 == 0 or lo[d] + size[d] // 2 != r for d, r in ((0, c.rx), (2, c.rz))):
+        raise SystemExit(f"{site.id} must begin a layer below its floor and lie even around its middle")
+    order = sorted(range(len(i)), key=lambda n: (j[n], kit.PALETTE[c.a[i[n], j[n], k[n]]], i[n], k[n]))
+    cells = [(int(i[n] - lo[0]), int(j[n] - lo[1]), int(k[n] - lo[2]), kit.PALETTE[c.a[i[n], j[n], k[n]]], None) for n in order]
+    return {f"structure/room/{site.id}.nbt": template(cells, tuple(int(v) for v in size))}
+
+
 def _drop_plain_ground(a, ground: int) -> None:
     """The reserved places stand on flat solid ground, so layers of earth two or more blocks down need not be written."""
     earth = [kit.idx(b) for b in ("dirt", "stone", "deepslate", "sandstone", "basalt", "blackstone", "packed_ice")]
@@ -255,7 +268,7 @@ def main() -> int:
         import preview
         preview.TEXTURES = args.textures
         args.preview.mkdir(parents=True, exist_ok=True)
-        for s in (*SITES.values(), *SHELVED.values()):  # shelved ones only when asked for
+        for s in (*SITES.values(), *ROOMS.values(), *SHELVED.values()):  # those that stand nowhere only when asked for
             if s.id in args.ids or not args.ids and s.id in SITES:
                 c = s.build()
                 furnish(s.id, c)
@@ -265,9 +278,11 @@ def main() -> int:
     with ProcessPoolExecutor() as pool:
         for made in pool.map(_site_files_of, SITES):
             files.update(made)
+    for site in ROOMS.values():
+        files.update(room_files(site))
     files.update(set_files())
     files.update(loot_files())
-    roots = [DATA / "structure/site", DATA / "worldgen/structure", DATA / "worldgen/structure_set", DATA / "loot_table/chests"]
+    roots = [DATA / "structure/site", DATA / "structure/room", DATA / "worldgen/structure", DATA / "worldgen/structure_set", DATA / "loot_table/chests"]
     if args.check:
         have = {str(p.relative_to(DATA)): p for r in roots if r.exists() for p in r.rglob("*") if p.is_file()}
         bad = sorted(set(have) ^ set(files)) + sorted(n for n in set(have) & set(files) if not same(have[n].read_bytes(), files[n], n))
@@ -279,7 +294,7 @@ def main() -> int:
         p = DATA / name
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(data)
-    print(f"{len(SITES)} structures, {len(files)} files, {sum(map(len, files.values())) / 1024:.0f} KiB")
+    print(f"{len(SITES)} structures, {len(ROOMS)} rooms, {len(files)} files, {sum(map(len, files.values())) / 1024:.0f} KiB")
     return 0
 
 

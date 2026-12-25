@@ -6,6 +6,7 @@ import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
 import dev.itzgamesgd.rpgmod.core.TrailLookup;
+import dev.itzgamesgd.rpgmod.core.rule.Rules;
 
 /** Quests: main path, discovery and guild daily quests. For now only the main path, one quest at a time (decision 0036). */
 public final class QuestModule implements RpgModule {
@@ -21,6 +22,7 @@ public final class QuestModule implements RpgModule {
         quests = new Quests(services.require(PlaceLookup.class), services.require(TrailLookup.class), services.require(NpcLookup.class),
                 () -> services.find(HuntLookup.class));
         quests.install();
+        Rules.condition("rpgmod:quest_finished", fields -> new QuestFinished(fields.text("quest")));
     }
 
     /** The installed quests, for the client and tests. */

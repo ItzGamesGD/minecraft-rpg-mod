@@ -1,6 +1,6 @@
-"""Hunting grounds and dungeon rooms, made before the steps that put them into the game (decision 0044, steps 8 and 10).
+"""Hunting grounds and dungeon rooms (decision 0044, steps 8 and 10).
 
-All of them are shelved. Their slots are stand-ins: where they go on the map is not settled. The measures at the top are
+The game puts the dungeon rooms up in a world of their own (decision 0055). The measures at the top are
 the ones in docs/자료/사냥터와-던전-방.md, which says where the mobs may stand; change both together.
 """
 from __future__ import annotations
@@ -13,7 +13,7 @@ from furnish import BARE, GOBLIN, THEMES
 from kit import *
 from parts import BONE, FIRE, OLD_STONE, hut, tent, totem
 from places import wagon
-from registry import place
+from registry import place, room
 from rooms import KINDS
 
 # --- the goblin hunting ground
@@ -23,6 +23,7 @@ GLADES = {"outer_1": (-18, 27, 8), "outer_2": (20, 19, 8), "outer_3": (33, -6, 8
           "inner_1": (7, -4, 8), "inner_2": (-27, -5, 8), "elite": (-3, -31, 11)}
 ELITE = (4, -31)  # where the strongest one stands, its back to the den
 PAD = (8, 40, 4)  # kept free beside the way in, for the waypoint and the board
+GATE = (16, 39, 3)  # and beyond it, for the way into the dungeon
 # From the way in, through each glade in turn. The gates stand where a way runs straight: x, z.
 WAYS = {"outer": [[(0, 45), (0, 39), (-6, 32), (-18, 27)], [(-18, 27), (-6, 20), (7, 17), (20, 19)], [(20, 19), (30, 10), (33, -6)], [(33, -6), (26, -5), (20, -5)]],
         "inner": [[(20, -5), (14, -5), (7, -4)], [(7, -4), (-5, -1), (-15, -6), (-27, -5)], [(-27, -5), (-29, -17), (-26, -26), (-19, -31)]],
@@ -66,7 +67,7 @@ def goblin_gate(c: Canvas, x, z, skulls):
 THEMES["goblin_hunting_ground"] = GOBLIN
 
 
-@place("goblin_hunting_ground", "고블린 사냥터", "forest_hunting", "dirt", shelved=True)
+@place("goblin_hunting_ground", "고블린 사냥터", "forest_hunting", "dirt")
 def goblin_hunting_ground():
     """One way winds from the south through three bright glades, a goblin camp under dark oaks and up to the den of the strongest."""
     c = Canvas(48, 30, down=3)
@@ -89,6 +90,9 @@ def goblin_hunting_ground():
     x, z, r = PAD
     c.path([(0, z), (x, z)], 3, WAY["outer"])
     c.cyl(x, z, r, 0, 0, Mix(("stone_bricks", 4), ("cobblestone", 3), ("andesite", 2), ("mossy_cobblestone", 1), seed=90))
+    x, z, r = GATE
+    c.path([(PAD[0] + PAD[2], PAD[1]), (x, z)], 2, WAY["outer"])
+    c.cyl(x, z, r, 0, 0, Mix(("mossy_stone_bricks", 3), ("cracked_stone_bricks", 2), ("stone_bricks", 2), ("moss_block", 1), seed=89))
     for x in (-4, 4):
         c.lamp(x, 1, 44, "spruce_fence")
     built = _outer_props(c) + _inner_props(c) + _elite_props(c)
@@ -162,7 +166,7 @@ def _woods(c: Canvas, zone, ways, built):
     """Trees and undergrowth wherever nobody walks or fights. No oak or birch logs: those are the forest's own, which get felled
     on ground that is to stay open (TrailFeature)."""
     kinds = (("oak_wood", "oak", 6, 3.0), ("dark_oak_log", "dark_oak", 9, 3.5), ("stripped_spruce_log", "spruce", 6, 1.5))
-    open_ground = [*GLADES.values(), PAD, *built]
+    open_ground = [*GLADES.values(), PAD, GATE, *built]
 
     def room(x, z, reach):
         """How far something `reach` wide stays from the open ground and the ways."""
@@ -253,19 +257,19 @@ def dungeon_room(name, lamps, lamp_y, doors=("north", "south")):
     return c
 
 
-@place("test_dungeon_entry", "시험용 던전 입구 방", "test_dungeon_entry", shelved=True)
+@room("test_dungeon_entry", "시험용 던전 입구 방")
 def test_dungeon_entry():
-    return dungeon_room("entry", [(0, 0)], 6)
+    return dungeon_room("entry", [(0, 0)], 6, doors=("north",))
 
 
-@place("test_dungeon_hall", "시험용 던전 가운데 방", "test_dungeon_hall", shelved=True)
+@room("test_dungeon_hall", "시험용 던전 가운데 방")
 def test_dungeon_hall():
     c = dungeon_room("hall", [(x, z) for x in (-6, 0, 6) for z in (-6, 0, 6)], 7)
     c.walls(-7, 0, -7, 7, 0, 7, TRIM)
     return c
 
 
-@place("test_dungeon_boss", "시험용 던전 보스 방", "test_dungeon_boss", shelved=True)
+@room("test_dungeon_boss", "시험용 던전 보스 방")
 def test_dungeon_boss():
     """One door, to the south. The circle on the floor is the ground for the fight; the pillars stand outside it."""
     c = dungeon_room("boss", [(x, z) for x in (-8, 0, 8) for z in (-8, 0, 8)], 7, doors=("south",))

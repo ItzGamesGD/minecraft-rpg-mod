@@ -1,0 +1,14 @@
+{
+  "name": "skill.rpgmod.fire_2_dash",
+  "icon": "rpgmod:skill_fire_dash",
+  "mana": 32,
+  "cooldown": 5,
+  "damage_per_point": 0.1,
+  "parts": [
+    { "type": "dash", "ticks": 7, "distance": 7 },
+    { "type": "strike", "ticks": 8, "reach": 2.3, "angle": 220, "damage": 1.8, "knockback": 0.3, "marks": [{ "type": "burn", "damage": 0.3, "seconds": 4 }] },
+    { "type": "look", "ticks": 8, "particle": "minecraft:flame", "reach": 0.6, "angle": 360, "count": 6, "height": 0.5 },
+    { "type": "look", "at": 1, "ticks": 6, "particle": "minecraft:lava", "reach": 0.4, "angle": 360, "count": 1, "height": 0.2 },
+    { "type": "sound", "sound": "minecraft:entity.blaze.shoot", "volume": 0.8, "pitch": 1.1 }
+  ]
+}

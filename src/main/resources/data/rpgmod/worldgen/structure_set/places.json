@@ -70,6 +70,10 @@
     {
       "structure": "rpgmod:great_pyramid",
       "weight": 1
+    },
+    {
+      "structure": "rpgmod:goblin_hunting_ground",
+      "weight": 1
     }
   ]
 }

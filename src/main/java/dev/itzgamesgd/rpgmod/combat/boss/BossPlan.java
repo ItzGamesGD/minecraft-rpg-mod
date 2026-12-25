@@ -4,6 +4,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.itzgamesgd.rpgmod.core.data.Json;
+import dev.itzgamesgd.rpgmod.core.rule.Condition;
+import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -39,7 +41,9 @@ import net.minecraft.resources.Identifier;
  *     }
  *   },
  *   "site": {                                // optional: where it comes out by itself, see Site
- *     "place": "forest_clearing", "for": "bandit_request", "until": "bandit_chief_down",
+ *     "place": "forest_clearing",
+ *     "call_when": {"type": "rpgmod:unlocked", "unlock": "bandit_request"},     // see core.rule.Rules
+ *     "beaten_when": {"type": "rpgmod:unlocked", "unlock": "bandit_chief_down"},
  *     "respawn_seconds": 600, "entrance": [-13, 0],
  *     "minions": {"mob": "rpgmod:bandit", "at_start": 2, "second_phase": 1}
  *   }
@@ -52,12 +56,12 @@ public record BossPlan(double health, double healthPerExtraPlayer, double second
      * Where the boss comes out by itself (decision 0040).
      *
      * @param place          a place of the world's layout; its middle is the middle of the fight
-     * @param callUnlock     the unlock a player needs for the boss to come out for them
-     * @param doneUnlock     whoever lacks this has not beaten it, and does not wait for it to come back
+     * @param callWhen       holds for players the boss comes out for
+     * @param beatenWhen     holds for players who have beaten it; the others do not wait for it to come back
      * @param respawnSeconds how long after it fell it stays away for those who have
      * @param entranceX      from the middle to where one comes in
      */
-    public record Site(String place, String callUnlock, String doneUnlock, int respawnSeconds, int entranceX, int entranceZ, Minions minions) {
+    public record Site(String place, Condition callWhen, Condition beatenWhen, int respawnSeconds, int entranceX, int entranceZ, Minions minions) {
     }
 
     /** Who fights beside it at its own place: at the start, behind whoever came, and more in the second phase. */
@@ -117,8 +121,12 @@ public record BossPlan(double health, double healthPerExtraPlayer, double second
         JsonObject minions = object(json, "minions");
         Identifier mob = Identifier.tryParse(text(minions, "mob"));
         if (mob == null) throw new IllegalArgumentException("site.minions.mob is not an id");
-        return new Site(text(json, "place"), text(json, "for"), text(json, "until"), whole(json, "respawn_seconds", 1, 86400), x, z,
+        return new Site(text(json, "place"), condition(json, "call_when"), condition(json, "beaten_when"), whole(json, "respawn_seconds", 1, 86400), x, z,
                 new Minions(mob, whole(minions, "at_start", 0, 8), whole(minions, "second_phase", 0, 8)));
+    }
+
+    private static Condition condition(JsonObject json, String field) {
+        return Rules.condition(object(json, field), "site." + field);
     }
 
     private static Attack attack(JsonElement element) {
