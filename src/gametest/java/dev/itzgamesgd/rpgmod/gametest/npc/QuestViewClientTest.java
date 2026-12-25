@@ -136,6 +136,8 @@ public final class QuestViewClientTest implements FabricClientGameTest {
         picture("farmer-done");
         expect("7:0");
         context.setScreen(() -> null);
+        context.waitTicks(20);
+        picture("farmer-gives");
     }
 
     private void letter() {

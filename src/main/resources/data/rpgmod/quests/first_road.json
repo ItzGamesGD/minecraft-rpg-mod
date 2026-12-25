@@ -54,7 +54,14 @@
       "match": {
         "place": "forest_village"
       },
-      "scene": "young_man_leads"
+      "scene": "young_man_leads",
+      "effects": [
+        {
+          "type": "rpgmod:give_supply",
+          "supply": "health_potion",
+          "amount": 2
+        }
+      ]
     },
     {
       "text": "quest.rpgmod.first_road.chief",
@@ -109,7 +116,14 @@
         "lacking": "quest.rpgmod.first_road.farmer.lacking",
         "done": "quest.rpgmod.first_road.farmer.done"
       },
-      "scene": "young_man_field_saved"
+      "scene": "young_man_field_saved",
+      "effects": [
+        {
+          "type": "rpgmod:give_material",
+          "material": "steel",
+          "amount": 10
+        }
+      ]
     },
     {
       "text": "quest.rpgmod.first_road.letter",
@@ -128,7 +142,14 @@
           "quest.rpgmod.first_road.letter.done.3"
         ]
       },
-      "scene": "young_man_tells"
+      "scene": "young_man_tells",
+      "effects": [
+        {
+          "type": "rpgmod:give_supply",
+          "supply": "health_potion",
+          "amount": 3
+        }
+      ]
     },
     {
       "text": "quest.rpgmod.first_road.kingdom",

@@ -23,6 +23,11 @@
         {
           "type": "rpgmod:unlock",
           "unlock": "bandit_request"
+        },
+        {
+          "type": "rpgmod:give_supply",
+          "supply": "health_potion",
+          "amount": 3
         }
       ]
     },
@@ -72,7 +77,8 @@
         "done": [
           "quest.rpgmod.bandit_chief.report.done.0",
           "quest.rpgmod.bandit_chief.report.done.1",
-          "quest.rpgmod.bandit_chief.report.done.2"
+          "quest.rpgmod.bandit_chief.report.done.2",
+          "quest.rpgmod.bandit_chief.report.done.3"
         ]
       }
     }
@@ -84,17 +90,17 @@
     },
     {
       "type": "rpgmod:give_money",
-      "amount": 200
+      "amount": 1000
     },
     {
       "type": "rpgmod:give_material",
       "material": "iron_scrap",
-      "amount": 15
+      "amount": 60
     },
     {
       "type": "rpgmod:give_material",
       "material": "steel",
-      "amount": 8
+      "amount": 20
     },
     {
       "type": "rpgmod:give_rune",

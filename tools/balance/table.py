@@ -90,7 +90,7 @@ def main():
     tiers = read("smithing/swordsman.json")["tiers"]
     steps = [(f"+{i + 1}", s) for i, s in enumerate(tiers[0]["steps"])] + [("breakthrough", tiers[0]["breakthrough"])]
     quests = {name: read(f"quests/{name}.json") for name in ("first_road", "guild_start", "bandit_chief", "undercroft", "breakthrough")}
-    paid = {name: gains([e for s in q["stages"] for e in s.get("effects", [])]) for name, q in quests.items()}
+    paid = {name: gains([e for s in q["stages"] for e in s.get("effects", [])] + q["rewards"]) for name, q in quests.items()}
 
     have, minutes, rounds, spent_xp = {}, ROAD_MINUTES, 0, 0
     add(have, paid["first_road"])

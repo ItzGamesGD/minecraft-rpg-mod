@@ -186,6 +186,16 @@ class QuestTest {
         assertEquals(45, scrap, "he says forty-five");
         JsonObject lines = json(Files.readString(RESOURCES.resolve("assets/rpgmod/lang/ko_kr.json"))).getAsJsonObject();
         assertTrue(lines.get("quest.rpgmod.guild_start.money.done.1").getAsString().contains("마흔다섯 개와 " + gold + "골드"), "he says " + gold);
+        // The money has to run short, or there would be no reason to go to the guild (decision 0069).
+        int paid = 0;
+        for (String quest : List.of("first_road", "guild_start")) {
+            JsonObject file = json(Files.readString(RESOURCES.resolve("data/rpgmod/quests/" + quest + ".json"))).getAsJsonObject();
+            for (JsonElement stage : file.getAsJsonArray("stages")) {
+                if (stage.getAsJsonObject().has("effects")) paid += gold(stage.getAsJsonObject().getAsJsonArray("effects"));
+            }
+            if (quest.equals("first_road")) paid += gold(file.getAsJsonArray("rewards"));
+        }
+        assertEquals(100, paid, "what the story pays before the first request");
         try (Stream<Path> requests = Files.list(RESOURCES.resolve("data/rpgmod/requests"))) {
             for (Path file : requests.toList()) {
                 for (JsonElement reward : json(Files.readString(file)).getAsJsonObject().getAsJsonArray("rewards")) {
@@ -195,6 +205,14 @@ class QuestTest {
                 }
             }
         }
+    }
+
+    private static int gold(Iterable<JsonElement> effects) {
+        int gold = 0;
+        for (JsonElement effect : effects) {
+            if (effect.getAsJsonObject().get("type").getAsString().equals("rpgmod:give_money")) gold += effect.getAsJsonObject().get("amount").getAsInt();
+        }
+        return gold;
     }
 
     /** Decisions 0043 and 0056: he is not to be met with a sword that was hardly upgraded. */

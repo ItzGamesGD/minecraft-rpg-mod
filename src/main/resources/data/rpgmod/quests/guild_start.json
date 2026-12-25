@@ -122,7 +122,7 @@
     {
       "type": "rpgmod:give_material",
       "material": "iron_scrap",
-      "amount": 10
+      "amount": 30
     }
   ]
 }
