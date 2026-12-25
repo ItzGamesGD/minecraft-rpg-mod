@@ -1,0 +1,18 @@
+{
+  "person": "young_man",
+  "move": {
+    "type": "go",
+    "place": "forest_village",
+    "at": [
+      0,
+      -10
+    ],
+    "yaw": 0
+  },
+  "moving": [
+    "say.rpgmod.young_man.goes_home"
+  ],
+  "there": [
+    "say.rpgmod.young_man.home"
+  ]
+}

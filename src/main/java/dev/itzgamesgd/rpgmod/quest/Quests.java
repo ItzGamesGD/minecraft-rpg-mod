@@ -7,6 +7,7 @@ import dev.itzgamesgd.rpgmod.core.HuntLookup;
 import dev.itzgamesgd.rpgmod.core.NpcLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.StoryLookup;
 import dev.itzgamesgd.rpgmod.core.TrailLookup;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
@@ -16,6 +17,7 @@ import dev.itzgamesgd.rpgmod.core.event.MobKilled;
 import dev.itzgamesgd.rpgmod.core.event.PlaceEntered;
 import dev.itzgamesgd.rpgmod.core.event.RegionEntered;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
+import dev.itzgamesgd.rpgmod.core.event.SceneBegun;
 import dev.itzgamesgd.rpgmod.core.event.TalkedTo;
 import dev.itzgamesgd.rpgmod.core.interact.Talks;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
@@ -59,7 +61,7 @@ import net.minecraft.world.entity.Mob;
  * Leads each player through the main {@link Quest}s, one after the other (decision 0036): moves their stage on, shows
  * it as the current objective, gives the rewards. Everything is each player's own, also when they fight together.
  */
-public final class Quests {
+public final class Quests implements StoryLookup {
     private static final int SHOW_EVERY_TICKS = 20;
     /** Blocks around the spot a hunting stage names in which what it asks for is looked for. */
     private static final int HUNT_AROUND = 60;
@@ -91,6 +93,7 @@ public final class Quests {
         RpgEvents.listen(RegionEntered.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.REGION_ENTERED, "region", e.region())));
         RpgEvents.listen(TalkedTo.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.TALKED_TO, "npc", e.npc())));
         RpgEvents.listen(DungeonCleared.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.DUNGEON_CLEARED, "dungeon", e.dungeon())));
+        RpgEvents.listen(SceneBegun.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.SCENE_BEGUN, "scene", e.scene())));
         RpgEvents.listen(MobKilled.class, e -> happened(e.player(), stage -> stage.event().equals(Quest.MOB_KILLED) && is(e.mob(), stage.match().get("mob"))));
         RpgEvents.listen(BossFightLost.class, e -> lost(e.player(), e.boss()));
         Talks.register(new QuestTalk());
@@ -126,6 +129,7 @@ public final class Quests {
         Rules.check(stage.effects(), problem);
         String dungeon = stage.match().get("dungeon");
         if (dungeon != null && !DataFolders.has("dungeons", RpgIds.id(dungeon))) problem.accept("waits for unknown dungeon " + dungeon);
+        stage.scene().filter(scene -> !DataFolders.has("scenes", RpgIds.id(scene))).ifPresent(scene -> problem.accept("names unknown scene " + scene));
         String mob = stage.match().get("mob");
         if (mob != null && !mob.startsWith("#") && !BuiltInRegistries.ENTITY_TYPE.containsKey(Identifier.parse(mob))) problem.accept("waits for unknown mob " + mob);
     }
@@ -267,10 +271,20 @@ public final class Quests {
         }
     }
 
-    /** Brings the screen up to date. Without a class nothing has begun, and outside the RPG overworld there is no way to point. */
+    /** Without a class nothing has begun, and nothing goes on outside the RPG overworld. */
+    private static boolean begun(ServerPlayer player) {
+        return player.level() == player.level().getServer().overworld() && profiles(player).get(player.getUUID()).classId().isPresent();
+    }
+
+    @Override
+    public Optional<String> scene(ServerPlayer player) {
+        return begun(player) ? current(player).flatMap(now -> now.stage().scene()) : Optional.empty();
+    }
+
+    /** Brings the screen up to date. */
     private void show(ServerPlayer player) {
         MinecraftServer server = player.level().getServer();
-        boolean begun = player.level() == server.overworld() && profiles(player).get(player.getUUID()).classId().isPresent();
+        boolean begun = begun(player);
         Optional<ObjectiveView> view = Optional.empty();
         if (begun) {
             // Who took a request wants to go there now; the quest waits below it.

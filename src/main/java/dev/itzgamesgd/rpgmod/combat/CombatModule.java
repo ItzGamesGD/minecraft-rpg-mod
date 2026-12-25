@@ -15,6 +15,7 @@ import dev.itzgamesgd.rpgmod.core.CombatLookup;
 import dev.itzgamesgd.rpgmod.core.GrowthLookup;
 import dev.itzgamesgd.rpgmod.core.HuntLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
+import dev.itzgamesgd.rpgmod.core.RaidLookup;
 import dev.itzgamesgd.rpgmod.core.RegionLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
@@ -39,7 +40,9 @@ public final class CombatModule implements RpgModule {
         Bosses.install();
         BossSites.install(services.require(PlaceLookup.class));
         Dummies.install(services.require(PlaceLookup.class));
-        services.register(HuntLookup.class, Packs.install(services.require(TrailLookup.class), services.require(PlaceLookup.class)));
+        RaidLookup raids = Packs.raids();
+        services.register(RaidLookup.class, raids);
+        services.register(HuntLookup.class, Packs.install(services.require(TrailLookup.class), services.require(PlaceLookup.class), raids));
         ClassSelection selection = ClassSelection.install(services);
         GrowthLookup growth = services.require(GrowthLookup.class);
         Vitals vitals = Vitals.install(selection.choice(), growth);

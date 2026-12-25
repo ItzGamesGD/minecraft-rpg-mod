@@ -1,0 +1,232 @@
+package dev.itzgamesgd.rpgmod.gametest.npc;
+
+import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
+import dev.itzgamesgd.rpgmod.core.PlaceLookup;
+import dev.itzgamesgd.rpgmod.npc.NpcModule;
+import dev.itzgamesgd.rpgmod.quest.QuestModule;
+import dev.itzgamesgd.rpgmod.zone.RpgWorld;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.Mannequin;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Decision 0057 in a real new 'RPG' world, on foot from the glade to the village: the young man comes running, goblins
+ * after him, turns up again when he was lost, and leads the way. Opt-in with {@code -Drpgmod.roadview=true}.
+ */
+public final class RoadViewClientTest implements FabricClientGameTest {
+    private static final String ROAD = "forest_road";
+
+    private ClientGameTestContext context;
+    private TestDedicatedServerContext server;
+    private TestDedicatedServerConnection connection;
+    private int shot = 1;
+    private int ticks;
+
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        if (!Boolean.getBoolean("rpgmod.roadview")) {
+            System.out.println("RPG_ROADVIEW_SKIPPED (set -Drpgmod.roadview=true to run)");
+            return;
+        }
+        this.context = context;
+        RpgWorldView.korean(context);
+        try (TestDedicatedServerContext started = RpgWorldView.create(context, "normal");
+             TestDedicatedServerConnection joined = started.connect()) {
+            server = started;
+            connection = joined;
+            context.waitFor(c -> c.player != null && c.level != null);
+            context.runOnClient(c -> {
+                c.options.renderDistance().set(8);
+                c.options.autoJump().set(true);
+            });
+            server.runOnServer(s -> {
+                for (String command : new String[] {"time set 6000", "weather clear", "execute as @a run rpgmod class choose swordsman"}) RpgWorldView.command(s, command);
+                RpgWorldView.player(s).setGameMode(GameType.SURVIVAL);
+            });
+            context.waitTicks(40);
+            expect(0);
+            picture("start");
+
+            walk("he comes", 0, 400, () -> man() != null);
+            say("he turns up, " + away() + " blocks away, the player at " + along() + " of the road");
+            expect(1);
+            face();
+            picture("comes");
+            until("he arrives", 400, () -> server.computeOnServer(s -> NpcModule.scenes().arrived(player(s))));
+            face();
+            picture("arrives");
+
+            // Off into the woods before it is over: he comes again, wherever that is.
+            BlockPos woods = server.computeOnServer(s -> new RpgWorld().column(s, ROAD, 170, 110).orElseThrow());
+            RpgWorldView.go(server, connection, woods, 0, 90, 4);
+            context.waitTicks(20);
+            until("he comes again in the woods", 400, () -> man() != null && away() < 60);
+            say("again in the woods, " + away() + " blocks away");
+            face();
+            picture("woods");
+            until("he arrives in the woods", 500, () -> server.computeOnServer(s -> NpcModule.scenes().arrived(player(s))));
+            until("the goblins come", 500, () -> goblins() == 3 && nearest() < 4);
+            say("three goblins are there");
+            context.waitTicks(10);
+            face();
+            picture("hides");
+            expect(1);
+            kill(3);
+            context.waitTicks(15);
+            expect(2);
+
+            // Back to where he leads from.
+            BlockPos back = server.computeOnServer(s -> new RpgWorld().column(s, ROAD, 170, 0).orElseThrow());
+            RpgWorldView.go(server, connection, back, 0, 0, 4);
+            until("he is there to lead", 300, () -> man() != null && away() < 45);
+            say("he leads from " + away() + " blocks away");
+            // Someone who stands still is waited for and called.
+            until("he waits", 400, () -> said().startsWith("say.rpgmod.young_man.waits"));
+            say("he waits " + away() + " blocks away and says " + said());
+            face();
+            picture("waits");
+            walk("he sees the goblins", 0, 900, () -> said().equals("say.rpgmod.young_man.danger"));
+            say("he stops at " + manAlong() + " of the road, with " + goblins() + " goblins near");
+            if (manAlong() > 262) throw new AssertionError("he runs into the goblins");
+            face();
+            picture("danger");
+            walk("the goblins of the road", 0, 400, () -> nearest() < 4);
+            kill(3);
+            walk("the village", 0, 1200, () -> stage() == 3);
+            say("the village, he is " + away() + " blocks away");
+            face();
+            picture("village");
+            until("he gets home", 900, () -> server.computeOnServer(s -> NpcModule.scenes().arrived(player(s))));
+            PlaceLookup.Anchor village = server.computeOnServer(s -> new RpgWorld().anchor(s, "forest_village").orElseThrow());
+            say("home, " + server.computeOnServer(s -> NpcModule.scenes().figure(player(s)).orElseThrow().position()));
+            RpgWorldView.go(server, connection, village.column(1, -5), 0, village.yaw(180), 4);
+            context.waitTicks(100);
+            face();
+            picture("home");
+            System.out.println("RPG_ROADVIEW_COMPLETE after " + ticks / 20 + " seconds");
+        }
+    }
+
+    private static ServerPlayer player(MinecraftServer s) {
+        return RpgWorldView.player(s);
+    }
+
+    private void say(String text) {
+        System.out.println("RPG_ROADVIEW " + ticks / 20 + "s " + text);
+    }
+
+    private Vec3 man() {
+        return server.computeOnServer(s -> NpcModule.scenes().figure(player(s)).map(Mannequin::position).orElse(null));
+    }
+
+    private int away() {
+        return server.computeOnServer(s -> NpcModule.scenes().figure(player(s)).map(man -> Math.round(man.distanceTo(player(s)))).orElse(999));
+    }
+
+    private int along() {
+        return server.computeOnServer(s -> new RpgWorld().along(s, ROAD, player(s).getX(), player(s).getZ(), 300).orElse(-1));
+    }
+
+    private int manAlong() {
+        Vec3 man = man();
+        return man == null ? -1 : server.computeOnServer(s -> new RpgWorld().along(s, ROAD, man.x, man.z, 300).orElse(-1));
+    }
+
+    private String said() {
+        return server.computeOnServer(s -> NpcModule.townsfolk().words(player(s)).map(words -> ((TranslatableContents) words.getText().getContents()).getKey()).orElse(""));
+    }
+
+    private int stage() {
+        return server.computeOnServer(s -> QuestModule.quests().current(player(s)).filter(c -> c.quest().getPath().equals("first_road")).map(c -> c.index()).orElse(-1));
+    }
+
+    private void expect(int stage) {
+        if (stage() != stage) throw new AssertionError("expected stage " + stage + ", got " + stage());
+    }
+
+    private static List<Goblin> goblins(MinecraftServer s) {
+        return s.overworld().getEntitiesOfClass(Goblin.class, player(s).getBoundingBox().inflate(48), LivingEntity::isAlive);
+    }
+
+    private int goblins() {
+        return server.computeOnServer(s -> goblins(s).size());
+    }
+
+    private double nearest() {
+        return server.computeOnServer(s -> goblins(s).stream().mapToDouble(g -> g.distanceTo(player(s))).min().orElse(999));
+    }
+
+    private void kill(int count) {
+        server.runOnServer(s -> goblins(s).stream().sorted(java.util.Comparator.comparingDouble(player(s)::distanceToSqr)).limit(count)
+                .forEach(g -> g.hurtServer(s.overworld(), s.overworld().damageSources().playerAttack(player(s)), 1000)));
+        server.runOnServer(s -> player(s).setHealth(player(s).getMaxHealth()));
+    }
+
+    /** Looks at the young man. */
+    private void face() {
+        Vec3 man = man();
+        if (man == null) return;
+        context.runOnClient(c -> {
+            Vec3 to = man.add(0, 1.6, 0).subtract(c.player.getEyePosition());
+            c.player.setYRot((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
+            c.player.setXRot((float) -Math.toDegrees(Math.atan2(to.y, Math.hypot(to.x, to.z))));
+        });
+        context.waitTicks(2);
+    }
+
+    private void picture(String what) {
+        context.runOnClient(c -> c.gui.toastManager().clear());
+        context.takeScreenshot("roadview-%02d-%s".formatted(shot++, what));
+    }
+
+    private void until(String what, int most, BooleanSupplier done) {
+        for (int i = 0; i < most; i += 5) {
+            if (done.getAsBoolean()) return;
+            context.waitTicks(5);
+            ticks += 5;
+        }
+        throw new AssertionError(what + ": not within " + most / 20 + " seconds, he is " + away() + " away and at " + manAlong() + ", the player at " + along() + ", stage " + stage() + ", loaded around them " + loaded() + " of 49 chunks");
+    }
+
+    /** Chunks where someone could turn up. */
+    private int loaded() {
+        return server.computeOnServer(s -> {
+            BlockPos at = player(s).blockPosition();
+            int loaded = 0;
+            for (int x = -48; x <= 48; x += 16) {
+                for (int z = -48; z <= 48; z += 16) if (s.overworld().isPositionEntityTicking(at.offset(x, 0, z))) loaded++;
+            }
+            return loaded;
+        });
+    }
+
+    /** On foot along the road, like someone who follows it. */
+    private void walk(String what, int side, int most, BooleanSupplier done) {
+        context.getInput().holdKey(o -> o.keyUp);
+        try {
+            until(what, most, () -> {
+                if (done.getAsBoolean()) return true;
+                int ahead = along() + 7;
+                Vec3 to = server.computeOnServer(s -> Vec3.atBottomCenterOf(new RpgWorld().column(s, ROAD, ahead, side).orElseThrow()));
+                context.runOnClient(c -> {
+                    c.player.setYRot((float) Math.toDegrees(Math.atan2(-(to.x - c.player.getX()), to.z - c.player.getZ())));
+                    c.player.setXRot(4);
+                });
+                return false;
+            });
+        } finally {
+            context.getInput().releaseKey(o -> o.keyUp);
+        }
+    }
+}

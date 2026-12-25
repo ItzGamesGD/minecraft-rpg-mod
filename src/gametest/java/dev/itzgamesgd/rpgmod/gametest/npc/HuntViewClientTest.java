@@ -3,6 +3,7 @@ package dev.itzgamesgd.rpgmod.gametest.npc;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.combat.pack.PackKeeper;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
+import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.waypoint.WaypointModule;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
@@ -56,7 +57,7 @@ public final class HuntViewClientTest implements FabricClientGameTest {
             RpgWorldView.go(context, server, connection, at(road, 635), 0);
             awaitPack(context, server, pack, 3);
             server.runOnServer(s -> {
-                for (int i = 0; i < 5; i++) RpgWorldView.command(s, "rpgmod quest skip @p");
+                QuestSkips.to(RpgWorldView.player(s), "guild_start", 0);
             });
             awaitPack(context, server, pack, 0);
             BlockPos before = at(road, 590);

@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.gametest.quest;
 
 import dev.itzgamesgd.rpgmod.core.item.Materials;
+import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import dev.itzgamesgd.rpgmod.quest.Requests;
 import dev.itzgamesgd.rpgmod.quest.RequestsView;
@@ -88,7 +89,7 @@ public final class RequestGameTests {
         }
         ctx.assertTrue(seen.size() >= 5 && !seen.contains("bandit_chief"), "the chief has not been met yet: " + seen);
         ctx.assertFalse(requests().take(player, "bandit_chief") || requests().take(player, "No such: thing!"), "nor can it be taken anyway");
-        for (int i = 0; i < 13; i++) QuestGameTests.command(ctx, "rpgmod quest skip " + player.getScoreboardName());
+        QuestSkips.to(player, "undercroft", 0);
         offer(ctx, player, "bandit_chief");
         requests().take(player, "bandit_chief");
         QuestGameTests.command(ctx, "rpgmod request finish " + player.getScoreboardName());

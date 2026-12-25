@@ -4,12 +4,14 @@ import com.google.gson.JsonParser;
 import dev.itzgamesgd.rpgmod.core.event.BossFightLost;
 import dev.itzgamesgd.rpgmod.core.event.PlaceEntered;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
+import dev.itzgamesgd.rpgmod.core.event.SceneBegun;
 import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Condition;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
+import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.smithing.Smithing;
@@ -18,6 +20,7 @@ import dev.itzgamesgd.rpgmod.npc.NpcModule;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import dev.itzgamesgd.rpgmod.quest.Requests;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -91,42 +94,50 @@ public final class QuestGameTests {
         ServerPlayer player = join(ctx);
         Entity guard = stand(ctx, "village_guard");
         Entity farmer = stand(ctx, "village_farmer");
-        expect(ctx, player, "0:0", "the village comes first");
-        enter(player, "plains_town");
+        expect(ctx, player, "0:0", "the road comes first");
+        enter(player, "forest_village");
         NpcModule.npcs().talk(player, "village_guard");
         kill(ctx, "rpgmod:mossear_goblin", player);
         expect(ctx, player, "0:0", "what comes later does not count yet");
+        // Decision 0057: a young man comes running, with goblins after him.
+        ctx.assertTrue(QuestModule.quests().current(player).orElseThrow().stage().scene().equals(Optional.of("young_man_chased")), "the scene it waits for is on");
+        RpgEvents.post(new SceneBegun(player, "young_man_home"));
+        expect(ctx, player, "0:0", "another scene is not the one");
+        RpgEvents.post(new SceneBegun(player, "young_man_chased"));
+        expect(ctx, player, "1:0", "he turns up");
+        for (int i = 0; i < 3; i++) kill(ctx, "rpgmod:mossear_goblin", player);
+        expect(ctx, player, "2:0", "three goblins are after him");
         enter(player, "forest_village");
-        expect(ctx, player, "1:0", "arriving ends the first stage");
+        expect(ctx, player, "3:0", "he leads to the village");
 
         NpcModule.npcs().talk(player, "village_farmer");
-        expect(ctx, player, "1:0", "the farmer is not the guard");
+        expect(ctx, player, "3:0", "the farmer is not the guard");
         NpcModule.npcs().talk(player, "village_guard");
-        expect(ctx, player, "2:0", "talking to the guard ends the second");
+        expect(ctx, player, "4:0", "talking to the guard ends the fourth");
 
         kill(ctx, "minecraft:zombie", player);
-        expect(ctx, player, "2:0", "a zombie is no goblin");
+        expect(ctx, player, "4:0", "a zombie is no goblin");
         for (String goblin : new String[] {"mossear", "oliveear", "coinpouch", "mossear"}) kill(ctx, "rpgmod:" + goblin + "_goblin", player);
-        expect(ctx, player, "2:4", "every kind of goblin counts");
+        expect(ctx, player, "4:4", "every kind of goblin counts");
         PlayerProfile kept = PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID());
         PlayerProfile read = PlayerProfile.CODEC.encodeStart(NbtOps.INSTANCE, kept)
                 .flatMap(saved -> PlayerProfile.CODEC.parse(NbtOps.INSTANCE, saved)).getOrThrow();
         PlayerProfiles.of(ctx.getLevel().getServer()).reset(player.getUUID());
         PlayerProfiles.of(ctx.getLevel().getServer()).update(player.getUUID(), p -> read);
-        expect(ctx, player, "2:4", "stage and count are saved");
+        expect(ctx, player, "4:4", "stage and count are saved");
         kill(ctx, "rpgmod:oliveear_goblin", player);
-        expect(ctx, player, "3:0", "the fifth ends the third");
+        expect(ctx, player, "5:0", "the fifth ends the hunt");
 
         // What the goblins dropped is out of the way, so the numbers are known.
         player.getInventory().clearContent();
         player.getInventory().add(Materials.stack("iron_scrap", 2));
         NpcModule.npcs().talk(player, "village_farmer");
         NpcModule.npcs().answer(player, 0);
-        expect(ctx, player, "3:0", "two are not enough");
+        expect(ctx, player, "5:0", "two are not enough");
         ctx.assertTrue(scrap(player) == 2, "and stay with the player, who has " + scrap(player));
         player.getInventory().add(Materials.stack("iron_scrap", 2));
         NpcModule.npcs().answer(player, 0);
-        expect(ctx, player, "4:0", "three end the fourth");
+        expect(ctx, player, "6:0", "three are enough");
         NpcModule.npcs().answer(player, 0);
         ctx.assertTrue(scrap(player) == 1, "three were taken once, left are " + scrap(player));
 
@@ -154,7 +165,7 @@ public final class QuestGameTests {
         ServerPlayer player = join(ctx);
         Entity guard = stand(ctx, "city_guard");
         Entity clerk = stand(ctx, "guild_clerk");
-        for (int i = 0; i < 5; i++) command(ctx, "rpgmod quest skip " + player.getScoreboardName());
+        QuestSkips.to(player, "guild_start", 0);
         PlayerProfiles profiles = PlayerProfiles.of(ctx.getLevel().getServer());
         NpcModule.npcs().talk(player, "city_guard");
         NpcModule.npcs().talk(player, "guild_clerk");
@@ -192,7 +203,7 @@ public final class QuestGameTests {
     public void theBanditQuestAsksToTryAgainAndPaysOnce(GameTestHelper ctx) {
         ServerPlayer player = join(ctx);
         Entity guard = stand(ctx, "city_guard");
-        for (int i = 0; i < 9; i++) command(ctx, "rpgmod quest skip " + player.getScoreboardName());
+        QuestSkips.to(player, "bandit_chief", 0);
         PlayerProfiles profiles = PlayerProfiles.of(ctx.getLevel().getServer());
         command(ctx, "execute as " + player.getScoreboardName() + " run rpgmod class choose swordsman");
         NpcModule.npcs().talk(player, "city_guard");
@@ -232,14 +243,13 @@ public final class QuestGameTests {
         ServerPlayer helper = join(ctx);
         ServerPlayer onlooker = join(ctx);
         for (ServerPlayer player : new ServerPlayer[] {killer, helper, onlooker}) {
-            command(ctx, "rpgmod quest skip " + player.getScoreboardName());
-            command(ctx, "rpgmod quest skip " + player.getScoreboardName());
-            expect(ctx, player, "2:0", "the command skips stages");
+            QuestSkips.to(player, "first_road", 4);
+            expect(ctx, player, "4:0", "the command skips stages");
         }
         kill(ctx, "rpgmod:mossear_goblin", killer, helper);
-        expect(ctx, killer, "2:1", "the one who killed it");
-        expect(ctx, helper, "2:1", "the one who helped");
-        expect(ctx, onlooker, "2:0", "the one who watched");
+        expect(ctx, killer, "4:1", "the one who killed it");
+        expect(ctx, helper, "4:1", "the one who helped");
+        expect(ctx, onlooker, "4:0", "the one who watched");
         command(ctx, "rpgmod quest reset " + killer.getScoreboardName());
         expect(ctx, killer, "0:0", "the command starts over");
         for (ServerPlayer player : new ServerPlayer[] {killer, helper, onlooker}) ctx.getLevel().getServer().getPlayerList().remove(player);
@@ -250,13 +260,13 @@ public final class QuestGameTests {
     public void nothingIsHandedOverFromAfar(GameTestHelper ctx) {
         ServerPlayer player = join(ctx);
         Entity farmer = stand(ctx, "village_farmer");
-        for (int i = 0; i < 3; i++) command(ctx, "rpgmod quest skip " + player.getScoreboardName());
+        QuestSkips.to(player, "first_road", 5);
         player.getInventory().add(Materials.stack("iron_scrap", 3));
         NpcModule.npcs().talk(player, "village_farmer");
         BlockPos at = ctx.absolutePos(STAND);
         player.snapTo(at.getX() + 40, at.getY(), at.getZ());
         NpcModule.npcs().answer(player, 0);
-        expect(ctx, player, "3:0", "the farmer is far away");
+        expect(ctx, player, "5:0", "the farmer is far away");
         ctx.assertTrue(scrap(player) == 3, "nothing was taken, left are " + scrap(player));
         farmer.discard();
         ctx.getLevel().getServer().getPlayerList().remove(player);

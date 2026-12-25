@@ -78,7 +78,7 @@ public final class Goblins {
     }
 
     /** Whether a spot is where goblins do not go. */
-    static boolean isSafe(ServerLevel level, double x, double z) {
+    public static boolean isSafe(ServerLevel level, double x, double z) {
         return safePlace(level, x, z, 0).isPresent();
     }
 

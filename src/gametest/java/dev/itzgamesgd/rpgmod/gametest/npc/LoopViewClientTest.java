@@ -15,6 +15,7 @@ import dev.itzgamesgd.rpgmod.combat.status.Status;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingTrack;
@@ -73,7 +74,7 @@ public final class LoopViewClientTest implements FabricClientGameTest {
             server.runOnServer(s -> {
                 for (String command : new String[] {"time set 6000", "weather clear", "execute as @a run rpgmod class choose swordsman",
                         "effect give @a minecraft:resistance infinite 4 true"}) RpgWorldView.command(s, command);
-                for (int i = 0; i < 4; i++) RpgWorldView.command(s, "rpgmod quest skip @p");
+                QuestSkips.to(RpgWorldView.player(s), "first_road", 6);
                 RpgWorldView.player(s).setGameMode(GameType.SURVIVAL);
             });
             town = anchor("plains_town");

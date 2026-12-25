@@ -469,6 +469,8 @@ def knight():
 
 PEOPLE = {"royal_smith": smith, "royal_banker": royal_banker, "guild_clerk": guild_clerk, "city_guard": city_guard,
           "village_chief": village_chief, "village_farmer": village_farmer, "knight": knight, "priest": priest}
+# The chief's son (decision 0057), who was out for wood.
+PEOPLE["young_man"] = lambda: citizen(60, "linen", "brown", hair="brown", eye="green", vest="green", belt="leather", sleeves=6)
 # Those without a name (decision 0061).
 PEOPLE |= {f"townsfolk_{name}": lambda look=look: citizen(**look) for name, look in {
     "baker": dict(seed=40, top="linen", legs="brown", hair="red_hair", apron="white", hat="white", sleeves=5),

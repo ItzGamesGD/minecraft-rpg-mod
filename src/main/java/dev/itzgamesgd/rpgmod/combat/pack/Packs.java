@@ -3,6 +3,7 @@ package dev.itzgamesgd.rpgmod.combat.pack;
 import com.mojang.brigadier.CommandDispatcher;
 import dev.itzgamesgd.rpgmod.core.HuntLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
+import dev.itzgamesgd.rpgmod.core.RaidLookup;
 import dev.itzgamesgd.rpgmod.core.TrailLookup;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
@@ -43,17 +44,24 @@ public final class Packs implements HuntLookup {
 
     private final DataFolder<Pack> folder = DataFolders.register("packs", (id, json) -> Pack.parse(json), Packs::check);
     private final PackKeeper keeper = new PackKeeper();
+    private final RaidLookup raids;
     private final TrailLookup trails;
     private final PlaceLookup places;
 
-    private Packs(TrailLookup trails, PlaceLookup places) {
+    private Packs(TrailLookup trails, PlaceLookup places, RaidLookup raids) {
+        this.raids = raids;
         this.trails = trails;
         this.places = places;
     }
 
+    /** Those that come after a player because the story says so. Called once by the combat module, before the packs. */
+    public static RaidLookup raids() {
+        return Raids.install();
+    }
+
     /** Called once by the combat module. */
-    public static HuntLookup install(TrailLookup trails, PlaceLookup places) {
-        Packs packs = new Packs(trails, places);
+    public static HuntLookup install(TrailLookup trails, PlaceLookup places, RaidLookup raids) {
+        Packs packs = new Packs(trails, places, raids);
         ServerTickEvents.END_SERVER_TICK.register(packs::tick);
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> packs.keeper.loaded(entity));
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
@@ -81,6 +89,9 @@ public final class Packs implements HuntLookup {
     public Optional<BlockPos> nearest(ServerPlayer player, Predicate<EntityType<?>> wanted, BlockPos around, int within) {
         MinecraftServer server = player.level().getServer();
         if (player.level() != server.overworld()) return Optional.empty();
+        Optional<BlockPos> after = raids.standing(player).stream().filter(mob -> wanted.test(mob.getType()))
+                .min(Comparator.comparingDouble(player::distanceToSqr)).map(Mob::blockPosition);
+        if (after.isPresent()) return after;
         PackMemory memory = PackMemory.of(server);
         List<BlockPos> found = new ArrayList<>();
         folder.all().forEach((id, pack) -> {

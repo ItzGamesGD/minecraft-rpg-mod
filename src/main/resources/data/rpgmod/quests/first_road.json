@@ -4,12 +4,34 @@
   "name": "quest.rpgmod.first_road",
   "stages": [
     {
-      "text": "quest.rpgmod.first_road.village",
+      "text": "quest.rpgmod.first_road.road",
+      "target": "forest_village",
+      "event": "rpgmod:scene_begun",
+      "match": {
+        "scene": "young_man_chased"
+      }
+    },
+    {
+      "text": "quest.rpgmod.first_road.rescue",
+      "target": {
+        "trail": "forest_road",
+        "at": 90
+      },
+      "event": "rpgmod:mob_killed",
+      "match": {
+        "mob": "#rpgmod:goblins"
+      },
+      "count": 3,
+      "scene": "young_man_chased"
+    },
+    {
+      "text": "quest.rpgmod.first_road.follow",
       "target": "forest_village",
       "event": "rpgmod:place_entered",
       "match": {
         "place": "forest_village"
-      }
+      },
+      "scene": "young_man_leads"
     },
     {
       "text": "quest.rpgmod.first_road.guard",
@@ -22,7 +44,8 @@
       },
       "lines": {
         "done": "quest.rpgmod.first_road.guard.done"
-      }
+      },
+      "scene": "young_man_home"
     },
     {
       "text": "quest.rpgmod.first_road.goblins",
@@ -34,7 +57,8 @@
       "match": {
         "mob": "#rpgmod:goblins"
       },
-      "count": 5
+      "count": 5,
+      "scene": "young_man_home"
     },
     {
       "text": "quest.rpgmod.first_road.farmer",
@@ -51,7 +75,8 @@
         "ask": "quest.rpgmod.first_road.farmer.ask",
         "lacking": "quest.rpgmod.first_road.farmer.lacking",
         "done": "quest.rpgmod.first_road.farmer.done"
-      }
+      },
+      "scene": "young_man_home"
     },
     {
       "text": "quest.rpgmod.first_road.kingdom",
@@ -59,7 +84,8 @@
       "event": "rpgmod:place_entered",
       "match": {
         "place": "plains_town"
-      }
+      },
+      "scene": "young_man_home"
     }
   ],
   "rewards": [

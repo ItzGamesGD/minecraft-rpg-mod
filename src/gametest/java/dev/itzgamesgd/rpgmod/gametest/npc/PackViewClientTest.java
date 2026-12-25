@@ -15,12 +15,12 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.GameType;
 
 /**
- * Decision 0035 in a real new 'RPG' world: by day both packs stand beside the road to the village, come at whoever
- * passes, and go back when that one gets away. Opt-in with {@code -Drpgmod.packview=true}.
+ * Decision 0035 in a real new 'RPG' world: by day the pack stands on the road to the village, comes at whoever
+ * passes, and goes back when that one gets away. Opt-in with {@code -Drpgmod.packview=true}.
  */
 public final class PackViewClientTest implements FabricClientGameTest {
-    /** Where the two packs are along the road, as their files say. */
-    private static final int[] PACKS = {175, 270};
+    /** Where the pack is along the road, as its file says. */
+    private static final int PACK = 270;
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -47,7 +47,7 @@ public final class PackViewClientTest implements FabricClientGameTest {
                 RpgWorldView.player(s).setGameMode(GameType.CREATIVE);
             });
             int shot = 1;
-            for (int at : PACKS) {
+            for (int at : new int[] {PACK}) {
                 stand(server, connection, road, at - 48);
                 RpgWorldView.shot(context, connection, "packview-0" + shot++ + "-from-afar");
                 List<BlockPos> pack = pack(context, server, road, at);
@@ -56,18 +56,18 @@ public final class PackViewClientTest implements FabricClientGameTest {
                 stand(server, connection, road, at - 13);
                 RpgWorldView.shot(context, connection, "packview-0" + shot++ + "-near");
             }
-            // One that can be hurt walks up to the second pack, and is chased; from there it gets away.
+            // One that can be hurt walks up to it, and is chased; from there it gets away.
             server.runOnServer(s -> RpgWorldView.player(s).setGameMode(GameType.SURVIVAL));
             // Step by step, at about the pace of someone walking: a bush may hide them from each other for a while.
-            int passed = PACKS[1] - 12;
+            int passed = PACK - 12;
             boolean chased = false;
-            for (; passed <= PACKS[1] + 12 && !chased; passed += 4) {
+            for (; passed <= PACK + 12 && !chased; passed += 4) {
                 stand(server, connection, road, passed);
                 context.waitTicks(20);
                 chased = server.computeOnServer(s -> goblins(s).stream().anyMatch(g -> g.getTarget() == RpgWorldView.player(s)));
             }
             if (!chased) throw new AssertionError("the pack let someone pass");
-            System.out.println("RPG_PACKVIEW seen " + (passed - 4 - PACKS[1]) + " blocks from the middle of the pack");
+            System.out.println("RPG_PACKVIEW seen " + (passed - 4 - PACK) + " blocks from the middle of the pack");
             // And reached, by someone who just stands there (decision 0042).
             boolean reached = false;
             for (int i = 0; i < 40 && !reached; i++) {
@@ -76,7 +76,7 @@ public final class PackViewClientTest implements FabricClientGameTest {
             }
             if (!reached) throw new AssertionError("the pack never came close");
             RpgWorldView.shot(context, connection, "packview-0" + shot + "-chased");
-            stand(server, connection, road, PACKS[1] - 60);
+            stand(server, connection, road, PACK - 60);
             context.waitTicks(300);
             double farthest = server.computeOnServer(s -> goblins(s).stream().filter(g -> g.getHomePosition().distToCenterSqr(g.position()) < 90 * 90)
                     .mapToDouble(g -> Math.sqrt(g.getHomePosition().distToCenterSqr(g.position()))).max().orElse(-1));

@@ -31,7 +31,7 @@ record Request(String name, Quest.Stage goal, Optional<Condition> when, List<Eff
         Fields fields = Fields.of(element, "request");
         Quest.Stage goal = Quest.stage(fields.get("goal"), "goal");
         if (!GOALS.contains(goal.event())) throw new IllegalArgumentException("a request cannot ask for " + goal.event());
-        if (!goal.effects().isEmpty() || goal.again().isPresent()) throw new IllegalArgumentException("a goal has no effects and no again");
+        if (!goal.effects().isEmpty() || goal.again().isPresent() || goal.scene().isPresent()) throw new IllegalArgumentException("a goal has no effects, no again and no scene");
         List<Effect> rewards = Rules.effects(fields.list("rewards"), fields.at("rewards"));
         if (rewards.isEmpty()) throw new IllegalArgumentException("a request without rewards");
         Request request = new Request(fields.text("name"), goal,

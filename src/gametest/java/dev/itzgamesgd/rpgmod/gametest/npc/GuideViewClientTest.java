@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.itzgamesgd.rpgmod.combat.moves.MoveLessons;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import dev.itzgamesgd.rpgmod.quest.Quests;
@@ -77,15 +78,17 @@ public final class GuideViewClientTest implements FabricClientGameTest {
             RpgWorldView.go(server, connection, village.column(-3, 88), 0, village.yaw(180), -6);
             RpgWorldView.shot(context, connection, "guideview-%02d-smoke".formatted(shot++));
             RpgWorldView.go(server, connection, village.column(0, 70), 0, village.yaw(180), 2);
+            // The road there with the young man is RoadViewClientTest's.
+            server.runOnServer(s -> QuestSkips.to(RpgWorldView.player(s), "first_road", 2));
             context.waitTicks(30);
-            expect(server, 0, false);
+            expect(server, 2, false);
             RpgWorldView.shot(context, connection, "guideview-%02d-before".formatted(shot++));
             // In on foot, as a player would.
             context.getInput().holdKey(o -> o.keyUp);
             context.waitTicks(50);
             context.getInput().releaseKey(o -> o.keyUp);
             context.waitTicks(16);
-            expect(server, 1, true);
+            expect(server, 3, true);
             context.takeScreenshot("guideview-%02d-unlocked".formatted(shot++));
 
             RpgWorldView.go(server, connection, village.column(3, 57), 0, village.yaw(180), 4);

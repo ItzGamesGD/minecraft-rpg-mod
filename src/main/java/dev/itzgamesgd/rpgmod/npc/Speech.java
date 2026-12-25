@@ -124,18 +124,24 @@ final class Speech {
         Listener listener = listener(player);
         Line line = news(player, voice.lines()).or(() -> smallTalk(player, voice)).orElse(null);
         if (line == null) return Optional.empty();
-        int now = player.level().getServer().getTickCount();
         Component text = line.to(player);
         if (line.when().isPresent()) listener.heard.add(line.text());
         listener.last.put(voice.id(), line);
-        if (listener.bubble != null) listener.bubble.discard();
-        int until = now + Mth.clamp(40 + 3 * text.getString().length(), 70, 140);
-        listener.bubble = new Bubble(player, voice.figure(), text, until);
-        player.level().addFreshEntity(listener.bubble);
-        listener.quietUntil = until + QUIET;
+        int until = show(player, voice.figure(), text);
         listener.spoken.put(voice.id(), until + SAME_AGAIN);
         voice.said().accept(line);
         return Optional.of(text);
+    }
+
+    /** Puts words over that head for this player, in place of any other. Returns the tick at which they go. */
+    int show(ServerPlayer player, Mannequin figure, Component text) {
+        Listener listener = listener(player);
+        if (listener.bubble != null) listener.bubble.discard();
+        int until = player.level().getServer().getTickCount() + Mth.clamp(40 + 3 * text.getString().length(), 70, 140);
+        listener.bubble = new Bubble(player, figure, text, until);
+        player.level().addFreshEntity(listener.bubble);
+        listener.quietUntil = until + QUIET;
+        return until;
     }
 
     /** The first line whose condition holds and that this player has not heard yet. */

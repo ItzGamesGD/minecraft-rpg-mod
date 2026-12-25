@@ -9,7 +9,9 @@ import dev.itzgamesgd.rpgmod.zone.layout.Trail;
 import dev.itzgamesgd.rpgmod.zone.structure.SiteStructure;
 import dev.itzgamesgd.rpgmod.zone.world.RegionBiomeSource;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -88,6 +90,12 @@ public final class RpgWorld implements RegionLookup, PlaceLookup, TrailLookup {
         int point = (int) Math.round(at / Trail.STEP);
         return layout.trails().stream().filter(t -> t.id().equals(trailId) && point < t.way().size()).findFirst()
                 .map(trail -> trail.beside(point, side)).map(p -> new BlockPos(p.blockX(), 0, p.blockZ()));
+    }
+
+    @Override
+    public OptionalInt along(MinecraftServer server, String trailId, double x, double z, double within) {
+        return layout(server).stream().flatMap(layout -> layout.trails().stream()).filter(t -> t.id().equals(trailId))
+                .map(trail -> trail.nearest(x, z, within)).filter(Objects::nonNull).mapToInt(spot -> (int) Math.round(spot.along() * Trail.STEP)).findFirst();
     }
 
     @Override

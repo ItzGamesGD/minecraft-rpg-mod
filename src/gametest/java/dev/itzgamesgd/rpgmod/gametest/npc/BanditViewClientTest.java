@@ -4,6 +4,7 @@ import dev.itzgamesgd.rpgmod.combat.boss.BossSites;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -53,7 +54,7 @@ public final class BanditViewClientTest implements FabricClientGameTest {
                 command(s, "execute as @a run rpgmod class choose swordsman");
                 command(s, "rpgmod moves unlock @a[limit=1]");
                 // The first two quests and the request of the third.
-                for (int i = 0; i < 10; i++) command(s, "rpgmod quest skip @a[limit=1]");
+                QuestSkips.to(RpgWorldView.player(s), "bandit_chief", 1);
                 command(s, "effect give @a minecraft:resistance infinite 4 true");
                 RpgWorldView.player(s).setGameMode(GameType.SPECTATOR);
             });

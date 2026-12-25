@@ -243,7 +243,7 @@
                 ],
                 "signs": [
                   { "at": 36, "text": "sign.rpgmod.road.village" },
-                  { "at": 130, "text": "sign.rpgmod.road.goblins" },
+                  { "at": 50, "text": "sign.rpgmod.road.goblins" },
                   { "at": 220, "text": "sign.rpgmod.road.arm" },
                   { "at": 315, "text": "sign.rpgmod.road.learn" },
                   { "at": 597, "text": "sign.rpgmod.road.hunting" }

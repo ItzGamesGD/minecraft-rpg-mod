@@ -31,7 +31,8 @@ import java.util.TreeSet;
  *       "count": 3,                                      // how many; only for kills, deliveries and dungeons, 1 if left out
  *       "lines": {"ask": "...", "lacking": "...", "done": "..."},
  *       "effects": [{"type": "rpgmod:unlock", "unlock": "bandit_request"}], // optional: what happens when the stage ends, see Rules
- *       "again": "quest.rpgmod.bandit_chief.again" }     // optional, kills only: the line after a fight was lost
+ *       "again": "quest.rpgmod.bandit_chief.again",      // optional, kills only: the line after a fight was lost
+ *       "scene": "chased_man" }                          // optional: who of the story is around meanwhile, a file of scenes (decision 0057)
  *   ],
  *   "rewards": [{"type": "rpgmod:give_money", "amount": 100}]   // effects too; once, after the last stage
  * }
@@ -44,6 +45,8 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
     static final String MOB_KILLED = "rpgmod:mob_killed";
     static final String DELIVERED = "rpgmod:delivered";
     static final String DUNGEON_CLEARED = "rpgmod:dungeon_cleared";
+    /** The person of that scene has turned up. */
+    static final String SCENE_BEGUN = "rpgmod:scene_begun";
     /** Not something that happens: the stage's {@code when} holds, however long it has. */
     static final String CONDITION = "rpgmod:condition";
 
@@ -64,6 +67,7 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
             MOB_KILLED, new Kind(Set.of("mob"), true, Set.of()),
             DELIVERED, new Kind(Set.of("npc", "material"), true, Set.of(ASK, LACKING, DONE)),
             DUNGEON_CLEARED, new Kind(Set.of("dungeon"), true, Set.of()),
+            SCENE_BEGUN, new Kind(Set.of("scene"), false, Set.of()),
             // The npc the stage points to says it until then.
             CONDITION, new Kind(Set.of(), false, Set.of(ASK)));
 
@@ -80,7 +84,7 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
     }
 
     public record Stage(String text, Target target, String event, Map<String, String> match, int count, Map<String, String> lines,
-                        Optional<Condition> when, List<Effect> effects, Optional<String> again) {
+                        Optional<Condition> when, List<Effect> effects, Optional<String> again, Optional<String> scene) {
         public Stage {
             effects = List.copyOf(effects);
             match = Map.copyOf(match);
@@ -121,17 +125,20 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
     /** Also what a guild request asks for (decision 0054). */
     static Stage stage(JsonElement element, String where) {
         JsonObject json = object(element, where);
-        only(json, Set.of("text", "target", "event", "match", "count", "lines", "when", "effects", "again"), where);
+        only(json, Set.of("text", "target", "event", "match", "count", "lines", "when", "effects", "again", "scene"), where);
         String event = text(json, "event", where);
         Kind kind = KINDS.get(event);
         if (kind == null) throw new IllegalArgumentException(where + " waits for unknown event " + event);
         if (!kind.counted && json.has("count")) throw new IllegalArgumentException(where + ": " + event + " has no count");
         if (!event.equals(MOB_KILLED) && json.has("again")) throw new IllegalArgumentException(where + ": " + event + " cannot be lost, so it has no again");
         if (event.equals(CONDITION) != json.has("when")) throw new IllegalArgumentException(where + ": when belongs to " + CONDITION + " and only there");
-        return new Stage(text(json, "text", where), target(json, where), event, exactly(json, "match", kind.match, where),
+        if (event.equals(SCENE_BEGUN) && json.has("scene")) throw new IllegalArgumentException(where + ": the scene it waits for is the one that is on");
+        Map<String, String> match = exactly(json, "match", kind.match, where);
+        return new Stage(text(json, "text", where), target(json, where), event, match,
                 json.has("count") ? positive(json.get("count"), where + ".count") : 1, exactly(json, "lines", kind.lines, where),
                 json.has("when") ? Optional.of(Rules.condition(json.get("when"), where + ".when")) : Optional.empty(), effects(json, "effects", where + ".effects"),
-                json.has("again") ? Optional.of(text(json, "again", where)) : Optional.empty());
+                json.has("again") ? Optional.of(text(json, "again", where)) : Optional.empty(),
+                json.has("scene") ? Optional.of(text(json, "scene", where)) : Optional.ofNullable(match.get("scene")));
     }
 
     private static Target target(JsonObject stage, String where) {

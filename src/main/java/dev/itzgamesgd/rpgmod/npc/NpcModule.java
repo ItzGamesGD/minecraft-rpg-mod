@@ -2,8 +2,11 @@ package dev.itzgamesgd.rpgmod.npc;
 
 import dev.itzgamesgd.rpgmod.core.NpcLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
+import dev.itzgamesgd.rpgmod.core.RaidLookup;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
+import dev.itzgamesgd.rpgmod.core.StoryLookup;
+import dev.itzgamesgd.rpgmod.core.TrailLookup;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -13,10 +16,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 
-/** NPCs placed in villages and the hub, and their dialogues (decision 0026), and the people without a name around them (0061). */
+/** NPCs placed in villages and the hub, and their dialogues (decision 0026), the people without a name around them (0061) and those of the story (0057). */
 public final class NpcModule implements RpgModule {
     private static volatile Npcs npcs;
     private static volatile Townsfolk townsfolk;
+    private static volatile Scenes scenes;
 
     @Override
     public String id() {
@@ -31,23 +35,27 @@ public final class NpcModule implements RpgModule {
         Townsfolk others = new Townsfolk(places, people, words);
         npcs = people;
         townsfolk = others;
+        Scenes story = new Scenes(places, services.require(TrailLookup.class), words, () -> services.find(StoryLookup.class), () -> services.find(RaidLookup.class));
+        scenes = story;
         services.register(NpcLookup.class, people);
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             people.tick(server);
             others.tick(server);
+            story.tick(server);
             words.tick(server);
         });
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> words.forget(listener.getPlayer().getUUID()));
         ServerLifecycleEvents.SERVER_STARTED.register(Townsfolk::begin);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             others.clear();
+            story.clear();
             words.clear();
         });
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> people.register(dispatcher));
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
             // Tags are not sent to clients, so only the server can tell who this is.
             if (hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer server)) return InteractionResult.PASS;
-            boolean answered = Npcs.idOf(entity).filter(id -> people.talk(server, id)).isPresent() || others.touched(server, entity);
+            boolean answered = Npcs.idOf(entity).filter(id -> people.talk(server, id)).isPresent() || others.touched(server, entity) || story.touched(server, entity);
             return answered ? InteractionResult.SUCCESS : InteractionResult.PASS;
         });
     }
@@ -55,6 +63,11 @@ public final class NpcModule implements RpgModule {
     /** The installed npcs, for tests. */
     public static Npcs npcs() {
         return npcs;
+    }
+
+    /** The people of the story, for tests. */
+    public static Scenes scenes() {
+        return scenes;
     }
 
     /** The people without a name, for tests. */

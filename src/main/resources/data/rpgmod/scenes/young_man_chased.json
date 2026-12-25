@@ -1,0 +1,28 @@
+{
+  "person": "young_man",
+  "move": {
+    "type": "come",
+    "far": 32,
+    "trail": "forest_road",
+    "start": {
+      "place": "forest_start",
+      "blocks": 55
+    }
+  },
+  "brings": {
+    "mobs": [
+      "rpgmod:mossear_goblin",
+      "rpgmod:mossear_goblin",
+      "rpgmod:mossear_goblin"
+    ],
+    "after": 30
+  },
+  "moving": [
+    "say.rpgmod.young_man.help.0",
+    "say.rpgmod.young_man.help.1"
+  ],
+  "there": [
+    "say.rpgmod.young_man.hides.0",
+    "say.rpgmod.young_man.hides.1"
+  ]
+}
