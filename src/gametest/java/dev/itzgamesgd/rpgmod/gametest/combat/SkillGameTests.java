@@ -34,8 +34,7 @@ public final class SkillGameTests {
         player.getInventory().clearContent();
         PlayerProfiles.of(server).reset(player.getUUID());
         ClassSelection.give(player, ClassSelection.current().choice().choose(server, player.getUUID(), "swordsman").kit());
-        // Above every arena of the boss tests, whose bosses and walls would be in the way.
-        BlockPos at = ctx.absolutePos(new BlockPos(3, 220, 3));
+        BlockPos at = ctx.absolutePos(new BlockPos(3, 80, 3));
         player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
         player.setNoGravity(true);
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
