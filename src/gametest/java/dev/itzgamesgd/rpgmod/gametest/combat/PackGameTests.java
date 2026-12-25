@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -150,6 +151,18 @@ public final class PackGameTests {
         ctx.assertTrue(goblin.canAttack(cow), "still near enough to its home");
         goblin.setHomeTo(cow.blockPosition().east(Goblin.CHASE + 2), 6);
         ctx.assertFalse(goblin.canAttack(cow), "too far from its home");
+        ctx.succeed();
+    }
+
+    /** Decision 0056: the same goblin, but stronger in one place. */
+    @GameTest
+    public void someAreTougherThanUsual(GameTestHelper ctx) {
+        Goblin goblin = ctx.spawnWithNoFreeWill(Goblins.type(Goblin.Kind.MOSSEAR), 1, 2, 1);
+        double health = goblin.getMaxHealth();
+        double damage = goblin.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        new Toughness(2, 1.5).apply(goblin);
+        ctx.assertTrue(goblin.getMaxHealth() == 2 * health && goblin.getHealth() == 2 * health, "twice the health, all of it: " + goblin.getHealth() + " of " + goblin.getMaxHealth());
+        ctx.assertTrue(Math.abs(goblin.getAttributeValue(Attributes.ATTACK_DAMAGE) - 1.5 * damage) < 1e-6, "half as much damage again");
         ctx.succeed();
     }
 }

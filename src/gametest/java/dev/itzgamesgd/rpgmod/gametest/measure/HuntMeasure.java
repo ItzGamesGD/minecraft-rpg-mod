@@ -108,7 +108,14 @@ final class HuntMeasure {
             }
             spend(player);
         });
+        noWindow(context);
+    }
+
+    /** Spending points opens the status window, which would swallow every key. */
+    static void noWindow(ClientGameTestContext context) {
         context.waitTicks(20);
+        context.setScreen(() -> null);
+        context.waitTicks(5);
     }
 
     static void spend(ServerPlayer player) {
@@ -174,10 +181,14 @@ final class HuntMeasure {
 
     private void dungeon(PlaceLookup.Anchor ground, String as) {
         for (int round = 0; round < 2; round++) {
+            // Nobody goes in out of a fight.
+            context.waitTicks(Vitals.REST_TICKS);
+            while (server.computeOnServer(s -> Status.current().vitals().fighting(RpgWorldView.player(s)))) {
+                fight(100);
+                context.waitTicks(Vitals.REST_TICKS / 5);
+            }
             start();
             long from = look().time;
-            // Nobody goes in out of a fight.
-            context.waitTicks(Vitals.REST_TICKS + 20);
             server.runOnServer(s -> {
                 ServerPlayer player = RpgWorldView.player(s);
                 player.setHealth(player.getMaxHealth());

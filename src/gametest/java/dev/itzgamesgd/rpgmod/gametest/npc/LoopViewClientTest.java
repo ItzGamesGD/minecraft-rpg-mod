@@ -12,8 +12,11 @@ import dev.itzgamesgd.rpgmod.client.zone.DungeonScreen;
 import dev.itzgamesgd.rpgmod.combat.boss.BossSites;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
+import dev.itzgamesgd.rpgmod.core.item.Materials;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
+import dev.itzgamesgd.rpgmod.gear.smithing.SmithingTrack;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import dev.itzgamesgd.rpgmod.waypoint.WaypointModule;
@@ -31,6 +34,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.level.GameType;
 
 /**
@@ -225,20 +229,33 @@ public final class LoopViewClientTest implements FabricClientGameTest {
 
     /** Up to the smith, his talk, his window, and these buttons one after the other with what each of them costs. */
     private void smith(String... buttons) {
+        // Before the window opens, as a player comes with what they found. The very first step is paid by the first quest.
+        if (!buttons[0].startsWith("+1 ")) server.runOnServer(s -> supply(RpgWorldView.player(s), buttons.length));
         talk(town, -47, -6, 90);
         ScreenClicks.click(context, "검을 강화할게요");
         window(SmithingScreen.class);
         for (String button : buttons) {
-            if (!button.startsWith("+1 ")) {
-                run("execute as @a run rpgmod smith supply");
-                context.waitTicks(10);
-            }
+            WeaponState before = weapon();
             ScreenClicks.click(context, button);
+            until(s -> !GearModule.smithing().state(RpgWorldView.player(s)).equals(before), button + " did nothing, the weapon is still " + before);
+            // For the window to show it.
             context.waitTicks(10);
         }
         shot("smith" + buttons[buttons.length - 1].replaceAll("[^0-9]", ""));
         context.setScreen(() -> null);
         context.waitTicks(5);
+    }
+
+    /** What the next steps of the weapon cost. */
+    private static void supply(ServerPlayer player, int steps) {
+        SmithingTrack track = GearModule.smithing().trackOf(player).orElseThrow();
+        WeaponState now = GearModule.smithing().state(player);
+        SmithingTrack.Tier tier = track.tier(now);
+        for (int i = 0; i < steps; i++) {
+            SmithingTrack.Cost cost = now.level() + i < tier.maxLevel() ? tier.next(now.level() + i).cost() : tier.breakthrough().orElseThrow().cost();
+            cost.money().forEach((id, count) -> PlayerProfiles.of(player.level().getServer()).update(player.getUUID(), p -> p.addMoney(id, count)));
+            cost.materials().forEach((id, count) -> player.getInventory().placeItemBackInInventory(Materials.stack(id, count), Prediction.SERVER_ONLY));
+        }
     }
 
     private void talk(PlaceLookup.Anchor place, int dx, int dz, float yaw) {
@@ -300,8 +317,12 @@ public final class LoopViewClientTest implements FabricClientGameTest {
                 "the objective should be " + stage + ", is " + server.computeOnServer(s -> QuestModule.quests().objective(RpgWorldView.player(s)).toString()));
     }
 
+    private WeaponState weapon() {
+        return server.computeOnServer(s -> GearModule.smithing().state(RpgWorldView.player(s)));
+    }
+
     private void weapon(int tier, int level) {
-        WeaponState now = server.computeOnServer(s -> GearModule.smithing().state(RpgWorldView.player(s)));
+        WeaponState now = weapon();
         if (!now.equals(new WeaponState(tier, level, false))) throw new AssertionError("the weapon should be tier " + tier + " +" + level + ", is " + now);
     }
 

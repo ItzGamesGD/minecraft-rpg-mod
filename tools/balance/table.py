@@ -10,8 +10,9 @@ import json
 from pathlib import Path
 
 DATA = Path(__file__).parents[2] / "src/main/resources/data/rpgmod"
-# Weapon steps from the start: minutes one lap around the hunting ground takes. From HuntMeasure.
-PACE = {0: 3.2, 3: 2.6, 6: 2.2, 10: 2.0}
+# Weapon steps from the start: how many the bot of HuntMeasure strikes down in a minute, looking for them included. It
+# hardly depends on the weapon: they are down in a few blows, and what takes time is the way to the next.
+PACE = {1: 12.4, 3: 11.2, 7: 12.8}
 # Minutes: waypoint, guild, smith and the way back to the first goblins; the dungeon with its way.
 TOWN, DUNGEON = 1.5, 3
 # What the way from the glade to the capital takes and brings (MeasureClientTest, road), with its quest.
@@ -65,6 +66,7 @@ def laps(request, fallen):
 
 def pace(step):
     known = sorted(PACE)
+    step = max(step, known[0])
     for a, b in zip(known, known[1:]):
         if step <= b:
             return PACE[a] + (PACE[b] - PACE[a]) * (step - a) / (b - a)
@@ -116,7 +118,7 @@ def main():
             else:
                 add(have, ground, around)
                 add(have, request)
-                minutes += TOWN + around * pace(step)
+                minutes += TOWN + around * sum(fallen.values()) / pace(step)
         add(have, need, -1)
         step += 1
         for quest, at in (("guild_start", 3), ("bandit_chief", 4), ("undercroft", 5), ("breakthrough", 11)):

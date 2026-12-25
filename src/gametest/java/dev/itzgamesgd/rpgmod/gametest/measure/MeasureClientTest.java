@@ -186,6 +186,7 @@ public final class MeasureClientTest implements FabricClientGameTest {
                 command("execute as @a run rpgmod smith set " + fight[0]);
                 command("rpgmod level set @a " + (fight.length > 4 ? fight[4] : "1"));
                 server.runOnServer(s -> HuntMeasure.spend(RpgWorldView.player(s)));
+                HuntMeasure.noWindow(context);
                 bossFight(Integer.parseInt(fight[0]), Integer.parseInt(fight[1]), fight.length > 2 ? Integer.parseInt(fight[2]) : 0,
                         fight.length > 3 ? Integer.parseInt(fight[3]) : 0, new Random(i));
             }
@@ -195,7 +196,7 @@ public final class MeasureClientTest implements FabricClientGameTest {
     /** What the kit has beside the weapon. */
     private ItemStack potion = ItemStack.EMPTY;
 
-    /** @param potions how many it carries; it drinks once it is down to 8 and no blow is on its way */
+    /** @param potions how many it carries; it drinks once it is down to two fifths and no blow is on its way */
     private void bossFight(int level, int skill, int men, int potions, Random luck) {
         Boss boss = server.computeOnServer(s -> {
             RpgWorldView.command(s, "kill @e[type=!minecraft:player]");
@@ -220,6 +221,7 @@ public final class MeasureClientTest implements FabricClientGameTest {
         boolean wasDown = false;
         float hurt = 0;
         float health = look(1).health;
+        float most = health;
         View view;
         BossView now;
         while (true) {
@@ -255,7 +257,7 @@ public final class MeasureClientTest implements FabricClientGameTest {
                 else context.waitTick();
                 continue;
             }
-            if (left > 0 && health <= 8 && now.into < 0 && !now.groggy) {
+            if (left > 0 && health <= most * 0.4 && now.into < 0 && !now.groggy) {
                 left--;
                 context.getInput().pressKey(InputConstants.KEY_2);
                 context.getInput().holdKeyFor(o -> o.keyUse, 19);
