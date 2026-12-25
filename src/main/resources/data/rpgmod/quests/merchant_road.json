@@ -98,7 +98,7 @@
       "when": {
         "type": "rpgmod:weapon_at_least",
         "tier": 0,
-        "level": 6
+        "level": 7
       },
       "lines": {
         "ask": "quest.rpgmod.merchant_road.upgrade.ask"

@@ -49,12 +49,12 @@
       "effects": [
         {
           "type": "rpgmod:give_money",
-          "amount": 700
+          "amount": 800
         },
         {
           "type": "rpgmod:give_material",
           "material": "iron_scrap",
-          "amount": 70
+          "amount": 140
         }
       ]
     },
@@ -67,7 +67,7 @@
       "when": {
         "type": "rpgmod:weapon_at_least",
         "tier": 0,
-        "level": 4
+        "level": 6
       },
       "lines": {
         "ask": "quest.rpgmod.village_nights.upgrade.ask"

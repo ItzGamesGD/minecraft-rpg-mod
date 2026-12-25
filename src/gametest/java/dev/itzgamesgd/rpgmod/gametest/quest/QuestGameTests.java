@@ -390,10 +390,10 @@ public final class QuestGameTests {
             NpcModule.npcs().talk(player, "guild_clerk");
             pages(ctx, player, 3, "3:0");
             expect(ctx, player, "4:0", "the clerk sends them to the smith");
-            GearModule.smithing().set(player, new WeaponState(6, false));
+            GearModule.smithing().set(player, new WeaponState(7, false));
         });
         ctx.runAfterDelay(140, () -> {
-            expect(ctx, player, "5:0", "+6 is enough");
+            expect(ctx, player, "5:0", "+7 is enough");
             enter(player, "forest_hideout");
             expect(ctx, player, "6:0", "the hideout is found");
             Entity chest = chest(ctx, "hideout_box");

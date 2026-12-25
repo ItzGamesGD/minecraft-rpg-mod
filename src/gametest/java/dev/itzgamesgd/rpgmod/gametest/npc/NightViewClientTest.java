@@ -169,7 +169,7 @@ public final class NightViewClientTest implements FabricClientGameTest {
         go(-2, -8, 180);
         chief("morning", 3);
         until("the smith is next", 100, () -> stage().equals("village_nights 3"));
-        server.runOnServer(s -> GearModule.smithing().set(player(s), new WeaponState(4, false)));
+        server.runOnServer(s -> GearModule.smithing().set(player(s), new WeaponState(6, false)));
         until("back to the chief", 100, () -> stage().equals("village_nights 4"));
         chief("back", 2);
         fight("second");

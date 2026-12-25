@@ -152,7 +152,7 @@ def main():
                 minutes += TOWN + around * sum(fallen.values()) / pace(step)
         add(have, need, -1)
         step += 1
-        for quest, at in (("guild_start", 3), ("bandit_chief", 3), ("undercroft", 3), ("village_nights 1", 3), ("village_nights 2", 4), ("merchant_road 1", 5), ("merchant_road 2", 6), ("stone_buyer", 7), ("spreading_stones", 7), ("breakthrough", 11)):
+        for quest, at in (("guild_start", 3), ("bandit_chief", 3), ("undercroft", 3), ("village_nights 1", 3), ("village_nights 2", 4), ("merchant_road 1", 5), ("merchant_road 2", 6), ("stone_buyer", 7), ("spreading_stones", 8), ("breakthrough", 11)):
             if step == at:
                 add(have, paid[quest])
                 if quest == "bandit_chief":
@@ -161,5 +161,56 @@ def main():
         print(f"{name:>13} {minutes:8.0f} {rounds:7} {level():6}   left " + ", ".join(f"{k} {v:.0f}" for k, v in have.items() if k != "xp"))
 
 
+# The fights of the story in their order: whom the player strikes down before that one, and what has paid by then, as
+# (quest, first stage, the stage after the last, whether its end pays as well).
+STORY = [
+    ("the kingdom", {"mossear_goblin": 25, "goblin_leader": 1}, [("first_road", 0, 99, True)]),
+    ("the bandit chief", "request", []),
+    ("the ruins", {"bandit_chief": 1, "bandit": 2}, [("guild_start", 0, 99, True), ("bandit_chief", 0, 99, True)]),
+    ("the first night", {"mossear_goblin": 6, "oliveear_goblin": 4}, [("undercroft", 0, 99, True)]),
+    ("the second night", 0, [("village_nights", 0, 3, False)]),
+    ("the cart", 1, [("village_nights", 3, 99, True)]),
+    ("the hideout", {"bandit": 8}, [("merchant_road", 0, 4, False)]),
+    ("the mercenary", {"bandit": 11, "bandit_deputy": 1}, [("merchant_road", 4, 99, True)]),
+    ("the spreading stones", {"stone_mercenary": 1}, [("stone_buyer", 0, 99, True)]),
+    ("the breakthrough", {"stonetouched_goblin": 8}, [("spreading_stones", 0, 99, True)]),
+]
+
+
+def story(share):
+    """How strong the weapon is before each fight, for someone who puts every coin into it and strikes down this share of who comes."""
+    steps, mobs, have, level = read("smithing/swordsman.json")["tiers"][0]["steps"], mob_gains(), {}, 0
+    nights = read("defences/forest_village.json")["nights"]
+    print(f"with {share:.0%} of the enemies struck down, the weapon before each fight:")
+    for name, enemies, paying in STORY:
+        if enemies == "request":
+            # The one request that the story asks for, and of those the one that pays the least.
+            asked = [gains(read(f"requests/{n}.json")["rewards"]) for n in ("outer_goblins", "inner_goblins", "many_goblins", "coin_pouches", "goblin_captain")]
+            add(have, min(asked, key=lambda r: r["gold"]))
+            enemies = {"mossear_goblin": 12 / share}
+        elif isinstance(enemies, int):
+            night, enemies = nights[enemies], {}
+            for mob in (m.split(":")[1] for w in night["waves"] for p in w["parties"] for m in p["mobs"]):
+                add(enemies, {mob: 1})
+        for mob, n in enemies.items():
+            add(have, mobs.get(f"rpgmod:{mob}", {}), n if n == 1 else n * share)
+        asks = None
+        for quest, first, last, ends in paying:
+            file = read(f"quests/{quest}.json")
+            add(have, gains([e for s in file["stages"][first:last] for e in s.get("effects", [])] + (file.get("rewards", []) if ends else [])))
+            if last < len(file["stages"]):
+                asks = file["stages"][last].get("when", {}).get("level")
+        while level < len(steps):
+            need = {**steps[level]["money"], **steps[level]["materials"]}
+            if any(have.get(k, 0) < v for k, v in need.items()):
+                break
+            add(have, need, -1)
+            level += 1
+        print(f"{name:>22}  +{level:<2} {f'asked for +{asks}' if asks else '':<14} left " + ", ".join(f"{k} {have.get(k, 0):.0f}" for k in ("gold", "iron_scrap", "steel")))
+
+
 if __name__ == "__main__":
     main()
+    for share in (1, 0.5):
+        print()
+        story(share)
