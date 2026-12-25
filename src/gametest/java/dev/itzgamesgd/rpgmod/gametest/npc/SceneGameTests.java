@@ -81,6 +81,20 @@ public final class SceneGameTests {
                 .thenSucceed();
     }
 
+    /** As when the player comes back into the game and they are at home already: there is nothing to say on the way. */
+    @GameTest(maxTicks = 400, skyAccess = true)
+    public void someoneMayHaveNothingToSayOnTheWay(GameTestHelper ctx) {
+        ServerPlayer player = player(ctx);
+        scenes().stage(player, JsonParser.parseString(CHASED.replaceAll("\"brings.*},\n", "\n").replace("\"moving\": [\"help\"], ", "")));
+        ctx.startSequence()
+                .thenWaitUntil(() -> ctx.assertTrue(said(player).equals("hides"), "he says " + said(player)))
+                .thenExecute(() -> {
+                    scenes().unstage(player);
+                    ctx.getLevel().getServer().getPlayerList().remove(player);
+                })
+                .thenSucceed();
+    }
+
     /** The next scene goes on with the same person from where he is, and someone who leaves the game takes him along. */
     @GameTest(maxTicks = 400, skyAccess = true)
     public void theSamePersonGoesOn(GameTestHelper ctx) {
