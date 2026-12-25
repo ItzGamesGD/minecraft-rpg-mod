@@ -8,6 +8,7 @@ import dev.itzgamesgd.rpgmod.core.RegionLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
+import dev.itzgamesgd.rpgmod.core.StoryLookup;
 import dev.itzgamesgd.rpgmod.core.TrailLookup;
 import dev.itzgamesgd.rpgmod.zone.barrier.Barriers;
 import dev.itzgamesgd.rpgmod.zone.dungeon.DungeonGate;
@@ -123,7 +124,7 @@ public final class ZoneModule implements RpgModule {
     /** Dungeons and what they need to hear of (decision 0055). */
     private static void dungeons(RpgServices services, RpgWorld world) {
         // Combat starts later than this.
-        Dungeons all = new Dungeons(world, () -> services.find(CombatLookup.class));
+        Dungeons all = new Dungeons(world, () -> services.find(CombatLookup.class), () -> services.find(StoryLookup.class));
         dungeons = all;
         services.register(DungeonLookup.class, all);
         ServerTickEvents.END_SERVER_TICK.register(all::tick);

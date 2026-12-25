@@ -6,12 +6,15 @@ import dev.itzgamesgd.rpgmod.core.CombatLookup;
 import dev.itzgamesgd.rpgmod.core.DungeonLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.StoryLookup;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.event.DungeonCleared;
+import dev.itzgamesgd.rpgmod.core.event.DungeonLost;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
+import dev.itzgamesgd.rpgmod.core.ui.Fades;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
@@ -73,6 +76,7 @@ public final class Dungeons implements DungeonLookup {
 
     private final PlaceLookup places;
     private final Supplier<Optional<CombatLookup>> combat;
+    private final Supplier<Optional<StoryLookup>> stories;
     private final DataFolder<Dungeon> dungeons = DataFolders.register("dungeons", (id, json) -> Dungeon.parse(json), Dungeons::check);
     private final ScreenType<DungeonView> window = RpgScreens.register(RpgIds.id("dungeon"), DungeonView.CODEC, this::pressed);
     /** Which gate each player last touched, and what its window showed them. */
@@ -83,9 +87,10 @@ public final class Dungeons implements DungeonLookup {
     private record Shown(String id, DungeonView view) {
     }
 
-    public Dungeons(PlaceLookup places, Supplier<Optional<CombatLookup>> combat) {
+    public Dungeons(PlaceLookup places, Supplier<Optional<CombatLookup>> combat, Supplier<Optional<StoryLookup>> stories) {
         this.places = places;
         this.combat = combat;
+        this.stories = stories;
     }
 
     private static void check(SortedMap<Identifier, Dungeon> files, Consumer<String> problem) {
@@ -93,8 +98,7 @@ public final class Dungeons implements DungeonLookup {
             dungeon.when().ifPresent(when -> when.check(text -> problem.accept(id + " " + text)));
             Rules.check(dungeon.rewards(), text -> problem.accept(id + " " + text));
             Rules.check(dungeon.first(), text -> problem.accept(id + " " + text));
-            dungeon.rooms().stream().flatMap(room -> room.waves().stream()).flatMap(List::stream).map(Dungeon.Enemy::mob).distinct()
-                    .filter(mob -> !BuiltInRegistries.ENTITY_TYPE.containsKey(mob)).forEach(mob -> problem.accept(id + " has unknown mob " + mob));
+            dungeon.mobs().filter(mob -> !BuiltInRegistries.ENTITY_TYPE.containsKey(mob)).forEach(mob -> problem.accept(id + " has unknown mob " + mob));
         });
     }
 
@@ -137,6 +141,11 @@ public final class Dungeons implements DungeonLookup {
     /** The run a player is in. */
     public Optional<DungeonRun> run(ServerPlayer player) {
         return runs.stream().filter(run -> run.members.contains(player.getUUID())).findFirst();
+    }
+
+    /** Whether this player's quest has them lose in there. */
+    boolean losesHere(ServerPlayer player, String id) {
+        return stories.get().flatMap(story -> story.losesIn(player)).filter(id::equals).isPresent();
     }
 
     private Optional<DungeonRun> waiting(String id) {
@@ -323,9 +332,30 @@ public final class Dungeons implements DungeonLookup {
     /** Someone got up again after dying. */
     public void respawned(ServerPlayer before, ServerPlayer player) {
         if (before.level().dimension() != DIMENSION) return;
+        DungeonRun lost = run(player).filter(run -> run.story() && losesHere(player, run.id)).orElse(null);
         run(player).ifPresent(run -> run.leave(player));
+        if (lost != null && wake(player, lost.dungeon.story().orElseThrow().wakes())) {
+            RpgEvents.post(new DungeonLost(player, lost.id));
+            return;
+        }
         bringOut(player);
         Notices.card(player, Notice.Look.DANGER, Component.translatable("message.rpgmod.dungeon.fell"), Component.translatable("message.rpgmod.dungeon.fell.again"));
+    }
+
+    /** Somebody has brought them there. False in a world without that place. */
+    private boolean wake(ServerPlayer player, Dungeon.Wakes wakes) {
+        ServerLevel level = player.level().getServer().overworld();
+        PlaceLookup.Anchor anchor = places.anchor(level.getServer(), wakes.place()).orElse(null);
+        if (anchor == null) return false;
+        change(player, record(player).in(""));
+        BlockPos column = anchor.column(wakes.at().x(), wakes.at().z());
+        level.getChunk(column);
+        BlockPos at = ground(level, column);
+        player.stopRiding();
+        player.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), anchor.yaw(wakes.yaw()), 0, true);
+        player.resetFallDistance();
+        Fades.show(player, 0, 25, 30);
+        return true;
     }
 
     /** Someone is back who was inside when they left, and their group is gone. */

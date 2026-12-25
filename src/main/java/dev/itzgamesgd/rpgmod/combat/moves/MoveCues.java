@@ -25,6 +25,8 @@ public enum MoveCues {
     DAZED(ParticleTypes.ELECTRIC_SPARK, 3, 0.25, null, 0, 0),
     /** A boss begins, or its second phase does. */
     ROAR(ParticleTypes.CLOUD, 20, 0.8, SoundEvents.RAVAGER_ROAR, 1.6F, 0.9F),
+    /** A blow that does not get through armor. */
+    BLOCKED(ParticleTypes.CRIT, 6, 0.25, SoundEvents.ANVIL_PLACE, 0.35F, 1.6F),
     /** A boss's gauge is full. */
     BROKEN(ParticleTypes.CRIT, 40, 0.6, SoundEvents.SHIELD_BREAK.value(), 1.2F, 0.7F);
 

@@ -32,7 +32,7 @@ import net.minecraft.network.chat.Component;
  *       "count": 3,                                      // how many; only for kills, deliveries and dungeons, 1 if left out
  *       "lines": {"ask": "...", "lacking": "...", "done": "..."},   // or a list, said one after the other
  *       "effects": [{"type": "rpgmod:unlock", "unlock": "bandit_request"}], // optional: what happens when the stage ends, see Rules
- *       "again": "quest.rpgmod.bandit_chief.again",      // optional, kills only: the line after a fight was lost
+ *       "again": "quest.rpgmod.bandit_chief.again",      // optional, kills and defences only: the line after a fight was lost
  *       "speaks_first": true,                            // optional, talks only: whoever is still beside them need not ask (decision 0068)
  *       "scene": "chased_man" }                          // optional: who of the story is around meanwhile, a file of scenes (decision 0057)
  *   ],
@@ -51,6 +51,10 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
     static final String SCENE_BEGUN = "rpgmod:scene_begun";
     /** Someone lay in wait, and the player has lost to them: a file of {@code ambushes}. */
     static final String AMBUSHED = "rpgmod:ambushed";
+    /** The player has fallen to what the story keeps in a dungeon (decision 0069). */
+    static final String DUNGEON_LOST = "rpgmod:dungeon_lost";
+    /** The player has stood by the people of a place through one of its nights: a file of {@code defences}, and which night. */
+    static final String DEFENDED = "rpgmod:defended";
     /** The player has looked into something: a file of {@code finds}. */
     static final String SEARCHED = "rpgmod:searched";
     /** Not something that happens: the stage's {@code when} holds, however long it has. */
@@ -65,20 +69,22 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
     private record Kind(Set<String> match, boolean counted, Set<String> lines) {
     }
 
-    private static final Map<String, Kind> KINDS = Map.of(
-            PLACE_ENTERED, new Kind(Set.of("place"), false, Set.of()),
-            REGION_ENTERED, new Kind(Set.of("region"), false, Set.of()),
-            TALKED_TO, new Kind(Set.of("npc"), false, Set.of(DONE)),
+    private static final Map<String, Kind> KINDS = Map.ofEntries(
+            Map.entry(PLACE_ENTERED, new Kind(Set.of("place"), false, Set.of())),
+            Map.entry(REGION_ENTERED, new Kind(Set.of("region"), false, Set.of())),
+            Map.entry(TALKED_TO, new Kind(Set.of("npc"), false, Set.of(DONE))),
             // An entity type, or a tag of them with '#'.
-            MOB_KILLED, new Kind(Set.of("mob"), true, Set.of()),
-            DELIVERED, new Kind(Set.of("npc", "material"), true, Set.of(ASK, LACKING, DONE)),
-            DUNGEON_CLEARED, new Kind(Set.of("dungeon"), true, Set.of()),
-            SCENE_BEGUN, new Kind(Set.of("scene"), false, Set.of()),
-            AMBUSHED, new Kind(Set.of("ambush"), false, Set.of()),
+            Map.entry(MOB_KILLED, new Kind(Set.of("mob"), true, Set.of())),
+            Map.entry(DELIVERED, new Kind(Set.of("npc", "material"), true, Set.of(ASK, LACKING, DONE))),
+            Map.entry(DUNGEON_CLEARED, new Kind(Set.of("dungeon"), true, Set.of())),
+            Map.entry(DUNGEON_LOST, new Kind(Set.of("dungeon"), false, Set.of())),
+            Map.entry(DEFENDED, new Kind(Set.of("defence", "night"), false, Set.of())),
+            Map.entry(SCENE_BEGUN, new Kind(Set.of("scene"), false, Set.of())),
+            Map.entry(AMBUSHED, new Kind(Set.of("ambush"), false, Set.of())),
             // What was in it.
-            SEARCHED, new Kind(Set.of("find"), false, Set.of(DONE)),
+            Map.entry(SEARCHED, new Kind(Set.of("find"), false, Set.of(DONE))),
             // The npc the stage points to says it until then. Without one there is nobody to say it.
-            CONDITION, new Kind(Set.of(), false, Set.of(ASK)));
+            Map.entry(CONDITION, new Kind(Set.of(), false, Set.of(ASK))));
 
     /** Where the arrow points: {@code "forest_village"}, {@code {"npc": "village_guard"}}, {@code {"dungeon": "goblin_undercroft"}}, {@code {"find": "bandit_box"}} or {@code {"trail": "forest_road", "at": 270}}. */
     public sealed interface Target {
@@ -147,11 +153,12 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
         Kind kind = KINDS.get(event);
         if (kind == null) throw new IllegalArgumentException(where + " waits for unknown event " + event);
         if (!kind.counted && json.has("count")) throw new IllegalArgumentException(where + ": " + event + " has no count");
-        if (!event.equals(MOB_KILLED) && json.has("again")) throw new IllegalArgumentException(where + ": " + event + " cannot be lost, so it has no again");
+        if (!event.equals(MOB_KILLED) && !event.equals(DEFENDED) && json.has("again")) throw new IllegalArgumentException(where + ": " + event + " cannot be lost, so it has no again");
         if (event.equals(CONDITION) != json.has("when")) throw new IllegalArgumentException(where + ": when belongs to " + CONDITION + " and only there");
         if (event.equals(SCENE_BEGUN) && json.has("scene")) throw new IllegalArgumentException(where + ": the scene it waits for is the one that is on");
         if (!event.equals(TALKED_TO) && json.has("speaks_first")) throw new IllegalArgumentException(where + ": speaks_first belongs to " + TALKED_TO + " and only there");
         Map<String, String> match = exactly(json, "match", kind.match, where);
+        if (event.equals(DEFENDED) && !match.get("night").matches("[1-9]")) throw new IllegalArgumentException(where + ".match.night must be from 1 to 9");
         Target target = target(json, where);
         Set<String> lines = event.equals(CONDITION) && !(target instanceof Target.Npc) ? Set.of() : kind.lines;
         return new Stage(text(json, "text", where), target, event, match,

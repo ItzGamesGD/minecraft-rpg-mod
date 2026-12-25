@@ -106,6 +106,13 @@ public final class Npcs implements NpcLookup {
         return npcs.get(RpgIds.id(npcId)).flatMap(npc -> places.anchor(server, npc.place()).map(anchor -> anchor.column(npc.dx(), npc.dz())));
     }
 
+    /** The one that stands at its place, if it is there now. */
+    Optional<Mannequin> figure(ServerLevel level, String id) {
+        return column(level.getServer(), id).flatMap(column -> level.getEntitiesOfClass(Mannequin.class,
+                new AABB(column.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ()))).inflate(4, 16, 4),
+                m -> idOf(m).filter(id::equals).isPresent()).stream().findFirst());
+    }
+
     /** Makes sure the npc stands at its place, if that part of the world is loaded. */
     void tick(MinecraftServer server) {
         if (server.getTickCount() % LOOK_EVERY_TICKS == 0) look(server);

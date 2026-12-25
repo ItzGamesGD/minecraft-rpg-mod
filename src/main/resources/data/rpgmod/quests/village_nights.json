@@ -1,0 +1,140 @@
+{
+  "category": "main",
+  "order": 35,
+  "name": "quest.rpgmod.village_nights",
+  "stages": [
+    {
+      "text": "quest.rpgmod.village_nights.ask",
+      "target": {
+        "npc": "village_chief"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "village_chief"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.village_nights.ask.done.0",
+          "quest.rpgmod.village_nights.ask.done.1",
+          "quest.rpgmod.village_nights.ask.done.2"
+        ]
+      }
+    },
+    {
+      "text": "quest.rpgmod.village_nights.night_1",
+      "target": "forest_village",
+      "event": "rpgmod:defended",
+      "match": {
+        "defence": "forest_village",
+        "night": 1
+      },
+      "again": "quest.rpgmod.village_nights.night_1.again"
+    },
+    {
+      "text": "quest.rpgmod.village_nights.morning",
+      "target": {
+        "npc": "village_chief"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "village_chief"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.village_nights.morning.done.0",
+          "quest.rpgmod.village_nights.morning.done.1",
+          "quest.rpgmod.village_nights.morning.done.2"
+        ]
+      },
+      "effects": [
+        {
+          "type": "rpgmod:give_money",
+          "amount": 450
+        },
+        {
+          "type": "rpgmod:give_material",
+          "material": "iron_scrap",
+          "amount": 25
+        }
+      ]
+    },
+    {
+      "text": "quest.rpgmod.village_nights.upgrade",
+      "target": {
+        "npc": "royal_smith"
+      },
+      "event": "rpgmod:condition",
+      "when": {
+        "type": "rpgmod:weapon_at_least",
+        "tier": 0,
+        "level": 4
+      },
+      "lines": {
+        "ask": "quest.rpgmod.village_nights.upgrade.ask"
+      }
+    },
+    {
+      "text": "quest.rpgmod.village_nights.back",
+      "target": {
+        "npc": "village_chief"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "village_chief"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.village_nights.back.done.0",
+          "quest.rpgmod.village_nights.back.done.1"
+        ]
+      }
+    },
+    {
+      "text": "quest.rpgmod.village_nights.night_2",
+      "target": "forest_village",
+      "event": "rpgmod:defended",
+      "match": {
+        "defence": "forest_village",
+        "night": 2
+      },
+      "again": "quest.rpgmod.village_nights.night_2.again"
+    },
+    {
+      "text": "quest.rpgmod.village_nights.thanks",
+      "target": {
+        "npc": "village_chief"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "village_chief"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.village_nights.thanks.done.0",
+          "quest.rpgmod.village_nights.thanks.done.1",
+          "quest.rpgmod.village_nights.thanks.done.2"
+        ]
+      }
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 250
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 700
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": 40
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 10
+    }
+  ]
+}

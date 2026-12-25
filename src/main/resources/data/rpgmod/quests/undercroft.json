@@ -21,17 +21,17 @@
       "speaks_first": true
     },
     {
-      "text": "quest.rpgmod.undercroft.clear",
+      "text": "quest.rpgmod.undercroft.search",
       "target": {
         "dungeon": "goblin_undercroft"
       },
-      "event": "rpgmod:dungeon_cleared",
+      "event": "rpgmod:dungeon_lost",
       "match": {
         "dungeon": "goblin_undercroft"
       }
     },
     {
-      "text": "quest.rpgmod.undercroft.report",
+      "text": "quest.rpgmod.undercroft.wake",
       "target": {
         "npc": "guild_clerk"
       },
@@ -40,7 +40,30 @@
         "npc": "guild_clerk"
       },
       "lines": {
-        "done": "quest.rpgmod.undercroft.report.done"
+        "done": [
+          "quest.rpgmod.undercroft.wake.done.0",
+          "quest.rpgmod.undercroft.wake.done.1",
+          "quest.rpgmod.undercroft.wake.done.2"
+        ]
+      },
+      "speaks_first": true
+    },
+    {
+      "text": "quest.rpgmod.undercroft.smith",
+      "target": {
+        "npc": "royal_smith"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "royal_smith"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.undercroft.smith.done.0",
+          "quest.rpgmod.undercroft.smith.done.1",
+          "quest.rpgmod.undercroft.smith.done.2",
+          "quest.rpgmod.undercroft.smith.done.3"
+        ]
       }
     }
   ],

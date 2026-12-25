@@ -11,6 +11,7 @@ import dev.itzgamesgd.rpgmod.core.TrailLookup;
 import dev.itzgamesgd.rpgmod.core.VoiceLookup;
 import dev.itzgamesgd.rpgmod.core.ui.HudType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
@@ -24,6 +25,7 @@ public final class NpcModule implements RpgModule {
     private static volatile Npcs npcs;
     private static volatile Townsfolk townsfolk;
     private static volatile Scenes scenes;
+    private static volatile Defences defences;
     private static volatile Speech speech;
 
     @Override
@@ -43,26 +45,35 @@ public final class NpcModule implements RpgModule {
         Scenes story = new Scenes(places, services.require(TrailLookup.class), words, () -> services.find(StoryLookup.class), () -> services.find(RaidLookup.class),
                 () -> services.find(CombatLookup.class));
         scenes = story;
+        Defences nights = new Defences(places, people, others, words, () -> services.find(StoryLookup.class), () -> services.find(RaidLookup.class));
+        defences = nights;
         services.register(NpcLookup.class, people);
         services.register(VoiceLookup.class, words);
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             people.tick(server);
             others.tick(server);
             story.tick(server);
+            nights.tick(server);
             words.tick(server);
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> words.forget(listener.getPlayer().getUUID()));
+        ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> {
+            nights.forget(listener.getPlayer());
+            words.forget(listener.getPlayer().getUUID());
+        });
+        ServerPlayerEvents.AFTER_RESPAWN.register((before, player, alive) -> nights.respawned(player));
         ServerLifecycleEvents.SERVER_STARTED.register(Townsfolk::begin);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             others.clear();
             story.clear();
+            nights.clear();
             words.clear();
         });
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> people.register(dispatcher));
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
             // Tags are not sent to clients, so only the server can tell who this is.
             if (hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer server)) return InteractionResult.PASS;
-            boolean answered = Npcs.idOf(entity).filter(id -> people.talk(server, id)).isPresent() || others.touched(server, entity) || story.touched(server, entity);
+            boolean answered = Npcs.idOf(entity).filter(id -> people.talk(server, id)).isPresent() || others.touched(server, entity) || story.touched(server, entity)
+                    || nights.touched(server, entity);
             return answered ? InteractionResult.SUCCESS : InteractionResult.PASS;
         });
     }
@@ -84,6 +95,11 @@ public final class NpcModule implements RpgModule {
     /** The people of the story, for tests. */
     public static Scenes scenes() {
         return scenes;
+    }
+
+    /** The nights in which a place is fought for, for tests. */
+    public static Defences defences() {
+        return defences;
     }
 
     /** The people without a name, for tests. */

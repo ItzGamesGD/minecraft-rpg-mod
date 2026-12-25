@@ -1,0 +1,13 @@
+{
+  "strike_ticks": 16,
+  "swing_ticks": 32,
+  "reach": 3.0,
+  "armor": {
+    "opens_to": {
+      "type": "rpgmod:weapon_at_least",
+      "tier": 1,
+      "level": 0
+    },
+    "heavy_after": 30
+  }
+}

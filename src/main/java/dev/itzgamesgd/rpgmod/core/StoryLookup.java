@@ -10,4 +10,18 @@ public interface StoryLookup {
 
     /** Who lies in wait for the player now: a file of {@code ambushes}, or empty if nobody does (decision 0067). */
     Optional<String> ambush(ServerPlayer player);
+
+    /** The dungeon in which the player is about to lose: its last room holds whom the story put there (decision 0069). */
+    Optional<String> losesIn(ServerPlayer player);
+
+    /**
+     * @param defence a file of {@code defences}
+     * @param night   which of its nights is next, counted from 1
+     * @param now     whether that is what the player is doing now
+     */
+    record Watch(String defence, int night, boolean now) {
+    }
+
+    /** The place whose people the player's quest has them stand by, from the quest's first stage to its last (decision 0069). */
+    Optional<Watch> watch(ServerPlayer player);
 }
