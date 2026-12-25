@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.combat.pack;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.itzgamesgd.rpgmod.core.Toughness;
 import dev.itzgamesgd.rpgmod.core.data.Fields;
 import dev.itzgamesgd.rpgmod.core.data.Json;
 import dev.itzgamesgd.rpgmod.core.rule.Condition;
@@ -27,6 +28,7 @@ import net.minecraft.resources.Identifier;
  *
  *   "spread": 4,                             // how far from that spot they stand and stroll
  *   "mobs": {"rpgmod:mossear_goblin": 3},    // who, and how many
+ *   "tougher": {"health": 2, "damage": 1.3}, // optional: times what these mobs usually have
  *   "respawn_seconds": 180,                  // after the last one fell, the fallen come back
  *   "when": {"type": "..."}                  // optional: only for players of whom this is true
  * }
@@ -35,7 +37,7 @@ import net.minecraft.resources.Identifier;
  * @param members one entry for each mob
  * @param when    for everybody else they are not there, unless someone they are there for is around
  */
-public record Pack(Spot spot, int spread, List<Identifier> members, int respawnSeconds, Optional<Condition> when) {
+public record Pack(Spot spot, int spread, List<Identifier> members, Toughness toughness, int respawnSeconds, Optional<Condition> when) {
     private static final int MOST = 12;
 
     public sealed interface Spot {
@@ -68,7 +70,7 @@ public record Pack(Spot spot, int spread, List<Identifier> members, int respawnS
             for (int i = 0; i < count; i++) members.add(Identifier.parse(mob.getKey()));
         }
         Optional<Condition> when = fields.has("when") ? Optional.of(Rules.condition(fields.get("when"), fields.at("when"))) : Optional.empty();
-        Pack pack = new Pack(spot(fields), fields.whole("spread", 1, 16), members, fields.whole("respawn_seconds", 1, 100_000), when);
+        Pack pack = new Pack(spot(fields), fields.whole("spread", 1, 16), members, Toughness.parse(fields), fields.whole("respawn_seconds", 1, 100_000), when);
         fields.end();
         return pack;
     }

@@ -5,6 +5,7 @@ import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.combat.skill.SkillBar;
 import dev.itzgamesgd.rpgmod.combat.skill.Skills;
 import dev.itzgamesgd.rpgmod.combat.status.Status;
+import dev.itzgamesgd.rpgmod.combat.status.Vitals;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.Stat;
 import dev.itzgamesgd.rpgmod.core.event.MobKilled;
@@ -27,6 +28,7 @@ import java.util.TreeMap;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
@@ -104,12 +106,24 @@ final class HuntMeasure {
                 GearModule.runes().give(player, as[3]);
                 GearModule.runes().wear(player, as[3]);
             }
-            Stat[] order = {Stat.ATTACK, Stat.HEALTH, Stat.ATTACK, Stat.HEALTH, Stat.ATTACK, Stat.DEFENSE};
-            for (int i = 0; i < 100; i++) Status.current().screen().handler().handle(player, Status.SPEND, order[i % order.length].id());
-            for (int i = 0; i < 40; i++) Skills.current().spend(player, i % 2);
-            player.setHealth(player.getMaxHealth());
+            spend(player);
         });
         context.waitTicks(20);
+    }
+
+    static void spend(ServerPlayer player) {
+        Stat[] order = {Stat.ATTACK, Stat.HEALTH, Stat.ATTACK, Stat.HEALTH, Stat.ATTACK, Stat.DEFENSE};
+        for (int i = 0; i < 100; i++) Status.current().screen().handler().handle(player, Status.SPEND, order[i % order.length].id());
+        for (int i = 0; i < 40; i++) Skills.current().spend(player, i % 2);
+        player.setHealth(player.getMaxHealth());
+    }
+
+    /** Whether the skill in this slot can be used now. */
+    static boolean ready(ServerPlayer player, int slot) {
+        List<SkillBar.Slot> slots = Skills.current().bar(player).map(SkillBar::slots).orElse(List.of());
+        if (slot >= slots.size()) return false;
+        SkillBar.Slot at = slots.get(slot);
+        return at.level() == 0 && at.readyAt() <= player.level().getGameTime() && at.mana() <= Status.current().vitals().mana(player);
     }
 
     private void start() {
@@ -131,9 +145,13 @@ final class HuntMeasure {
             int[] next = CLEARINGS[at];
             // Whoever is hurt waits a little before the next ones.
             long rest = look().time;
-            while (look().health < look().most * 0.55) context.waitTicks(10);
+            for (Eyes now = look(); now.health < now.most * 0.55; now = look()) {
+                if (now.target && now.distance < 8) fight(200);
+                else context.waitTicks(10);
+            }
             resting += look().time - rest;
             context.waitTicks((int) (Math.max(0, Math.hypot(next[0] - stood[0], next[1] - stood[1]) - 9) / PACE * 20));
+            if (look().health <= 0) fight(1);
             to(ground.column(next[0], next[1] + 7));
             stood = new double[] {next[0], next[1]};
             context.waitTicks(4);
@@ -158,6 +176,8 @@ final class HuntMeasure {
         for (int round = 0; round < 2; round++) {
             start();
             long from = look().time;
+            // Nobody goes in out of a fight.
+            context.waitTicks(Vitals.REST_TICKS + 20);
             server.runOnServer(s -> {
                 ServerPlayer player = RpgWorldView.player(s);
                 player.setHealth(player.getMaxHealth());
@@ -208,7 +228,8 @@ final class HuntMeasure {
             if (now.health <= 0) {
                 deaths++;
                 walk(false);
-                context.waitFor(c -> c.gui.screen() != null);
+                context.waitFor(c -> c.gui.screen() instanceof DeathScreen);
+                context.waitTicks(25);
                 context.runOnClient(c -> c.player.respawn());
                 context.waitFor(c -> c.player != null && c.player.isAlive() && c.gui.screen() == null);
                 context.runOnClient(c -> c.player.getInventory().setSelectedSlot(0));
@@ -236,7 +257,7 @@ final class HuntMeasure {
         }
     }
 
-    private final int skill = Integer.getInteger("rpgmod.measure.skill", 30);
+    private final int skill = Integer.getInteger("rpgmod.measure.skill", 50);
 
     private static int[] purse(MinecraftServer s) {
         ServerPlayer player = RpgWorldView.player(s);
@@ -249,15 +270,11 @@ final class HuntMeasure {
             List<Goblin> goblins = player.level().getEntitiesOfClass(Goblin.class, player.getBoundingBox().inflate(15, 6, 15), Goblin::isAlive);
             Goblin nearest = goblins.stream().min(Comparator.comparingDouble(e -> e.distanceTo(player))).orElse(null);
             long time = player.level().getGameTime();
-            List<SkillBar.Slot> slots = Skills.current().bar(player).map(SkillBar::slots).orElse(List.of());
-            int mana = Status.current().vitals().mana(player);
-            boolean[] ready = new boolean[2];
-            for (int i = 0; i < Math.min(2, slots.size()); i++) ready[i] = slots.get(i).level() == 0 && slots.get(i).readyAt() <= time && slots.get(i).mana() <= mana;
             int near = (int) goblins.stream().filter(e -> e.distanceTo(player) < 3).count();
             return nearest == null
                     ? new Eyes(player.getX(), player.getY(), player.getZ(), player.getHealth(), player.getMaxHealth(), 0, false, 0, 0, 0, 99, false, 0, 0, false, false, time)
                     : new Eyes(player.getX(), player.getY(), player.getZ(), player.getHealth(), player.getMaxHealth(), player.getAttackStrengthScale(0), true, nearest.getX(),
-                            nearest.getY() + nearest.getBbHeight() * 0.6, nearest.getZ(), nearest.distanceTo(player), nearest.windingUp(), nearest.strikeTicks(), near, ready[0], ready[1], time);
+                            nearest.getY() + nearest.getBbHeight() * 0.6, nearest.getZ(), nearest.distanceTo(player), nearest.windingUp(), nearest.strikeTicks(), near, ready(player, 0), ready(player, 1), time);
         });
     }
 

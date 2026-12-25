@@ -82,6 +82,7 @@ public final class PackKeeper {
         mob.setPersistenceRequired();
         if (mob instanceof Goblin goblin) goblin.belongTo(home.atY(road.getY()), pack.spread() + 2);
         else mob.setHomeTo(home.atY(road.getY()), pack.spread() + 2);
+        pack.toughness().apply(mob);
         mob.addTag(TAG);
         // First, so that it is not taken for a stray as it joins the world.
         standing.put(member, mob);

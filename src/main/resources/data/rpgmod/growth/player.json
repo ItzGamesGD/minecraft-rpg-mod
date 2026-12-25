@@ -1,5 +1,5 @@
 {
-  "experience": [30, 50, 80, 120, 170, 230, 300, 380, 470],
+  "experience": [30, 50, 100, 180, 280, 400, 540, 700, 880],
   "points_per_level": 3,
   "skill_points_per_level": 1,
   "stats": {

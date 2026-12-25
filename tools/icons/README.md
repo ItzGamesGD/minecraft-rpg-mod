@@ -10,13 +10,14 @@ python tools/icons/build.py --preview out.png  # 모두 늘어놓은 그림만
 
 | 그림 | 자리 | 쓸 때의 이름 |
 |---|---|---|
-| 아이콘 15개 | `assets/rpgmod/textures/gui/sprites/icon/` | `rpgmod:icon/gold`처럼 |
+| 아이콘 19개 | `assets/rpgmod/textures/gui/sprites/icon/` | `rpgmod:icon/gold`처럼 |
 | 검 5개 | `assets/rpgmod/textures/item/` | `rpgmod:item/swordsman_sword_fire_1`처럼 |
 
 ![모든 아이콘과 검](../../docs/자료/디자인-작업/아이콘과-검.jpg)
 
 - 룬의 속성은 가운데 그림과 바탕색으로 구별합니다. 불은 불꽃과 붉은색, 번개는 번개 모양과 보라색입니다.
 - 룬의 등급은 테두리로 구별합니다. I은 모서리를 깎은 회색 돌, II는 뾰족한 금테입니다.
+- 룬을 장착하면 스킬 아이콘도 그 속성의 색으로 바뀝니다. 모양은 같고 날의 색만 다릅니다.
 - 스킬 아이콘의 오른쪽 아래에는 화면에서 키 글자가 겹칩니다. 알아보는 데 꼭 필요한 부분은 왼쪽 위에 둡니다.
 - 검은 자루가 모두 같은 자리에 있어 룬을 바꿔도 손에서 움직이지 않습니다. 날과 날밑만 달라집니다.
 - 아이콘은 글자 하나가 픽셀 하나입니다. 숫자는 그 그림의 색, `b`~`f`는 금, `B`~`F`는 강철, `v`~`z`는 돌, `l`~`o`는 가죽이고, 뒤로 갈수록 밝습니다. 어두운 테두리는 저절로 붙습니다.

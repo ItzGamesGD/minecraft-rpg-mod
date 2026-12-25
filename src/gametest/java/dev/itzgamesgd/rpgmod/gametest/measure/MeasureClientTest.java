@@ -7,6 +7,7 @@ import dev.itzgamesgd.rpgmod.combat.boss.Bosses;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
 import dev.itzgamesgd.rpgmod.combat.pack.PackKeeper;
+import dev.itzgamesgd.rpgmod.combat.status.Status;
 import dev.itzgamesgd.rpgmod.core.event.MobKilled;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.item.Currencies;
@@ -48,7 +49,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * (or only {@code -Drpgmod.measure.level}), trading blows
  * or parrying. {@code -Drpgmod.measure=road}: from the glade to the capital in {@code -Drpgmod.measure.minutes}
  * (default 20; 0 walks straight there), and what it earned on the way. {@code -Drpgmod.measure=boss}: whether it beats
- * the bandit chief, once for each {@code <weapon level>:<skill>[:<men>[:<potions>]]} of {@code -Drpgmod.measure.fights}; so many
+ * the bandit chief, once for each {@code <weapon level>:<skill>[:<men>[:<potions>[:<level>]]]} of {@code -Drpgmod.measure.fights}; so many
  * men at the start, and as many as the file says in the second phase. Skill is how many
  * percent of the attacks it answers in time; with 0 it only trades blows, with -1 it stands still (decision 0038).
  * {@code -Drpgmod.measure=play}: what a player of a certain strength gets out of the goblin hunting ground and how the
@@ -174,7 +175,7 @@ public final class MeasureClientTest implements FabricClientGameTest {
 
     // ---- the boss
 
-    private record BossView(double x, double z, boolean alive, float health, BossAction action, int into, boolean groggy) {
+    private record BossView(double x, double z, boolean alive, float health, BossAction action, int into, boolean groggy, boolean dash, boolean area) {
     }
 
     private void boss(String[] fights) {
@@ -183,6 +184,8 @@ public final class MeasureClientTest implements FabricClientGameTest {
             for (int i = 0; i < fights.length; i++) {
                 String[] fight = fights[i].split(":");
                 command("execute as @a run rpgmod smith set " + fight[0]);
+                command("rpgmod level set @a " + (fight.length > 4 ? fight[4] : "1"));
+                server.runOnServer(s -> HuntMeasure.spend(RpgWorldView.player(s)));
                 bossFight(Integer.parseInt(fight[0]), Integer.parseInt(fight[1]), fight.length > 2 ? Integer.parseInt(fight[2]) : 0,
                         fight.length > 3 ? Integer.parseInt(fight[3]) : 0, new Random(i));
             }
@@ -198,7 +201,8 @@ public final class MeasureClientTest implements FabricClientGameTest {
             RpgWorldView.command(s, "kill @e[type=!minecraft:player]");
             ServerPlayer player = RpgWorldView.player(s);
             player.teleportTo(s.overworld(), 0.5, 101, -7.5, java.util.Set.of(), 0, 0, true);
-            player.setHealth(20);
+            player.setHealth(player.getMaxHealth());
+            Status.current().vitals().setMana(player, 1000);
             if (potion.isEmpty()) for (ItemStack stack : player.getInventory()) if (stack.is(Items.POTION)) potion = stack.copy();
             player.getInventory().setItem(1, potion.copyWithCount(potions));
             Boss made = Bosses.banditChief().spawn(s.overworld(), new BlockPos(0, 101, 0), EntitySpawnReason.COMMAND);
@@ -215,12 +219,13 @@ public final class MeasureClientTest implements FabricClientGameTest {
         int downs = 0;
         boolean wasDown = false;
         float hurt = 0;
-        float health = 20;
+        float health = look(1).health;
         View view;
         BossView now;
         while (true) {
             view = look(1);
-            now = server.computeOnServer(s -> new BossView(boss.getX(), boss.getZ(), boss.isAlive(), boss.getHealth(), boss.action(), boss.attackTicks(), boss.staggered()));
+            now = server.computeOnServer(s -> new BossView(boss.getX(), boss.getZ(), boss.isAlive(), boss.getHealth(), boss.action(), boss.attackTicks(), boss.staggered(),
+                    HuntMeasure.ready(RpgWorldView.player(s), 0), HuntMeasure.ready(RpgWorldView.player(s), 1)));
             hurt += Math.max(0, health - view.health);
             health = view.health;
             if (now.groggy && !wasDown) downs++;
@@ -277,7 +282,10 @@ public final class MeasureClientTest implements FabricClientGameTest {
                 continue;
             }
             walk(distance > 2.4);
-            if (distance < 3 && view.charge >= 1 && (until > 8 || skill == 0)) context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            if (distance < 3 && until > 10 && (now.dash || now.area)) {
+                context.getInput().pressKey(now.dash ? InputConstants.KEY_Z : InputConstants.KEY_X);
+                context.waitTicks(4);
+            } else if (distance < 3 && view.charge >= 1 && (until > 8 || skill == 0)) context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             else context.waitTick();
         }
         walk(false);

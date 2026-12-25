@@ -551,14 +551,15 @@ def preview(path):
         sheet.paste(big, (x, y), big)
 
     for i, icon in enumerate(icons):
-        put(icon, 24 + i % 9 * 138, 20 + i // 9 * 150, 8)
+        put(icon, 24 + i % 10 * 124, 20 + i // 10 * 150, 7)
     for i, sword in enumerate(swords):
         put(sword, 24 + i * 250, 330, 7)
     y = 580
     for zoom in (1, 2, 3):
         for i, icon in enumerate(icons):
-            put(slot, 24 + i * (24 * zoom + 4), y, zoom)
-            put(icon, 24 + i * (24 * zoom + 4) + 4 * zoom, y + 4 * zoom, zoom)
+            x = 24 + i * (24 * zoom + (4 if zoom < 3 else -6))
+            put(slot, x, y, zoom)
+            put(icon, x + 4 * zoom, y + 4 * zoom, zoom)
         y += 24 * zoom + 10
     for i, ground in enumerate(((30, 22, 17), (92, 132, 68), (146, 186, 232), (52, 54, 60))):
         sheet.paste(ground, (i * 320, y, i * 320 + 320, 900))

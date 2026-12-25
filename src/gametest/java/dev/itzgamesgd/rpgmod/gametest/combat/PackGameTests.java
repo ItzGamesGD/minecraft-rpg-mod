@@ -6,6 +6,7 @@ import dev.itzgamesgd.rpgmod.combat.pack.Pack;
 import dev.itzgamesgd.rpgmod.combat.pack.PackKeeper;
 import dev.itzgamesgd.rpgmod.combat.pack.PackMemory;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.Toughness;
 import java.util.List;
 import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 /** Decision 0035: when a pack stands beside its road and when it does not. The players are only distances here. */
 public final class PackGameTests {
     private static final Pack PACK = new Pack(new Pack.Roadside("none", 0, 0), 2, List.of(RpgIds.id("mossear_goblin"), RpgIds.id("mossear_goblin"),
-            RpgIds.id("oliveear_goblin")), 2, java.util.Optional.empty());
+            RpgIds.id("oliveear_goblin")), Toughness.USUAL, 2, java.util.Optional.empty());
 
     /** A pack with a keeper of its own. The real one knows nothing about it, so its deaths are told by hand. */
     private record Scene(GameTestHelper ctx, String id, PackKeeper keeper, BlockPos home) {
