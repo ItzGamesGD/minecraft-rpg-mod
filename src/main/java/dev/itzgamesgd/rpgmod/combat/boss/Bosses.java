@@ -19,7 +19,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 
-/** The bosses' entity types and files. The bandit chief comes out at his own place ({@link BossSites}), the goblin leader because a scene brings it. */
+/** The bosses' entity types and files. The bandit chief comes out at his own place ({@link BossSites}), the others because the story brings them. */
 public final class Bosses {
     /** What a boss has besides its file: a body and a voice. */
     public enum Kind {
@@ -27,7 +27,9 @@ public final class Bosses {
         /** The first boss of the story (decision 0058). A violet stone sticks in its chest. */
         GOBLIN_LEADER("goblin_leader", 0.9F, 2.1F, SoundEvents.PIGLIN_HURT, SoundEvents.PIGLIN_DEATH),
         /** The knight of the training yard, who fights like a boss but only to teach (decision 0063). */
-        SPARRING_KNIGHT("sparring_knight", 0.7F, 2.0F, SoundEvents.VINDICATOR_HURT, SoundEvents.VINDICATOR_DEATH);
+        SPARRING_KNIGHT("sparring_knight", 0.7F, 2.0F, SoundEvents.VINDICATOR_HURT, SoundEvents.VINDICATOR_DEATH),
+        /** Whom the buyer of the violet stones brought along. Halfway through the fight they grow out of him (decision 0072). */
+        STONE_MERCENARY("stone_mercenary", 0.8F, 2.3F, SoundEvents.VINDICATOR_HURT, SoundEvents.VINDICATOR_DEATH);
 
         private final String id;
         private final float width;

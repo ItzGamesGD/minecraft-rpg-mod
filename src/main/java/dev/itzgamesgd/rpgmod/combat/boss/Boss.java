@@ -53,8 +53,11 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class Boss extends Monster implements Staggers {
     private static final EntityDataAccessor<String> ACTION = SynchedEntityData.defineId(Boss.class, EntityDataSerializers.STRING);
+    /** Whether it is past its second phase's roar, for those whose looks change with it. */
+    private static final EntityDataAccessor<Boolean> CHANGED = SynchedEntityData.defineId(Boss.class, EntityDataSerializers.BOOLEAN);
     private static final DustParticleOptions YELLOW = new DustParticleOptions(0xFFC83C, 1.6F);
     private static final DustParticleOptions RED = new DustParticleOptions(0xE02020, 1.6F);
+    private static final BlockParticleOption STONE = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.AMETHYST_BLOCK.defaultBlockState());
     /** How far above or below its spot someone still counts as being there. */
     private static final double HEIGHT = 8;
     /** Someone in the fight may be this much further out before they count as gone. */
@@ -93,6 +96,8 @@ public final class Boss extends Monster implements Staggers {
     private BossPlan.Attack attack;
     private int into;
     private Vec3 circle = Vec3.ZERO;
+    /** Which way its line runs. */
+    private Vec3 along = Vec3.ZERO;
     private int rest;
     private final AttackPicker picker = new AttackPicker();
     /** Ticks of its walk onto the ground that are left. It does not fight yet and cannot be hurt. */
@@ -127,6 +132,7 @@ public final class Boss extends Monster implements Staggers {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(ACTION, "");
+        builder.define(CHANGED, false);
     }
 
     @Override
@@ -163,6 +169,11 @@ public final class Boss extends Monster implements Staggers {
 
     public boolean inSecondPhase() {
         return secondPhase;
+    }
+
+    /** The same, on the client too. */
+    public boolean changed() {
+        return entityData.get(CHANGED);
     }
 
     public int gauge() {
@@ -310,6 +321,7 @@ public final class Boss extends Monster implements Staggers {
         mostFighters = 0;
         nobodyFor = 0;
         secondPhase = false;
+        entityData.set(CHANGED, false);
         gauge = 0;
         groggyLeft = 0;
         roarLeft = 0;
@@ -374,6 +386,8 @@ public final class Boss extends Monster implements Staggers {
             roarLeft = ROAR_TICKS;
             act(new BossAction(BossAction.ROAR, List.of(), ROAR_TICKS));
             MoveCues.ROAR.play(this, 0.8);
+            entityData.set(CHANGED, true);
+            if (kind == Bosses.Kind.STONE_MERCENARY) stoneGrows(level);
             plan.site().filter(site -> entityTags().contains(BossSites.TAG)).ifPresent(site -> BossSites.callMinions(this, plan, site));
         }
         if (roarLeft > 0) {
@@ -419,6 +433,11 @@ public final class Boss extends Monster implements Staggers {
         act(new BossAction(next.animation(), next.strikes(), next.length()));
         getNavigation().stop();
         if (next.shape() == BossPlan.Shape.CIRCLE) circle = target == null ? position().add(getForward().scale(2)) : target.position();
+        if (next.shape() == BossPlan.Shape.LINE) {
+            Vec3 way = target == null ? getForward() : target.position().subtract(position());
+            way = way.multiply(1, 0, 1);
+            along = way.lengthSqr() < 0.01 ? getForward().multiply(1, 0, 1).normalize() : way.normalize();
+        }
         warn(next.parryable());
     }
 
@@ -435,8 +454,9 @@ public final class Boss extends Monster implements Staggers {
         int next = now.strikes().stream().filter(t -> t >= into).findFirst().orElse(-1);
         int before = now.strikes().stream().filter(t -> t < into).reduce((a, b) -> b).orElse(0);
         // It commits: halfway to a blow it no longer turns after the target.
-        if (target != null && next > 0 && into - before < (next - before) / 2) turnTo(target);
+        if (target != null && next > 0 && now.shape() != BossPlan.Shape.LINE && into - before < (next - before) / 2) turnTo(target);
         if (now.shape() == BossPlan.Shape.CIRCLE && next > 0 && into % 2 == 0) drawCircle(level, now.reach());
+        if (now.shape() == BossPlan.Shape.LINE && next > 0 && into % 2 == 0) drawLine(level, now);
         if (into == next) {
             blow(level, now, fighters);
             if (attack == now && next < now.strikes().getLast()) warn(now.parryable());
@@ -465,10 +485,29 @@ public final class Boss extends Monster implements Staggers {
         }
     }
 
+    private void drawLine(ServerLevel level, BossPlan.Attack now) {
+        Vec3 aside = new Vec3(-along.z, 0, along.x).scale(now.width() / 2);
+        for (double far = 0.5; far <= now.reach(); far += 0.4) {
+            Vec3 at = position().add(along.scale(far));
+            for (Vec3 edge : List.of(at.add(aside), at.subtract(aside))) level.sendParticles(RED, edge.x, edge.y + 0.15, edge.z, 1, 0, 0, 0, 0);
+        }
+    }
+
+    /** Violet stone shoots out of the ground all along the line. */
+    private void spikes(ServerLevel level, BossPlan.Attack now) {
+        for (double far = 1; far <= now.reach(); far += 0.7) {
+            Vec3 at = position().add(along.scale(far));
+            level.sendParticles(STONE, at.x, at.y + 0.6, at.z, 9, now.width() / 5, 0.5, now.width() / 5, 0.12);
+            level.sendParticles(ParticleTypes.WITCH, at.x, at.y + 0.3, at.z, 2, now.width() / 5, 0.3, now.width() / 5, 0);
+        }
+        sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 2, 0.6F);
+    }
+
     private void blow(ServerLevel level, BossPlan.Attack now, List<ServerPlayer> fighters) {
-        boolean round = now.shape() == BossPlan.Shape.CIRCLE;
+        boolean round = now.shape() != BossPlan.Shape.ARC;
         sound(round ? SoundEvents.MACE_SMASH_GROUND_HEAVY : SoundEvents.PLAYER_ATTACK_SWEEP, 1, round ? 0.9F : 0.7F);
-        if (round) level.sendParticles(ParticleTypes.POOF, circle.x, circle.y + 0.2, circle.z, 40, now.reach() / 2, 0.1, now.reach() / 2, 0.02);
+        if (now.shape() == BossPlan.Shape.LINE) spikes(level, now);
+        else if (round) level.sendParticles(ParticleTypes.POOF, circle.x, circle.y + 0.2, circle.z, 40, now.reach() / 2, 0.1, now.reach() / 2, 0.02);
         else {
             Vec3 at = position().add(0, getBbHeight() * 0.4, 0).add(Vec3.directionFromRotation(0, getYRot()));
             level.sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y, at.z, 1, 0, 0, 0, 0);
@@ -478,7 +517,7 @@ public final class Boss extends Monster implements Staggers {
         for (ServerPlayer player : fighters) {
             if (hits(now, player)) player.hurtServer(level, source, (float) now.damage());
             // Whoever slid out of it in time has dodged it as well.
-            else CombatMoves.current().whiffed(this, player, round ? position().distanceTo(circle) + now.reach() : now.reach());
+            else CombatMoves.current().whiffed(this, player, now.shape() == BossPlan.Shape.CIRCLE ? position().distanceTo(circle) + now.reach() : now.reach());
             // A parry may have brought it down.
             if (groggyLeft > 0) return;
         }
@@ -490,6 +529,10 @@ public final class Boss extends Monster implements Staggers {
         }
         double dx = player.getX() - getX();
         double dz = player.getZ() - getZ();
+        if (now.shape() == BossPlan.Shape.LINE) {
+            double far = dx * along.x + dz * along.z;
+            return far >= -0.5 && far <= now.reach() && Math.abs(dx * along.z - dz * along.x) <= now.width() / 2 && Math.abs(player.getY() - getY()) < 2;
+        }
         if (Math.hypot(dx, dz) > now.reach() || Math.abs(player.getY() - getY()) > 2.5) return false;
         double off = Mth.wrapDegrees(Math.toDegrees(Math.atan2(-dx, dz)) - getYRot());
         // Whoever stands inside of it is hit from any side.
@@ -545,16 +588,25 @@ public final class Boss extends Monster implements Staggers {
         super.die(source);
         if (level().isClientSide() || !isDeadOrDying()) return;
         act(BossAction.NONE);
-        if (kind == Bosses.Kind.GOBLIN_LEADER) stoneBreaks((ServerLevel) level());
+        if (kind == Bosses.Kind.GOBLIN_LEADER || kind == Bosses.Kind.STONE_MERCENARY) stoneBreaks((ServerLevel) level());
         dismissMinions();
         healthBar.removeAllPlayers();
         gaugeBar.removeAllPlayers();
     }
 
+    /** He presses the violet stone to his chest, and it takes hold of him (decision 0072). */
+    private void stoneGrows(ServerLevel level) {
+        Vec3 at = position().add(0, getBbHeight() * 0.6, 0);
+        level.sendParticles(STONE, at.x, at.y, at.z, 80, 0.5, 0.7, 0.5, 0.15);
+        level.sendParticles(ParticleTypes.WITCH, at.x, at.y, at.z, 60, 0.6, 0.8, 0.6, 0);
+        sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 2, 0.5F);
+        sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 2, 0.5F);
+    }
+
     /** The last blow strikes the violet stone in its chest (decision 0058). */
     private void stoneBreaks(ServerLevel level) {
         Vec3 at = position().add(0, getBbHeight() * 0.6, 0).add(getForward().multiply(1, 0, 1).normalize().scale(0.4));
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.AMETHYST_BLOCK.defaultBlockState()), at.x, at.y, at.z, 60, 0.25, 0.25, 0.25, 0.2);
+        level.sendParticles(STONE, at.x, at.y, at.z, 60, 0.25, 0.25, 0.25, 0.2);
         level.sendParticles(ParticleTypes.WITCH, at.x, at.y, at.z, 30, 0.4, 0.4, 0.4, 0);
         sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 2, 0.6F);
     }

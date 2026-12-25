@@ -35,9 +35,10 @@ import net.minecraft.resources.Identifier;
  *       "length": 28,                        // ticks until it is over; what is left is the opening
  *       "rest": 20,                          // ticks before the next one, at least 1
  *       "damage": 5,
- *       "shape": "arc",                      // arc: in front; circle: on the ground, where the target stood
- *       "reach": 3.8,                        // of the arc from its middle, or the circle's radius
+ *       "shape": "arc",                      // arc: in front; circle: on the ground, where the target stood; line: straight on from it, through the target
+ *       "reach": 3.8,                        // of the arc from its middle, the circle's radius, or how long the line is
  *       "degrees": 130,                      // arc only
+ *       "width": 2,                          // line only
  *       "parryable": true,                   // false: only a dodge or leaving helps
  *       "then": "smash"                      // optional: what follows at once in the second phase
  *     }
@@ -76,17 +77,17 @@ public record BossPlan(double health, double healthPerExtraPlayer, double second
     public record Groggy(int full, int parry, int counter, int ticks, double damageTaken) {
     }
 
-    public enum Shape { ARC, CIRCLE }
+    public enum Shape { ARC, CIRCLE, LINE }
 
     public record Attack(String animation, int weight, int phase, double range, List<Integer> strikes, int length, int rest, double damage,
-                         Shape shape, double reach, double degrees, boolean parryable, Optional<String> then) {
+                         Shape shape, double reach, double degrees, double width, boolean parryable, Optional<String> then) {
     }
 
     private static final Identifier AXE = Identifier.withDefaultNamespace("iron_axe");
 
     /** What a boss without a readable file does: next to nothing, but it stands and can be beaten. */
     static final BossPlan FALLBACK = new BossPlan(100, 0.5, 0.5, 14, AXE, false, new Groggy(100, 25, 20, 80, 1.5),
-            Map.of("sweep", new Attack("sweep", 1, 1, 3.6, List.of(14), 28, 20, 4, Shape.ARC, 3.8, 130, true, Optional.empty())), Optional.empty());
+            Map.of("sweep", new Attack("sweep", 1, 1, 3.6, List.of(14), 28, 20, 4, Shape.ARC, 3.8, 130, 0, true, Optional.empty())), Optional.empty());
 
     private static final int LONGEST = 200;
 
@@ -155,14 +156,15 @@ public record BossPlan(double health, double healthPerExtraPlayer, double second
         Shape shape = switch (text(json, "shape")) {
             case "arc" -> Shape.ARC;
             case "circle" -> Shape.CIRCLE;
-            default -> throw new IllegalArgumentException("shape must be arc or circle");
+            case "line" -> Shape.LINE;
+            default -> throw new IllegalArgumentException("shape must be arc, circle or line");
         };
         String animation = text(json, "animation");
         if (!BossAction.ATTACKS.contains(animation)) throw new IllegalArgumentException("animation must be one of " + BossAction.ATTACKS);
         if (!json.has("parryable")) throw new IllegalArgumentException("parryable is missing");
         return new Attack(animation, whole(json, "weight", 0, 1000), whole(json, "phase", 1, 2), number(json, "range", 1, 32), List.copyOf(strikes), length,
                 whole(json, "rest", 1, LONGEST), number(json, "damage", 0, 1000), shape, number(json, "reach", 0.5, 16),
-                shape == Shape.ARC ? number(json, "degrees", 10, 360) : 360, json.get("parryable").getAsBoolean(),
+                shape == Shape.ARC ? number(json, "degrees", 10, 360) : 360, shape == Shape.LINE ? number(json, "width", 0.5, 8) : 0, json.get("parryable").getAsBoolean(),
                 json.has("then") ? Optional.of(text(json, "then")) : Optional.empty());
     }
 

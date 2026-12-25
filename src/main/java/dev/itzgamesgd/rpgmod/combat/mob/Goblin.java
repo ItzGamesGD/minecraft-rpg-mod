@@ -4,9 +4,13 @@ import dev.itzgamesgd.rpgmod.combat.boss.Bosses;
 import dev.itzgamesgd.rpgmod.combat.moves.CombatMoves;
 import dev.itzgamesgd.rpgmod.combat.moves.MoveCues;
 import dev.itzgamesgd.rpgmod.combat.moves.Staggers;
+import dev.itzgamesgd.rpgmod.core.ui.Notice;
+import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
@@ -38,6 +42,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -55,6 +60,8 @@ public final class Goblin extends Monster implements Staggers {
         CAPTAIN("goblin_captain", 70, 6, 0.25, 1.5F),
         /** Grown over with violet stone that a usual sword does not get through (decision 0070). */
         STONECLAD("stoneclad_goblin", 130, 7, 0.24, 1.5F),
+        /** The same stone has begun to grow on it (decision 0072). */
+        STONETOUCHED("stonetouched_goblin", 26, 5, 0.28, 1.5F),
         /** The bandit chief's men. A person, not a goblin: no hop, and no place is closed to them. */
         BANDIT("bandit", 16, 2.5, 0.27, 1.95F),
         /** Leads those who are left once the chief is beaten (decision 0071). */
@@ -93,6 +100,7 @@ public final class Goblin extends Monster implements Staggers {
             return switch (this) {
                 case CAPTAIN -> all.add(Attributes.SCALE, 1.45).add(Attributes.KNOCKBACK_RESISTANCE, 0.7);
                 case STONECLAD -> all.add(Attributes.SCALE, 1.6).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ATTACK_KNOCKBACK, 1.6);
+                case STONETOUCHED -> all.add(Attributes.SCALE, 1.1).add(Attributes.KNOCKBACK_RESISTANCE, 0.4);
                 case BANDIT_DEPUTY -> all.add(Attributes.SCALE, 1.18).add(Attributes.KNOCKBACK_RESISTANCE, 0.8);
                 default -> all;
             };
@@ -104,6 +112,8 @@ public final class Goblin extends Monster implements Staggers {
     /** So that the client swings as slowly as the server strikes. */
     private static final EntityDataAccessor<Integer> STRIKE = SynchedEntityData.defineId(Goblin.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> STAGGERED = SynchedEntityData.defineId(Goblin.class, EntityDataSerializers.BOOLEAN);
+    /** Whether its armor lies in pieces. */
+    private static final EntityDataAccessor<Boolean> BROKEN = SynchedEntityData.defineId(Goblin.class, EntityDataSerializers.BOOLEAN);
     private static final byte SWING_EVENT = 70;
     private static final byte SPOTTED_EVENT = 71;
     private static final byte STAGGER_EVENT = 72;
@@ -112,6 +122,8 @@ public final class Goblin extends Monster implements Staggers {
     /** Whoever strikes its armor from this near is thrown back so fast. */
     private static final double PUSHES = 4.5;
     private static final double PUSH = 0.55;
+    /** How long it is open once its armor has burst. */
+    private static final int SHATTERED_TICKS = 60;
     /** How far from its pack's spot (decision 0035) it goes after someone, in blocks. */
     public static final int CHASE = 40;
 
@@ -162,6 +174,7 @@ public final class Goblin extends Monster implements Staggers {
         super.defineSynchedData(builder);
         builder.define(STRIKE, AttackPattern.FALLBACK.strike());
         builder.define(STAGGERED, false);
+        builder.define(BROKEN, false);
     }
 
     private AttackPattern pattern() {
@@ -178,14 +191,19 @@ public final class Goblin extends Monster implements Staggers {
         return entityData.get(STAGGERED);
     }
 
+    /** Whether it had armor and has lost it. */
+    public boolean broken() {
+        return entityData.get(BROKEN);
+    }
+
     /** Whether its armor holds against this player. */
     public boolean armoredAgainst(ServerPlayer player) {
-        return pattern().armor().filter(armor -> !armor.opensTo().test(player)).isPresent();
+        return !broken() && pattern().armor().filter(armor -> !armor.opensTo().test(player)).isPresent();
     }
 
     /** Whether its blows can no longer be parried. */
     private boolean heavy() {
-        return pattern().armor().filter(armor -> fought > armor.heavyAfter() * 20).isPresent();
+        return !broken() && pattern().armor().filter(armor -> fought > armor.heavyAfter() * 20).isPresent();
     }
 
     @Override
@@ -273,7 +291,24 @@ public final class Goblin extends Monster implements Staggers {
             glanceOff(player);
             return false;
         }
-        return super.hurtServer(level, source, staggerLeft > 0 ? (float) (amount * damageTaken) : amount);
+        boolean hurt = super.hurtServer(level, source, staggerLeft > 0 ? (float) (amount * damageTaken) : amount);
+        if (hurt && !broken() && pattern().armor().filter(armor -> getHealth() <= getMaxHealth() * armor.breaksAt()).isPresent()) shatter(level);
+        return hurt;
+    }
+
+    /** What was stronger than every sword bursts (decision 0072). For a moment it stands there with nothing on. */
+    private void shatter(ServerLevel level) {
+        entityData.set(BROKEN, true);
+        Vec3 at = position().add(0, getBbHeight() * 0.55, 0);
+        double wide = getBbWidth() * 0.5;
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE.defaultBlockState()), at.x, at.y, at.z, 120, wide, getBbHeight() * 0.3, wide, 0.25);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.AMETHYST_BLOCK.defaultBlockState()), at.x, at.y, at.z, 80, wide, getBbHeight() * 0.3, wide, 0.25);
+        level.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, getSoundSource(), 2, 0.5F);
+        level.playSound(null, getX(), getY(), getZ(), SoundEvents.DEEPSLATE_BREAK, getSoundSource(), 2, 0.6F);
+        if (!isAlive()) return;
+        stagger(Cause.PARRY, SHATTERED_TICKS, 1.5);
+        level.players().stream().filter(player -> player.distanceTo(this) < 24)
+                .forEach(player -> Notices.large(player, Notice.Look.PLACE, 50, Component.translatable("message.rpgmod.armor.breaks")));
     }
 
     /** The blow does nothing, and whoever struck it is pushed back by it. */

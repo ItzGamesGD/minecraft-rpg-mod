@@ -8,6 +8,7 @@
       "tier": 1,
       "level": 0
     },
-    "heavy_after": 30
+    "heavy_after": 30,
+    "breaks_at": 0.5
   }
 }

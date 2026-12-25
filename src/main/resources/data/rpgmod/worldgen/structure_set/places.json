@@ -78,6 +78,10 @@
     {
       "structure": "rpgmod:bandit_hideout",
       "weight": 1
+    },
+    {
+      "structure": "rpgmod:trading_stones",
+      "weight": 1
     }
   ]
 }

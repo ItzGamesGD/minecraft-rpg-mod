@@ -355,6 +355,62 @@ def _loot_yard(c: Canvas):
     return [(24, 6, 5), (23, -9, 5), (14, 10, 2), (12, -8, 2), (9.5, 14.5, 3)]
 
 
+# --- the ring of stones where the violet stones are sold
+
+RING = 18  # from the middle to the stones; the fight stays 14 blocks around the middle
+HIDES = (-6, 14)  # behind the fallen stone, where the player waits
+THEMES["trading_stones"] = GOBLIN
+
+
+@place("trading_stones", "거석의 원", "forest_stones", "dirt")
+def trading_stones():
+    """Old stones in the deep woods (decision 0072): level ground inside of them, a way in from the south, an altar to the north."""
+    c = Canvas(32, 24, down=3)
+    c.ground(27, Mix(("podzol", 4), ("grass_block", 4), ("moss_block", 2), ("coarse_dirt", 1), seed=151), clear=3, rough=1, depth=2)
+    c.cyl(0, 0, 15, 0, 0, Mix(("grass_block", 5), ("coarse_dirt", 3), ("moss_block", 2), seed=152))
+    c.cyl(0, 0, 9, 0, 0, Mix(("mossy_cobblestone", 3), ("cobblestone", 1), ("andesite", 2), ("moss_block", 2), seed=153), thick=1)
+    c.cyl(0, 0, 4, 0, 0, Mix(("mossy_stone_bricks", 3), ("cracked_stone_bricks", 1), ("andesite", 2), seed=154))
+    c.cyl(0, 0, 2, 0, 0, "polished_andesite")
+    c.path(bend([(0, 27), (1, 20), (0, 12), (0, 4)]), 3, Mix(("dirt_path", 5), ("coarse_dirt", 2), ("moss_block", 1), seed=155))
+    stone = Mix(("stone", 4), ("andesite", 2), ("mossy_cobblestone", 2), ("cobblestone", 1), seed=156)
+    # Twelve of them, with the way in between two. Three pairs still carry their beam.
+    feet = [(RING * math.sin(2 * math.pi * (k + .5) / 12), RING * math.cos(2 * math.pi * (k + .5) / 12)) for k in range(12)]
+    high = [10, 9, 6, 9, 9, 11, 11, 4, 8, 8, 0, 10]
+    for k, ((x, z), h) in enumerate(zip(feet, high)):
+        if h:
+            c.line((x, -1, z), (x * .97, h, z * .97), 1.9, 1.5, stone)
+    for a, b in ((0, 11), (3, 4), (5, 6)):
+        (x, z), (u, v), h = feet[a], feet[b], min(high[a], high[b])
+        c.line((x * .97, h + 1, z * .97), (u * .97, h + 1, v * .97), 1.3, 1.3, stone)
+    # One lies where it fell, inwards. Whoever crouches behind it is not seen from the middle.
+    c.line((-10, 1, 9), (-4, 1, 12), 1.3, 1.1, stone)
+    for x, z in ((-11, 11), (-8, 13), (-3, 14)):
+        c.blob(x, 1, z, 1.2, leaves("dark_oak"), seed=x)
+    x, z = HIDES
+    c.box(x - 1, 1, z - 1, x + 1, 3, z + 1, "air")
+    # The altar, with what grows out of it.
+    c.box(-3, 1, -15, 3, 1, -13, Mix(("mossy_stone_bricks", 2), ("stone_bricks", 2), ("cracked_stone_bricks", 1), seed=157))
+    c.box(-1, 2, -15, 1, 2, -14, "chiseled_stone_bricks")
+    c.set(0, 3, -15, "amethyst_cluster[facing=up]")
+    c.set(-1, 3, -14, "medium_amethyst_bud[facing=up]")
+    c.set(2, 2, -14, "large_amethyst_bud[facing=up]")
+    for x in (-3, 3):
+        c.set(x, 2, -13, "candle[candles=3,lit=true,waterlogged=false]")
+    for s in (-1, 1):
+        c.lamp(s * 4, 1, 21, "dark_oak_fence", 2, "soul_lantern[hanging=false]")
+    for k in range(44):  # the woods stand close around it
+        a, r = 2 * math.pi * k / 44 + .07, 22.5 + 3.2 * noise(k, 3, 0, 6)
+        x, z = round(r * math.sin(a)), round(r * math.cos(a))
+        if (abs(x) < 6 and z > 0) or min(math.hypot(x - u, z - v) for u, v in feet) < 3.4:
+            continue
+        if k % 3:
+            c.tree(x, z, 9 + k % 4, "dark_oak_log", leaves("dark_oak"), r=3.2, seed=160 + k)
+        else:
+            c.pine(x, z, 11 + k % 4, r=3)
+    c.scatter(-27, -27, 27, 27, .2, Mix(("short_grass", 5), ("fern", 5), ("brown_mushroom", 1), ("dead_bush", 1), seed=158), 12, on=("grass_block", "moss_block", "podzol"))
+    return c
+
+
 # --- a dungeon's rooms, gray boxes to try the dungeon steps with
 
 # Half the free floor, the height under the ceiling. The walls are 3 thick. All share the floor (y 0) and the doors.
