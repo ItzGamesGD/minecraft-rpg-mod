@@ -288,12 +288,19 @@ public final class CartViewClientTest implements FabricClientGameTest {
         clear("gate");
         look(place, -4, 12, 120, "tents");
         clear("tents");
+        look(place, 0, -7, 180, "den");
+        clear("den");
         look(place, 5, 11, 215, "loot");
         clear("loot");
-        look(place, 0, -4, 180, "den");
-        clear("den");
         until("the deputy is down", 100, () -> stage().equals("merchant_road 7"));
-        look(place, 0, -27, 180, "box");
+        // Under the rock, so not simply on top of everything.
+        server.runOnServer(s -> {
+            BlockPos inside = place.column(0, -28), before = place.column(0, -16);
+            int floor = player(s).level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, before.getX(), before.getZ());
+            player(s).teleportTo(player(s).level(), inside.getX() + 0.5, floor, inside.getZ() + 0.5, Set.of(), place.yaw(180), 22, true);
+        });
+        context.waitTicks(30);
+        picture("hideout-box");
         context.getInput().pressKey(options -> options.keyUse);
         until("the ledger is there", 200, () -> stage().equals("merchant_road 8"));
         context.waitTicks(20);
