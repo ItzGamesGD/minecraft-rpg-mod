@@ -53,7 +53,7 @@ public final class RequestGameTests {
         player.getInventory().clearContent();
         int before = QuestGameTests.money(ctx, player);
         ctx.assertTrue(requests().report(player), "it is reported");
-        ctx.assertTrue(QuestGameTests.money(ctx, player) == before + 350 && QuestGameTests.scrap(player) == 10, "and pays 350 gold and 10 scrap, got "
+        ctx.assertTrue(QuestGameTests.money(ctx, player) == before + 550 && QuestGameTests.scrap(player) == 10, "and pays 550 gold and 10 scrap, got "
                 + (QuestGameTests.money(ctx, player) - before) + " and " + QuestGameTests.scrap(player));
         ctx.assertFalse(requests().report(player), "only once");
         RequestsView view = requests().view(player);

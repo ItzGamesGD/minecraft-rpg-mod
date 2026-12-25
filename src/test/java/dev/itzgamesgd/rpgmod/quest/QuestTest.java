@@ -83,7 +83,11 @@ class QuestTest {
                     case Quest.Target.Place(String id) -> assertTrue(layout.contains("\"id\": \"" + id + "\""), file + " points to unknown place " + id);
                     case Quest.Target.Trail(String id, int at) -> assertTrue(layout.contains("\"id\": \"" + id + "\""), file + " points to unknown road " + id);
                     case Quest.Target.Dungeon(String id) -> assertTrue(Files.exists(RESOURCES.resolve("data/rpgmod/dungeons/" + id + ".json")), file + " points to unknown dungeon " + id);
-                    case Quest.Target.Find(String id) -> assertTrue(Files.exists(RESOURCES.resolve("data/rpgmod/finds/" + id + ".json")), file + " points to unknown find " + id);
+                    case Quest.Target.Find(String id) -> {
+                        Finds.Find find = Finds.Find.parse(json(Files.readString(RESOURCES.resolve("data/rpgmod/finds/" + id + ".json"))));
+                        assertTrue(layout.contains("\"id\": \"" + find.place() + "\""), id + " lies in unknown " + find.place());
+                        keys.add(find.name());
+                    }
                     case Quest.Target.Npc npc -> { }
                 }
                 for (String field : List.of("place", "region")) {

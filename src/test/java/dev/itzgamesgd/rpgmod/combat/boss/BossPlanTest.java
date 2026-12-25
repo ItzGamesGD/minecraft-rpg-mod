@@ -68,6 +68,8 @@ class BossPlanTest {
             for (String key : List.of("entity.rpgmod." + boss, "bossbar.rpgmod.groggy", "bossbar.rpgmod.groggy.down", "death.attack.rpgmod.heavy_blow")) {
                 assertTrue(words.contains("\"" + key + "\""), key + " in " + lang);
             }
+            plan.site().ifPresent(site -> Stream.of(site.comes(), site.falls()).forEach(said ->
+                    said.ifPresent(key -> assertTrue(words.contains("\"" + key + "\""), key + " in " + lang))));
         }
         // The knight looks like the one who takes on the player.
         assertTrue(Files.exists(RESOURCES.resolve("assets/rpgmod/textures/entity/" + (plan.sparring() ? "npc/knight" : boss) + ".png")));
