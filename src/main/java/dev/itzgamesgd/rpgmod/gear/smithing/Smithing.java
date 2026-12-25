@@ -158,7 +158,7 @@ public final class Smithing implements WeaponLookup {
         if (weapon(player).isEmpty()) return Outcome.NO_WEAPON;
         PlayerProfile profile = profile(player);
         boolean paid = cost.money().entrySet().stream().allMatch(m -> profile.money(m.getKey()) >= m.getValue())
-                && cost.materials().entrySet().stream().allMatch(m -> Materials.count(player.getInventory(), m.getKey()) >= m.getValue());
+                && cost.materials().entrySet().stream().allMatch(m -> Materials.count(player, m.getKey()) >= m.getValue());
         return paid ? Outcome.DONE : Outcome.NOT_ENOUGH;
     }
 
@@ -185,7 +185,7 @@ public final class Smithing implements WeaponLookup {
     }
 
     private void pay(ServerPlayer player, SmithingTrack.Cost cost, WeaponState raised, Optional<String> unlock) {
-        cost.materials().forEach((id, count) -> Materials.take(player.getInventory(), id, count));
+        cost.materials().forEach((id, count) -> Materials.take(player, id, count));
         change(player, p -> {
             PlayerProfile paid = p.withSection(WeaponState.SECTION, raised);
             for (Map.Entry<String, Integer> money : cost.money().entrySet()) paid = paid.addMoney(money.getKey(), -money.getValue());

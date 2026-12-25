@@ -7,8 +7,8 @@ import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
-import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
+import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import java.util.Comparator;
@@ -86,8 +86,8 @@ public final class QuestViewClientTest implements FabricClientGameTest {
 
                 server.runOnServer(s -> {
                     ServerPlayer player = RpgWorldView.player(s);
-                    Materials.take(player.getInventory(), "iron_scrap", Materials.count(player.getInventory(), "iron_scrap"));
-                    player.getInventory().add(Materials.stack("iron_scrap", 2));
+                    Materials.take(player, "iron_scrap", Materials.count(player, "iron_scrap"));
+                    Materials.add(player, "iron_scrap", 2);
                 });
                 // The farmer looks this way from (33, 25).
                 double facing = Math.toRadians(160);
@@ -101,7 +101,7 @@ public final class QuestViewClientTest implements FabricClientGameTest {
                 context.waitTicks(60);
                 context.takeScreenshot("questview-08-not-enough");
                 expect(server, "6:0");
-                server.runOnServer(s -> RpgWorldView.player(s).getInventory().add(Materials.stack("iron_scrap", 1)));
+                server.runOnServer(s -> Materials.add(RpgWorldView.player(s), "iron_scrap", 1));
                 ScreenClicks.click(context, "쇳조각 3개 건네주기");
                 context.waitTicks(60);
                 context.takeScreenshot("questview-09-handed-over");

@@ -446,7 +446,7 @@ public final class MeasureClientTest implements FabricClientGameTest {
     private void report(String when, Map<String, Integer> kills, float hurt, int rested, int deaths, int rescued) {
         String earned = server.computeOnServer(s -> {
             ServerPlayer player = RpgWorldView.player(s);
-            return "at " + player.blockPosition().toShortString() + ", " + PlayerProfiles.of(s).get(player.getUUID()).money(Currencies.GOLD) + " money, " + Materials.count(player.getInventory(), "iron_scrap") + " scrap, around: " + around(player);
+            return "at " + player.blockPosition().toShortString() + ", " + PlayerProfiles.of(s).get(player.getUUID()).money(Currencies.GOLD) + " money, " + Materials.count(player, "iron_scrap") + " scrap, around: " + around(player);
         });
         System.out.println("RPG_MEASURE road " + when + ": kills " + kills + ", " + earned + ", damage taken " + Math.round(hurt) + ", rests " + rested + ", deaths " + deaths + ", rescued " + rescued
                 + ", after " + (System.nanoTime() - begun) / 1_000_000_000L + " s of real time");

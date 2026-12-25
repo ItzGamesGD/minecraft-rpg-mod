@@ -13,7 +13,6 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 
 /** The parts that need only the profile and the materials. */
 final class CoreRules {
@@ -115,13 +114,13 @@ final class CoreRules {
         }
     }
 
-    /** Straight to the player, not onto the ground, so nobody else picks it up. What does not fit falls at their feet. */
+    /** Straight into the player's pouch, not onto the ground, so nobody else picks it up. */
     record GiveMaterial(String material, Amount amount) implements Effect {
         @Override
         public void apply(RuleContext ctx) {
             ServerPlayer player = ctx.player();
             int count = amount.roll(player.getRandom());
-            player.getInventory().placeItemBackInInventory(Materials.stack(material, count), Prediction.SERVER_ONLY);
+            Materials.add(player, material, count);
             ctx.gained(Component.translatable("message.rpgmod.hunting.material", Materials.name(material), count));
         }
 

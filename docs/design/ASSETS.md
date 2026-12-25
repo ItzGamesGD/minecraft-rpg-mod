@@ -42,6 +42,7 @@
 | `rpgmod:sparring_knight` | 몹 | 임시 | 사람 몸 + 기사 NPC의 스킨, 철 검. 소리는 바닐라 변명자 | 기사의 시험 (결정 0063) |
 | `rpgmod:panel`, `title`, `button*`, `inset`, `slot`, `pip*`, `arrow`, `bar*`, `hud_plate`, `banner`, `ring*`, `key`, `dot` | 창 그림 (`textures/gui/sprites`) | 임시 | `tools/ui/build.py`가 그린 그림 | 모든 모드 창 (결정 0024), 체력, 마나, 경험치 바 (결정 0046, 0048), HUD와 알림 (결정 0065) |
 | `minecraft:hud/hotbar*` | 핫바 (`assets/minecraft/textures/gui/sprites/hud`) | 임시 | `tools/ui/build.py`가 그린 그림 | 게임의 핫바 그림을 대신함 (결정 0065) |
+| `minecraft:container/inventory` | 인벤토리 창 (`assets/minecraft/textures/gui/container`) | 임시 | `tools/ui/build.py`가 그린 그림 | 게임의 인벤토리 창 그림을 대신함 (결정 0066) |
 | `MoveCues`의 `WARNING`, `DODGE`, `DODGED`, `GUARD`, `PARRIED`, `COUNTER`, `DAZED`, `ROAR`, `BROKEN` | 소리와 이펙트 | 바닐라 대체 | 바닐라 소리와 파티클 | 회피, 패링, 공격 예고 (결정 0034), 보스 (결정 0038) |
 | `rpgmod:duelist` | 몹 (E1 정예) | 바닐라 대체 | 위더 스켈레톤 + 돌 검 | E1 전투 실험 (PR #7) |
 | `rpgmod:dash_slash` | 스킬 아이콘 | 바닐라 대체 | 아이콘 없음 | E1 전투 실험 (PR #7) |

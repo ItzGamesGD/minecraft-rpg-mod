@@ -37,7 +37,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.level.GameType;
 
 /**
@@ -260,7 +259,7 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         for (int i = 0; i < steps; i++) {
             SmithingTrack.Cost cost = now.level() + i < tier.maxLevel() ? tier.next(now.level() + i).cost() : tier.breakthrough().orElseThrow().cost();
             cost.money().forEach((id, count) -> PlayerProfiles.of(player.level().getServer()).update(player.getUUID(), p -> p.addMoney(id, count)));
-            cost.materials().forEach((id, count) -> player.getInventory().placeItemBackInInventory(Materials.stack(id, count), Prediction.SERVER_ONLY));
+            cost.materials().forEach((id, count) -> Materials.add(player, id, count));
         }
     }
 

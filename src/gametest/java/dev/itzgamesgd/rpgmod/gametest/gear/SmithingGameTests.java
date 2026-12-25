@@ -44,7 +44,7 @@ public final class SmithingGameTests {
 
     private static void supply(ServerPlayer player, SmithingTrack.Cost cost) {
         cost.money().forEach((id, count) -> PlayerProfiles.of(player.level().getServer()).update(player.getUUID(), p -> p.addMoney(id, count)));
-        cost.materials().forEach((id, count) -> player.getInventory().add(Materials.stack(id, count)));
+        cost.materials().forEach((id, count) -> Materials.add(player, id, count));
     }
 
     private static double attack(ItemStack stack) {
@@ -59,7 +59,7 @@ public final class SmithingGameTests {
 
     private static void paid(GameTestHelper ctx, ServerPlayer player, SmithingTrack.Cost cost, String what) {
         cost.money().keySet().forEach(id -> ctx.assertTrue(profile(player).money(id) == 0, what + " should use up the " + id));
-        cost.materials().keySet().forEach(id -> ctx.assertTrue(Materials.count(player.getInventory(), id) == 0, what + " should use up the " + id));
+        cost.materials().keySet().forEach(id -> ctx.assertTrue(Materials.count(player, id) == 0, what + " should use up the " + id));
     }
 
     @GameTest
@@ -131,11 +131,11 @@ public final class SmithingGameTests {
         SmithingTrack.Cost step = smithing().track("swordsman").orElseThrow().tiers().getFirst().next(0).cost();
         String id = step.materials().keySet().iterator().next();
         int need = step.materials().get(id);
-        player.getInventory().add(Materials.stack(id, need));
+        Materials.add(player, id, need);
         ctx.assertTrue(smithing().smith(player, 1) == Outcome.NOT_ENOUGH, "without money it should be refused");
-        ctx.assertTrue(Materials.count(player.getInventory(), id) == need, "a refused step must not take materials");
+        ctx.assertTrue(Materials.count(player, id) == need, "a refused step must not take materials");
         PlayerProfiles.of(ctx.getLevel().getServer()).update(player.getUUID(), p -> p.withMoney("gold", step.money().get("gold")));
-        Materials.take(player.getInventory(), id, 1);
+        Materials.take(player, id, 1);
         // The stand-in item without the mark, as mined or crafted, does not count.
         player.getInventory().add(new ItemStack(Materials.stack(id, 1).getItem(), 64));
         ctx.assertTrue(smithing().smith(player, 1) == Outcome.NOT_ENOUGH, "one material short should be refused");
@@ -194,5 +194,29 @@ public final class SmithingGameTests {
         ctx.assertTrue(attack(found) == base, "another player's sword should not bring its level along");
         ctx.assertTrue(smithing().smith(player, 5) == Outcome.NO_CLASS, "without a class there is nothing to smith");
         leave(ctx, player);
+    }
+
+    /** Decision 0066: numbers in the profile, with no room to run out of; items of before go there too. */
+    @GameTest
+    public void materialsLieInThePouchAndTakeNoSlots(GameTestHelper ctx) {
+        ServerPlayer player = ctx.makeMockServerPlayerInLevel();
+        PlayerProfiles.of(ctx.getLevel().getServer()).reset(player.getUUID());
+        Materials.add(player, "steel", 5000);
+        ctx.assertTrue(player.getInventory().isEmpty() && Materials.count(player, "steel") == 5000, "5000 pieces and an empty inventory");
+        player.getInventory().setItem(3, Materials.stack("steel", 40));
+        player.getInventory().setItem(9, Materials.stack("iron_scrap", 7));
+        ItemStack ingots = new ItemStack(Materials.stack("steel", 1).getItem(), 9);
+        player.getInventory().setItem(4, ingots);
+        Materials.collect(player);
+        ctx.assertTrue(Materials.count(player, "steel") == 5040 && Materials.count(player, "iron_scrap") == 7, "what lay in the slots is counted");
+        ctx.assertTrue(player.getInventory().getItem(3).isEmpty() && player.getInventory().getItem(9).isEmpty(), "and lies there no more");
+        ctx.assertTrue(player.getInventory().getItem(4).getCount() == 9, "an item without the mark is left alone");
+        Materials.take(player, "steel", 5040);
+        ctx.assertTrue(Materials.count(player, "steel") == 0, "taken to the last one");
+        Materials.add(player, "steel", Integer.MAX_VALUE);
+        Materials.add(player, "steel", 1);
+        ctx.assertTrue(Materials.count(player, "steel") == Integer.MAX_VALUE, "it stops at the largest number instead of running over");
+        ctx.getLevel().getServer().getPlayerList().remove(player);
+        ctx.succeed();
     }
 }

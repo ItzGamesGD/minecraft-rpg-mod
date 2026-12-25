@@ -269,8 +269,8 @@ public final class Quests implements StoryLookup {
             if (!offered.equals(now)) return Optional.empty();
             Quest.Stage stage = now.stage();
             String material = stage.match().get("material");
-            if (Materials.count(player.getInventory(), material) < stage.count()) return stage.line(Quest.LACKING).map(Component::translatable);
-            Materials.take(player.getInventory(), material, stage.count());
+            if (Materials.count(player, material) < stage.count()) return stage.line(Quest.LACKING).map(Component::translatable);
+            Materials.take(player, material, stage.count());
             complete(player, now);
             return stage.line(Quest.DONE).map(Component::translatable);
         }
@@ -327,7 +327,7 @@ public final class Quests implements StoryLookup {
         Component text = Component.translatable(now.tried() ? stage.again().orElse(stage.text()) : stage.text());
         if (stage.count() == 1) return text;
         int have = stage.event().equals(Quest.DELIVERED)
-                ? Math.min(stage.count(), Materials.count(player.getInventory(), stage.match().get("material"))) : now.count();
+                ? Math.min(stage.count(), Materials.count(player, stage.match().get("material"))) : now.count();
         return Component.translatable("hud.rpgmod.objective.count", text, have, stage.count());
     }
 

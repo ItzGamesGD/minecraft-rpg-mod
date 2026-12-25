@@ -93,8 +93,8 @@ public final class RequestGameTests {
         offer(ctx, player, "bandit_chief");
         requests().take(player, "bandit_chief");
         QuestGameTests.command(ctx, "rpgmod request finish " + player.getScoreboardName());
-        int steel = Materials.count(player.getInventory(), "steel");
-        ctx.assertTrue(requests().report(player) && Materials.count(player.getInventory(), "steel") == steel + 15, "the command does what was asked");
+        int steel = Materials.count(player, "steel");
+        ctx.assertTrue(requests().report(player) && Materials.count(player, "steel") == steel + 15, "the command does what was asked");
         leave(ctx, player);
     }
 }

@@ -12,7 +12,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 SPRITES = ROOT / "src/main/resources/assets/rpgmod/textures/gui/sprites"
-GAME_SPRITES = ROOT / "src/main/resources/assets/minecraft/textures/gui/sprites"
+GAME_PICTURES = ROOT / "src/main/resources/assets/minecraft/textures/gui"
 
 # Dark to light. The first color of a ramp is also its outline.
 THEMES = {
@@ -397,7 +397,7 @@ def dot():
     return c
 
 
-# ---- the game's own sprites, under its names and in its sizes
+# ---- the game's own pictures, under its names and in its sizes
 
 def hotbar():
     """Nine slots, 20 apart, in one frame."""
@@ -445,6 +445,50 @@ def hotbar_offhand(left):
     return c
 
 
+def field(c, x, y, w, h):
+    """A sunken field with a thin metal edge, on a larger sheet."""
+    e = np.floor(np.minimum.reduce([c.x - x, c.y - y, x + w - c.x, y + h - c.y]))
+    dark = (c.x - x < 2) | (c.y - y < 2)
+    c.put(e == 0, "metal", 0, np.where((c.x - x) * h + (c.y - y) * w < w * h, 1, 2.4))
+    c.put(e >= 1, "wood", 0, np.where(dark, 0, 0.9 + (noise(c.w, c.h, 41, 3) > 0.7) * 0.5))
+
+
+def inventory():
+    """The window of one's own belongings: a sheet of 256 with the window in its corner and every slot where the game has it."""
+    c = Canvas(256, 256)
+    w, h = 176, 166
+    e = np.floor(np.minimum.reduce([c.x, c.y, w - c.x, h - c.y]))
+    lit = c.x * h + c.y * w < w * h
+    cloth(c, e >= 0)
+    wood(c, (e >= 0) & (e < 5), np.minimum(c.x, w - c.x) < np.minimum(c.y, h - c.y))
+    c.put(e == 0, "metal", 0, 0)
+    c.put(e == 1, "metal", 0, np.where(lit, 4, 2))
+    c.put(e == 5, "metal", 0, np.where(lit, 1.6, 3.6))
+    c.base[e == 6] = 0
+    for x in (4, w - 4):
+        for y in (4, h - 4):
+            c.put(disc(c, x, y, 4.4) <= 1, "metal", 0, 0)
+            d = disc(c, x, y, 3.7)
+            c.put(d <= 1, "metal", dome(d, 1.5), 3)
+            gem(c, x, y, 1.9)
+    for i in range(4):
+        field(c, 7, 7 + 18 * i, 18, 18)
+    field(c, 25, 7, 51, 72)
+    field(c, 76, 61, 18, 18)
+    for i in range(4):
+        field(c, 97 + 18 * (i % 2), 17 + 18 * (i // 2), 18, 18)
+    field(c, 153, 27, 18, 18)
+    # From the parts to what they make.
+    x, y = c.x - 134, np.abs(c.y - 36)
+    inside = (x > 0) & (x < 16) & (y < np.where(x < 9, 1.6, 16 - x))
+    c.put((x > -1) & (x < 17.4) & (y < np.where(x < 8, 2.6, 17.4 - x)), "metal", 0, 0)
+    c.put(inside, "metal", 0, np.where(c.y < 36, 4, 2.6))
+    for row in range(4):
+        for i in range(9):
+            field(c, 7 + 18 * i, 141 if row == 3 else 83 + 18 * row, 18, 18)
+    return c
+
+
 # name: (drawing, border that is kept when stretched, or None for a fixed size)
 PIECES = {
     "panel": (panel, 32),
@@ -477,10 +521,11 @@ PIECES = {
 }
 # These take the place of the game's.
 GAME_PIECES = {
-    "hud/hotbar": hotbar,
-    "hud/hotbar_selection": hotbar_selection,
-    "hud/hotbar_offhand_left": lambda: hotbar_offhand(True),
-    "hud/hotbar_offhand_right": lambda: hotbar_offhand(False),
+    "sprites/hud/hotbar": hotbar,
+    "sprites/hud/hotbar_selection": hotbar_selection,
+    "sprites/hud/hotbar_offhand_left": lambda: hotbar_offhand(True),
+    "sprites/hud/hotbar_offhand_right": lambda: hotbar_offhand(False),
+    "container/inventory": inventory,
 }
 
 
@@ -543,7 +588,7 @@ def main():
             scaling = {"type": "nine_slice", "width": image.width, "height": image.height, "border": border}
             (SPRITES / f"{name}.png.mcmeta").write_text(json.dumps({"gui": {"scaling": scaling}}, indent=2) + "\n")
     for name, draw in GAME_PIECES.items():
-        path = GAME_SPRITES / f"{name}.png"
+        path = GAME_PICTURES / f"{name}.png"
         path.parent.mkdir(parents=True, exist_ok=True)
         draw().image(THEMES[args.theme]).save(path, optimize=True)
     print(f"{len(PIECES) + len(GAME_PIECES)} sprites, theme {args.theme}")

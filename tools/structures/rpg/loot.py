@@ -8,7 +8,7 @@ POTION_COMPONENTS = {
     "minecraft:potion_contents": {"custom_color": 13373500, "custom_effects": [{"id": "minecraft:instant_health", "amplifier": 1, "duration": 1}]},
     # Half the time the game's own takes: it is for the middle of a fight.
     "minecraft:consumable": {"consume_seconds": 0.8, "animation": "drink", "sound": "minecraft:entity.generic.drink", "has_consume_particles": False},
-    "minecraft:max_stack_size": 16,
+    "minecraft:max_stack_size": 99,
     "!minecraft:use_remainder": {},
 }
 

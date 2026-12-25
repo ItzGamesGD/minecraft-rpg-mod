@@ -11,6 +11,7 @@ import dev.itzgamesgd.rpgmod.client.combat.skill.SkillHud;
 import dev.itzgamesgd.rpgmod.client.combat.status.StatusHud;
 import dev.itzgamesgd.rpgmod.client.combat.status.StatusScreen;
 import dev.itzgamesgd.rpgmod.client.gear.ExchangeScreen;
+import dev.itzgamesgd.rpgmod.client.gear.InventoryLook;
 import dev.itzgamesgd.rpgmod.client.gear.RuneScreen;
 import dev.itzgamesgd.rpgmod.client.gear.SmithingScreen;
 import dev.itzgamesgd.rpgmod.client.npc.DialogueScreen;
@@ -105,6 +106,7 @@ public final class RpgModClient implements ClientModInitializer {
         PictureInPictureRendererRegistry.register(renderer -> new TrackerArrow());
         HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, QuestTracker.ID, QuestTracker.INSTANCE);
         MoveKeys.install();
+        InventoryLook.install();
         RpgMod.LOGGER.info("rpgmod client initialization complete.");
     }
 }
