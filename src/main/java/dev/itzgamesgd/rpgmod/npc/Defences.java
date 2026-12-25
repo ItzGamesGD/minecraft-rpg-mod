@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.npc;
 
+import com.google.gson.JsonElement;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RaidLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
@@ -14,6 +15,7 @@ import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -133,7 +135,7 @@ public final class Defences {
             people.values().removeIf(fighter -> fighter.figure().isRemoved());
             plan.people().forEach((name, who) -> {
                 if (!people.containsKey(name)) ground(who.post().at()).ifPresent(at ->
-                        people.put(name, Fighter.come(level, at, anchor.yaw(who.post().yaw()), who, Component.translatable("npc.rpgmod." + name))));
+                        people.put(name, Fighter.come(level, at, anchor.yaw(who.post().yaw()), who, Component.translatable(who.name()))));
             });
         }
 
@@ -149,7 +151,7 @@ public final class Defences {
         private void say(String text) {
             night.players.forEach(player -> speaker().ifPresentOrElse(
                     who -> speech.show(player, who, who.getDisplayName(), Component.translatable(text)),
-                    () -> speech.call(player, Component.translatable("npc.rpgmod." + plan.speaker()), Component.translatable(text))));
+                    () -> speech.call(player, Component.translatable(plan.people().get(plan.speaker()).name()), Component.translatable(text))));
         }
 
         // ---- every tick
@@ -348,6 +350,8 @@ public final class Defences {
             files.forEach((file, defence) -> defence.check(text -> problem.accept(file + " " + text))));
     private final Map<String, Held> held = new HashMap<>();
     private final Map<String, List<Fighter>> guards = new HashMap<>();
+    /** Set up by tests, away from any place. */
+    private final Set<String> camps = new HashSet<>();
     /** Whoever lies fallen, and where they get up again. */
     private final Map<UUID, Held> fallen = new HashMap<>();
 
@@ -374,6 +378,7 @@ public final class Defences {
     }
 
     private void settle(MinecraftServer server, String id, Defence plan, List<ServerPlayer> watching) {
+        if (camps.contains(id)) return;
         Held there = held.get(id);
         if (there == null) {
             PlaceLookup.Anchor anchor = watching.isEmpty() ? null : places.anchor(server, plan.place()).orElse(null);
@@ -395,7 +400,7 @@ public final class Defences {
     }
 
     private static Speech.Voice voice(Held place, String name, Fighter fighter) {
-        return new Speech.Voice(place.id + "/" + name, fighter.figure(), Component.translatable("npc.rpgmod." + name), place.plan.people().get(name).says(), line -> { });
+        return new Speech.Voice(place.id + "/" + name, fighter.figure(), Component.translatable(place.plan.people().get(name).name()), place.plan.people().get(name).says(), line -> { });
     }
 
     /** Someone touched it. False if it is none of them, or has nothing to say. */
@@ -429,7 +434,19 @@ public final class Defences {
     void clear() {
         held.clear();
         guards.clear();
+        camps.clear();
         fallen.clear();
+    }
+
+    /** Holds such a file around another spot than its place in the stead of the one with that id, for tests. */
+    public void camp(String id, JsonElement defence, ServerLevel level, BlockPos middle) {
+        held.put(id, new Held(id, Defence.parse(defence), level, new PlaceLookup.Anchor(middle.getX(), middle.getZ(), 0)));
+        camps.add(id);
+    }
+
+    public void breakUp(String id) {
+        camps.remove(id);
+        Optional.ofNullable(held.remove(id)).ifPresent(Held::leave);
     }
 
     /** What part of a night this player is in, for tests: {@code FIGHT} and so on. */

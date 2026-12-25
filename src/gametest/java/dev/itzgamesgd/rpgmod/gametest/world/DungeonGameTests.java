@@ -1,8 +1,10 @@
 package dev.itzgamesgd.rpgmod.gametest.world;
 
+import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.core.event.DungeonCleared;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import dev.itzgamesgd.rpgmod.zone.ZoneModule;
@@ -170,28 +172,59 @@ public final class DungeonGameTests {
         });
     }
 
-    /** Decision 0064: the main quest and the guild's request both hear of it, and somebody who was there before is not sent again. */
+    /** Decision 0069: the last room holds the one nobody can beat, and falling to it is what the quest waits for. Others who fall there are not in the story. */
+    @GameTest(maxTicks = 200)
+    public void theStoryIsLostInTheLastRoom(GameTestHelper ctx) {
+        ServerPlayer player = join(ctx);
+        ServerPlayer friend = join(ctx);
+        PlayerProfiles.of(ctx.getLevel().getServer()).update(player.getUUID(), p -> p.withClass("swordsman"));
+        QuestSkips.to(player, "undercroft", 1);
+        dungeons().enter(player, ID, false);
+        dungeons().enter(friend, ID, true);
+        DungeonRun run = dungeons().run(player).orElseThrow();
+        ServerLevel level = player.level();
+        ctx.startSequence()
+                .thenExecuteAfter(10, () -> stand(player, 1))
+                .thenExecuteAfter(5, () -> run.slay(level))
+                .thenExecuteAfter(5, () -> run.slay(level))
+                .thenExecuteAfter(5, () -> {
+                    stand(player, 2);
+                    stand(friend, 2);
+                })
+                .thenExecuteAfter(5, () -> {
+                    ctx.assertTrue(run.mobs().size() == 1 && run.mobs().getFirst() instanceof Goblin goblin && goblin.kind() == Goblin.Kind.STONECLAD, "there is one, " + run.mobs());
+                    fall(ctx, friend);
+                    ctx.assertTrue(QuestModule.quests().current(player).orElseThrow().index() == 1, "it is not over for the other");
+                    ServerPlayer again = fall(ctx, player);
+                    ctx.assertTrue(again.level() == ctx.getLevel().getServer().overworld() && dungeons().run(again).isEmpty(), "they get up outside");
+                    ctx.assertTrue(QuestModule.quests().current(again).orElseThrow().index() == 2, "and the quest goes on");
+                    leave(ctx, again);
+                })
+                .thenSucceed();
+    }
+
+    /** Dies and gets up again. */
+    private static ServerPlayer fall(GameTestHelper ctx, ServerPlayer player) {
+        player.getAbilities().invulnerable = false;
+        player.kill(player.level());
+        return ctx.getLevel().getServer().getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
+    }
+
+    /** Decision 0064: the guild's request hears of it, and once the story is over the usual ones are in the last room. */
     @GameTest(maxTicks = 300)
-    public void clearingItCountsForQuestAndRequest(GameTestHelper ctx) {
+    public void clearingItCountsForTheRequest(GameTestHelper ctx) {
         ServerPlayer player = join(ctx);
         MinecraftServer server = ctx.getLevel().getServer();
         String name = player.getScoreboardName();
         PlayerProfiles.of(server).update(player.getUUID(), p -> p.withClass("swordsman"));
-        while (QuestModule.quests().current(player).filter(now -> now.quest().getPath().equals("undercroft") && now.index() == 1).isEmpty()) command(server, "rpgmod quest skip " + name);
+        QuestSkips.to(player, "village_nights", 0);
         while (!QuestModule.quests().requests().offers(player).contains("undercroft")) command(server, "rpgmod request new " + name);
         ctx.assertTrue(QuestModule.quests().requests().take(player, "undercroft"), "it is taken");
         dungeons().enter(player, ID, false);
         clear(dungeons().run(player).orElseThrow(), player, ctx, () -> {
             ctx.assertTrue(QuestModule.quests().requests().ready(player), "the request is done");
-            ctx.assertTrue(QuestModule.quests().current(player).orElseThrow().index() == 2, "and the quest goes on");
-            // As if the ruins had been cleared long before the quest asks for them.
-            command(server, "rpgmod quest reset " + name);
-            while (QuestModule.quests().current(player).filter(now -> now.quest().getPath().equals("undercroft") && now.index() == 1).isEmpty()) command(server, "rpgmod quest skip " + name);
-            ctx.runAfterDelay(25, () -> {
-                ctx.assertTrue(QuestModule.quests().current(player).orElseThrow().index() == 2, "whoever cleared it before only reports it");
-                leave(ctx, player);
-                ctx.succeed();
-            });
+            leave(ctx, player);
+            ctx.succeed();
         });
     }
 

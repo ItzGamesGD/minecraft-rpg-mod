@@ -1,0 +1,275 @@
+{
+  "place": "forest_village",
+  "people": {
+    "patrol_captain": {
+      "name": "npc.rpgmod.patrol_captain",
+      "at": [
+        0,
+        22
+      ],
+      "yaw": 0,
+      "skin": "knight",
+      "hand": "minecraft:iron_sword",
+      "shield": true,
+      "says": [
+        "say.rpgmod.patrol_captain.0",
+        "say.rpgmod.patrol_captain.1"
+      ]
+    },
+    "patrol_south_1": {
+      "name": "npc.rpgmod.patrolman",
+      "at": [
+        4,
+        25
+      ],
+      "yaw": 0,
+      "skin": "city_guard",
+      "hand": "minecraft:iron_spear",
+      "shield": true,
+      "says": [
+        "say.rpgmod.patrolman.0"
+      ]
+    },
+    "patrol_south_2": {
+      "name": "npc.rpgmod.patrolman",
+      "at": [
+        -4,
+        25
+      ],
+      "yaw": 0,
+      "skin": "city_guard",
+      "hand": "minecraft:iron_spear",
+      "shield": true,
+      "says": [
+        "say.rpgmod.patrolman.1"
+      ]
+    },
+    "patrol_north_1": {
+      "name": "npc.rpgmod.patrolman",
+      "at": [
+        3,
+        -22
+      ],
+      "yaw": 180,
+      "skin": "city_guard",
+      "hand": "minecraft:iron_spear",
+      "shield": true,
+      "says": [
+        "say.rpgmod.patrolman.2"
+      ]
+    },
+    "patrol_north_2": {
+      "name": "npc.rpgmod.patrolman",
+      "at": [
+        -3,
+        -22
+      ],
+      "yaw": 180,
+      "skin": "city_guard",
+      "hand": "minecraft:iron_spear",
+      "shield": true,
+      "says": [
+        "say.rpgmod.patrolman.3"
+      ]
+    },
+    "young_man": {
+      "name": "npc.rpgmod.young_man",
+      "at": [
+        3,
+        -10
+      ],
+      "yaw": 0,
+      "skin": "young_man",
+      "hand": "minecraft:stone_sword",
+      "shield": false,
+      "follows": true,
+      "says": [
+        "say.rpgmod.young_man.fights.0",
+        "say.rpgmod.young_man.fights.1"
+      ]
+    }
+  },
+  "npcs": [
+    "village_guard"
+  ],
+  "speaker": "patrol_captain",
+  "wakes": {
+    "at": [
+      0,
+      -6
+    ],
+    "yaw": 0
+  },
+  "nights": [
+    {
+      "name": "defence.rpgmod.forest_village.1",
+      "begins": "say.rpgmod.patrol_captain.first.begins",
+      "won": "say.rpgmod.patrol_captain.first.won",
+      "waves": [
+        {
+          "says": "say.rpgmod.patrol_captain.first.south",
+          "parties": [
+            {
+              "from": [
+                0,
+                56
+              ],
+              "to": [
+                0,
+                30
+              ],
+              "mobs": [
+                "rpgmod:mossear_goblin",
+                "rpgmod:mossear_goblin",
+                "rpgmod:mossear_goblin",
+                "rpgmod:mossear_goblin"
+              ]
+            }
+          ]
+        },
+        {
+          "says": "say.rpgmod.patrol_captain.first.north",
+          "parties": [
+            {
+              "from": [
+                0,
+                -56
+              ],
+              "to": [
+                0,
+                -28
+              ],
+              "mobs": [
+                "rpgmod:mossear_goblin",
+                "rpgmod:mossear_goblin",
+                "rpgmod:mossear_goblin",
+                "rpgmod:oliveear_goblin"
+              ]
+            }
+          ]
+        },
+        {
+          "says": "say.rpgmod.patrol_captain.first.both",
+          "parties": [
+            {
+              "from": [
+                0,
+                56
+              ],
+              "to": [
+                0,
+                30
+              ],
+              "mobs": [
+                "rpgmod:mossear_goblin",
+                "rpgmod:oliveear_goblin",
+                "rpgmod:mossear_goblin"
+              ]
+            },
+            {
+              "from": [
+                0,
+                -56
+              ],
+              "to": [
+                0,
+                -28
+              ],
+              "mobs": [
+                "rpgmod:mossear_goblin",
+                "rpgmod:oliveear_goblin",
+                "rpgmod:mossear_goblin"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "defence.rpgmod.forest_village.2",
+      "begins": "say.rpgmod.patrol_captain.second.begins",
+      "won": "say.rpgmod.patrol_captain.second.won",
+      "waves": [
+        {
+          "says": "say.rpgmod.patrol_captain.second.south",
+          "parties": [
+            {
+              "from": [
+                0,
+                56
+              ],
+              "to": [
+                0,
+                30
+              ],
+              "mobs": [
+                "rpgmod:mossear_goblin",
+                "rpgmod:mossear_goblin",
+                "rpgmod:oliveear_goblin",
+                "rpgmod:oliveear_goblin",
+                "rpgmod:mossear_goblin"
+              ]
+            }
+          ]
+        },
+        {
+          "says": "say.rpgmod.patrol_captain.second.field",
+          "parties": [
+            {
+              "from": [
+                47,
+                26
+              ],
+              "to": [
+                37,
+                25
+              ],
+              "mobs": [
+                "rpgmod:oliveear_goblin",
+                "rpgmod:mossear_goblin",
+                "rpgmod:oliveear_goblin"
+              ]
+            },
+            {
+              "from": [
+                0,
+                -56
+              ],
+              "to": [
+                0,
+                -28
+              ],
+              "mobs": [
+                "rpgmod:mossear_goblin",
+                "rpgmod:oliveear_goblin",
+                "rpgmod:mossear_goblin"
+              ]
+            }
+          ]
+        },
+        {
+          "says": "say.rpgmod.patrol_captain.second.captain",
+          "parties": [
+            {
+              "from": [
+                0,
+                56
+              ],
+              "to": [
+                0,
+                30
+              ],
+              "mobs": [
+                "rpgmod:goblin_captain",
+                "rpgmod:oliveear_goblin",
+                "rpgmod:oliveear_goblin",
+                "rpgmod:mossear_goblin",
+                "rpgmod:mossear_goblin"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

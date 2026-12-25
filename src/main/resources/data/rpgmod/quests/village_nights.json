@@ -124,12 +124,12 @@
     },
     {
       "type": "rpgmod:give_money",
-      "amount": 700
+      "amount": 600
     },
     {
       "type": "rpgmod:give_material",
       "material": "iron_scrap",
-      "amount": 40
+      "amount": 30
     },
     {
       "type": "rpgmod:give_material",

@@ -232,12 +232,11 @@ public final class Quests implements StoryLookup {
         }
     }
 
-    /** Ends a stage whose condition holds, or that sends the player into a dungeon they have been through before. */
+    /** Ends a stage whose condition holds. */
     private void conditionMet(ServerPlayer player) {
         Current now = current(player).orElse(null);
         if (now == null || profiles(player).get(player.getUUID()).classId().isEmpty()) return;
-        String dungeon = now.stage().event().equals(Quest.DUNGEON_CLEARED) ? now.stage().match().get("dungeon") : null;
-        if (now.stage().when().filter(when -> when.test(player)).isPresent() || dungeon != null && dungeons.cleared(player, dungeon) >= now.stage().count()) complete(player, now);
+        if (now.stage().when().filter(when -> when.test(player)).isPresent()) complete(player, now);
     }
 
     /** Someone who has more to say goes on by themselves, once the player has closed what they were at. */

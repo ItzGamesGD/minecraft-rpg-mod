@@ -23,6 +23,7 @@ import net.minecraft.resources.Identifier;
  *   "place": "forest_village",
  *   "people": {                                     // everyone who fights
  *     "patrol_captain": {
+ *       "name": "npc.rpgmod.patrol_captain",
  *       "at": [0, 24], "yaw": 0,                    // in the structure's own plan, like an npc's
  *       "skin": "knight", "hand": "minecraft:iron_sword", "shield": true,
  *       "follows": false,                           // true: stays with the player instead of there
@@ -44,7 +45,7 @@ record Defence(String place, Map<String, Person> people, List<String> npcs, Stri
     record Post(Line.Spot at, float yaw) {
     }
 
-    record Person(Post post, String skin, Identifier hand, boolean shield, boolean follows, List<Line> says) {
+    record Person(String name, Post post, String skin, Identifier hand, boolean shield, boolean follows, List<Line> says) {
     }
 
     /** @param won said once the last of them is down */
@@ -80,7 +81,7 @@ record Defence(String place, Map<String, Person> people, List<String> npcs, Stri
     }
 
     private static Person person(Fields fields) {
-        Person person = new Person(post(fields), fields.text("skin"), Identifier.parse(fields.text("hand")), yes(fields, "shield"), yes(fields, "follows"),
+        Person person = new Person(fields.text("name"), post(fields), fields.text("skin"), Identifier.parse(fields.text("hand")), yes(fields, "shield"), yes(fields, "follows"),
                 fields.has("says") ? Line.parse(fields.list("says"), fields.at("says")) : List.of());
         fields.end();
         return person;

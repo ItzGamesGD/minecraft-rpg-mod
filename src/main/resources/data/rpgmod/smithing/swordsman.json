@@ -10,19 +10,19 @@
         { "attack": 1, "money": { "gold": 50 }, "materials": { "iron_scrap": 5 } },
         { "attack": 2, "money": { "gold": 150 }, "materials": { "iron_scrap": 15 } },
         { "attack": 4, "money": { "gold": 300 }, "materials": { "iron_scrap": 30 } },
-        { "attack": 5, "money": { "gold": 600 }, "materials": { "iron_scrap": 60 } },
-        { "attack": 6, "money": { "gold": 850 }, "materials": { "iron_scrap": 85 } },
-        { "attack": 8.5, "money": { "gold": 1150 }, "materials": { "iron_scrap": 115, "steel": 10 } },
-        { "attack": 9.5, "money": { "gold": 1450 }, "materials": { "iron_scrap": 145, "steel": 20 } },
-        { "attack": 10.5, "money": { "gold": 1750 }, "materials": { "iron_scrap": 175, "steel": 30 } },
-        { "attack": 11.5, "money": { "gold": 2050 }, "materials": { "iron_scrap": 205, "steel": 40 } },
-        { "attack": 14, "money": { "gold": 2500 }, "materials": { "iron_scrap": 250, "steel": 60 } }
+        { "attack": 5, "money": { "gold": 400 }, "materials": { "iron_scrap": 40 } },
+        { "attack": 6, "money": { "gold": 500 }, "materials": { "iron_scrap": 50 } },
+        { "attack": 8.5, "money": { "gold": 600 }, "materials": { "iron_scrap": 60, "steel": 10 } },
+        { "attack": 9.5, "money": { "gold": 700 }, "materials": { "iron_scrap": 70, "steel": 15 } },
+        { "attack": 10.5, "money": { "gold": 850 }, "materials": { "iron_scrap": 85, "steel": 20 } },
+        { "attack": 11.5, "money": { "gold": 1000 }, "materials": { "iron_scrap": 100, "steel": 25 } },
+        { "attack": 14, "money": { "gold": 1200 }, "materials": { "iron_scrap": 120, "steel": 30 } }
       ],
       "breakthrough": {
         "when": { "type": "rpgmod:unlocked", "unlock": "bandit_chief_down" },
         "message": "message.rpgmod.smith.chief_first",
-        "money": { "gold": 3000 },
-        "materials": { "steel": 70 }
+        "money": { "gold": 1500 },
+        "materials": { "steel": 50 }
       }
     },
     {

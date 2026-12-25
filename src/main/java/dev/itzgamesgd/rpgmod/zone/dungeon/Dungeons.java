@@ -334,7 +334,9 @@ public final class Dungeons implements DungeonLookup {
         if (before.level().dimension() != DIMENSION) return;
         DungeonRun lost = run(player).filter(run -> run.story() && losesHere(player, run.id)).orElse(null);
         run(player).ifPresent(run -> run.leave(player));
-        if (lost != null && wake(player, lost.dungeon.story().orElseThrow().wakes())) {
+        if (lost != null) {
+            // Without that place there is still the gate.
+            if (!wake(player, lost.dungeon.story().orElseThrow().wakes())) bringOut(player);
             RpgEvents.post(new DungeonLost(player, lost.id));
             return;
         }

@@ -46,7 +46,18 @@
           "quest.rpgmod.undercroft.wake.done.2"
         ]
       },
-      "speaks_first": true
+      "speaks_first": true,
+      "effects": [
+        {
+          "type": "rpgmod:give_money",
+          "amount": 300
+        },
+        {
+          "type": "rpgmod:give_material",
+          "material": "steel",
+          "amount": 10
+        }
+      ]
     },
     {
       "text": "quest.rpgmod.undercroft.smith",
@@ -71,15 +82,6 @@
     {
       "type": "rpgmod:give_experience",
       "amount": 150
-    },
-    {
-      "type": "rpgmod:give_money",
-      "amount": 300
-    },
-    {
-      "type": "rpgmod:give_material",
-      "material": "steel",
-      "amount": 10
     }
   ]
 }

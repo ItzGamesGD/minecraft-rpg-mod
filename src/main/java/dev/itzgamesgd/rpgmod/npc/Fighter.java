@@ -166,7 +166,7 @@ final class Fighter {
     private void goBack(int now, Optional<? extends LivingEntity> with) {
         Vec3 to = with.map(Entity::position).or(() -> post).orElse(figure.position());
         double enough = with.isPresent() ? 5 : 1.2;
-        if (way.idle() && now % 10 == 0 && figure.position().distanceTo(to) > enough) way.go(figure, to);
+        if (way.idle() && (now + figure.getId()) % 10 == 0 && figure.position().distanceTo(to) > enough) way.go(figure, to);
         if (with.isPresent() && figure.position().distanceTo(to) < 3) way.stop();
         if (way.walk(figure, RUN)) return;
         if (with.isPresent()) face(with.get());
@@ -181,7 +181,9 @@ final class Fighter {
         if (into == 0 && away > ARM) {
             lower();
             if (post.isEmpty()) return;
-            if (now % 10 == 0 || way.idle()) way.go(figure, foe.position());
+            // Not all of them at once, and somebody they cannot get to is not looked for every tick.
+            int turn = now + figure.getId();
+            if (turn % 20 == 0 || way.idle() && turn % 5 == 0) way.go(figure, foe.position());
             if (!way.walk(figure, RUN)) face(foe);
             return;
         }
