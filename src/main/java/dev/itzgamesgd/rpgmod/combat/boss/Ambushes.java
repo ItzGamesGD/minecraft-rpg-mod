@@ -418,10 +418,10 @@ public final class Ambushes {
         level.playSound(null, hand.x, hand.y, hand.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.8F, 1.7F);
         level.sendParticles(ParticleTypes.CRIT, hand.x, hand.y, hand.z, 40, 0.2, 0.2, 0.2, 0.6);
         MoveCues.BROKEN.play(player, hand);
-        // Past the boss, to the side: where the player is looking.
-        Vec3 away = off.yRot(2.72F).scale(0.22);
+        // Over the boss's shoulder: where the player is looking.
+        Vec3 away = off.yRot(2.5F).scale(0.24);
         sword(player).ifPresent(sword -> {
-            ItemEntity flying = new ItemEntity(level, hand.x, hand.y, hand.z, sword, away.x, 0.4, away.z);
+            ItemEntity flying = new ItemEntity(level, hand.x, hand.y, hand.z, sword, away.x, 0.48, away.z);
             flying.setNeverPickUp();
             flying.addTag(TAG);
             run.around.add(flying);
@@ -430,7 +430,8 @@ public final class Ambushes {
         run.held.put(player.getUUID(), player.getInventory().getSelectedSlot());
         emptyHand(player);
         player.setHealth(Math.min(player.getHealth(), 2));
-        player.setDeltaMovement(off.scale(0.9).add(0, 0.25, 0));
+        // Far enough to see all of it.
+        player.setDeltaMovement(off.scale(1.4).add(0, 0.3, 0));
         player.connection.send(new ClientboundSetEntityMotionPacket(player));
     }
 
