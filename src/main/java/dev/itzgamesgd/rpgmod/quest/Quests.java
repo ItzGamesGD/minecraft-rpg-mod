@@ -29,6 +29,7 @@ import dev.itzgamesgd.rpgmod.core.ui.RpgHuds;
 import dev.itzgamesgd.rpgmod.core.ui.Titles;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.SortedMap;
@@ -243,13 +244,13 @@ public final class Quests implements StoryLookup {
     /** What the npc of the current stage says and takes. */
     private final class QuestTalk implements Talks.Topic {
         @Override
-        public Optional<Component> opening(ServerPlayer player, String npc) {
-            return current(player).map(Current::stage).flatMap(stage -> {
-                if (stage.waitsFor(Quest.TALKED_TO, "npc", npc)) return stage.line(Quest.DONE);
-                if (stage.waitsFor(Quest.DELIVERED, "npc", npc)) return stage.line(Quest.ASK);
-                if (stage.event().equals(Quest.CONDITION) && stage.target().equals(new Quest.Target.Npc(npc))) return stage.line(Quest.ASK);
-                return Optional.empty();
-            }).map(Component::translatable);
+        public List<Component> opening(ServerPlayer player, String npc) {
+            Quest.Stage stage = current(player).map(Current::stage).orElse(null);
+            if (stage == null) return List.of();
+            if (stage.waitsFor(Quest.TALKED_TO, "npc", npc)) return stage.said(Quest.DONE);
+            if (stage.waitsFor(Quest.DELIVERED, "npc", npc)) return stage.said(Quest.ASK);
+            if (stage.event().equals(Quest.CONDITION) && stage.target().equals(new Quest.Target.Npc(npc))) return stage.said(Quest.ASK);
+            return List.of();
         }
 
         @Override
@@ -264,10 +265,10 @@ public final class Quests implements StoryLookup {
             if (!offered.equals(now)) return Optional.empty();
             Quest.Stage stage = now.stage();
             String material = stage.match().get("material");
-            if (Materials.count(player.getInventory(), material) < stage.count()) return stage.line(Quest.LACKING).map(Component::translatable);
+            if (Materials.count(player.getInventory(), material) < stage.count()) return stage.said(Quest.LACKING).stream().findFirst();
             Materials.take(player.getInventory(), material, stage.count());
             complete(player, now);
-            return stage.line(Quest.DONE).map(Component::translatable);
+            return stage.said(Quest.DONE).stream().findFirst();
         }
     }
 

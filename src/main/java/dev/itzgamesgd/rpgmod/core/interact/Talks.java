@@ -14,8 +14,8 @@ import net.minecraft.server.level.ServerPlayer;
 public final class Talks {
     /** Asked anew for every line that is shown. */
     public interface Topic {
-        /** What this npc says first to this player, instead of a greeting. */
-        Optional<Component> opening(ServerPlayer player, String npc);
+        /** What this npc says first to this player, instead of a greeting, one after the other. Empty if it is nothing. */
+        List<Component> opening(ServerPlayer player, String npc);
 
         /** Something more the player can answer. */
         Optional<Offer> offer(ServerPlayer player, String npc);
@@ -38,8 +38,8 @@ public final class Talks {
         TOPICS.add(topic);
     }
 
-    public static Optional<Component> opening(ServerPlayer player, String npc) {
-        return TOPICS.stream().flatMap(t -> t.opening(player, npc).stream()).findFirst();
+    public static List<Component> opening(ServerPlayer player, String npc) {
+        return TOPICS.stream().map(t -> t.opening(player, npc)).filter(said -> !said.isEmpty()).findFirst().orElse(List.of());
     }
 
     public static List<Offer> offers(ServerPlayer player, String npc) {

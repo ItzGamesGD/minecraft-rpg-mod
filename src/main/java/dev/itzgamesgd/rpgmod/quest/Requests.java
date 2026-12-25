@@ -60,8 +60,8 @@ public final class Requests {
         Interactions.register(RpgIds.id("requests"), this::openFromTalk);
         Talks.register(new Talks.Topic() {
             @Override
-            public Optional<Component> opening(ServerPlayer player, String npc) {
-                return npc.equals(CLERK) && ready(player) ? Optional.of(Component.translatable("dialogue.rpgmod.guild_clerk.ready")) : Optional.empty();
+            public List<Component> opening(ServerPlayer player, String npc) {
+                return npc.equals(CLERK) && ready(player) ? List.of(Component.translatable("dialogue.rpgmod.guild_clerk.ready")) : List.of();
             }
 
             @Override

@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import net.minecraft.network.chat.Component;
 
 /**
  * Things to do one after the other and what comes of it, read from {@code data/rpgmod/quests/<id>.json}
@@ -29,7 +30,7 @@ import java.util.TreeSet;
  *       "event": "rpgmod:delivered",                     // what the stage waits for, see KINDS
  *       "match": {"npc": "village_farmer", "material": "iron_scrap"},
  *       "count": 3,                                      // how many; only for kills, deliveries and dungeons, 1 if left out
- *       "lines": {"ask": "...", "lacking": "...", "done": "..."},
+ *       "lines": {"ask": "...", "lacking": "...", "done": "..."},   // or a list, said one after the other
  *       "effects": [{"type": "rpgmod:unlock", "unlock": "bandit_request"}], // optional: what happens when the stage ends, see Rules
  *       "again": "quest.rpgmod.bandit_chief.again",      // optional, kills only: the line after a fight was lost
  *       "scene": "chased_man" }                          // optional: who of the story is around meanwhile, a file of scenes (decision 0057)
@@ -83,7 +84,7 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
         }
     }
 
-    public record Stage(String text, Target target, String event, Map<String, String> match, int count, Map<String, String> lines,
+    public record Stage(String text, Target target, String event, Map<String, String> match, int count, Map<String, List<String>> lines,
                         Optional<Condition> when, List<Effect> effects, Optional<String> again, Optional<String> scene) {
         public Stage {
             effects = List.copyOf(effects);
@@ -96,8 +97,9 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
             return event.equals(happened) && value.equals(match.get(field));
         }
 
-        Optional<String> line(String which) {
-            return Optional.ofNullable(lines.get(which));
+        /** What the npc says then, one after the other. */
+        List<Component> said(String which) {
+            return lines.getOrDefault(which, List.of()).stream().<Component>map(Component::translatable).toList();
         }
     }
 
@@ -135,7 +137,7 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
         if (event.equals(SCENE_BEGUN) && json.has("scene")) throw new IllegalArgumentException(where + ": the scene it waits for is the one that is on");
         Map<String, String> match = exactly(json, "match", kind.match, where);
         return new Stage(text(json, "text", where), target(json, where), event, match,
-                json.has("count") ? positive(json.get("count"), where + ".count") : 1, exactly(json, "lines", kind.lines, where),
+                json.has("count") ? positive(json.get("count"), where + ".count") : 1, lines(json, event, kind.lines, where),
                 json.has("when") ? Optional.of(Rules.condition(json.get("when"), where + ".when")) : Optional.empty(), effects(json, "effects", where + ".effects"),
                 json.has("again") ? Optional.of(text(json, "again", where)) : Optional.empty(),
                 json.has("scene") ? Optional.of(text(json, "scene", where)) : Optional.ofNullable(match.get("scene")));
@@ -160,12 +162,39 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
         return Rules.effects(json.getAsJsonArray(key).asList(), where);
     }
 
-    /** The texts of an object that has to have exactly these fields. A field nobody looks at would be a rule that does not hold. */
+    /** The texts of an object that has to have exactly these fields. */
     private static Map<String, String> exactly(JsonObject json, String key, Set<String> fields, String where) {
-        JsonObject inner = json.has(key) ? object(json.get(key), where + "." + key) : new JsonObject();
-        if (!inner.keySet().equals(fields)) throw new IllegalArgumentException(where + "." + key + " must have exactly " + new TreeSet<>(fields));
+        JsonObject inner = inner(json, key, fields, where);
         Map<String, String> read = new HashMap<>();
         fields.forEach(field -> read.put(field, text(inner, field, where + "." + key)));
+        return read;
+    }
+
+    /** A field nobody looks at would be a rule that does not hold, so there are none. */
+    private static JsonObject inner(JsonObject json, String key, Set<String> fields, String where) {
+        JsonObject inner = json.has(key) ? object(json.get(key), where + "." + key) : new JsonObject();
+        if (!inner.keySet().equals(fields)) throw new IllegalArgumentException(where + "." + key + " must have exactly " + new TreeSet<>(fields));
+        return inner;
+    }
+
+    private static Map<String, List<String>> lines(JsonObject json, String event, Set<String> fields, String where) {
+        JsonObject inner = inner(json, "lines", fields, where);
+        Map<String, List<String>> read = new HashMap<>();
+        for (String field : fields) {
+            if (!inner.get(field).isJsonArray()) {
+                read.put(field, List.of(text(inner, field, where + ".lines")));
+                continue;
+            }
+            List<String> all = new ArrayList<>();
+            for (JsonElement line : inner.getAsJsonArray(field)) {
+                if (!line.isJsonPrimitive() || line.getAsString().isBlank()) throw new IllegalArgumentException(where + ".lines." + field + " must be texts");
+                all.add(line.getAsString());
+            }
+            if (all.isEmpty()) throw new IllegalArgumentException(where + ".lines." + field + " is empty");
+            // The answer to handing something over is one.
+            if (event.equals(DELIVERED) && !field.equals(ASK) && all.size() > 1) throw new IllegalArgumentException(where + ".lines." + field + " is only one line");
+            read.put(field, List.copyOf(all));
+        }
         return read;
     }
 

@@ -101,6 +101,8 @@ public final class Goblin extends Monster implements Staggers {
     private int hopLeft;
     /** How far from its home it strolls while nobody is there; it goes after someone much farther. */
     private int strollRadius = -1;
+    /** Whether it goes into safe places, because the story sends it there (decision 0059). */
+    private boolean storms;
     /** Ticks into the swing, or 0 between swings. */
     private int swung;
     private int staggerLeft;
@@ -122,7 +124,7 @@ public final class Goblin extends Monster implements Staggers {
     }
 
     private boolean keptOut(ServerLevel level, double x, double z) {
-        return kind.goblin() && Goblins.isSafe(level, x, z);
+        return kind.goblin() && !storms && Goblins.isSafe(level, x, z);
     }
 
     @Override
@@ -245,8 +247,14 @@ public final class Goblin extends Monster implements Staggers {
      * The game's own home is that wider circle, because its goals drop anyone who steps out of the home.
      */
     public void belongTo(BlockPos home, int stroll) {
+        belongTo(home, stroll, false);
+    }
+
+    /** @param storms whether safe places do not keep it out */
+    public void belongTo(BlockPos home, int stroll, boolean storms) {
         setHomeTo(home, CHASE);
         strollRadius = stroll;
+        this.storms = storms;
     }
 
     private int strollRadius() {

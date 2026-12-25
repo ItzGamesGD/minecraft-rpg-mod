@@ -74,7 +74,7 @@ public final class LoopViewClientTest implements FabricClientGameTest {
             server.runOnServer(s -> {
                 for (String command : new String[] {"time set 6000", "weather clear", "execute as @a run rpgmod class choose swordsman",
                         "effect give @a minecraft:resistance infinite 4 true"}) RpgWorldView.command(s, command);
-                QuestSkips.to(RpgWorldView.player(s), "first_road", 7);
+                QuestSkips.to(RpgWorldView.player(s), "first_road", 8);
                 RpgWorldView.player(s).setGameMode(GameType.SURVIVAL);
             });
             town = anchor("plains_town");

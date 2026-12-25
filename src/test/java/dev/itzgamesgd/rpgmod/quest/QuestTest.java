@@ -75,7 +75,7 @@ class QuestTest {
             for (Quest.Stage stage : quest.stages()) {
                 keys.add(stage.text());
                 stage.again().ifPresent(keys::add);
-                keys.addAll(stage.lines().values());
+                stage.lines().values().forEach(keys::addAll);
                 // Npcs, mobs and materials are checked when the game loads the files.
                 switch (stage.target()) {
                     case Quest.Target.Place(String id) -> assertTrue(layout.contains("\"id\": \"" + id + "\""), file + " points to unknown place " + id);
@@ -114,6 +114,16 @@ class QuestTest {
         assertFalse(stage.waitsFor("rpgmod:place_entered", "place", "b"));
         assertFalse(stage.waitsFor("rpgmod:region_entered", "region", "a"));
         assertEquals(1, stage.count());
+    }
+
+    /** Decision 0059. */
+    @Test
+    void someoneCanSayMoreThanOneThing() {
+        String talk = "\"event\": \"rpgmod:talked_to\", \"match\": {\"npc\": \"a\"}, \"lines\": {\"done\": %s}";
+        assertEquals(List.of("a"), quest(talk.formatted("\"a\"")).stages().getFirst().lines().get(Quest.DONE));
+        assertEquals(List.of("a", "b"), quest(talk.formatted("[\"a\", \"b\"]")).stages().getFirst().lines().get(Quest.DONE));
+        for (String broken : List.of("[]", "[1, {}]", "[\"\"]", "{}")) refused(talk.formatted(broken));
+        refused("\"event\": \"rpgmod:delivered\", \"match\": {\"npc\": \"a\", \"material\": \"b\"}, \"lines\": {\"ask\": \"a\", \"lacking\": \"b\", \"done\": [\"c\", \"d\"]}");
     }
 
     @Test
