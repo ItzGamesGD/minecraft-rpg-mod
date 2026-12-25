@@ -88,7 +88,7 @@ public final class BossSites {
         strays.forEach(Entity::discard);
         strays.clear();
         if (server.getTickCount() % EVERY_TICKS != 0) return;
-        EntityType<Boss> type = Bosses.banditChief();
+        EntityType<Boss> type = Bosses.type(Bosses.Kind.BANDIT_CHIEF);
         BossPlan plan = Bosses.plan(type);
         BossPlan.Site site = plan.site().orElse(null);
         if (site == null) return;

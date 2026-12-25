@@ -8,6 +8,7 @@ import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.interact.Interactions;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import dev.itzgamesgd.rpgmod.core.ui.Titles;
 import java.util.Optional;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -20,8 +21,9 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 
 /**
- * When a player gets the shared moves (decision 0034): on first entering the forest village. The guard at its gate then
- * explains them. Both are unlocks in the profile. {@code /rpgmod moves unlock|lock <player>} is for operators.
+ * When a player gets the shared moves (decision 0034): in the first fight of the story, whose quest has the effect
+ * {@code {"type": "rpgmod:teach_moves"}} (decision 0058), and at the latest on entering the forest village. The guard at its
+ * gate explains them again. Both are unlocks in the profile. {@code /rpgmod moves unlock|lock <player>} is for operators.
  */
 public final class MoveLessons {
     /** The unlock that opens dodge and parry. */
@@ -37,6 +39,7 @@ public final class MoveLessons {
         RpgEvents.listen(PlaceEntered.class, entered -> {
             if (entered.place().equals(PLACE)) unlock(entered.player());
         });
+        Rules.effect("rpgmod:teach_moves", fields -> ctx -> unlock(ctx.player()));
         Interactions.register(RpgIds.id("move_lesson"), (player, stillThere) -> Optional.of(lesson(player)));
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) ->
                 dispatcher.register(Commands.literal("rpgmod").then(Commands.literal("moves")
@@ -51,7 +54,8 @@ public final class MoveLessons {
         profiles(player).update(player.getUUID(), p -> p.withUnlock(MOVES));
         Titles.show(player, Component.translatable("message.rpgmod.moves.unlocked"), Optional.of(Component.translatable("message.rpgmod.moves.unlocked.keys",
                 Component.keybind("key.rpgmod.dodge"), Component.keybind("key.rpgmod.parry"))), 60);
-        player.sendSystemMessage(Component.translatable("message.rpgmod.moves.unlocked.ask"));
+        player.sendSystemMessage(Component.translatable("message.rpgmod.moves.unlocked.dodge", Component.keybind("key.rpgmod.dodge")));
+        player.sendSystemMessage(Component.translatable("message.rpgmod.moves.unlocked.parry", Component.keybind("key.rpgmod.parry")));
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.7F, 1.2F);
         return true;
     }

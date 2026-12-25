@@ -1,16 +1,20 @@
 package dev.itzgamesgd.rpgmod.combat.pack;
 
+import dev.itzgamesgd.rpgmod.combat.boss.Boss;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
 import dev.itzgamesgd.rpgmod.core.RaidLookup;
+import dev.itzgamesgd.rpgmod.core.ui.Titles;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -26,7 +30,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Mobs that come after one player because a scene brings them (decision 0057). Unlike a pack they have no spot of their
- * own: they stay around where the player was when they were sent, and are taken away once that player is far off or gone.
+ * own: they stay around where the player was when they were sent, or fought them last if it is a boss, and are taken away
+ * once that player is far off or gone.
  */
 final class Raids implements RaidLookup {
     /** On every one of them, so that one that was saved with its chunk is recognized. */
@@ -58,7 +63,10 @@ final class Raids implements RaidLookup {
             ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
             entry.getValue().removeIf(mob -> {
                 boolean left = player == null || player.level() != mob.level() || player.distanceTo(mob) > PackKeeper.LEAVES;
-                if (left) mob.discard();
+                if (left && mob instanceof Boss boss) boss.leave();
+                else if (left) mob.discard();
+                // Someone who ran from it is followed: a boss fights around its home.
+                else if (mob instanceof Boss boss && !boss.fighting() && !Goblins.isSafe(player.level(), player.getX(), player.getZ())) boss.setHomeTo(player.blockPosition(), STROLL);
                 return left || !mob.isAlive();
             });
             return entry.getValue().isEmpty();
@@ -93,6 +101,7 @@ final class Raids implements RaidLookup {
             sent.computeIfAbsent(player.getUUID(), id -> new ArrayList<>()).add(mob);
             level.addFreshEntity(mob);
             mob.setTarget(player);
+            if (mob instanceof Boss) Titles.show(player, mob.getDisplayName().copy().withStyle(ChatFormatting.RED), Optional.empty(), 40);
         }
     }
 }

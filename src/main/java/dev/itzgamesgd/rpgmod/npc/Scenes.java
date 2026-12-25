@@ -343,7 +343,8 @@ public final class Scenes {
                 waits = danger || behind > 0 && away > (waits ? CLOSE : BEHIND);
                 if (waits) way.clear();
                 if (danger) say(scene.danger(), false, now);
-                else if (waits) say(scene.waiting(), true, now);
+                // What they have to say comes before calling the player.
+                else if (waits && (over || lines != scene.moving())) say(scene.waiting(), true, now);
                 if (!waits) {
                     if (at + 2 >= lead.to()) {
                         there = true;

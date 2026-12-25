@@ -16,6 +16,7 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /** Decision 0038: a boss fights by its file, and a broken one is refused. */
@@ -23,8 +24,12 @@ class BossPlanTest {
     private static final Path RESOURCES = Path.of("src/main/resources");
 
     private static JsonObject file() {
+        return file("bandit_chief");
+    }
+
+    private static JsonObject file(String boss) {
         try {
-            return JsonParser.parseString(Files.readString(RESOURCES.resolve("data/rpgmod/bosses/bandit_chief.json"))).getAsJsonObject();
+            return JsonParser.parseString(Files.readString(RESOURCES.resolve("data/rpgmod/bosses/" + boss + ".json"))).getAsJsonObject();
         } catch (IOException e) {
             throw new AssertionError(e);
         }
@@ -41,8 +46,17 @@ class BossPlanTest {
     }
 
     @Test
-    void theChiefHasOneAttackToParryAndOneToDodge() throws IOException {
-        BossPlan plan = BossPlan.parse(file());
+    void everyBossHasOneAttackToParryAndOneToDodge() throws IOException {
+        List<Path> files;
+        try (Stream<Path> all = Files.list(RESOURCES.resolve("data/rpgmod/bosses"))) {
+            files = all.toList();
+        }
+        assertEquals(3, files.size());
+        for (Path file : files) answerable(file.getFileName().toString().replace(".json", ""));
+    }
+
+    private static void answerable(String boss) throws IOException {
+        BossPlan plan = BossPlan.parse(file(boss));
         assertTrue(plan.attacks().values().stream().anyMatch(BossPlan.Attack::parryable));
         assertTrue(plan.attacks().values().stream().anyMatch(a -> !a.parryable()));
         // The one that only a dodge or leaving helps against is announced the longest.
@@ -51,11 +65,26 @@ class BossPlanTest {
         assertTrue(dodge > parry);
         for (String lang : List.of("ko_kr", "en_us")) {
             String words = Files.readString(RESOURCES.resolve("assets/rpgmod/lang/" + lang + ".json"));
-            for (String key : List.of("entity.rpgmod.bandit_chief", "bossbar.rpgmod.groggy", "bossbar.rpgmod.groggy.down", "death.attack.rpgmod.heavy_blow")) {
+            for (String key : List.of("entity.rpgmod." + boss, "bossbar.rpgmod.groggy", "bossbar.rpgmod.groggy.down", "death.attack.rpgmod.heavy_blow")) {
                 assertTrue(words.contains("\"" + key + "\""), key + " in " + lang);
             }
         }
-        assertTrue(Files.exists(RESOURCES.resolve("assets/rpgmod/textures/entity/bandit_chief.png")));
+        // The knight looks like the one who takes on the player.
+        assertTrue(Files.exists(RESOURCES.resolve("assets/rpgmod/textures/entity/" + (plan.sparring() ? "npc/knight" : boss) + ".png")));
+    }
+
+    /** Decision 0058: the first boss of the story teaches the two answers and nothing else. */
+    @Test
+    void theLeaderIsTheEasierOne() {
+        BossPlan leader = BossPlan.parse(file("goblin_leader"));
+        BossPlan chief = BossPlan.parse(file());
+        assertEquals(2, leader.attacks().size());
+        assertEquals(0, leader.secondPhaseAt());
+        assertTrue(leader.site().isEmpty(), "a scene brings it");
+        leader.attacks().forEach((name, attack) -> {
+            assertTrue(attack.damage() < chief.attacks().get(name).damage(), name);
+            assertTrue(attack.strikes().getFirst() > chief.attacks().get(name).strikes().getFirst(), name);
+        });
     }
 
     @Test

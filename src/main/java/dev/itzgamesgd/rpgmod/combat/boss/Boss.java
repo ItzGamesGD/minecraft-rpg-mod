@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -40,6 +41,7 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -66,6 +68,7 @@ public final class Boss extends Monster implements Staggers {
     /** It turns by this many degrees a tick at most while it raises its weapon. */
     private static final float TURN = 14;
 
+    private final Bosses.Kind kind;
     private final ServerBossEvent healthBar = new ServerBossEvent(UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
     private final ServerBossEvent gaugeBar = new ServerBossEvent(UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
 
@@ -92,8 +95,9 @@ public final class Boss extends Monster implements Staggers {
     private final Set<UUID> fought = new HashSet<>();
     private final List<Mob> minions = new ArrayList<>();
 
-    Boss(EntityType<? extends Boss> type, Level level) {
+    Boss(EntityType<? extends Boss> type, Level level, Bosses.Kind kind) {
         super(type, level);
+        this.kind = kind;
         xpReward = 0; // Experience comes from the hunting files (decision 0048).
     }
 
@@ -241,6 +245,12 @@ public final class Boss extends Monster implements Staggers {
             ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
             if (player != null) RpgEvents.post(new BossFightLost(player, this));
         }
+    }
+
+    /** Is taken away. Whoever was still fighting it has lost. */
+    public void leave() {
+        if (fighting && level() instanceof ServerLevel level) lost(level);
+        discard();
     }
 
     private void dismissMinions() {
@@ -498,9 +508,18 @@ public final class Boss extends Monster implements Staggers {
         super.die(source);
         if (level().isClientSide() || !isDeadOrDying()) return;
         act(BossAction.NONE);
+        if (kind == Bosses.Kind.GOBLIN_LEADER) stoneBreaks((ServerLevel) level());
         dismissMinions();
         healthBar.removeAllPlayers();
         gaugeBar.removeAllPlayers();
+    }
+
+    /** The last blow strikes the violet stone in its chest (decision 0058). */
+    private void stoneBreaks(ServerLevel level) {
+        Vec3 at = position().add(0, getBbHeight() * 0.6, 0).add(getForward().multiply(1, 0, 1).normalize().scale(0.4));
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.AMETHYST_BLOCK.defaultBlockState()), at.x, at.y, at.z, 60, 0.25, 0.25, 0.25, 0.2);
+        level.sendParticles(ParticleTypes.WITCH, at.x, at.y, at.z, 30, 0.4, 0.4, 0.4, 0);
+        sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 2, 0.6F);
     }
 
     @Override
@@ -525,12 +544,12 @@ public final class Boss extends Monster implements Staggers {
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.VINDICATOR_HURT;
+        return kind.hurt;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.VINDICATOR_DEATH;
+        return kind.death;
     }
 
     @Override

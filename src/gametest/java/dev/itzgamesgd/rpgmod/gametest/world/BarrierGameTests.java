@@ -23,7 +23,7 @@ public final class BarrierGameTests {
         Barrier barrier = Barriers.folder().all().values().stream().findFirst().orElseThrow();
         ctx.assertTrue(Barriers.closedTo(player).containsAll(barrier.regions()), "a new player should be kept out, " + Barriers.closedTo(player));
         BlockPos at = ctx.absolutePos(new BlockPos(1, 2, 1));
-        Boss boss = Bosses.banditChief().spawn(ctx.getLevel(), at, EntitySpawnReason.COMMAND);
+        Boss boss = Bosses.type(Bosses.Kind.BANDIT_CHIEF).spawn(ctx.getLevel(), at, EntitySpawnReason.COMMAND);
         // Only whoever is near has a part in a kill.
         player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 2.5, 180, 0);
         boss.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(player), 100000);

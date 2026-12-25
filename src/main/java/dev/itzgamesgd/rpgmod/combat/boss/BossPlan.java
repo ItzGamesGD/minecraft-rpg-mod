@@ -22,7 +22,7 @@ import net.minecraft.resources.Identifier;
  *   "health_per_extra_player": 0.5,          // so much tougher for each player after the first
  *   "second_phase_at": 0.5,                  // of its health
  *   "arena": 14,                             // blocks around its spot that the fight stays in
- *   "weapon": "minecraft:iron_axe",          // optional: what it holds
+ *   "weapon": "minecraft:iron_axe",          // optional: what it holds; "minecraft:air" if its model has a weapon already
  *   "sparring": true,                        // optional: it only teaches. Nothing hurts it or opens it, and it has no bars
  *   "groggy": {"full": 100, "parry": 25, "counter": 20, "ticks": 80, "damage_taken": 1.5},
  *   "attacks": {

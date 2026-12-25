@@ -23,7 +23,8 @@ final class WeaponItem {
     }
 
     static void show(ItemStack stack, SmithingTrack track, WeaponState weapon, Optional<Identifier> look) {
-        stack.set(DataComponents.ITEM_MODEL, look.orElse(track.model()));
+        // A rune covers the crack.
+        stack.set(DataComponents.ITEM_MODEL, look.orElse(weapon.cracked() ? track.cracked() : track.model()));
         stack.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
         ItemAttributeModifiers now = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
         // Replaces the modifier of the same id.
@@ -34,9 +35,8 @@ final class WeaponItem {
             stack.set(DataComponents.ATTRIBUTE_MODIFIERS, next);
         }
         Component plain = stack.getOrDefault(DataComponents.ITEM_NAME, stack.getItem().getName(stack));
-        Component named = Component.translatable(track.tier(weapon).name(), plain);
-        if (weapon.cracked()) named = Component.translatable("item.rpgmod.weapon.cracked", plain);
-        else if (weapon.level() > 0) named = Component.translatable("item.rpgmod.weapon.level", named, weapon.level());
+        Component named = Component.translatable(weapon.cracked() ? "item.rpgmod.weapon.cracked" : track.tier(weapon).name(), plain);
+        if (weapon.level() > 0) named = Component.translatable("item.rpgmod.weapon.level", named, weapon.level());
         stack.set(DataComponents.CUSTOM_NAME, named.copy().withStyle(style -> style.withItalic(false)));
     }
 }

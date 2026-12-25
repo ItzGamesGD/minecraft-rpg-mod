@@ -1,0 +1,22 @@
+{
+  "person": "young_man",
+  "move": {
+    "type": "come",
+    "far": 28,
+    "trail": "forest_road"
+  },
+  "brings": {
+    "mobs": [
+      "rpgmod:goblin_leader"
+    ],
+    "after": 80
+  },
+  "moving": [
+    "say.rpgmod.young_man.leader.again"
+  ],
+  "there": [
+    "say.rpgmod.young_man.leader.0",
+    "say.rpgmod.young_man.leader.1",
+    "say.rpgmod.young_man.leader.2"
+  ]
+}

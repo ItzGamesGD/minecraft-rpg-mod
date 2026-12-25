@@ -33,8 +33,8 @@ class SmithingTrackTest {
         return "{\"name\": \"t\", \"rune_grade\": 1, \"attack\": " + attack + ", \"steps\": [" + String.join(",", steps) + "]" + more + "}";
     }
 
-    private static String track(double cracked, String... tiers) {
-        return "{\"model\": \"m\", \"cracked_attack\": " + cracked + ", \"tiers\": [" + String.join(",", tiers) + "]}";
+    private static String track(String... tiers) {
+        return "{\"model\": \"m\", \"cracked_model\": \"c\", \"tiers\": [" + String.join(",", tiers) + "]}";
     }
 
     @Test
@@ -52,15 +52,15 @@ class SmithingTrackTest {
     }
 
     @Test
-    void attackIsTheTotalOfTheLevelAndACrackReplacesIt() {
-        SmithingTrack track = parse(track(-2, tier(0, WAY, step(1), step(2.5)), tier(3, "", step(4))));
+    void attackIsTheTotalOfTheLevelAndACrackTakesNothingFromIt() {
+        SmithingTrack track = parse(track(tier(0, WAY, step(1), step(2.5)), tier(3, "", step(4))));
         SmithingTrack.Cost cost = new SmithingTrack.Cost(Map.of("gold", 5), Map.of("iron_scrap", 2));
         assertEquals(new SmithingTrack.Step(1, cost), track.tiers().getFirst().next(0));
         assertEquals(Optional.of(new SmithingTrack.Breakthrough(Optional.empty(), Optional.empty(), cost)), track.tiers().getFirst().breakthrough());
         assertEquals(0, track.attack(WeaponState.NEW));
         assertEquals(1, track.attack(new WeaponState(1, false)));
         assertEquals(2.5, track.attack(new WeaponState(2, false)));
-        assertEquals(-2, track.attack(new WeaponState(2, true)));
+        assertEquals(2.5, track.attack(new WeaponState(2, true)));
         assertEquals(3, track.attack(new WeaponState(1, 0, false)));
         assertEquals(4, track.attack(new WeaponState(1, 1, false)));
         assertEquals(2.5, track.attack(new WeaponState(9, false)), "a level above a shortened tier counts as its last");
@@ -69,21 +69,21 @@ class SmithingTrackTest {
 
     @Test
     void brokenTracksAreRefused() {
-        parse(track(-1, tier(0, "", step(1))));
+        parse(track(tier(0, "", step(1))));
         for (String broken : new String[] {
                 "{\"tiers\": [" + tier(0, "", step(1)) + "]}",
-                track(1, tier(0, "", step(1))),
-                track(-1),
-                track(-1, tier(0, "")),
-                track(-1, tier(0, "", step(2), step(2))),
-                track(-1, tier(2, "", step(2))),
+                "{\"model\": \"m\", \"tiers\": [" + tier(0, "", step(1)) + "]}",
+                track(),
+                track(tier(0, "")),
+                track(tier(0, "", step(2), step(2))),
+                track(tier(2, "", step(2))),
                 // No way to the second tier, a way to nowhere, and a second tier that would be weaker.
-                track(-1, tier(0, "", step(1)), tier(1, "", step(2))),
-                track(-1, tier(0, WAY, step(1))),
-                track(-1, tier(0, WAY, step(3)), tier(2, "", step(4))),
+                track(tier(0, "", step(1)), tier(1, "", step(2))),
+                track(tier(0, WAY, step(1))),
+                track(tier(0, WAY, step(3)), tier(2, "", step(4))),
                 // What is missing has to be told, and nothing else.
-                track(-1, tier(0, WAY.replace("}}", "}, \"message\": \"m\"}"), step(1)), tier(1, "", step(2))),
-                track(-1, tier(0, WAY.replace("}}", "}, \"when\": {\"type\": \"rpgmod:unlocked\", \"unlock\": \"x\"}}"), step(1)), tier(1, "", step(2)))}) {
+                track(tier(0, WAY.replace("}}", "}, \"message\": \"m\"}"), step(1)), tier(1, "", step(2))),
+                track(tier(0, WAY.replace("}}", "}, \"when\": {\"type\": \"rpgmod:unlocked\", \"unlock\": \"x\"}}"), step(1)), tier(1, "", step(2)))}) {
             assertThrows(IllegalArgumentException.class, () -> parse(broken), broken);
         }
     }
@@ -92,7 +92,7 @@ class SmithingTrackTest {
     void aCostThatIsNotAWholeNumberAboveZeroIsRefusedNotCut() {
         for (String cost : new String[] {"\"money\": {\"gold\": 50.9}, \"materials\": {}", "\"money\": {\"gold\": -1}, \"materials\": {}", "\"money\": 50, \"materials\": {}",
                 "\"money\": {}, \"materials\": {\"iron_scrap\": 2.5}", "\"money\": {}, \"materials\": {\"iron_scrap\": 0}", "\"money\": {\"gold\": \"many\"}, \"materials\": {}"}) {
-            assertThrows(IllegalArgumentException.class, () -> parse(track(-1, tier(0, "", "{\"attack\": 1, " + cost + "}"))), cost);
+            assertThrows(IllegalArgumentException.class, () -> parse(track(tier(0, "", "{\"attack\": 1, " + cost + "}"))), cost);
         }
     }
 

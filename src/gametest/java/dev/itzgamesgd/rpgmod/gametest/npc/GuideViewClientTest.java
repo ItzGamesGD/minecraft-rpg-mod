@@ -79,17 +79,18 @@ public final class GuideViewClientTest implements FabricClientGameTest {
             RpgWorldView.shot(context, connection, "guideview-%02d-smoke".formatted(shot++));
             RpgWorldView.go(server, connection, village.column(0, 70), 0, village.yaw(180), 2);
             // The road there with the young man is RoadViewClientTest's.
-            server.runOnServer(s -> QuestSkips.to(RpgWorldView.player(s), "first_road", 2));
+            server.runOnServer(s -> QuestSkips.to(RpgWorldView.player(s), "first_road", 3));
             context.waitTicks(30);
-            expect(server, 2, false);
+            // Since the first fight on the road (decision 0058).
+            expect(server, 3, true);
             RpgWorldView.shot(context, connection, "guideview-%02d-before".formatted(shot++));
             // In on foot, as a player would.
             context.getInput().holdKey(o -> o.keyUp);
             context.waitTicks(50);
             context.getInput().releaseKey(o -> o.keyUp);
             context.waitTicks(16);
-            expect(server, 3, true);
-            context.takeScreenshot("guideview-%02d-unlocked".formatted(shot++));
+            expect(server, 4, true);
+            context.takeScreenshot("guideview-%02d-inside".formatted(shot++));
 
             RpgWorldView.go(server, connection, village.column(3, 57), 0, village.yaw(180), 4);
             context.waitTicks(120);

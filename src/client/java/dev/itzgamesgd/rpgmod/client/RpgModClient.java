@@ -4,6 +4,7 @@ import dev.itzgamesgd.rpgmod.RpgMod;
 import dev.itzgamesgd.rpgmod.client.combat.ClassScreen;
 import dev.itzgamesgd.rpgmod.client.combat.MoveKeys;
 import dev.itzgamesgd.rpgmod.client.combat.boss.BossRenderer;
+import dev.itzgamesgd.rpgmod.client.combat.boss.LeaderRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.mob.BanditRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.mob.GoblinRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.skill.SkillHud;
@@ -79,8 +80,9 @@ public final class RpgModClient implements ClientModInitializer {
             if (kind.goblin()) EntityRendererRegistry.register(Goblins.type(kind), context -> new GoblinRenderer(context, kind));
             else EntityRendererRegistry.register(Goblins.type(kind), BanditRenderer::new);
         }
-        EntityRendererRegistry.register(Bosses.banditChief(), context -> new BossRenderer(context, "bandit_chief", 1.3F));
-        EntityRendererRegistry.register(Bosses.sparringKnight(), context -> new BossRenderer(context, "npc/knight", 1.05F));
+        EntityRendererRegistry.register(Bosses.type(Bosses.Kind.BANDIT_CHIEF), context -> new BossRenderer(context, "bandit_chief", 1.3F));
+        EntityRendererRegistry.register(Bosses.type(Bosses.Kind.GOBLIN_LEADER), LeaderRenderer::new);
+        EntityRendererRegistry.register(Bosses.type(Bosses.Kind.SPARRING_KNIGHT), context -> new BossRenderer(context, "npc/knight", 1.05F));
         // The town's own blocks are what one sees of it.
         EntityRendererRegistry.register(Dummies.type(), NoopRenderer::new);
         ClientHuds.install();

@@ -30,6 +30,7 @@ RAMPS = {name: [tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) for c in colors.sp
     "lightning": "1d1048 4a2aa8 7f5cf0 b7a0ff e4dcff ffffff",
     "spark": "4a3206 a87a10 ecc022 ffee6a fffbd4",
     "sapphire": "070f40 13298a 2150d4 4a86f8 8db8ff dcebff",
+    "crack": "14171c 2a0f45 8f45d8",
     "crystal": "113848 2b7a94 5cc2d8 aeeef4 ffffff",
 }.items()}
 
@@ -434,6 +435,23 @@ def swordsman_sword():
     return hilt(c).outline()
 
 
+def swordsman_sword_cracked():
+    """The same sword with a crack from the light edge through its middle, violet where the stone struck it (decision 0058)."""
+    c = swordsman_sword()
+    way = [(38, -4), (36, -2), (38, 0), (35, 2), (36, 4)]
+    side = [(38, 0), (42, 1), (44, 3)]
+    for points, last in ((way, 0), (side, 0)):
+        for (au, av), (bu, bv) in zip(points, points[1:]):
+            for t in np.linspace(0, 1, 12):
+                u, v = au + (bu - au) * t, av + (bv - av) * t
+                x, y = round((u + v) / 2), round(31 - (u - v) / 2)
+                if c.material[y, x] == "steel":
+                    c.material[y, x], c.step[y, x] = "crack", 1
+    for x, y in ((19, 12), (20, 13)):
+        c.material[y, x], c.step[y, x] = "crack", 2
+    return c
+
+
 def tongue(c, points, width, material, hot, cool):
     """A flame: a curved strand, fat at the start, hot along the middle."""
     points = np.array(points, dtype=float)
@@ -527,6 +545,7 @@ ICON_FILES = {
 }
 ITEM_FILES = {
     "swordsman_sword": swordsman_sword,
+    "swordsman_sword_cracked": swordsman_sword_cracked,
     "swordsman_sword_fire_1": sword_fire_1,
     "swordsman_sword_fire_2": sword_fire_2,
     "swordsman_sword_lightning_1": sword_lightning_1,
@@ -553,7 +572,7 @@ def preview(path):
     for i, icon in enumerate(icons):
         put(icon, 24 + i % 10 * 124, 20 + i // 10 * 150, 7)
     for i, sword in enumerate(swords):
-        put(sword, 24 + i * 250, 330, 7)
+        put(sword, 10 + i * 211, 340, 6)
     y = 580
     for zoom in (1, 2, 3):
         for i, icon in enumerate(icons):
@@ -564,8 +583,8 @@ def preview(path):
     for i, ground in enumerate(((30, 22, 17), (92, 132, 68), (146, 186, 232), (52, 54, 60))):
         sheet.paste(ground, (i * 320, y, i * 320 + 320, 900))
         for j, sword in enumerate(swords):
-            put(sword, i * 320 + 20 + j * 58, y + 20, 1)
-            put(sword, i * 320 + 4 + j * 62, y + 70, 2)
+            put(sword, i * 320 + 16 + j * 50, y + 20, 1)
+            put(sword, i * 320 + 2 + j * 51, y + 70, 2)
     sheet.save(path, quality=92, subsampling=0)
 
 

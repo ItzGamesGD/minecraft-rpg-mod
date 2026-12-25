@@ -20,7 +20,7 @@ import net.minecraft.resources.Identifier;
  * <pre>{@code
  * {
  *   "model": "rpgmod:swordsman_sword", // the item model of the weapon while no rune changes it
- *   "cracked_attack": -2.0,            // attack while the weapon is cracked, instead of the level's
+ *   "cracked_model": "rpgmod:swordsman_sword_cracked",
  *   "tiers": [
  *     {
  *       "name": "weapon.rpgmod.crude", // translation key with a place for the weapon's name
@@ -39,7 +39,7 @@ import net.minecraft.resources.Identifier;
  * }
  * }</pre>
  */
-public record SmithingTrack(Identifier model, double crackedAttack, List<Tier> tiers) {
+public record SmithingTrack(Identifier model, Identifier cracked, List<Tier> tiers) {
     /** By currency and by material, in the order of the file. */
     public record Cost(Map<String, Integer> money, Map<String, Integer> materials) {
         public Cost {
@@ -105,17 +105,16 @@ public record SmithingTrack(Identifier model, double crackedAttack, List<Tier> t
         return tiers.get(Math.min(weapon.tier(), tiers.size() - 1));
     }
 
-    /** Attack the weapon adds. */
+    /** Attack the weapon adds. A crack takes nothing from it (decision 0058). */
     public double attack(WeaponState weapon) {
-        return weapon.cracked() ? crackedAttack : tier(weapon).attack(weapon.level());
+        return tier(weapon).attack(weapon.level());
     }
 
     /** Reads a track. Throws {@link IllegalArgumentException} with a readable reason. */
     public static SmithingTrack parse(JsonElement element) {
         Fields fields = Fields.of(element, "track");
         Identifier model = Identifier.parse(fields.text("model"));
-        double cracked = fields.number("cracked_attack", -1000, 1000);
-        if (cracked >= 0) throw new IllegalArgumentException("cracked_attack must be below 0");
+        Identifier cracked = Identifier.parse(fields.text("cracked_model"));
         List<Tier> tiers = new ArrayList<>();
         double before = 0;
         List<JsonElement> given = fields.list("tiers");

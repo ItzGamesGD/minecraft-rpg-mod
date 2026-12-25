@@ -17,8 +17,13 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 
-/** Decision 0038: what the player sees of each attack of the bandit chief, stopped in the middle of it. Opt-in with {@code -Drpgmod.bossview=true}. */
+/**
+ * Decision 0038: what the player sees of each attack of the bandit chief, stopped in the middle of it, or with
+ * {@code -Drpgmod.bossview.boss=goblin_leader} of the leader's (decision 0058). Opt-in with {@code -Drpgmod.bossview=true}.
+ */
 public final class BossViewClientTest implements FabricClientGameTest {
+    private static final boolean LEADER = System.getProperty("rpgmod.bossview.boss", "").equals("goblin_leader");
+
     private ClientGameTestContext context;
     private TestDedicatedServerContext server;
 
@@ -47,11 +52,15 @@ public final class BossViewClientTest implements FabricClientGameTest {
                 ServerPlayer player = RpgWorldView.player(s);
                 player.setGameMode(GameType.SURVIVAL);
                 player.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
-                stand(player, 3.2);
-                Boss boss = Bosses.banditChief().spawn(s.overworld(), new BlockPos(0, 101, 0), EntitySpawnReason.COMMAND);
+                stand(player, LEADER ? 2.7 : 3.2);
+                Boss boss = Bosses.type(LEADER ? Bosses.Kind.GOBLIN_LEADER : Bosses.Kind.BANDIT_CHIEF).spawn(s.overworld(), new BlockPos(0, 101, 0), EntitySpawnReason.COMMAND);
                 boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
             });
             context.waitTicks(20);
+            if (LEADER) {
+                leader();
+                return;
+            }
             stop("sweep", 11, "bossview-01-sweep-drawn");
             stop("sweep", 16, "bossview-02-sweep-through");
             stop("double", 21, "bossview-03-double-second");
@@ -72,6 +81,25 @@ public final class BossViewClientTest implements FabricClientGameTest {
             stop(BossAction.GROGGY, -1, "bossview-08-groggy");
             System.out.println("RPG_BOSSVIEW_COMPLETE");
         }
+    }
+
+    private void leader() {
+        stop("sweep", 13, "bossview-01-leader-sweep-drawn");
+        stop("sweep", 18, "bossview-02-leader-sweep-through");
+        server.runOnServer(s -> stand(RpgWorldView.player(s), 4.2));
+        stop("smash", 22, "bossview-03-leader-smash-raised");
+        stop("smash", 29, "bossview-04-leader-smash-down");
+        server.runOnServer(s -> {
+            for (int i = 0; i < 3; i++) boss().stagger(Staggers.Cause.PARRY, 0, 0);
+        });
+        stop(BossAction.GROGGY, -1, "bossview-05-leader-groggy");
+        server.runOnServer(s -> {
+            stand(RpgWorldView.player(s), 2.4);
+            boss().hurtServer(s.overworld(), s.overworld().damageSources().playerAttack(RpgWorldView.player(s)), 10000);
+        });
+        context.waitTicks(4);
+        context.takeScreenshot("bossview-06-leader-stone-breaks");
+        System.out.println("RPG_BOSSVIEW_COMPLETE");
     }
 
     private static void stand(ServerPlayer player, double distance) {

@@ -31,6 +31,7 @@ class QuestTest {
             fields.get("amount");
             return ctx -> { };
         });
+        for (String plain : List.of("rpgmod:teach_moves", "rpgmod:crack_weapon")) Rules.effect(plain, fields -> ctx -> { });
         Rules.effect("rpgmod:give_rune", fields -> {
             fields.get("rune");
             return ctx -> { };
