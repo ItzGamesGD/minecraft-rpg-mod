@@ -77,8 +77,8 @@ public final class Trainings {
         Trainings all = new Trainings(npcs);
         Talks.register(new Talks.Topic() {
             @Override
-            public Optional<Component> opening(ServerPlayer player, String npc) {
-                return Optional.empty();
+            public List<Component> opening(ServerPlayer player, String npc) {
+                return List.of();
             }
 
             @Override

@@ -268,7 +268,8 @@ public final class Scenes {
                 }
                 case Scene.Move.Lead lead -> {
                     OptionalInt along = trails.along(level.getServer(), lead.trail(), player.getX(), player.getZ(), 200);
-                    if (along.isEmpty()) yield Optional.empty();
+                    // Whoever is past the end needs nobody to show the way.
+                    if (along.isEmpty() || along.getAsInt() > lead.to() + BEHIND) yield Optional.empty();
                     List<Vec3> ahead = new ArrayList<>();
                     for (int at = Math.min(lead.to(), along.getAsInt() + 10); at <= Math.min(lead.to(), along.getAsInt() + 40); at += 5) {
                         trails.column(level.getServer(), lead.trail(), at, 0).flatMap(column -> Ground.at(level, column, player.getY())).ifPresent(ahead::add);
@@ -278,12 +279,17 @@ public final class Scenes {
                 }
                 case Scene.Move.Go go -> {
                     // They have had the time to get there.
-                    Optional<Vec3> spot = places.anchor(level.getServer(), go.place()).flatMap(at -> Ground.at(level, at.column(go.at().x(), go.at().z()), player.getY()))
-                            .filter(at -> at.distanceTo(player.position()) < LOST - 8);
+                    Optional<Vec3> spot = spot(player, go.place(), go.at()).filter(at -> at.distanceTo(player.position()) < LOST - 8);
                     there = spot.isPresent();
                     yield spot;
                 }
             };
+        }
+
+        /** The ground of such a spot, if it is there and one can stand on it. */
+        private Optional<Vec3> spot(ServerPlayer player, String place, Line.Spot spot) {
+            ServerLevel level = player.level();
+            return places.anchor(level.getServer(), place).flatMap(at -> Ground.at(level, at.column(spot.x(), spot.z()), player.getY()));
         }
 
         /** Somewhere the player does not see, from where there is a way to them: along the road, or else in front of them. */
@@ -445,6 +451,15 @@ public final class Scenes {
         /** Sends them after the player, and again if they were lost before the story went on. */
         private void bring(ServerPlayer player, int now) {
             if (scene.brings().isEmpty() || now < bringAt || figure == null || !pursuers(player).isEmpty()) return;
+            Optional<Scene.Storm> storm = scene.brings().get().storm();
+            if (storm.isPresent()) {
+                Optional<Vec3> from = spot(player, storm.get().place(), storm.get().from());
+                Optional<Vec3> to = spot(player, storm.get().place(), storm.get().to());
+                if (from.isEmpty() || to.isEmpty()) return;
+                raids.get().ifPresent(all -> all.storm(player, scene.brings().get().mobs(), from.get(), to.get()));
+                bringAt = now + 100;
+                return;
+            }
             Optional<Vec3> from = cameFrom.or(() -> outOfSight(player, scene.move() instanceof Scene.Move.Come come ? come.far() : 24, Optional.empty()));
             cameFrom = Optional.empty();
             from.ifPresent(spot -> {

@@ -17,4 +17,11 @@ public interface RaidLookup {
      * @param from where they come from, ground one can stand on
      */
     void send(ServerPlayer player, List<Identifier> mobs, Vec3 from);
+
+    /**
+     * Sends these to make trouble somewhere until the player comes, also where goblins do not go otherwise.
+     *
+     * @param to where they go, ground one can stand on
+     */
+    void storm(ServerPlayer player, List<Identifier> mobs, Vec3 from, Vec3 to);
 }
