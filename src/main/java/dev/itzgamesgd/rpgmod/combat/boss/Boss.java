@@ -68,6 +68,8 @@ public final class Boss extends Monster implements Staggers {
     /** The blow that ends an ambush: when it falls, and when it is over. */
     static final int FINISH_STRIKE = 24;
     private static final int FINISH_LENGTH = 48;
+    /** How far it stands from whoever it has beaten. */
+    private static final double ALOOF = 5;
     /** It turns by this many degrees a tick at most while it raises its weapon. */
     private static final float TURN = 14;
 
@@ -181,6 +183,7 @@ public final class Boss extends Monster implements Staggers {
             getLookControl().setLookAt(beaten, 30, 30);
             if (into++ < FINISH_STRIKE) turnTo(beaten);
             else if (into == FINISH_LENGTH) act(BossAction.NONE);
+            if (into > FINISH_STRIKE + 6) stepBack(beaten);
             return;
         }
         List<ServerPlayer> fighters = level.players().stream().filter(p -> canFight(p, plan, fighting ? EDGE : 0)).toList();
@@ -243,6 +246,14 @@ public final class Boss extends Monster implements Staggers {
         gaugeBar.removeAllPlayers();
         act(new BossAction("smash", List.of(FINISH_STRIKE), FINISH_LENGTH));
         warn(false);
+    }
+
+    /** So that whoever lies there sees all of it, and what it says over its head. */
+    private void stepBack(LivingEntity from) {
+        Vec3 way = position().subtract(from.position()).multiply(1, 0, 1);
+        if (way.length() >= ALOOF || !onGround()) return;
+        way = way.length() < 0.1 ? getForward().multiply(-1, 0, -1).normalize() : way.normalize();
+        setDeltaMovement(way.x * 0.2, getDeltaMovement().y, way.z * 0.2);
     }
 
     private void enter(BossPlan plan, List<ServerPlayer> fighters) {
