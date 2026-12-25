@@ -360,8 +360,135 @@ def bandit():
     return s
 
 
+def citizen(seed, top, legs, skin="skin", hair="brown", eye="brown", style="short", beard=None, apron=None, dress=False, hat=None, belt="dark_leather", vest=None, sleeves=9):
+    """One of the people without a name (decision 0061): the same cut, in cloth of their own.
+
+    style: short, long, bun or bald; hat: a ramp for a cap, or straw or hood; sleeves: the row down to which the arm is covered.
+    """
+    s = Skin(seed)
+    s.fill("head", skin)
+    s.face(skin, eye, "gray" if hair in ("white", "gray") else hair, beard is None)
+    down = {"short": 4, "long": 7, "bun": 5, "bald": 6}[style]
+    for side in ("right", "left", "back"):
+        s.fill("head", hair, (3 if style == "bald" else 0, down + (side == "back") * (style != "bald")), (side,), 2.1)
+    if style != "bald":
+        s.fill("head", hair, None, ("top",), 2.6)
+        s.rows("head", "front", 0, ["hhhhhhhh", "hhh hhhh" if style == "short" else "hhh  hhh", "h      h"], {"h": (hair, 2.3)})
+    if style == "long":
+        s.rows("hat", "front", 2, ["h      h"] * 6, {"h": (hair, 1.8)})
+        s.rows("jacket", "back", 0, ["  hhhh  ", "  hHhh  ", "  hhHh  ", "   hh   "], {"h": (hair, 1.9), "H": (hair, 3)})
+    if style == "bun":
+        s.rows("hat", "back", 1, ["  hHHh  ", "  hHhh  ", "   hh   "], {"h": (hair, 1.6), "H": (hair, 3)})
+    if beard:
+        k = {"d": (beard, 1.4), "m": (beard, 2.6)}
+        for part in ("head", "hat"):
+            s.rows(part, "front", 5, ["d      d", "dmmmmmmd", "dmmmmmmd"], k)
+    if hat == "hood":
+        s.fill("hat", top, None, ("top",), 2.4)
+        for side in ("right", "left", "back"):
+            s.fill("hat", top, (0, 7), (side,), 2.0)
+        s.rows("hat", "front", 0, ["hhhhhhhh", "h      h", "h      h", "h      h", "h      h", "h      h", "h      h", "hh    hh"], {"h": (top, 1.8)})
+    elif hat:
+        ramp, band = ("gold", "leather") if hat == "straw" else (hat, hat)
+        s.fill("hat", ramp, None, ("top",), 2.9)
+        for side in SIDES:
+            s.fill("hat", ramp, (0, 1), (side,), 2.4)
+            s.ring("hat", 2, band, 1.6, (side,))
+    s.fill("body", top, shade=2.3)
+    s.rows("body", "front", 0, ["  tsst  ", "   tt   "], {"s": (skin, 2.4), "t": (top, 1.0)})
+    s.ring("body", 8, belt, 1.8)
+    if vest:
+        s.fill("jacket", vest, (0, 7), ("back", "right", "left"), 2.2)
+        s.fill("jacket", vest, (0, 7), ("front",), 2.2, columns=(0, 2))
+        s.fill("jacket", vest, (0, 7), ("front",), 2.2, columns=(5, 7))
+    for arm in s.limbs("arm"):
+        s.fill(arm, skin, shade=2.3)
+        s.fill(arm, top, (0, sleeves), ("top", *SIDES), 2.2)
+        s.ring(arm, sleeves, top, 3.4)
+    for leg in s.limbs("leg"):
+        s.fill(leg, legs, shade=2.0)
+    s.boots("dark_leather" if legs != "dark_leather" else "leather", 9)
+    if dress:
+        # A skirt down to the ankles, over both layers so that it is wider than the legs.
+        for part in ("leg", "pants"):
+            for leg in s.limbs(part):
+                s.fill(leg, top, (0, 9), SIDES, 2.1)
+                s.ring(leg, 9, top, 3.3)
+        s.fill("jacket", top, (9, 11), SIDES, 2.2)
+    if apron:
+        s.fill("jacket", apron, (3, 11), ("front",), 2.8, columns=(1, 6))
+        s.rows("jacket", "front", 1, [" a    a ", " a    a "], {"a": (apron, 2)})
+        s.ring("jacket", 8, apron, 1.6)
+        for leg, x in zip(s.limbs("pants"), ((1, 3), (0, 2))):
+            s.fill(leg, apron, (0, 5), ("front",), 2.6, columns=x)
+    return s
+
+
+def priest():
+    s = citizen(31, "white", "linen", "pale", "gray", "blue", "bald", dress=True, belt="gold", sleeves=10)
+    s.rows("jacket", "front", 0, ["  b  b  "] * 8 + ["  g  g  "], {"b": ("blue", 3), "g": ("gold", 3)})
+    for leg, x in zip(s.limbs("pants"), (2, 1)):
+        s.fill(leg, "blue", (0, 3), ("front",), 3, columns=(x, x))
+    s.rows("body", "front", 2, ["   gg   ", "  gggg  ", "   gg   "], {"g": ("gold", 3.4)})
+    return s
+
+
+def knight():
+    """Plate from the neck down, a red surcoat with a gold lion's worth of trim, and grey at the temples."""
+    s = Skin(32)
+    s.fill("head", "skin")
+    s.face("skin", "blue", "black", False)
+    for side in ("right", "left", "back"):
+        s.fill("head", "black", (0, 4 if side != "back" else 6), (side,), 1.9)
+        s.rows("head", side, 4, ["gg      " if side == "left" else "      gg" if side == "right" else "        "], {"g": ("gray", 2)})
+    s.fill("head", "black", None, ("top",), 2.2)
+    s.rows("head", "front", 0, ["kkkkkkkk", "kkk kkkk", "k      k"], {"k": ("black", 2.0)})
+    s.rows("head", "front", 5, ["k      k", "k kkkk k", " kk  kk "], {"k": ("black", 2.0)})
+    s.fill("body", "steel", shade=2.4)
+    s.fill("jacket", "crimson", (1, 11), ("front", "back"), 2.3, columns=(1, 6))
+    for side in ("front", "back"):
+        s.rows("jacket", side, 1, ["gccccccg", "gccggccg", "gcggggcg", "gccggccg", "gccggccg", "gccccccg"], {"c": ("crimson", 2.4), "g": ("gold", 2.8)})
+    s.ring("jacket", 8, "dark_leather", 2.0)
+    s.rows("jacket", "front", 8, ["   gg   "], {"g": ("gold", 3.4)})
+    for arm in s.limbs("arm"):
+        s.fill(arm, "steel", shade=2.2)
+        s.ring(arm, 6, "steel", 0.8)
+    for arm in s.limbs("sleeve"):
+        s.fill(arm, "steel", (0, 3), ("top", *SIDES), 3.0)
+        s.ring(arm, 3, "gold", 2.8)
+        s.fill(arm, "steel", (8, 11), ("bottom", *SIDES), 2.6)
+    for leg in s.limbs("leg"):
+        s.fill(leg, "steel", shade=2.0)
+        s.ring(leg, 5, "steel", 3.8)
+        s.ring(leg, 6, "steel", 0.8)
+    s.boots("steel", 8)
+    for leg, x in zip(s.limbs("pants"), ((1, 3), (0, 2))):
+        s.fill(leg, "crimson", (0, 3), ("front", "back"), 2.0, columns=x)
+    return s
+
+
 PEOPLE = {"royal_smith": smith, "royal_banker": royal_banker, "guild_clerk": guild_clerk, "city_guard": city_guard,
-          "village_chief": village_chief, "village_farmer": village_farmer}
+          "village_chief": village_chief, "village_farmer": village_farmer, "knight": knight, "priest": priest}
+# Those without a name (decision 0061).
+PEOPLE |= {f"townsfolk_{name}": lambda look=look: citizen(**look) for name, look in {
+    "baker": dict(seed=40, top="linen", legs="brown", hair="red_hair", apron="white", hat="white", sleeves=5),
+    "fishmonger": dict(seed=41, top="blue", legs="slate", skin="tan", hair="black", beard="black", apron="dark_leather", sleeves=5),
+    "grocer": dict(seed=42, top="green", legs="brown", hair="brown", style="bun", apron="linen", dress=True, eye="green", sleeves=6),
+    "weaver": dict(seed=43, top="crimson", legs="linen", skin="pale", hair="black", style="long", dress=True, belt="gold", eye="olive"),
+    "gardener": dict(seed=44, top="olive", legs="leather", skin="tan", hair="gray", beard="gray", hat="straw", vest="leather", sleeves=6),
+    "worker": dict(seed=45, top="gray", legs="dark_leather", skin="tan", hair="brown", apron="leather", sleeves=4),
+    "man_blue": dict(seed=46, top="linen", legs="slate", hair="brown", vest="blue", eye="blue"),
+    "man_red": dict(seed=47, top="white", legs="brown", skin="tan", hair="black", beard="black", vest="crimson", hat="crimson"),
+    "man_green": dict(seed=48, top="green", legs="dark_leather", skin="pale", hair="red_hair", eye="green", hat="green"),
+    "woman_blue": dict(seed=49, top="blue", legs="linen", hair="gold", style="long", dress=True, eye="blue"),
+    "woman_green": dict(seed=50, top="green", legs="linen", skin="tan", hair="black", style="bun", dress=True, vest="linen"),
+    "woman_red": dict(seed=51, top="linen", legs="crimson", skin="pale", hair="red_hair", style="long", vest="crimson", dress=True, eye="green"),
+    "old_man": dict(seed=52, top="gray", legs="brown", skin="pale", hair="white", style="bald", beard="white", vest="olive", eye="gray"),
+    "old_woman": dict(seed=53, top="slate", legs="linen", hair="white", style="bun", dress=True, apron="linen", eye="gray"),
+    "traveller": dict(seed=54, top="brown", legs="slate", skin="tan", hair="brown", hat="hood", belt="leather"),
+    "boy": dict(seed=55, top="olive", legs="brown", hair="gold", sleeves=5, eye="blue"),
+    "girl": dict(seed=56, top="crimson", legs="linen", hair="brown", style="long", dress=True, sleeves=5, eye="green"),
+}.items()}
 # Bosses and their men until models of their own are there (decisions 0038 and 0040), one folder up.
 BOSSES = {"bandit_chief": bandit_chief, "bandit": bandit}
 

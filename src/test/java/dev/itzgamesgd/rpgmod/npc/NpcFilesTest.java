@@ -25,7 +25,7 @@ class NpcFilesTest {
     private static List<JsonElement> files(String folder) throws IOException {
         List<JsonElement> found = new ArrayList<>();
         try (Stream<Path> paths = Files.list(RESOURCES.resolve("data/rpgmod/" + folder))) {
-            for (Path path : paths.toList()) found.add(json(Files.readString(path)));
+            for (Path path : paths.toList()) found.add(TownsfolkFilesTest.withoutConditions(json(Files.readString(path))));
         }
         return found;
     }

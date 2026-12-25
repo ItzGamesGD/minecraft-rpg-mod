@@ -15,6 +15,7 @@ public final class RpgContent {
             "hunting",
             "waypoints",
             "npcs",
+            "townsfolk",
             "dialogues",
             "quests", "requests", "dungeons",
             "currencies",

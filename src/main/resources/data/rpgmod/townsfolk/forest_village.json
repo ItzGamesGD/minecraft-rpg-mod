@@ -1,0 +1,130 @@
+{
+  "place": "forest_village",
+  "ground": [0, 22],
+  "people": {
+    "grocer": {
+      "at": [9, -8], "yaw": 0, "skin": "townsfolk_grocer", "hand": "minecraft:apple",
+      "says": [
+        {"text": "say.rpgmod.forest_village.grocer.0", "toward": [0, -56]},
+        "say.rpgmod.forest_village.grocer.1"
+      ]
+    },
+    "weaver": {
+      "at": [10, 10], "yaw": 180, "skin": "townsfolk_woman_red",
+      "says": [
+        "say.rpgmod.forest_village.weaver.0",
+        "say.rpgmod.forest_village.weaver.1"
+      ]
+    },
+    "herbalist": {
+      "at": [-10, 8], "yaw": 180, "skin": "townsfolk_old_woman", "hand": "minecraft:fern",
+      "says": [
+        "say.rpgmod.forest_village.herbalist.0",
+        "say.rpgmod.forest_village.herbalist.1"
+      ]
+    },
+    "baker": {
+      "at": [10, -1], "yaw": 90, "skin": "townsfolk_baker", "hand": "minecraft:bread",
+      "says": [
+        "say.rpgmod.forest_village.baker.0",
+        {"text": "say.rpgmod.forest_village.baker.1", "toward": "village_farmer"}
+      ]
+    },
+    "oven": {
+      "at": [-8, 19], "yaw": 90, "skin": "townsfolk_woman_green", "hand": "minecraft:wooden_shovel",
+      "says": [
+        "say.rpgmod.forest_village.oven.0"
+      ]
+    },
+    "miller": {
+      "at": [-20, 12], "yaw": -90, "skin": "townsfolk_man_blue", "hand": "minecraft:wheat",
+      "says": [
+        "say.rpgmod.forest_village.miller.0",
+        "say.rpgmod.forest_village.miller.1"
+      ]
+    },
+    "guest_1": {
+      "at": [7, 15], "up": 0.5, "yaw": 0, "sits": true, "skin": "townsfolk_man_red",
+      "says": [
+        "say.rpgmod.forest_village.guest_1.0"
+      ]
+    },
+    "guest_2": {
+      "at": [7, 19], "up": 0.5, "yaw": 180, "sits": true, "skin": "townsfolk_traveller",
+      "says": [
+        {"text": "say.rpgmod.forest_village.guest_2.0", "when": {"type": "rpgmod:quest_finished", "quest": "first_road"}, "toward": [0, -56]},
+        "say.rpgmod.forest_village.guest_2.1"
+      ]
+    },
+    "guest_3": {
+      "at": [13, 20], "up": 0.5, "yaw": 180, "sits": true, "skin": "townsfolk_old_man",
+      "says": [
+        "say.rpgmod.forest_village.guest_3.0",
+        "say.rpgmod.forest_village.guest_3.1"
+      ]
+    },
+    "angler": {
+      "at": [-5, -20], "yaw": 90, "skin": "townsfolk_man_green", "hand": "minecraft:fishing_rod",
+      "says": [
+        "say.rpgmod.forest_village.angler.0",
+        "say.rpgmod.forest_village.angler.1"
+      ]
+    },
+    "keeper": {
+      "at": [11, -18], "yaw": 180, "skin": "townsfolk_gardener", "hand": "minecraft:wooden_hoe",
+      "says": [
+        "say.rpgmod.forest_village.keeper.0"
+      ]
+    },
+    "bower": {
+      "at": [-9, -27], "yaw": 0, "skin": "townsfolk_woman_blue", "hand": "minecraft:book",
+      "says": [
+        "say.rpgmod.forest_village.bower.0",
+        "say.rpgmod.forest_village.bower.1"
+      ]
+    },
+    "boy": {
+      "walk": [[0, -1], [3, 1], [3, 6], [0, 7], [-3, 6], [-3, 1], [0, -1]], "speed": 0.15, "skin": "townsfolk_boy", "child": true,
+      "says": [
+        {"text": "say.rpgmod.forest_village.boy.0", "when": {"type": "rpgmod:hunted", "mob": "#rpgmod:goblins", "at_least": 5}},
+        "say.rpgmod.forest_village.boy.1"
+      ]
+    },
+    "girl": {
+      "walk": [[0, 7], [-3, 6], [-3, 1], [0, -1], [3, 1], [3, 6], [0, 7]], "speed": 0.15, "skin": "townsfolk_girl", "child": true,
+      "says": [
+        "say.rpgmod.forest_village.girl.0",
+        "say.rpgmod.forest_village.girl.1"
+      ]
+    },
+    "walker_1": {
+      "walk": [[2, 46], [2, 16], [4, 3], [0, -11], [2, -15], [2, -36]], "speed": 0.085, "skin": "townsfolk_woman_red", "hand": "minecraft:bundle",
+      "says": [
+        {"text": "say.rpgmod.forest_village.walker_1.0", "toward": "village_chief"},
+        "say.rpgmod.forest_village.walker_1.1"
+      ]
+    },
+    "walker_2": {
+      "walk": [[-2, -34], [-2, -15], [0, -10], [-1, -1], [-4, 3], [-1, 16], [-2, 17], [0, 40], [-2, 44]], "speed": 0.095, "skin": "townsfolk_man_red",
+      "says": [
+        {"text": "say.rpgmod.forest_village.walker_2.0", "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:quest_finished", "quest": "first_road"}}, "toward": "village_guard"},
+        {"text": "say.rpgmod.forest_village.walker_2.1", "when": {"type": "rpgmod:unlocked", "unlock": "bandit_chief_down"}},
+        "say.rpgmod.forest_village.walker_2.2"
+      ]
+    },
+    "walker_3": {
+      "walk": [[-2, 14], [4, 2], [14, 2], [14, 1], [23, -1], [40, 1]], "speed": 0.08, "skin": "townsfolk_gardener", "hand": "minecraft:carrot",
+      "says": [
+        {"text": "say.rpgmod.forest_village.walker_3.0", "toward": "village_farmer"},
+        "say.rpgmod.forest_village.walker_3.1"
+      ]
+    },
+    "walker_4": {
+      "walk": [[2, 20], [-4, 2], [-14, 0], [-36, 2]], "speed": 0.08, "skin": "townsfolk_worker", "hand": "minecraft:oak_log",
+      "says": [
+        {"text": "say.rpgmod.forest_village.walker_4.0", "when": {"type": "rpgmod:hunted", "mob": "#rpgmod:goblins", "at_least": 12}},
+        "say.rpgmod.forest_village.walker_4.1"
+      ]
+    }
+  }
+}

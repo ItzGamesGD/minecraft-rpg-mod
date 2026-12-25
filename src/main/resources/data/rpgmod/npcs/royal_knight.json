@@ -1,0 +1,17 @@
+{
+  "name": "npc.rpgmod.royal_knight",
+  "place": "plains_town",
+  "offset": [-33, -4],
+  "yaw": 0,
+  "dialogue": "royal_knight",
+  "skin": "knight",
+  "hand": "minecraft:iron_sword",
+  "says": [
+    {"text": "say.rpgmod.royal_knight.0", "when": {"type": "rpgmod:hunted", "mob": "#rpgmod:goblins", "at_least": 5, "below": 20}},
+    {"text": "say.rpgmod.royal_knight.1", "when": {"type": "rpgmod:hunted", "mob": "#rpgmod:goblins", "at_least": 20}},
+    {"text": "say.rpgmod.royal_knight.2", "when": {"type": "rpgmod:hunted", "mob": "rpgmod:goblin_captain", "at_least": 1}},
+    {"text": "say.rpgmod.royal_knight.3", "when": {"type": "rpgmod:unlocked", "unlock": "bandit_chief_down"}},
+    {"text": "say.rpgmod.royal_knight.4", "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:hunted", "mob": "#rpgmod:goblins", "at_least": 5}}},
+    "say.rpgmod.royal_knight.5"
+  ]
+}

@@ -1,0 +1,238 @@
+{
+  "place": "plains_town",
+  "ground": [0, 34],
+  "people": {
+    "grocer": {
+      "at": [9, 27], "yaw": 0, "skin": "townsfolk_grocer", "hand": "minecraft:melon_slice",
+      "says": [
+        "say.rpgmod.imperial_capital.grocer.0",
+        {"text": "say.rpgmod.imperial_capital.grocer.1", "toward": "guild_clerk"}
+      ]
+    },
+    "weaver": {
+      "at": [15, 27], "yaw": 0, "skin": "townsfolk_weaver", "hand": "minecraft:purple_wool",
+      "says": [
+        {"text": "say.rpgmod.imperial_capital.weaver.0", "when": {"type": "rpgmod:unlocked", "unlock": "bandit_chief_down"}},
+        "say.rpgmod.imperial_capital.weaver.1",
+        "say.rpgmod.imperial_capital.weaver.2"
+      ]
+    },
+    "potter": {
+      "at": [21, 27], "yaw": 0, "skin": "townsfolk_man_red", "hand": "minecraft:flower_pot",
+      "says": [
+        "say.rpgmod.imperial_capital.potter.0",
+        "say.rpgmod.imperial_capital.potter.1"
+      ]
+    },
+    "fishmonger": {
+      "at": [9, 37], "yaw": 180, "skin": "townsfolk_fishmonger", "hand": "minecraft:cod",
+      "says": [
+        "say.rpgmod.imperial_capital.fishmonger.0",
+        "say.rpgmod.imperial_capital.fishmonger.1"
+      ]
+    },
+    "baker": {
+      "at": [15, 37], "yaw": 180, "skin": "townsfolk_baker", "hand": "minecraft:bread",
+      "says": [
+        "say.rpgmod.imperial_capital.baker.0",
+        "say.rpgmod.imperial_capital.baker.1"
+      ]
+    },
+    "florist": {
+      "at": [21, 37], "yaw": 180, "skin": "townsfolk_woman_green", "hand": "minecraft:poppy",
+      "says": [
+        "say.rpgmod.imperial_capital.florist.0",
+        {"text": "say.rpgmod.imperial_capital.florist.1", "toward": [36, 0]}
+      ]
+    },
+    "customer_1": {
+      "at": [9, 30], "yaw": 180, "skin": "townsfolk_old_woman",
+      "says": [
+        "say.rpgmod.imperial_capital.customer_1.0",
+        "say.rpgmod.imperial_capital.customer_1.1"
+      ]
+    },
+    "customer_2": {
+      "at": [20, 34], "yaw": 0, "skin": "townsfolk_man_blue", "hand": "minecraft:paper",
+      "says": [
+        "say.rpgmod.imperial_capital.customer_2.0"
+      ]
+    },
+    "friend_1": {
+      "at": [16, 31], "yaw": -90, "skin": "townsfolk_woman_blue",
+      "says": [
+        "say.rpgmod.imperial_capital.friend_1.0",
+        "say.rpgmod.imperial_capital.friend_1.1"
+      ]
+    },
+    "friend_2": {
+      "at": [17, 31], "yaw": 90, "skin": "townsfolk_man_green",
+      "says": [
+        {"text": "say.rpgmod.imperial_capital.friend_2.0", "toward": [0, 88]},
+        "say.rpgmod.imperial_capital.friend_2.1"
+      ]
+    },
+    "guest_1": {
+      "at": [-17, 10], "up": 0.5, "yaw": -90, "sits": true, "skin": "townsfolk_old_man",
+      "says": [
+        {"text": "say.rpgmod.imperial_capital.guest_1.0", "toward": "royal_knight"},
+        "say.rpgmod.imperial_capital.guest_1.1"
+      ]
+    },
+    "guest_2": {
+      "at": [-13, 10], "up": 0.5, "yaw": 90, "sits": true, "skin": "townsfolk_traveller",
+      "says": [
+        {"text": "say.rpgmod.imperial_capital.guest_2.0", "toward": [0, 20]},
+        "say.rpgmod.imperial_capital.guest_2.1"
+      ]
+    },
+    "guest_3": {
+      "at": [13, 10], "up": 0.5, "yaw": -90, "sits": true, "skin": "townsfolk_woman_red",
+      "says": [
+        {"text": "say.rpgmod.imperial_capital.guest_3.0", "toward": [0, -33]},
+        "say.rpgmod.imperial_capital.guest_3.1"
+      ]
+    },
+    "guest_4": {
+      "at": [17, 10], "up": 0.5, "yaw": 90, "sits": true, "skin": "townsfolk_man_red",
+      "says": [
+        "say.rpgmod.imperial_capital.guest_4.0"
+      ]
+    },
+    "apprentice": {
+      "at": [-50, -12], "yaw": 90, "skin": "townsfolk_worker", "hand": "minecraft:iron_ingot",
+      "says": [
+        {"text": "say.rpgmod.imperial_capital.apprentice.0", "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:unlocked", "unlock": "weapon_smithed"}}, "toward": "royal_smith"},
+        "say.rpgmod.imperial_capital.apprentice.1",
+        "say.rpgmod.imperial_capital.apprentice.2"
+      ]
+    },
+    "soldier_1": {
+      "at": [-35, -13], "yaw": -90, "skin": "city_guard", "hand": "minecraft:iron_spear",
+      "says": [
+        "say.rpgmod.imperial_capital.soldier_1.0"
+      ]
+    },
+    "soldier_2": {
+      "at": [-33, -11], "yaw": -90, "skin": "city_guard", "hand": "minecraft:iron_sword",
+      "says": [
+        "say.rpgmod.imperial_capital.soldier_2.0",
+        "say.rpgmod.imperial_capital.soldier_2.1"
+      ]
+    },
+    "castle_guard_1": {
+      "at": [-5, -33], "yaw": 0, "skin": "city_guard", "hand": "minecraft:iron_spear",
+      "says": [
+        {"text": "say.rpgmod.imperial_capital.castle_guard_1.0", "when": {"type": "rpgmod:unlocked", "unlock": "bandit_chief_down"}},
+        "say.rpgmod.imperial_capital.castle_guard_1.1"
+      ]
+    },
+    "castle_guard_2": {
+      "at": [5, -33], "yaw": 0, "skin": "city_guard", "hand": "minecraft:iron_spear",
+      "says": [
+        "say.rpgmod.imperial_capital.castle_guard_2.0",
+        "say.rpgmod.imperial_capital.castle_guard_2.1"
+      ]
+    },
+    "priest": {
+      "at": [30, 0], "yaw": 90, "skin": "priest", "hand": "minecraft:book",
+      "says": [
+        {"text": "say.rpgmod.imperial_capital.priest.0", "when": {"type": "rpgmod:hunted", "mob": "#rpgmod:goblins", "at_least": 1}},
+        "say.rpgmod.imperial_capital.priest.1"
+      ]
+    },
+    "stablehand": {
+      "at": [30, -16], "yaw": 180, "skin": "townsfolk_worker", "hand": "minecraft:wheat",
+      "says": [
+        "say.rpgmod.imperial_capital.stablehand.0",
+        "say.rpgmod.imperial_capital.stablehand.1"
+      ]
+    },
+    "gardener": {
+      "at": [-12, 32], "yaw": 180, "skin": "townsfolk_gardener", "hand": "minecraft:shears",
+      "says": [
+        "say.rpgmod.imperial_capital.gardener.0",
+        "say.rpgmod.imperial_capital.gardener.1"
+      ]
+    },
+    "boy": {
+      "walk": [[9, 6], [7, 13], [0, 16], [-7, 13], [-10, 6], [-7, -1], [0, -4], [7, -1], [9, 6]], "speed": 0.17, "skin": "townsfolk_boy", "child": true,
+      "says": [
+        {"text": "say.rpgmod.imperial_capital.boy.0", "when": {"type": "rpgmod:hunted", "mob": "rpgmod:goblin_captain", "at_least": 1}},
+        "say.rpgmod.imperial_capital.boy.1",
+        "say.rpgmod.imperial_capital.boy.2"
+      ]
+    },
+    "girl": {
+      "walk": [[-7, 13], [-10, 6], [-7, -1], [0, -4], [7, -1], [9, 6], [7, 13], [0, 16], [-7, 13]], "speed": 0.17, "skin": "townsfolk_girl", "child": true,
+      "says": [
+        "say.rpgmod.imperial_capital.girl.0",
+        "say.rpgmod.imperial_capital.girl.1"
+      ]
+    },
+    "walker_1": {
+      "walk": [[3, 80], [3, 26], [-3, 26], [-3, 80], [3, 80]], "speed": 0.095, "skin": "townsfolk_man_blue",
+      "says": [
+        {"text": "say.rpgmod.imperial_capital.walker_1.0", "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:unlocked", "unlock": "weapon_smithed"}}, "toward": "royal_smith"},
+        "say.rpgmod.imperial_capital.walker_1.1"
+      ]
+    },
+    "walker_2": {
+      "walk": [[-4, 28], [-4, 76], [4, 76], [4, 28], [-4, 28]], "speed": 0.085, "skin": "townsfolk_woman_blue", "hand": "minecraft:bundle",
+      "says": [
+        {"text": "say.rpgmod.imperial_capital.walker_2.0", "toward": "royal_banker"},
+        {"text": "say.rpgmod.imperial_capital.walker_2.1", "toward": [0, 6]}
+      ]
+    },
+    "walker_3": {
+      "walk": [[2, 60], [2, 32], [17, 33], [24, 32]], "speed": 0.08, "skin": "townsfolk_traveller", "hand": "minecraft:stick",
+      "says": [
+        "say.rpgmod.imperial_capital.walker_3.0",
+        {"text": "say.rpgmod.imperial_capital.walker_3.1", "toward": [15, 32]}
+      ]
+    },
+    "walker_4": {
+      "walk": [[-44, 2], [-12, 2], [-9, 15], [-5, 17], [-3, 24]], "speed": 0.1, "skin": "townsfolk_man_green",
+      "says": [
+        {"text": "say.rpgmod.imperial_capital.walker_4.0", "when": {"type": "rpgmod:hunted", "mob": "#rpgmod:goblins", "at_least": 20}},
+        {"text": "say.rpgmod.imperial_capital.walker_4.1", "toward": "guild_clerk"},
+        "say.rpgmod.imperial_capital.walker_4.2"
+      ]
+    },
+    "walker_5": {
+      "walk": [[-3, 40], [-3, 22], [-7, 15], [-10, 14], [-12, -2], [-44, -2]], "speed": 0.09, "skin": "townsfolk_woman_red", "hand": "minecraft:bread",
+      "says": [
+        {"text": "say.rpgmod.imperial_capital.walker_5.0", "when": {"type": "rpgmod:all_of", "conditions": [{"type": "rpgmod:unlocked", "unlock": "bandit_request"}, {"type": "rpgmod:not", "condition": {"type": "rpgmod:unlocked", "unlock": "bandit_chief_down"}}]}},
+        {"text": "say.rpgmod.imperial_capital.walker_5.1", "when": {"type": "rpgmod:unlocked", "unlock": "bandit_chief_down"}},
+        "say.rpgmod.imperial_capital.walker_5.2"
+      ]
+    },
+    "walker_6": {
+      "walk": [[31, 2], [12, 2], [9, 14], [5, 16], [4, 24], [4, 44]], "speed": 0.06, "skin": "townsfolk_old_man", "hand": "minecraft:stick",
+      "says": [
+        {"text": "say.rpgmod.imperial_capital.walker_6.0", "toward": [36, 0]},
+        "say.rpgmod.imperial_capital.walker_6.1"
+      ]
+    },
+    "patrol": {
+      "walk": [[-7, -22], [-5, -4], [-10, 3], [-9, 14], [0, 16], [9, 14], [11, 3], [5, -7], [7, -22], [-7, -22]], "speed": 0.09, "skin": "city_guard", "hand": "minecraft:iron_spear",
+      "says": [
+        {"text": "say.rpgmod.imperial_capital.patrol.0", "when": {"type": "rpgmod:hunted", "mob": "#rpgmod:goblins", "at_least": 5}, "toward": "royal_knight"},
+        "say.rpgmod.imperial_capital.patrol.1"
+      ]
+    },
+    "walker_7": {
+      "walk": [[33, -1], [13, -1], [12, -10], [6, -13], [7, -16], [0, -22], [0, -32]], "speed": 0.065, "skin": "townsfolk_old_woman", "hand": "minecraft:oxeye_daisy",
+      "says": [
+        "say.rpgmod.imperial_capital.walker_7.0"
+      ]
+    },
+    "walker_8": {
+      "walk": [[-24, 23], [-12, 23], [-4, 23], [-4, 50]], "speed": 0.085, "skin": "townsfolk_woman_green",
+      "says": [
+        {"text": "say.rpgmod.imperial_capital.walker_8.0", "toward": [-16, 32]},
+        "say.rpgmod.imperial_capital.walker_8.1"
+      ]
+    }
+  }
+}
