@@ -28,7 +28,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * They are always there; only a player whose quest is at it finds something in it.
  *
  * <pre>{@code
- * { "name": "find.rpgmod.bandit_box", "place": "forest_clearing", "offset": [10, 5], "yaw": 90, "block": "minecraft:chest" }
+ * { "name": "find.rpgmod.bandit_box", "place": "forest_clearing", "offset": [10, 5], "yaw": 90, "block": "minecraft:chest",
+ *   "level_with": [10, 9] }   // optional, for one under a roof: a spot under the sky with the same floor (decision 0071)
  * }</pre>
  */
 public final class Finds {
@@ -36,15 +37,27 @@ public final class Finds {
     private static final int PARTS = 3;
     private static final int LOOK_EVERY_TICKS = 40;
 
-    record Find(String name, String place, int dx, int dz, int yaw, String block) {
+    record Find(String name, String place, Offset at, int yaw, String block, Offset levelWith) {
         static Find parse(JsonElement element) {
             Fields fields = Fields.of(element, "find");
-            if (!(fields.get("offset") instanceof JsonArray offset) || offset.size() != 2) throw new IllegalArgumentException("offset must be two numbers");
-            Find find = new Find(fields.text("name"), fields.text("place"), Json.integer(offset.get(0), "offset"), Json.integer(offset.get(1), "offset"),
-                    fields.whole("yaw", 0, 270), fields.text("block"));
+            Offset at = Offset.parse(fields.get("offset"), "offset");
+            Find find = new Find(fields.text("name"), fields.text("place"), at, fields.whole("yaw", 0, 270), fields.text("block"),
+                    fields.has("level_with") ? Offset.parse(fields.get("level_with"), "level_with") : at);
             if (find.yaw % 90 != 0) throw new IllegalArgumentException("yaw must be a quarter turn");
             fields.end();
             return find;
+        }
+    }
+
+    /** Blocks from the middle of the place. */
+    record Offset(int x, int z) {
+        private static Offset parse(JsonElement json, String where) {
+            if (!(json instanceof JsonArray two) || two.size() != 2) throw new IllegalArgumentException(where + " must be two numbers");
+            return new Offset(Json.integer(two.get(0), where), Json.integer(two.get(1), where));
+        }
+
+        private BlockPos in(PlaceLookup.Anchor place) {
+            return place.column(x, z);
         }
     }
 
@@ -66,17 +79,17 @@ public final class Finds {
     }
 
     Optional<BlockPos> column(MinecraftServer server, String id) {
-        return finds.get(RpgIds.id(id)).flatMap(find -> places.anchor(server, find.place()).map(anchor -> anchor.column(find.dx(), find.dz())));
+        return finds.get(RpgIds.id(id)).flatMap(find -> places.anchor(server, find.place()).map(anchor -> find.at().in(anchor)));
     }
 
     private void tick(MinecraftServer server) {
         if (server.getTickCount() % LOOK_EVERY_TICKS != 0 || server.getPlayerList().getPlayers().isEmpty()) return;
         ServerLevel level = server.overworld();
         finds.all().forEach((file, find) -> places.anchor(server, find.place()).ifPresent(anchor -> {
-            BlockPos column = anchor.column(find.dx(), find.dz());
-            if (!level.areEntitiesLoaded(ChunkPos.pack(column)) || !level.isPositionEntityTicking(column)) return;
+            BlockPos column = find.at().in(anchor), open = find.levelWith().in(anchor);
+            if (!level.areEntitiesLoaded(ChunkPos.pack(column)) || !level.isPositionEntityTicking(column) || !level.isPositionEntityTicking(open)) return;
             String id = file.getPath();
-            BlockPos at = column.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ()));
+            BlockPos at = column.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, open.getX(), open.getZ()));
             FIXTURE.ensure(level, id, at, PARTS, () -> {
                 FIXTURE.block(level, id, at, anchor.yaw(find.yaw()), find.block(), new float[] {1, 1, 1}, new float[] {-0.5F, 0, -0.5F}, Fixture.STRAIGHT, false, 0);
                 FIXTURE.name(level, id, at, 1.3, find.name());

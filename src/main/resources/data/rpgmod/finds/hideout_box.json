@@ -5,6 +5,10 @@
     0,
     -31
   ],
+  "level_with": [
+    0,
+    -18
+  ],
   "yaw": 0,
   "block": "minecraft:chest"
 }
