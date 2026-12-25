@@ -5,6 +5,7 @@ import dev.itzgamesgd.rpgmod.combat.classes.ClassSelection;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.exchange.Exchange;
 import dev.itzgamesgd.rpgmod.gear.smithing.Smithing.Outcome;
@@ -94,8 +95,11 @@ public final class SmithingGameTests {
         ctx.assertTrue(smithing().breakThrough(player, 1) == Outcome.OUT_OF_DATE, "not before the last step");
         smithing().set(player, new WeaponState(first.maxLevel(), false));
         double before = attack(player.getMainHandItem());
-        ctx.assertTrue(smithing().breakThrough(player, 1) == Outcome.LOCKED, "not before the chief is down");
-        PlayerProfiles.of(ctx.getLevel().getServer()).update(player.getUUID(), p -> p.withUnlock("bandit_chief_down"));
+        ctx.assertTrue(smithing().breakThrough(player, 1) == Outcome.LOCKED, "not before the ruins");
+        QuestSkips.to(player, "village_nights", 0);
+        // The quests on the way paid as well. Here it is about what the smith takes.
+        way.cost().money().forEach((id, count) -> PlayerProfiles.of(player.level().getServer()).update(player.getUUID(), p -> p.withMoney(id, count)));
+        way.cost().materials().forEach((id, count) -> Materials.take(player, id, Materials.count(player, id) - count));
         ctx.assertTrue(smithing().breakThrough(player, 1) == Outcome.DONE, "then it is open");
         paid(ctx, player, way.cost(), "the breakthrough");
         ctx.assertTrue(smithing().state(player).equals(new WeaponState(1, 0, false)), "it is the next tier at +0, is " + smithing().state(player));

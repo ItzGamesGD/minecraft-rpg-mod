@@ -31,8 +31,8 @@ import net.minecraft.resources.Identifier;
  *           "money": { "gold": 50 }, "materials": { "iron_scrap": 5 } }
  *       ],
  *       "breakthrough": {              // to the next tier; none for the last
- *         "when": { "type": "rpgmod:unlocked", "unlock": "bandit_chief_down" }, // may be left out
- *         "message": "message.rpgmod.smith.chief_first",                       // told while it is not so
+ *         "when": { "type": "rpgmod:quest_finished", "quest": "undercroft" }, // may be left out
+ *         "message": "message.rpgmod.smith.ruins_first",                       // told while it is not so
  *         "money": { "gold": 2000 }, "materials": { "steel": 20 } }
  *     }
  *   ]

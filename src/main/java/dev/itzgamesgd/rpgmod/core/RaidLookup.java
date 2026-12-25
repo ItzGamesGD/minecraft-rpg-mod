@@ -24,4 +24,10 @@ public interface RaidLookup {
      * @param to where they go, ground one can stand on
      */
     void storm(ServerPlayer player, List<Identifier> mobs, Vec3 from, Vec3 to);
+
+    /** The same without a horn, for those who come more than once: one is blown for all of them. Returns who came. */
+    List<Mob> join(ServerPlayer player, List<Identifier> mobs, Vec3 from, Vec3 to);
+
+    /** Takes away all that came for this player. */
+    void callOff(ServerPlayer player);
 }

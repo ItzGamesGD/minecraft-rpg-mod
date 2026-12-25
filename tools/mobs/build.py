@@ -38,13 +38,26 @@ RIGS = {
 # Dark to light: the violet stone of the forest story (decision 0058).
 STONE = [(0x2A, 0x0F, 0x45), (0x5B, 0x23, 0x96), (0x8F, 0x45, 0xD8), (0xC0, 0x7C, 0xF5), (0xEC, 0xC8, 0xFF)]
 STONE_AT = (0, 96, 16)  # a corner of the oliveear's picture that is empty: x, y, size
+# Dark to light: the gray rock of the armor that stone has made (decision 0070), and where its picture goes.
+ROCK = [(0x2E, 0x2C, 0x36), (0x45, 0x43, 0x4F), (0x5C, 0x5A, 0x68), (0x74, 0x72, 0x80), (0x8E, 0x8C, 0x99)]
+ROCK_AT = (16, 96, 16)
 
-# Made out of another mob: id -> (whose bones, picture and animations, what grows out of its body: middle, half sizes, turned by).
+# Made out of another mob: id -> (whose bones, picture and animations, what grows out of its body: middle, half sizes, turned by,
+# what covers it: bone, middle, half sizes, turned by).
 FROM_OTHERS = {
     "goblin_leader": ("oliveear_goblin", [
         ((-0.2, 11.2, -2.7), (1.5, 1.5, 0.9), (0, 0, 45)), ((1.5, 12.9, -2.6), (0.7, 1.3, 0.6), (0, 0, -25)), ((-1.9, 12.6, -2.5), (0.6, 1.0, 0.5), (0, 0, 30)),
         ((3.6, 7.6, 0.2), (0.9, 2.3, 0.9), (0, 20, 28)), ((4.6, 8.9, -0.9), (0.6, 1.4, 0.6), (15, 0, 55)), ((2.6, 7.6, 1.4), (0.6, 1.6, 0.6), (-25, 0, 12)),
-        ((1.4, 10.4, 2.7), (0.8, 1.9, 0.8), (-40, 0, 15)), ((-1.2, 11.8, 2.6), (0.6, 1.4, 0.6), (-50, 0, -20))]),
+        ((1.4, 10.4, 2.7), (0.8, 1.9, 0.8), (-40, 0, 15)), ((-1.2, 11.8, 2.6), (0.6, 1.4, 0.6), (-50, 0, -20))], []),
+    "stoneclad_goblin": ("oliveear_goblin", [
+        ((0, 11.3, -3.5), (1.3, 1.3, 0.6), (0, 0, 45)), ((5.1, 7.6, 0.6), (0.7, 1.7, 0.7), (0, 0, 35)), ((-5.1, 7.6, 0.6), (0.7, 1.7, 0.7), (0, 0, -35)),
+        ((1.6, 9.6, 3.2), (0.7, 1.8, 0.7), (-40, 0, 12)), ((-1.6, 10.6, 3.2), (0.6, 1.5, 0.6), (-45, 0, -15))], [
+        ("body", (0, 11.4, 0), (4.3, 3.1, 3.05), (0, 0, 0)), ("body", (0, 15.3, 0), (4.0, 1.4, 2.75), (0, 0, 0)),
+        ("body", (4.6, 9.6, 0), (1.9, 1.3, 2.1), (0, 0, 14)), ("body", (-4.6, 9.6, 0), (1.9, 1.3, 2.1), (0, 0, -14)),
+        ("head", (0, 0.9, 0), (5.4, 1.7, 4.4), (0, 0, 0)), ("head", (0, 3.4, -4.25), (0.9, 1.4, 0.4), (0, 0, 0)),
+        ("head", (4.4, 4.6, -3.9), (1.0, 2.6, 0.7), (0, 0, 0)), ("head", (-4.4, 4.6, -3.9), (1.0, 2.6, 0.7), (0, 0, 0)),
+        ("left_elbow", (5.15, 15.0, 0), (1.55, 1.9, 1.55), (0, 0, -6)), ("right_elbow", (-5.15, 15.0, 0), (1.55, 1.9, 1.55), (0, 0, 6)),
+        ("left_shin", (1.9, 20.0, 0), (1.65, 1.5, 1.85), (0, 0, 0)), ("right_shin", (-1.9, 20.0, 0), (1.65, 1.5, 1.85), (0, 0, 0))]),
 }
 
 
@@ -156,28 +169,48 @@ def stone():
     return np.array(STONE, dtype=np.uint8)[step]
 
 
+def rock():
+    """A square of the gray rock: broken edges, and thin violet veins through it. Second, the veins alone."""
+    size = ROCK_AT[2]
+    rough = np.random.default_rng(69).integers(-1, 2, (size, size))
+    y, x = np.mgrid[0:size, 0:size]
+    edge = np.where((y % 8 == 0) | (x % 8 == 0), 1, np.where((y % 8 == 7) | (x % 8 == 7), -1, 0))
+    image = np.array(ROCK, dtype=np.uint8)[np.clip(2 + edge + rough, 0, 4)]
+    vein = (x + 2 * y + (y // 5) * 3) % 23 == 0
+    image[vein] = STONE[2]
+    veins = np.zeros_like(image)
+    veins[vein] = STONE[2]
+    return image, veins
+
+
 def picture_of(model):
     return base64.b64decode(model["textures"][0]["source"].split(",", 1)[1])
 
 
 def from_other(name, done, pictures):
     """The other mob, its skin darker and grown through with stone. The stone also gets a picture of its own, which glows."""
-    like, shards = FROM_OTHERS[name]
+    like, shards, plates = FROM_OTHERS[name]
     model = json.loads(json.dumps(done[like]))
-    x, y, size = STONE_AT
-    for middle, half, turned in shards:
+    for (bone, middle, half, turned), (x, y, size) in [((("body",) + s), STONE_AT) for s in shards] + [(p, ROCK_AT) for p in plates]:
         out = {"from": [r(m - h) for m, h in zip(middle, half)], "to": [r(m + h) for m, h in zip(middle, half)],
                "faces": {side: [x, y, x + size, y + size] for side in ("north", "south", "east", "west", "up", "down")}}
-        model["bones"]["body"]["cubes"].append(out | {"pivot": list(middle), "rotation": list(turned)})
+        model["bones"][bone]["cubes"].append(out | ({"pivot": list(middle), "rotation": list(turned)} if any(turned) else {}))
     skin = np.array(Image.open(io.BytesIO(pictures[like])).convert("RGBA"))
     color = skin[..., :3].astype(float)
     green, brown = color[..., 1] > color[..., 0], color[..., 0] > color[..., 2] + 20
     color = np.where(green[..., None], color * (0.72, 0.66, 0.95), np.where(brown[..., None], color * (0.8, 0.5, 0.62), color * 0.75))
     skin[..., :3] = np.clip(color, 0, 255)
     glow = np.zeros_like(skin)
+    x, y, size = STONE_AT
     for image in (skin, glow):
         image[y:y + size, x:x + size, :3], image[y:y + size, x:x + size, 3] = stone(), 255
-    # Added on top of what is there, so it has to be dim.
+    if plates:
+        x, y, size = ROCK_AT
+        solid, veins = rock()
+        skin[y:y + size, x:x + size, :3], skin[y:y + size, x:x + size, 3] = solid, 255
+        # Black would cover the rock, not leave it as it is.
+        glow[y:y + size, x:x + size, :3], glow[y:y + size, x:x + size, 3] = veins, veins.any(axis=-1) * 255
+    # Always at full light, so it has to be dim.
     glow[..., :3] //= 2
     return model, {name: skin, f"{name}_glow": glow}
 

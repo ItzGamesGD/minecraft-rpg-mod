@@ -8,7 +8,7 @@
       "dungeon": "goblin_undercroft"
     }
   },
-  "when": {"type": "rpgmod:quest_finished", "quest": "bandit_chief"},
+  "when": {"type": "rpgmod:quest_finished", "quest": "undercroft"},
   "rewards": [
     {
       "type": "rpgmod:give_experience",

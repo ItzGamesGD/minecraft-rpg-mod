@@ -193,7 +193,7 @@ public final class LoopViewClientTest implements FabricClientGameTest {
     private void dungeon() {
         // She has just heard of the violet stone.
         speaksUp(2, "clerk-ruins");
-        asks("undercroft.clear");
+        asks("undercroft.search");
         go(ground, 14, 39, -90);
         use(DungeonScreen.class);
         shot("dungeon-gate");
@@ -206,20 +206,28 @@ public final class LoopViewClientTest implements FabricClientGameTest {
                 BlockPos at = run(s).middle(in).south(10);
                 player.teleportTo(player.level(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), 180, 0, true);
             });
-            for (int wave = 0; wave < 2; wave++) {
-                until(s -> !run(s).mobs().isEmpty(), "nobody came out in room " + room);
+            // In the last one is only the goblin nobody can beat yet.
+            for (int wave = 0; wave < 2 && room == 1; wave++) {
+                until(s -> !run(s).mobs().isEmpty(), "nobody came out");
                 context.waitTicks(10);
                 server.runOnServer(s -> run(s).slay(RpgWorldView.player(s).level()));
                 context.waitTicks(4);
             }
         }
-        until(s -> run(s).won(), "the dungeon is not cleared");
+        until(s -> !run(s).mobs().isEmpty(), "nobody is in the last room");
         context.waitTicks(20);
-        shot("dungeon-cleared");
-        run("rpgmod dungeon leave @a");
+        shot("dungeon-last");
+        server.runOnServer(s -> RpgWorldView.player(s).kill(RpgWorldView.player(s).level()));
+        context.waitTicks(20);
+        context.runOnClient(c -> c.player.respawn());
         context.waitFor(c -> c.level.dimension() != Dungeons.DIMENSION, RpgWorldView.CHUNK_TIMEOUT);
-        asks("undercroft.report");
-        talk(town, -23, 24, 90);
+        speaksUp(3, "clerk-wakes");
+        asks("undercroft.smith");
+        talk(town, -47, -6, 90);
+        next(3);
+        asks("village_nights.ask");
+        // NightViewClientTest plays them.
+        server.runOnServer(s -> QuestSkips.to(RpgWorldView.player(s), "breakthrough", 0));
         asks("breakthrough.highest");
     }
 

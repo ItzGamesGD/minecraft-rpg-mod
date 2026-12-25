@@ -17,6 +17,8 @@ PACE = {1: 12.4, 3: 11.2, 7: 12.8}
 TOWN, DUNGEON = 1.5, 3
 # What the way from the glade to the capital takes and brings (MeasureClientTest, road), with its quest.
 ROAD_MINUTES = 18
+# Quests that are more than a talk, with their ways.
+MINUTES = {"bandit_chief": 6, "undercroft": 6, "village_nights 1": 7, "village_nights 2": 7}
 PACKS = [p for p in sorted((DATA / "packs").glob("goblin_ground_*.json"))]
 
 
@@ -89,8 +91,16 @@ def main():
     levels = read("growth/player.json")["experience"]
     tiers = read("smithing/swordsman.json")["tiers"]
     steps = [(f"+{i + 1}", s) for i, s in enumerate(tiers[0]["steps"])] + [("breakthrough", tiers[0]["breakthrough"])]
-    quests = {name: read(f"quests/{name}.json") for name in ("first_road", "guild_start", "bandit_chief", "undercroft", "breakthrough")}
-    paid = {name: gains([e for s in q["stages"] for e in s.get("effects", [])] + q["rewards"]) for name, q in quests.items()}
+    quests = {name: read(f"quests/{name}.json") for name in ("first_road", "guild_start", "bandit_chief", "undercroft", "village_nights", "breakthrough")}
+    paid = {name: gains([e for s in q["stages"] for e in s.get("effects", [])] + q.get("rewards", [])) for name, q in quests.items()}
+
+    # The village pays for the first night before +4 and for the second one after it, and so do those who come.
+    first = quests["village_nights"]["stages"][:3]
+    paid["village_nights 1"] = gains([e for s in first for e in s.get("effects", [])])
+    paid["village_nights 2"] = {k: v - paid["village_nights 1"].get(k, 0) for k, v in paid["village_nights"].items()}
+    for i, night in enumerate(read("defences/forest_village.json")["nights"]):
+        for mob in (m for w in night["waves"] for p in w["parties"] for m in p["mobs"]):
+            add(paid[f"village_nights {i + 1}"], mob_gains()[mob])
 
     have, minutes, rounds, spent_xp = {}, ROAD_MINUTES, 0, 0
     add(have, paid["first_road"])
@@ -121,12 +131,12 @@ def main():
                 minutes += TOWN + around * sum(fallen.values()) / pace(step)
         add(have, need, -1)
         step += 1
-        for quest, at in (("guild_start", 3), ("bandit_chief", 4), ("undercroft", 5), ("breakthrough", 11)):
+        for quest, at in (("guild_start", 3), ("bandit_chief", 3), ("undercroft", 3), ("village_nights 1", 3), ("village_nights 2", 4), ("breakthrough", 11)):
             if step == at:
                 add(have, paid[quest])
                 if quest == "bandit_chief":
                     add(have, mob_gains()["rpgmod:bandit_chief"])
-                    minutes += 6
+                minutes += MINUTES.get(quest, 0)
         print(f"{name:>13} {minutes:8.0f} {rounds:7} {level():6}   left " + ", ".join(f"{k} {v:.0f}" for k, v in have.items() if k != "xp"))
 
 

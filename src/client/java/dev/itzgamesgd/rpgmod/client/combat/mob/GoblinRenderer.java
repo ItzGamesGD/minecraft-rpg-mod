@@ -5,6 +5,9 @@ import dev.itzgamesgd.rpgmod.core.RpgIds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.EyesLayer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 
 /** Draws one kind of goblin. */
@@ -19,6 +22,14 @@ public final class GoblinRenderer extends MobRenderer<Goblin, GoblinRenderState,
     public GoblinRenderer(EntityRendererProvider.Context context, Goblin.Kind kind) {
         super(context, new GoblinModel(MobModelFile.read(context.getResourceManager(), kind.look())), 0.4F);
         texture = RpgIds.id("textures/entity/" + kind.look() + ".png");
+        if (kind != Goblin.Kind.STONECLAD) return;
+        RenderType glow = RenderTypes.eyes(RpgIds.id("textures/entity/" + kind.look() + "_glow.png"));
+        addLayer(new EyesLayer<>(this) {
+            @Override
+            public RenderType renderType() {
+                return glow;
+            }
+        });
     }
 
     @Override
