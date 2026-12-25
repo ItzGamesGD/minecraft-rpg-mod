@@ -1,0 +1,20 @@
+{
+  "text": [
+    "dialogue.rpgmod.royal_knight.hello.0",
+    "dialogue.rpgmod.royal_knight.hello.1"
+  ],
+  "options": [
+    {
+      "label": "dialogue.rpgmod.royal_knight.training",
+      "say": "dialogue.rpgmod.royal_knight.training.say"
+    },
+    {
+      "label": "dialogue.rpgmod.royal_knight.stronger",
+      "say": "dialogue.rpgmod.royal_knight.stronger.say"
+    },
+    {
+      "label": "dialogue.rpgmod.royal_knight.goblins",
+      "say": "dialogue.rpgmod.royal_knight.goblins.say"
+    }
+  ]
+}

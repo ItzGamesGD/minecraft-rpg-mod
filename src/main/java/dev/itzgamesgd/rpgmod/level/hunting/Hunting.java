@@ -25,6 +25,7 @@ public final class Hunting {
     /** Registers the folder and starts listening for kills. Called once by the level module. */
     public static Hunting install() {
         Hunting hunting = new Hunting();
+        KillCount.install();
         RpgEvents.listen(MobKilled.class, kill -> hunting.rewardOf(kill.mob().getType())
                 .flatMap(reward -> Rules.apply(reward.effects(), kill.player())).ifPresent(kill.player()::sendOverlayMessage));
         return hunting;

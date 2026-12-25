@@ -24,27 +24,20 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.Mannequin;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
 
 /**
@@ -63,9 +56,11 @@ public final class Npcs implements NpcLookup {
     public static final String ASK = "ask";
 
     private final PlaceLookup places;
+    private final Speech speech;
     private final DataFolder<NpcDefinition> npcs = DataFolders.register("npcs", (id, json) -> NpcDefinition.parse(json), (files, problem) ->
             files.forEach((file, npc) -> {
                 if (!DataFolders.has("dialogues", npc.dialogue())) problem.accept(file + " says unknown dialogue " + npc.dialogue());
+                npc.says().forEach(line -> line.check(text -> problem.accept(file + " " + text)));
             }));
     private final DataFolder<Dialogue> dialogues = DataFolders.register("dialogues", (id, json) -> Dialogue.parse(json), (files, problem) ->
             files.forEach((file, dialogue) -> dialogue.options().forEach(option ->
@@ -79,8 +74,16 @@ public final class Npcs implements NpcLookup {
     private record Talk(String npc, List<Talks.Offer> offers) {
     }
 
-    Npcs(PlaceLookup places) {
+    Npcs(PlaceLookup places, Speech speech) {
         this.places = places;
+        this.speech = speech;
+        speech.listenTo(this::voices);
+    }
+
+    /** Those around the player who also say something in passing. */
+    private Stream<Speech.Voice> voices(ServerPlayer player) {
+        return player.level().getEntitiesOfClass(Mannequin.class, player.getBoundingBox().inflate(Speech.HEAR), m -> idOf(m).isPresent()).stream()
+                .flatMap(m -> idOf(m).flatMap(id -> npcs.get(RpgIds.id(id)).map(npc -> new Speech.Voice(id, m, npc.says(), line -> { }))).stream());
     }
 
     /** For the client, to say how it is drawn. */
@@ -124,21 +127,10 @@ public final class Npcs implements NpcLookup {
         NpcDefinition npc = npcs.get(RpgIds.id(id)).orElse(null);
         if (npc == null) return Optional.empty();
         Mannequin figure = EntityTypes.MANNEQUIN.create(level, EntitySpawnReason.COMMAND);
-        CompoundTag data = new CompoundTag();
-        data.putBoolean("immovable", true);
-        data.putBoolean("hide_description", true);
-        data.putBoolean("Invulnerable", true);
-        npc.skin().ifPresent(skin -> {
-            CompoundTag profile = new CompoundTag();
-            profile.putString("texture", RpgIds.id("entity/npc/" + skin).toString());
-            profile.putString("model", "wide");
-            data.put("profile", profile);
-        });
-        figure.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), data));
+        Figures.dress(figure, npc.skin(), npc.hand(), false);
         figure.setCustomName(Component.translatable(npc.name()));
         figure.setCustomNameVisible(true);
         figure.addTag(TAG + id);
-        npc.hand().flatMap(BuiltInRegistries.ITEM::getOptional).ifPresent(item -> figure.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(item)));
         figure.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw, 0.0F);
         figure.setYHeadRot(yaw);
         figure.setYBodyRot(yaw);
@@ -153,7 +145,7 @@ public final class Npcs implements NpcLookup {
         if (figure == null) return false;
         List<String> greetings = dialogue.text();
         // Asked before the event, which may move the player on to where this npc has nothing to say.
-        Component first = Talks.opening(player, id).orElseGet(() ->
+        Component first = Talks.opening(player, id).or(() -> npcs.get(RpgIds.id(id)).flatMap(npc -> speech.tell(player, npc.says()))).orElseGet(() ->
                 Component.translatable(greetings.get(player.getRandom().nextInt(greetings.size()))));
         RpgEvents.post(new TalkedTo(player, id));
         show(player, id, figure, dialogue, first);
@@ -167,6 +159,7 @@ public final class Npcs implements NpcLookup {
     private void show(ServerPlayer player, String id, Mannequin figure, Dialogue dialogue, Component text) {
         List<Talks.Offer> offers = Talks.offers(player, id);
         talking.put(player.getUUID(), new Talk(id, offers));
+        speech.hush(player);
         List<Component> answers = new ArrayList<>();
         offers.forEach(offer -> answers.add(offer.label()));
         dialogue.options().forEach(option -> answers.add(Component.translatable(option.label())));
@@ -225,16 +218,7 @@ public final class Npcs implements NpcLookup {
         for (ServerPlayer near : server.getPlayerList().getPlayers()) {
             for (Mannequin figure : near.level().getEntitiesOfClass(Mannequin.class, near.getBoundingBox().inflate(LOOK + 3), m -> idOf(m).isPresent())) {
                 if (!done.add(figure)) continue;
-                Player closest = near.level().getNearestPlayer(figure, LOOK);
-                float body = figure.yBodyRot;
-                float wanted = body;
-                if (closest != null) {
-                    float toward = (float) (Mth.atan2(closest.getZ() - figure.getZ(), closest.getX() - figure.getX()) * Mth.RAD_TO_DEG) - 90;
-                    float turn = Mth.wrapDegrees(toward - body);
-                    // Behind its back it does not notice.
-                    if (Math.abs(turn) < 100) wanted = body + Mth.clamp(turn, -70, 70);
-                }
-                figure.setYHeadRot(Mth.approachDegrees(figure.getYHeadRot(), wanted, 25));
+                Figures.look(figure, figure.yBodyRot, near.level().getNearestPlayer(figure, LOOK));
             }
         }
     }
