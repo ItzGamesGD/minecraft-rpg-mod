@@ -11,6 +11,7 @@ import dev.itzgamesgd.rpgmod.client.waypoint.WaypointScreen;
 import dev.itzgamesgd.rpgmod.client.zone.DungeonScreen;
 import dev.itzgamesgd.rpgmod.combat.boss.BossSites;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
+import dev.itzgamesgd.rpgmod.combat.status.Status;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
@@ -129,6 +130,7 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         // Back the way a player goes: the waypoint.
         go(ground, 5, 40, -90);
         shot("waypoint");
+        until(s -> !Status.current().vitals().fighting(RpgWorldView.player(s)), "the fight never ended, and nobody travels out of one");
         use(WaypointScreen.class);
         ScreenClicks.click(context, "왕국");
         BlockPos square = town.column(0, 18);
