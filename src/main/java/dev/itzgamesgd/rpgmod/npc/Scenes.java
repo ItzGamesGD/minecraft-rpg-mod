@@ -51,6 +51,7 @@ public final class Scenes {
     private static final double HEARD = 40;
     /** After looking this many times for a spot out of sight one in sight has to do. */
     private static final int PATIENCE = 4;
+    private static final int WAYS = 4;
     /** Someone who leads waits when the player is this far behind, and goes on when they are this near again. */
     private static final double BEHIND = 13;
     private static final double CLOSE = 7;
@@ -299,12 +300,11 @@ public final class Scenes {
                 }
             }
             boolean anywhere = ++looked >= PATIENCE;
-            int ways = 0;
-            for (Vec3 spot : spots) {
-                if (!anywhere && Ground.sees(player, spot)) continue;
-                // Looking for a way takes its time, so only a few of them at once.
+            List<Vec3> open = anywhere ? spots : spots.stream().filter(spot -> !Ground.sees(player, spot)).toList();
+            // Looking for a way takes its time, so only a few of them at once, and others the next time.
+            for (int i = 0; i < Math.min(WAYS, open.size()); i++) {
+                Vec3 spot = open.get(((looked - 1) * WAYS + i) % open.size());
                 if (Ground.way(level, spot, player.position()).whole()) return Optional.of(spot);
-                if (++ways >= 4) break;
             }
             return Optional.empty();
         }

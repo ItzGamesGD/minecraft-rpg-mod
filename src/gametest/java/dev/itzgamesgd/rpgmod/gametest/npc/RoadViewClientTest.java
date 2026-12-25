@@ -196,7 +196,19 @@ public final class RoadViewClientTest implements FabricClientGameTest {
             context.waitTicks(5);
             ticks += 5;
         }
-        throw new AssertionError(what + ": not within " + most / 20 + " seconds, he is " + away() + " away and at " + manAlong() + ", the player at " + along() + ", stage " + stage());
+        throw new AssertionError(what + ": not within " + most / 20 + " seconds, he is " + away() + " away and at " + manAlong() + ", the player at " + along() + ", stage " + stage() + ", loaded around them " + loaded() + " of 49 chunks");
+    }
+
+    /** Chunks where someone could turn up. */
+    private int loaded() {
+        return server.computeOnServer(s -> {
+            BlockPos at = player(s).blockPosition();
+            int loaded = 0;
+            for (int x = -48; x <= 48; x += 16) {
+                for (int z = -48; z <= 48; z += 16) if (s.overworld().isPositionEntityTicking(at.offset(x, 0, z))) loaded++;
+            }
+            return loaded;
+        });
     }
 
     /** On foot along the road, like someone who follows it. */
