@@ -1,0 +1,100 @@
+{
+  "trail": "forest_road",
+  "from": 492,
+  "to": 668,
+  "driver": {
+    "name": "npc.rpgmod.merchant",
+    "skin": "merchant"
+  },
+  "guards": [
+    {
+      "name": "npc.rpgmod.patrolman",
+      "skin": "city_guard",
+      "hand": "minecraft:iron_spear",
+      "shield": true,
+      "at": [1, 3]
+    },
+    {
+      "name": "npc.rpgmod.patrolman",
+      "skin": "city_guard",
+      "hand": "minecraft:iron_spear",
+      "shield": true,
+      "at": [-3, -2]
+    }
+  ],
+  "holds": 30,
+  "greets": [
+    "say.rpgmod.merchant.greets.0",
+    "say.rpgmod.merchant.greets.1"
+  ],
+  "calls": "say.rpgmod.merchant.calls",
+  "breaks": "say.rpgmod.merchant.breaks",
+  "words": [
+    {
+      "at": 512,
+      "says": "say.rpgmod.merchant.word.steel"
+    },
+    {
+      "at": 584,
+      "says": "say.rpgmod.merchant.word.half"
+    },
+    {
+      "at": 632,
+      "says": "say.rpgmod.merchant.word.stones"
+    },
+    {
+      "at": 654,
+      "says": "say.rpgmod.merchant.word.hurry"
+    }
+  ],
+  "attacks": [
+    {
+      "at": 548,
+      "begins": "say.rpgmod.merchant.first.begins",
+      "won": "say.rpgmod.merchant.first.won",
+      "parties": [
+        {
+          "from": [18, 6],
+          "mobs": ["rpgmod:bandit", "rpgmod:bandit"]
+        },
+        {
+          "from": [14, -10],
+          "mobs": ["rpgmod:bandit", "rpgmod:bandit"]
+        }
+      ]
+    },
+    {
+      "at": 616,
+      "begins": "say.rpgmod.merchant.second.begins",
+      "won": "say.rpgmod.merchant.second.won",
+      "blocked": true,
+      "parties": [
+        {
+          "from": [16, 7],
+          "mobs": ["rpgmod:bandit", "rpgmod:bandit", "rpgmod:bandit"]
+        },
+        {
+          "from": [2, -16],
+          "mobs": ["rpgmod:bandit", "rpgmod:bandit"]
+        },
+        {
+          "from": [-14, 9],
+          "mobs": ["rpgmod:bandit", "rpgmod:bandit", "rpgmod:bandit"]
+        }
+      ],
+      "thief": {
+        "mob": "rpgmod:bandit",
+        "takes": "minecraft:amethyst_block",
+        "to": [6, 40],
+        "says": "say.rpgmod.merchant.second.thief"
+      }
+    }
+  ],
+  "arrives": {
+    "place": "plains_town",
+    "at": [3, 65],
+    "yaw": -95,
+    "cart": [12, 62],
+    "cart_yaw": 90
+  }
+}

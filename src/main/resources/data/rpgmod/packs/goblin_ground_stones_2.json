@@ -1,0 +1,20 @@
+{
+  "place": "forest_hunting",
+  "offset": [
+    20,
+    19
+  ],
+  "spread": 5,
+  "mobs": {
+    "rpgmod:stonetouched_goblin": 4
+  },
+  "tougher": {
+    "health": 1.6,
+    "damage": 1.0
+  },
+  "respawn_seconds": 60,
+  "when": {
+    "type": "rpgmod:quest_finished",
+    "quest": "stone_buyer"
+  }
+}

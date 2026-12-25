@@ -81,10 +81,15 @@ public abstract class RpgScreen<T> extends Screen {
     @Override
     protected final void init() {
         panelWidth = Math.min(maxWidth, width - 2 * MARGIN);
-        panelHeight = Math.min(maxHeight, height - 2 * MARGIN);
+        panelHeight = Math.min(neededHeight(), height - 2 * MARGIN);
         left = (width - panelWidth) / 2;
         top = panelTop();
         build();
+    }
+
+    /** How high the panel would like to be. As it was made, unless a screen needs more for its values now. */
+    protected int neededHeight() {
+        return maxHeight;
     }
 
     /** Where the panel's top edge is. In the middle of the window unless a screen wants it elsewhere. */

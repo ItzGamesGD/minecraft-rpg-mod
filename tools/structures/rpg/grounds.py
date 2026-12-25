@@ -215,6 +215,211 @@ def _close_pockets(c: Canvas):
         c.box(x - c.rx, 1, z - c.rz, x - c.rx, 2, z - c.rz, leaves("oak" if z > c.rz else "dark_oak"))
 
 
+# --- where the rest of the bandits hide
+
+# Two yards, the ground before the den and the gate: x, z, radius. As in the hunting ground, the middles are at least 24 apart.
+YARDS = {"gate": (0, 23, 5), "tents": (-17, 3, 8), "loot": (17, 0, 8), "den": (0, -18, 9)}
+FENCE = 29  # from the middle to the stakes
+HIDEOUT_PAD = (9, 33, 3)  # for the waypoint, outside the gate
+BOX = (0, -31)  # at the back of the den, what the deputy keeps to himself
+THEMES["bandit_hideout"] = GOBLIN
+
+
+@place("bandit_hideout", "산적의 은신처", "forest_hideout", "dirt")
+def bandit_hideout():
+    """A camp behind stakes deep in the woods (decision 0071): a gate to the south, tents, what was taken from the road, and a den in the rock."""
+    c = Canvas(42, 24, down=3)
+    c.ground(37, Mix(("podzol", 5), ("grass_block", 3), ("coarse_dirt", 2), ("moss_block", 1), seed=131), clear=3, rough=1, depth=2)
+    bare = Mix(("coarse_dirt", 6), ("dirt_path", 3), ("podzol", 1), ("gravel", 1), seed=132)
+    way = Mix(("dirt_path", 7), ("coarse_dirt", 2), ("gravel", 1), seed=133)
+    c.cyl(0, 0, 14, 0, 0, bare)
+    for x, z, r in YARDS.values():
+        c.cyl(x, z, r, 0, 0, bare)
+    ways = [bend([(0, 37), (0, 31), (0, 23)]), bend([(0, 23), (-6, 13), (-17, 3)]), bend([(0, 23), (7, 13), (17, 0)]),
+            bend([(-17, 3), (-10, -10), (0, -18)]), bend([(17, 0), (10, -11), (0, -18)]), [(0, -18), (0, -30)]]
+    for w in ways:
+        c.path(w, 4, way)
+    x, z, r = HIDEOUT_PAD
+    c.path([(0, z), (x, z)], 2, way)
+    c.cyl(x, z, r, 0, 0, Mix(("cobblestone", 3), ("andesite", 2), ("mossy_cobblestone", 2), seed=134))
+    _den(c)
+    _stakes(c)
+    built = _lookout(c) + _tents(c) + _loot_yard(c)
+    points = np.array([p for w in ways for p in w])
+    open_ground = [*YARDS.values(), HIDEOUT_PAD, *built]
+    for k in range(64):  # the woods it hides in, close to the stakes on both sides
+        a, r = 2 * math.pi * k / 64 * 2 + .1, 35 if k % 2 else (26 if k % 4 else 36)
+        x, z = round(r * math.sin(a) + 1.5 * noise(k, 1, 0, 5)), round(-r * math.cos(a) + 1.5 * noise(k, 2, 0, 5))
+        if math.hypot(x, z) > 36.5 or abs(math.hypot(x, z) - FENCE) < 2 or np.hypot(points[:, 0] - x, points[:, 1] - z).min() < 6:
+            continue
+        if min(math.hypot(x - gx, z - gz) - gr for gx, gz, gr in open_ground) < 2.5 or (abs(x) < 11 and z < -22) or c.get(x, 1, z) not in (None, "air"):
+            continue
+        if k % 3:
+            c.tree(x, z, 9 + k % 4, "dark_oak_log", leaves("dark_oak"), r=3.2, seed=140 + k)
+        else:
+            c.pine(x, z, 11 + k % 4, r=3)
+        c.blob(x + 1, 1, z + 1, 1.4, leaves("dark_oak"), seed=k)
+    c.scatter(-36, -36, 36, 36, .16, Mix(("short_grass", 5), ("fern", 5), ("brown_mushroom", 1), ("dead_bush", 1), seed=135), 11, on=("grass_block", "moss_block", "podzol"))
+    return c
+
+
+def _stakes(c: Canvas):
+    """The ring of sharpened trunks with its gate. The den's rock closes it to the north."""
+    for x in range(-FENCE - 1, FENCE + 2):
+        for z in range(-FENCE - 1, FENCE + 2):
+            if not FENCE - .5 <= math.hypot(x, z) < FENCE + .6 or (abs(x) < 4 and z > 0) or (abs(x) < 7 and z < 0):
+                continue
+            h = 4 + int(3 * noise(x, 3, z, 7))
+            c.box(x, 1, z, x, h, z, log("stripped_spruce_log" if noise(x, 4, z, 9) < .25 else "spruce_log"))
+            if (x + z) % 2:
+                c.set(x, h + 1, z, "spruce_fence")
+    # The gate, with a beam that a skull and a red rag hang from.
+    for s in (-1, 1):
+        c.box(s * 4, 1, FENCE, s * 4, 7, FENCE, log("stripped_dark_oak_log"))
+        c.set(s * 4, 8, FENCE, "lantern[hanging=false]")
+        c.set(s * 4, 4, FENCE + 1, "wall_torch[facing=south]")
+        c.banner(s * 2, 6, FENCE + 1, "south", "red")
+        c.box(s * 3, 1, FENCE - 1, s * 3, 3, FENCE - 1, "spruce_planks")  # its wings stand open
+        c.box(s * 3, 1, FENCE - 3, s * 3, 3, FENCE - 2, "spruce_planks")
+    c.box(-5, 6, FENCE, 5, 6, FENCE, log("stripped_dark_oak_log", "x"))
+    c.set(0, 7, FENCE, "skeleton_skull[rotation=0]")
+
+
+def _den(c: Canvas):
+    """A rock with a cave in it, propped up with timber. At the back lie the box and what broke out of it."""
+    c.ellipsoid(0, 0, -32, 10, 9, 6, ROCK, ymin=0)
+    c.ellipsoid(-6, 0, -30, 5, 6, 5, ROCK, ymin=0)
+    c.ellipsoid(6, 0, -31, 5, 5, 5, ROCK, ymin=0)
+    c.ellipsoid(0, 1, -30, 4.4, 4, 4.4, "air", ymin=1)
+    c.box(-2, 1, -30, 2, 4, -22, "air")
+    c.box(-4, 0, -34, 4, 0, -23, Mix(("coarse_dirt", 3), ("gravel", 2), ("cobblestone", 1), seed=136))
+    for z in (-25, -28):
+        for s in (-1, 1):
+            c.box(s * 3, 1, z, s * 3, 4, z, log("stripped_dark_oak_log"))
+        c.box(-3, 5, z, 3, 5, z, log("stripped_dark_oak_log", "x"))
+    for s in (-1, 1):
+        c.set(s * 3, 3, -24, "wall_torch[facing=south]")
+    c.set(0, 4, -28, HANG)
+    c.set(2, 1, -31, "barrel[facing=up,open=false]")
+    c.set(-2, 1, -32, "amethyst_cluster[facing=up]")
+    c.set(-3, 1, -31, "medium_amethyst_bud[facing=up]")
+    c.set(-1, 1, -29, "small_amethyst_bud[facing=up]")
+    c.set(3, 1, -29, "large_amethyst_bud[facing=up]")
+
+
+def _lookout(c: Canvas):
+    """In the middle, over everything: a platform on four posts."""
+    for x in (-2, 2):
+        for z in (0, 4):
+            c.box(x, 1, z, x, 11, z, log("spruce_log"))
+    c.box(-3, 8, -1, 3, 8, 5, "spruce_planks")
+    c.walls(-3, 9, -1, 3, 9, 5, "spruce_fence")
+    for x in (-2, 2):
+        for z in (0, 4):
+            c.set(x, 9, z, log("spruce_log"))
+    c.hip(-3, -1, 3, 5, 12, "spruce", over=1, levels=3)
+    c.box(0, 1, 0, 0, 7, 0, "spruce_planks")
+    c.box(0, 1, 1, 0, 8, 1, "ladder[facing=south]")
+    c.set(0, 9, 4, "lantern[hanging=false]")
+    c.banner(0, 8, 6, "south", "red")
+    for x, z in ((-1, 3), (1, 3)):
+        c.set(x, 1, z, "barrel[facing=up,open=false]")
+    return [(0, 2, 5)]
+
+
+def _tents(c: Canvas):
+    """Where they sleep, around a fire."""
+    spots = ((-25, 9, 1, "brown_wool"), (-26, -3, 1, "gray_wool"), (-17, -9, 0, "red_wool"), (-14, 15, 2, "brown_wool"))
+    for k, (x, z, t, cloth) in enumerate(spots):
+        c.stamp(tent(5, 7, cloth, "white_wool", loot="bandit" if k == 2 else None), x, 0, z, (3, 3, 0, 2)[k])
+    c.set(-17, 1, 3, FIRE)
+    for x, z, axis in ((-20, 3, "z"), (-17, 6, "x")):
+        c.set(x, 1, z, log("stripped_spruce_log", axis))
+    c.set(-13, 1, 6, "barrel[facing=up,open=false]")
+    return [(x, z, 4) for x, z, _, _ in spots]
+
+
+def _loot_yard(c: Canvas):
+    """What they took from the road: two carts, heaps of goods and a cage."""
+    c.stamp(wagon("green_wool"), 24, 0, 6, 1)
+    c.stamp(wagon("blue_wool"), 23, 0, -9, 2)
+    for x, y, z, b in ((13, 1, 9, "barrel[facing=up,open=false]"), (14, 1, 9, "barrel[facing=up,open=false]"), (13, 2, 9, "barrel[facing=east,open=false]"),
+                       (15, 1, 10, "hay_block[axis=x]"), (14, 1, 10, "hay_block[axis=z]"), (14, 2, 10, "hay_block[axis=x]"),
+                       (12, 1, -8, "iron_block"), (13, 1, -8, "iron_block"), (12, 2, -8, "iron_block"), (12, 1, -9, "chest[facing=south]"),
+                       (17, 1, -10, "barrel[facing=up,open=false]"), (27, 1, 0, "barrel[facing=up,open=false]"), (27, 1, 1, "decorated_pot[cracked=false,facing=south,waterlogged=false]")):
+        c.set(x, y, z, b)
+    c.box(8, 1, 13, 11, 3, 16, "iron_bars")
+    c.box(9, 1, 14, 10, 3, 15, "air")
+    c.box(8, 4, 13, 11, 4, 16, slab("spruce"))
+    c.box(9, 1, 13, 9, 2, 13, "air")  # nobody is in it any more
+    return [(24, 6, 5), (23, -9, 5), (14, 10, 2), (12, -8, 2), (9.5, 14.5, 3)]
+
+
+# --- the ring of stones where the violet stones are sold
+
+STONES_AT = 18  # from the middle to the stones; the fight stays 14 blocks around the middle
+HIDES = (-6, 14)  # behind the fallen stone, where the player waits
+THEMES["trading_stones"] = GOBLIN
+
+
+@place("trading_stones", "거석의 원", "forest_stones", "dirt")
+def trading_stones():
+    """Old stones in the deep woods (decision 0072): level ground inside of them, a way in from the south, an altar to the north."""
+    c = Canvas(32, 24, down=3)
+    c.ground(27, Mix(("podzol", 4), ("grass_block", 4), ("moss_block", 2), ("coarse_dirt", 1), seed=151), clear=3, rough=1, depth=2)
+    c.cyl(0, 0, 15, 0, 0, Mix(("grass_block", 5), ("coarse_dirt", 3), ("moss_block", 2), seed=152))
+    c.cyl(0, 0, 9, 0, 0, Mix(("mossy_cobblestone", 3), ("cobblestone", 1), ("andesite", 2), ("moss_block", 2), seed=153), thick=1)
+    c.cyl(0, 0, 4, 0, 0, Mix(("mossy_stone_bricks", 3), ("cracked_stone_bricks", 1), ("andesite", 2), seed=154))
+    c.cyl(0, 0, 2, 0, 0, "polished_andesite")
+    c.path(bend([(0, 27), (1, 20), (0, 12), (0, 4)]), 3, Mix(("dirt_path", 5), ("coarse_dirt", 2), ("moss_block", 1), seed=155))
+    # Something in the ground still glows, in two circles. By night it is all the light there is.
+    for r, n in ((3.2, 4), (8, 12)):
+        for k in range(n):
+            a = 2 * math.pi * (k + .5) / n
+            c.set(round(r * math.sin(a)), 0, round(r * math.cos(a)), "pearlescent_froglight[axis=y]")
+    stone = Mix(("stone", 4), ("andesite", 2), ("mossy_cobblestone", 2), ("cobblestone", 1), seed=156)
+    # Twelve of them, with the way in between two. Three pairs still carry their beam.
+    feet = [(STONES_AT * math.sin(2 * math.pi * (k + .5) / 12), STONES_AT * math.cos(2 * math.pi * (k + .5) / 12)) for k in range(12)]
+    high = [10, 9, 6, 9, 9, 11, 11, 4, 8, 8, 0, 10]
+    for k, ((x, z), h) in enumerate(zip(feet, high)):
+        if h:
+            c.line((x, -1, z), (x * .97, h, z * .97), 1.9, 1.5, stone)
+    for a, b in ((0, 11), (3, 4), (5, 6)):
+        (x, z), (u, v), h = feet[a], feet[b], min(high[a], high[b])
+        c.line((x * .97, h + 1, z * .97), (u * .97, h + 1, v * .97), 1.3, 1.3, stone)
+    # One lies where it fell, inwards. Whoever crouches behind it is not seen from the middle.
+    c.line((-10, 1, 9), (-4, 1, 12), 1.3, 1.1, stone)
+    for x, z in ((-11, 11), (-8, 13), (-3, 14)):
+        c.blob(x, 1, z, 1.2, leaves("dark_oak"), seed=x)
+    x, z = HIDES
+    c.box(x - 1, 1, z - 1, x + 1, 3, z + 1, "air")
+    # It is worn down there to where one can look over it, at the middle and whoever stands beyond that.
+    for k in range(9):
+        for d in range(-2, 3):
+            c.box(round(x + (0 - x) * k / 20) + d, 2, round(z + (-2 - z) * k / 20), round(x + (0 - x) * k / 20) + d, 5, round(z + (-2 - z) * k / 20), "air")
+    # The altar, with what grows out of it.
+    c.box(-3, 1, -15, 3, 1, -13, Mix(("mossy_stone_bricks", 2), ("stone_bricks", 2), ("cracked_stone_bricks", 1), seed=157))
+    c.box(-1, 2, -15, 1, 2, -14, "chiseled_stone_bricks")
+    c.set(0, 3, -15, "amethyst_cluster[facing=up]")
+    c.set(-1, 3, -14, "medium_amethyst_bud[facing=up]")
+    c.set(2, 2, -14, "large_amethyst_bud[facing=up]")
+    for x in (-3, 3):
+        c.set(x, 2, -13, "candle[candles=3,lit=true,waterlogged=false]")
+    for s in (-1, 1):
+        c.lamp(s * 4, 1, 21, "dark_oak_fence", 2, "soul_lantern[hanging=false]")
+    for k in range(44):  # the woods stand close around it
+        a, r = 2 * math.pi * k / 44 + .07, 22.5 + 3.2 * noise(k, 3, 0, 6)
+        x, z = round(r * math.sin(a)), round(r * math.cos(a))
+        if (abs(x) < 6 and z > 0) or min(math.hypot(x - u, z - v) for u, v in feet) < 3.4:
+            continue
+        if k % 3:
+            c.tree(x, z, 9 + k % 4, "dark_oak_log", leaves("dark_oak"), r=3.2, seed=160 + k)
+        else:
+            c.pine(x, z, 11 + k % 4, r=3)
+    c.scatter(-27, -27, 27, 27, .2, Mix(("short_grass", 5), ("fern", 5), ("brown_mushroom", 1), ("dead_bush", 1), seed=158), 12, on=("grass_block", "moss_block", "podzol"))
+    return c
+
+
 # --- a dungeon's rooms, gray boxes to try the dungeon steps with
 
 # Half the free floor, the height under the ceiling. The walls are 3 thick. All share the floor (y 0) and the doors.

@@ -14,6 +14,9 @@ public interface StoryLookup {
     /** The dungeon in which the player is about to lose: its last room holds whom the story put there (decision 0070). */
     Optional<String> losesIn(ServerPlayer player);
 
+    /** The dungeon to which the player goes back for whom they lost to there: its last room holds that one again (decision 0072). */
+    Optional<String> paysBackIn(ServerPlayer player);
+
     /**
      * @param defence a file of {@code defences}
      * @param night   which of its nights is next, counted from 1
@@ -24,4 +27,7 @@ public interface StoryLookup {
 
     /** The place whose people the player's quest has them stand by, from the quest's first stage to its last (decision 0070). */
     Optional<Watch> watch(ServerPlayer player);
+
+    /** The cart the player is to see safely along a road now: a file of {@code escorts}, or empty (decision 0071). */
+    Optional<String> escort(ServerPlayer player);
 }

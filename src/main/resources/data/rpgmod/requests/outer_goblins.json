@@ -9,6 +9,13 @@
     },
     "count": 12
   },
+  "when": {
+    "type": "rpgmod:not",
+    "condition": {
+      "type": "rpgmod:quest_finished",
+      "quest": "stone_buyer"
+    }
+  },
   "rewards": [
     {
       "type": "rpgmod:give_experience",

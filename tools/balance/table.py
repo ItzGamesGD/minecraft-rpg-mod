@@ -18,7 +18,8 @@ TOWN, DUNGEON = 1.5, 3
 # What the way from the glade to the capital takes and brings (MeasureClientTest, road), with its quest.
 ROAD_MINUTES = 18
 # Quests that are more than a talk, with their ways.
-MINUTES = {"bandit_chief": 6, "undercroft": 6, "village_nights 1": 7, "village_nights 2": 7}
+MINUTES = {"bandit_chief": 6, "undercroft": 6, "village_nights 1": 7, "village_nights 2": 7, "merchant_road 1": 6, "merchant_road 2": 8,
+           "stone_buyer": 9, "spreading_stones": 5}
 PACKS = [p for p in sorted((DATA / "packs").glob("goblin_ground_*.json"))]
 
 
@@ -48,11 +49,14 @@ def mob_gains():
     return {m: gains(f["effects"]) for f in map(json.loads, (p.read_text() for p in (DATA / "hunting").glob("*.json"))) for m in f["mobs"]}
 
 
-def lap():
-    """One lap: every pack of the hunting ground once. What it brings, and who falls."""
+def lap(stones):
+    """One lap: every pack of the hunting ground once. What it brings, and who falls. Once the stones have spread, others stand there."""
     out, of, fallen = {}, mob_gains(), {}
     for path in PACKS:
-        for mob, n in json.loads(path.read_text())["mobs"].items():
+        pack = json.loads(path.read_text())
+        if "when" in pack and (pack["when"]["type"] == "rpgmod:quest_finished") != stones:
+            continue
+        for mob, n in pack["mobs"].items():
             add(out, of[mob], n)
             add(fallen, {mob: n})
     return out, fallen
@@ -76,14 +80,17 @@ def pace(step):
 
 
 def main():
-    ground, fallen = lap()
-    print("one lap:", {k.split(":")[1]: v for k, v in fallen.items()}, {k: round(v, 1) for k, v in ground.items()})
-    asked = [read(f"requests/{n}.json") for n in ("outer_goblins", "inner_goblins", "many_goblins", "coin_pouches", "goblin_captain")]
-    request, around = {}, 0
-    for r in asked:
-        add(request, gains(r["rewards"]), 1 / len(asked))
-        around += laps(r, fallen) / len(asked)
-    print("one request:", {k: round(v, 1) for k, v in request.items()}, f"after {around:.1f} laps")
+    hunts = {}
+    for stones in (False, True):
+        ground, fallen = lap(stones)
+        print("one lap:", {k.split(":")[1]: v for k, v in fallen.items()}, {k: round(v, 1) for k, v in ground.items()})
+        asked = [read(f"requests/{n}.json") for n in ("stonetouched_goblins" if stones else "outer_goblins", "inner_goblins", "many_goblins", "coin_pouches", "goblin_captain")]
+        request, around = {}, 0
+        for r in asked:
+            add(request, gains(r["rewards"]), 1 / len(asked))
+            around += laps(r, fallen) / len(asked)
+        print("one request:", {k: round(v, 1) for k, v in request.items()}, f"after {around:.1f} laps")
+        hunts[stones] = ground, fallen, request, around
     dungeon = gains(read("dungeons/goblin_undercroft.json")["rewards"])
     add(dungeon, gains(read("requests/undercroft.json")["rewards"]))
     print("dungeon and its request:", dungeon)
@@ -91,7 +98,7 @@ def main():
     levels = read("growth/player.json")["experience"]
     tiers = read("smithing/swordsman.json")["tiers"]
     steps = [(f"+{i + 1}", s) for i, s in enumerate(tiers[0]["steps"])] + [("breakthrough", tiers[0]["breakthrough"])]
-    quests = {name: read(f"quests/{name}.json") for name in ("first_road", "guild_start", "bandit_chief", "undercroft", "village_nights", "breakthrough")}
+    quests = {name: read(f"quests/{name}.json") for name in ("first_road", "guild_start", "bandit_chief", "undercroft", "village_nights", "merchant_road", "stone_buyer", "spreading_stones", "breakthrough")}
     paid = {name: gains([e for s in q["stages"] for e in s.get("effects", [])] + q.get("rewards", [])) for name, q in quests.items()}
 
     # The village pays for the first night before +4 and for the second one after it, and so do those who come.
@@ -101,6 +108,19 @@ def main():
     for i, night in enumerate(read("defences/forest_village.json")["nights"]):
         for mob in (m for w in night["waves"] for p in w["parties"] for m in p["mobs"]):
             add(paid[f"village_nights {i + 1}"], mob_gains()[mob])
+
+    # The merchant pays at the end of the ride, before +6, and the guild after the hideout.
+    paid["merchant_road 1"] = gains([e for s in quests["merchant_road"]["stages"][:3] for e in s.get("effects", [])])
+    paid["merchant_road 2"] = {k: v - paid["merchant_road 1"].get(k, 0) for k, v in paid["merchant_road"].items()}
+    for mob in (m for a in read("escorts/merchant_cart.json")["attacks"] for p in a["parties"] for m in p["mobs"]):
+        add(paid["merchant_road 1"], mob_gains()[mob])
+    for path in (DATA / "packs").glob("hideout_*.json"):
+        for mob, n in json.loads(path.read_text())["mobs"].items():
+            add(paid["merchant_road 2"], mob_gains()[mob], n)
+
+    # The mercenary at the stones, and the goblins the clerk asks for.
+    add(paid["stone_buyer"], mob_gains()["rpgmod:stone_mercenary"])
+    add(paid["spreading_stones"], mob_gains()["rpgmod:stonetouched_goblin"], 8)
 
     have, minutes, rounds, spent_xp = {}, ROAD_MINUTES, 0, 0
     add(have, paid["first_road"])
@@ -122,6 +142,7 @@ def main():
         need = {**cost["money"], **cost["materials"]}
         while any(have.get(k, 0) < v for k, v in need.items()):
             rounds += 1
+            ground, fallen, request, around = hunts[step >= 7]
             if step >= 5 and rounds % 3 == 0:
                 add(have, dungeon)
                 minutes += TOWN + DUNGEON
@@ -131,7 +152,7 @@ def main():
                 minutes += TOWN + around * sum(fallen.values()) / pace(step)
         add(have, need, -1)
         step += 1
-        for quest, at in (("guild_start", 3), ("bandit_chief", 3), ("undercroft", 3), ("village_nights 1", 3), ("village_nights 2", 4), ("breakthrough", 11)):
+        for quest, at in (("guild_start", 3), ("bandit_chief", 3), ("undercroft", 3), ("village_nights 1", 3), ("village_nights 2", 4), ("merchant_road 1", 5), ("merchant_road 2", 6), ("stone_buyer", 7), ("spreading_stones", 7), ("breakthrough", 11)):
             if step == at:
                 add(have, paid[quest])
                 if quest == "bandit_chief":

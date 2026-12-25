@@ -95,8 +95,8 @@ public final class SmithingGameTests {
         ctx.assertTrue(smithing().breakThrough(player, 1) == Outcome.OUT_OF_DATE, "not before the last step");
         smithing().set(player, new WeaponState(first.maxLevel(), false));
         double before = attack(player.getMainHandItem());
-        ctx.assertTrue(smithing().breakThrough(player, 1) == Outcome.LOCKED, "not before the ruins");
-        QuestSkips.to(player, "village_nights", 0);
+        ctx.assertTrue(smithing().breakThrough(player, 1) == Outcome.LOCKED, "not before there is something that cuts the stone");
+        QuestSkips.to(player, "spreading_stones", 0);
         // The quests on the way paid as well. Here it is about what the smith takes.
         way.cost().money().forEach((id, count) -> PlayerProfiles.of(player.level().getServer()).update(player.getUUID(), p -> p.withMoney(id, count)));
         way.cost().materials().forEach((id, count) -> Materials.take(player, id, Materials.count(player, id) - count));

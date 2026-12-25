@@ -19,10 +19,10 @@
         { "attack": 14, "money": { "gold": 2500 }, "materials": { "iron_scrap": 250, "steel": 60 } }
       ],
       "breakthrough": {
-        "when": { "type": "rpgmod:quest_finished", "quest": "undercroft" },
-        "message": "message.rpgmod.smith.ruins_first",
+        "when": { "type": "rpgmod:quest_finished", "quest": "stone_buyer" },
+        "message": "message.rpgmod.smith.crystal_first",
         "money": { "gold": 3000 },
-        "materials": { "steel": 70 }
+        "materials": { "steel": 70, "violet_crystal": 1 }
       }
     },
     {

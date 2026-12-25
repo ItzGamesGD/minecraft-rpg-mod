@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -31,6 +32,9 @@ final class Fighter {
     /** How far around them they look for someone to fight. */
     private static final double SEES = 24;
     private static final double RUN = 0.23;
+    private static final double HURRY = 0.28;
+    /** From this near they go straight back to where they march. */
+    private static final double STRAIGHT = 7;
     private static final double ARM = 2.3;
     /** Ticks: between two blows, until one falls, and how long the shield stays up after it. */
     private static final int RHYTHM = 26;
@@ -44,6 +48,10 @@ final class Fighter {
     private static final double BESIDE = 1.2;
     /** So many of them at one enemy at most. The others hold their posts. */
     private static final int TOGETHER = 3;
+
+    /** @param name a translation key  @param skin a picture under textures/entity/npc  @param hand the item they fight with */
+    record Looks(String name, String skin, Identifier hand, boolean shield) {
+    }
 
     /** Can be fought, unlike the other figures, but not brought down. */
     static final class Figure extends Mannequin {
@@ -80,19 +88,21 @@ final class Fighter {
 
     private final Mannequin figure;
     /** Empty for an npc, who does not leave their spot. */
-    private final Optional<Vec3> post;
-    private final float yaw;
+    private Optional<Vec3> post;
+    private float yaw;
+    /** Whether their post is going along with something, and they beside it. */
+    private boolean marches;
     private final Walker way = new Walker();
     private LivingEntity foe;
     private int into;
     private int strafe = 1;
 
     /** Someone who runs about. They join the world at their post. */
-    static Fighter come(ServerLevel level, Vec3 post, float yaw, Defence.Person who, Component name) {
+    static Fighter come(ServerLevel level, Vec3 post, float yaw, Looks looks) {
         Figure figure = new Figure(level);
-        Figures.dress(figure, Optional.of(who.skin()), Optional.of(who.hand()), false);
-        if (who.shield()) figure.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
-        figure.setCustomName(name);
+        Figures.dress(figure, Optional.of(looks.skin()), Optional.of(looks.hand()), false);
+        if (looks.shield()) figure.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        figure.setCustomName(Component.translatable(looks.name()));
         figure.setCustomNameVisible(true);
         Fighter fighter = new Fighter(figure, Optional.of(post), yaw);
         fighter.toPost();
@@ -127,6 +137,31 @@ final class Fighter {
         else figure.snapTo(post.get().x, post.get().y, post.get().z, yaw, 0);
         figure.setYHeadRot(yaw);
         figure.setYBodyRot(yaw);
+    }
+
+    /** Their post is there now: they walk along as it moves. */
+    void march(Vec3 at, float facing) {
+        post = Optional.of(at);
+        yaw = facing;
+        marches = true;
+    }
+
+    /** They stop fighting and run there. */
+    void leave(Vec3 to) {
+        rest();
+        post = Optional.of(to);
+        marches = false;
+    }
+
+    /** The same, and look that way once they are there. */
+    void stand(Vec3 at, float facing) {
+        leave(at);
+        yaw = facing;
+    }
+
+    /** How far they are from their post. */
+    double astray() {
+        return post.map(at -> at.distanceTo(figure.position())).orElse(0.0);
     }
 
     private void rest() {
@@ -171,6 +206,10 @@ final class Fighter {
     }
 
     private void goBack(int now, Optional<? extends LivingEntity> with) {
+        if (marches && with.isEmpty() && astray() < STRAIGHT) {
+            keepUp();
+            return;
+        }
         Vec3 to = with.map(Entity::position).or(() -> post).orElse(figure.position());
         double enough = with.isPresent() ? 5 : 1.2;
         if (way.idle() && (now + figure.getId()) % 10 == 0 && figure.position().distanceTo(to) > enough) way.go(figure, to);
@@ -181,6 +220,19 @@ final class Fighter {
             figure.setYRot(Mth.approachDegrees(figure.getYRot(), yaw, 15));
             figure.setYHeadRot(figure.getYRot());
         }
+    }
+
+    /** Straight on beside whatever goes along: the road is clear. */
+    private void keepUp() {
+        way.stop();
+        Vec3 off = post.orElseThrow().subtract(figure.position());
+        double flat = Math.hypot(off.x, off.z);
+        double step = Math.min(flat, HURRY);
+        double y = figure.getY() + Mth.clamp(off.y, -0.4, 0.35);
+        float facing = Mth.approachDegrees(figure.getYRot(), flat > 1 ? Figures.toward(figure, post.get().x, post.get().z) : yaw, 15);
+        if (flat > 0.01) figure.snapTo(figure.getX() + off.x / flat * step, y, figure.getZ() + off.z / flat * step, facing, 0);
+        else figure.setYRot(facing);
+        figure.setYHeadRot(facing);
     }
 
     private void fight(int now, List<Fighter> friends) {

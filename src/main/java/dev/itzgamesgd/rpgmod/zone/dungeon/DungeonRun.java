@@ -183,7 +183,7 @@ public final class DungeonRun {
         if (!mobs.isEmpty() || built <= room) return;
         BlockPos middle = middle(now);
         if (wave < 0 && alive.stream().noneMatch(p -> Math.abs(p.getX() - middle.getX() - 0.5) <= now.reach() && Math.abs(p.getZ() - middle.getZ() - 0.5) <= now.reach())) return;
-        if (wave < 0 && room == dungeon.rooms().size() - 1) story = dungeon.story().isPresent() && alive.stream().anyMatch(player -> dungeons.losesHere(player, id));
+        if (wave < 0 && room == dungeon.rooms().size() - 1) story = dungeon.story().isPresent() && alive.stream().anyMatch(player -> dungeons.losesHere(player, id) || dungeons.paysBackHere(player, id));
         List<List<Dungeon.Enemy>> waves = story() ? List.of(dungeon.story().orElseThrow().wave()) : now.waves();
         if (++wave < waves.size()) {
             begun = true;

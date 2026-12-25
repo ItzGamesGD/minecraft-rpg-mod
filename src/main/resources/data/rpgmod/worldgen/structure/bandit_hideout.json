@@ -1,0 +1,64 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "forest"
+  ],
+  "min": [
+    -38,
+    -1,
+    -38
+  ],
+  "size": [
+    76,
+    18,
+    78
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/bandit_hideout/0_0",
+      "offset": [
+        -38,
+        -1,
+        -38
+      ]
+    },
+    {
+      "template": "rpgmod:site/bandit_hideout/0_1",
+      "offset": [
+        -38,
+        -1,
+        10
+      ]
+    },
+    {
+      "template": "rpgmod:site/bandit_hideout/1_0",
+      "offset": [
+        10,
+        -1,
+        -38
+      ]
+    },
+    {
+      "template": "rpgmod:site/bandit_hideout/1_1",
+      "offset": [
+        10,
+        -1,
+        10
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/bandit_hideout/foundation",
+    "offset": [
+      -38,
+      -2,
+      -38
+    ],
+    "block": "minecraft:dirt"
+  },
+  "place": "forest_hideout"
+}

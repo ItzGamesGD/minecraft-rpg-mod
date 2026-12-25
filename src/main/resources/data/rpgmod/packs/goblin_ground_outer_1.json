@@ -8,5 +8,12 @@
   "mobs": {
     "rpgmod:mossear_goblin": 3
   },
-  "respawn_seconds": 60
+  "respawn_seconds": 60,
+  "when": {
+    "type": "rpgmod:not",
+    "condition": {
+      "type": "rpgmod:quest_finished",
+      "quest": "stone_buyer"
+    }
+  }
 }

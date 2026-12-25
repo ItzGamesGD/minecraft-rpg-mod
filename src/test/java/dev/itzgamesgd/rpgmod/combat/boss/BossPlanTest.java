@@ -51,7 +51,7 @@ class BossPlanTest {
         try (Stream<Path> all = Files.list(RESOURCES.resolve("data/rpgmod/bosses"))) {
             files = all.toList();
         }
-        assertEquals(3, files.size());
+        assertEquals(4, files.size());
         for (Path file : files) answerable(file.getFileName().toString().replace(".json", ""));
     }
 
@@ -71,8 +71,8 @@ class BossPlanTest {
             plan.site().ifPresent(site -> Stream.of(site.comes(), site.falls()).forEach(said ->
                     said.ifPresent(key -> assertTrue(words.contains("\"" + key + "\""), key + " in " + lang))));
         }
-        // The knight looks like the one who takes on the player.
-        assertTrue(Files.exists(RESOURCES.resolve("assets/rpgmod/textures/entity/" + (plan.sparring() ? "npc/knight" : boss) + ".png")));
+        // The knight looks like the one who takes on the player, and the mercenary like the one who stood beside the buyer.
+        assertTrue(Stream.of(plan.sparring() ? "npc/knight" : boss, "npc/" + boss).anyMatch(skin -> Files.exists(RESOURCES.resolve("assets/rpgmod/textures/entity/" + skin + ".png"))), boss);
     }
 
     /** Decision 0058: the first boss of the story teaches the two answers and nothing else. */
@@ -87,6 +87,21 @@ class BossPlanTest {
             assertTrue(attack.damage() < chief.attacks().get(name).damage(), name);
             assertTrue(attack.strikes().getFirst() > chief.attacks().get(name).strikes().getFirst(), name);
         });
+    }
+
+    /** Decision 0072: what he can do only once the stone has taken hold of him reaches far, but one step aside is enough. */
+    @Test
+    void theStoneGivesTheMercenaryALine() {
+        BossPlan plan = BossPlan.parse(file("stone_mercenary"));
+        BossPlan.Attack stones = plan.attacks().get("stones");
+        assertEquals(BossPlan.Shape.LINE, stones.shape());
+        assertEquals(2, stones.phase());
+        assertTrue(plan.secondPhaseAt() > 0 && !stones.parryable());
+        assertTrue(stones.reach() > 2 * plan.attacks().get("smash").reach() && stones.width() < 4, "it is long and narrow");
+        assertTrue(plan.health() > BossPlan.parse(file()).health(), "he comes long after the chief");
+        JsonObject json = file("stone_mercenary");
+        attack(json, "stones").remove("width");
+        assertThrows(IllegalArgumentException.class, () -> BossPlan.parse(json));
     }
 
     @Test

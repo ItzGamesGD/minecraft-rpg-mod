@@ -39,6 +39,7 @@ import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The people of the world (decision 0026): a still, unhurtable figure with a name and a dialogue. It carries its id as
@@ -50,6 +51,10 @@ public final class Npcs implements NpcLookup {
     private static final String TAG = "rpgmod.npc.";
     private static final int CHECK_EVERY_TICKS = 40;
     private static final int LOOK_EVERY_TICKS = 3;
+    /** Someone who is only there for whoever knows them is there while such a player is this near. */
+    private static final double KNOWN = 96;
+    /** And this near someone would see them go. */
+    private static final double SEEN = 32;
     /** How close someone has to come to be looked at. */
     private static final double LOOK = 6.0;
     /** The dialogue window's one action. Its argument is the number of the answer. */
@@ -61,6 +66,7 @@ public final class Npcs implements NpcLookup {
             files.forEach((file, npc) -> {
                 if (!DataFolders.has("dialogues", npc.dialogue())) problem.accept(file + " says unknown dialogue " + npc.dialogue());
                 npc.says().forEach(line -> line.check(text -> problem.accept(file + " " + text)));
+                npc.when().ifPresent(when -> when.check(text -> problem.accept(file + " " + text)));
             }));
     private final DataFolder<Dialogue> dialogues = DataFolders.register("dialogues", (id, json) -> Dialogue.parse(json), (files, problem) ->
             files.forEach((file, dialogue) -> dialogue.options().forEach(option ->
@@ -122,7 +128,10 @@ public final class Npcs implements NpcLookup {
             BlockPos column = anchor.column(npc.dx(), npc.dz());
             if (!level.areEntitiesLoaded(ChunkPos.pack(column)) || !level.isPositionEntityTicking(column)) return;
             BlockPos at = column.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ()));
-            ensure(level, file.getPath(), at, anchor.yaw(npc.yaw()));
+            boolean known = npc.when().isEmpty() || level.players().stream().anyMatch(player -> player.distanceToSqr(Vec3.atCenterOf(at)) < KNOWN * KNOWN && npc.when().get().test(player));
+            if (known) ensure(level, file.getPath(), at, anchor.yaw(npc.yaw()));
+            // Whoever is to be elsewhere does not vanish before anyone's eyes.
+            else if (level.players().stream().noneMatch(player -> player.distanceToSqr(Vec3.atCenterOf(at)) < SEEN * SEEN)) figure(level, file.getPath()).ifPresent(Entity::discard);
         }));
     }
 

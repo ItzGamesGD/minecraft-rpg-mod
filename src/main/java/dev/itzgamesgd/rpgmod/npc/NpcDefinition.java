@@ -4,6 +4,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.itzgamesgd.rpgmod.core.data.Json;
+import dev.itzgamesgd.rpgmod.core.rule.Condition;
+import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.resources.Identifier;
@@ -20,12 +22,13 @@ import net.minecraft.resources.Identifier;
  *   "dialogue": "royal_smith",    // a file under data/rpgmod/dialogues/
  *   "skin": "royal_smith",        // a picture under textures/entity/npc/; without it, the game's default figure
  *   "hand": "minecraft:mace",     // what it holds, if anything
- *   "says": ["say.rpgmod.x"]      // what it says to whoever comes by, see Line; optional
+ *   "says": ["say.rpgmod.x"],     // what it says to whoever comes by, see Line; optional
+ *   "when": {"type": "rpgmod:unlocked", "unlock": "x"}   // optional: only there while someone around knows them (decision 0071), see Rules
  * }
  * }</pre>
  */
 public record NpcDefinition(String name, String place, int dx, int dz, float yaw, Identifier dialogue,
-                            Optional<String> skin, Optional<Identifier> hand, List<Line> says) {
+                            Optional<String> skin, Optional<Identifier> hand, List<Line> says, Optional<Condition> when) {
     static NpcDefinition parse(JsonElement element) {
         if (!element.isJsonObject()) throw new IllegalArgumentException("not a JSON object");
         JsonObject json = element.getAsJsonObject();
@@ -41,7 +44,8 @@ public record NpcDefinition(String name, String place, int dx, int dz, float yaw
                 json.has("yaw") ? json.get("yaw").getAsFloat() : 0.0F,
                 Identifier.fromNamespaceAndPath("rpgmod", dialogue),
                 json.has("skin") ? Optional.of(json.get("skin").getAsString()) : Optional.empty(),
-                json.has("hand") ? Optional.of(Identifier.parse(json.get("hand").getAsString())) : Optional.empty(), says(json));
+                json.has("hand") ? Optional.of(Identifier.parse(json.get("hand").getAsString())) : Optional.empty(), says(json),
+                json.has("when") ? Optional.of(Rules.condition(json.get("when"), "when")) : Optional.empty());
     }
 
     private static List<Line> says(JsonObject json) {

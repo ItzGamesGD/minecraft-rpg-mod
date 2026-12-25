@@ -21,6 +21,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
@@ -47,16 +49,21 @@ public final class BossGameTests {
         final ServerLevel level;
         final BlockPos middle;
         final Boss boss;
-        final BossPlan plan = Bosses.plan(Bosses.type(Bosses.Kind.BANDIT_CHIEF));
+        final BossPlan plan;
         final List<ServerPlayer> players = new ArrayList<>();
         boolean over;
 
         Fight(GameTestHelper ctx, int floor) {
+            this(ctx, floor, Bosses.Kind.BANDIT_CHIEF);
+        }
+
+        Fight(GameTestHelper ctx, int floor, Bosses.Kind kind) {
             this.ctx = ctx;
+            plan = Bosses.plan(Bosses.type(kind));
             level = ctx.getLevel();
             middle = ctx.absolutePos(new BlockPos(4, floor, 4));
             for (BlockPos at : BlockPos.betweenClosed(middle.offset(-8, -1, -8), middle.offset(8, -1, 8))) level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
-            boss = Bosses.type(Bosses.Kind.BANDIT_CHIEF).spawn(level, middle, EntitySpawnReason.COMMAND);
+            boss = Bosses.type(kind).spawn(level, middle, EntitySpawnReason.COMMAND);
             // Rooted, so that how far away a player is stays what the test says.
             boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
             // With its back to where the players stand. The game would turn it any way; it has to find them itself.
@@ -228,6 +235,41 @@ public final class BossGameTests {
             }
             last[0] = now;
         });
+    }
+
+    /** Decision 0072: halfway through, stone grows out of him, and shoots out of the ground in a line. Far off is not safe; one step aside is. */
+    @GameTest(maxTicks = 1200)
+    public void theMercenarysStonesComeInALine(GameTestHelper ctx) {
+        Fight fight = new Fight(ctx, 180, Bosses.Kind.STONE_MERCENARY);
+        ServerPlayer player = fight.join(7);
+        double damage = fight.plan.attacks().get("stones").damage();
+        boolean[] hit = {false};
+        fight.answering(player, null, 0, (action, lost) -> {
+            if (!fight.boss.inSecondPhase()) return;
+            if (!hit[0]) {
+                ctx.assertTrue(Math.abs(lost - damage) < 0.01, "whoever stands in the line is hit from afar for " + damage + ", was " + lost);
+                ctx.assertTrue(stones(fight) > 8, "one sees them, there are " + stones(fight));
+            }
+            else {
+                ctx.assertTrue(lost == 0, "whoever stepped aside is not, lost " + lost);
+                fight.leave();
+            }
+            hit[0] = true;
+        });
+        fight.eachTick(() -> {
+            if (fight.boss.fighting() && !fight.boss.inSecondPhase()) {
+                ctx.assertTrue(!fight.boss.changed(), "nothing grows out of him yet");
+                fight.boss.setHealth(fight.boss.getMaxHealth() * 0.5F);
+            }
+            if (fight.boss.inSecondPhase()) ctx.assertTrue(fight.boss.changed(), "the client can see it");
+            if (hit[0] && fight.boss.attackTicks() == 12) player.snapTo(player.getX() + 2, player.getY(), player.getZ());
+            if (!hit[0] || fight.boss.attackTicks() != 10) return;
+            ctx.assertTrue(stones(fight) == 0, "those of the last time have sunk back into the ground, there are " + stones(fight));
+        });
+    }
+
+    private static int stones(Fight fight) {
+        return fight.level.getEntitiesOfClass(Display.BlockDisplay.class, fight.boss.getBoundingBox().inflate(14), Entity::isAlive).size();
     }
 
     @GameTest(maxTicks = 400)

@@ -73,6 +73,7 @@ class TownsfolkFilesTest {
             }
         }
         for (Defence defence : DefenceFilesTest.defences().values()) DefenceFilesTest.calls(defence).forEach(line -> lines.put(line, ""));
+        for (Escort escort : EscortFilesTest.escorts().values()) EscortFilesTest.words(escort).forEach(line -> lines.put(line, ""));
         return lines;
     }
 
@@ -133,6 +134,20 @@ class TownsfolkFilesTest {
         Map<Vec3, String> blocks = PlaceBlocks.of(place);
         double street = 1 + blocks.keySet().stream().filter(b -> b.x == x && b.z == z && !soft(blocks.get(b))).mapToDouble(b -> b.y).max().orElseThrow();
         room(blocks, new Vec3(x + 0.5, street, z + 0.5), who);
+    }
+
+    /** From the eyes of whoever stands at the first spot, nothing hides the head and the chest of someone at the second. */
+    static void inSight(String place, Line.Spot from, Line.Spot to) throws IOException {
+        Map<Vec3, String> blocks = PlaceBlocks.of(place);
+        Vec3 eyes = new Vec3(from.x() + 0.5, 1 + 1.62, from.z() + 0.5);
+        for (double up : new double[] {1, 1.7}) {
+            Vec3 there = new Vec3(to.x() + 0.5, 1 + up, to.z() + 0.5);
+            for (double t = 0; t < 1; t += 0.005) {
+                Vec3 at = eyes.lerp(there, t);
+                String block = blocks.getOrDefault(new Vec3(Math.floor(at.x), Math.floor(at.y), Math.floor(at.z)), "minecraft:air");
+                assertTrue(soft(block), block + " at " + at + " hides whoever stands at " + to);
+            }
+        }
     }
 
     /** Ground under the feet, and nothing where the body is. */

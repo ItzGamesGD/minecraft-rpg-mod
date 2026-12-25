@@ -28,9 +28,14 @@ public final class TierViewClientTest implements FabricClientGameTest {
             run(server, "execute as @a run rpgmod class choose swordsman", "execute as @a run rpgmod smith set 7",
                     "execute as @a run rpgmod smith supply", "execute as @a run rpgmod smith open");
             window(context, "tierview-01-two-materials");
+            // The step after this one costs one thing more: the window grows for it.
+            run(server, "execute as @a run rpgmod smith set 4", "execute as @a run rpgmod smith supply", "execute as @a run rpgmod smith open");
+            context.waitTicks(10);
+            ScreenClicks.click(context, "+5 강화");
+            window(context, "tierview-01-grown");
             run(server, "execute as @a run rpgmod smith set 10", "execute as @a run rpgmod smith open");
             window(context, "tierview-02-locked");
-            server.runOnServer(s -> QuestSkips.to(RpgWorldView.player(s), "village_nights", 0));
+            server.runOnServer(s -> QuestSkips.to(RpgWorldView.player(s), "spreading_stones", 0));
             run(server, "execute as @a run rpgmod smith set 10", "execute as @a run rpgmod smith supply", "execute as @a run rpgmod smith open");
             window(context, "tierview-03-ready");
             ScreenClicks.click(context, "돌파");

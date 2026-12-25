@@ -84,11 +84,12 @@ public final class RpgModClient implements ClientModInitializer {
         ClientScreens.register(dialogue, view -> new DialogueScreen(dialogue, view));
         for (Goblin.Kind kind : Goblin.Kind.values()) {
             if (kind.goblin()) EntityRendererRegistry.register(Goblins.type(kind), context -> new GoblinRenderer(context, kind));
-            else EntityRendererRegistry.register(Goblins.type(kind), BanditRenderer::new);
+            else EntityRendererRegistry.register(Goblins.type(kind), context -> new BanditRenderer(context, kind));
         }
         EntityRendererRegistry.register(Bosses.type(Bosses.Kind.BANDIT_CHIEF), context -> new BossRenderer(context, "bandit_chief", 1.3F));
         EntityRendererRegistry.register(Bosses.type(Bosses.Kind.GOBLIN_LEADER), LeaderRenderer::new);
         EntityRendererRegistry.register(Bosses.type(Bosses.Kind.SPARRING_KNIGHT), context -> new BossRenderer(context, "npc/knight", 1.05F));
+        EntityRendererRegistry.register(Bosses.type(Bosses.Kind.STONE_MERCENARY), context -> BossRenderer.stony(context, "npc/stone_mercenary", 1.22F));
         // The town's own blocks are what one sees of it.
         EntityRendererRegistry.register(Dummies.type(), NoopRenderer::new);
         ClientHuds.install();

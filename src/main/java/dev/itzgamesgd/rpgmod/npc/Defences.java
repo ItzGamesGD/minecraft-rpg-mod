@@ -25,6 +25,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
@@ -46,15 +47,15 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Plays the nights of the {@link Defence}s (decision 0070): the screen goes dark and it is night, enemies come in waves,
  * and the people of the place fight them beside the player. Only those in it see the night; the world keeps its day.
- * Whoever falls wakes in the middle of the place, and the night begins once more.
+ * Whoever falls wakes in the middle of the place, and the night begins once more. One with an opening is a scene first
+ * (decision 0072): the players are put where they listen in, and the fight begins with the last word.
  */
 public final class Defences {
     private static final int EVERY_TICKS = 20;
     /** From how far its people are there, in blocks from the middle, and until when they stay. */
     private static final double COME = 96;
     private static final double GO = 120;
-    /** This near the middle a night begins, and this far from it it is over for whoever walks away. */
-    private static final double BEGINS = 42;
+    /** This far from the middle a night is over for whoever walks away. */
     private static final double LEAVES = 84;
     /** Between the last word with somebody and the first of the night. */
     private static final int BREATH = 50;
@@ -64,38 +65,34 @@ public final class Defences {
     private static final int BLACK = 30;
     private static final int LIGHTENS = 30;
     private static final int SPOKEN = 70;
+    /** From the light coming back until the first word of an opening. */
+    private static final int LISTENS = 30;
     private static final long MIDNIGHT = 18000;
 
-    private enum Phase { BEGINS, FALLS, WAITS, FIGHT, WON, DAWNS }
-
-    /** One of a wave: who takes the place of another who was lost on the way comes from the same side. */
-    private static final class Comer {
-        private final Defence.Party party;
-        private final int number;
-        private Mob mob;
-        private boolean down;
-
-        private Comer(Defence.Party party, int number) {
-            this.party = party;
-            this.number = number;
-        }
-    }
+    private enum Phase { BEGINS, FALLS, TALK, WAITS, FIGHT, WON, DAWNS }
 
     /** A night that is on. */
-    private static final class Running {
+    private final class Running {
         private final int number;
         private final Defence.Night plan;
         private final List<ServerPlayer> players = new ArrayList<>();
         private final ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);
-        private final List<Comer> comers = new ArrayList<>();
+        private final Comers comers;
+        /** Whether whoever it begins for has been through its opening before. */
+        private final boolean again;
+        private final Map<String, Fighter> strangers = new LinkedHashMap<>();
+        private int spoken;
+        private int speaksAt = LISTENS;
         private Phase phase = Phase.BEGINS;
         private int into;
         private int wave;
         private boolean dark;
 
-        private Running(int number, Defence.Night plan) {
+        private Running(int number, Defence.Night plan, ServerLevel level, boolean again) {
             this.number = number;
             this.plan = plan;
+            this.again = again;
+            comers = new Comers(level, raids);
         }
 
         private void turn(Phase next) {
@@ -112,6 +109,8 @@ public final class Defences {
         private final PlaceLookup.Anchor anchor;
         private final Map<String, Fighter> people = new LinkedHashMap<>();
         private final Map<UUID, Integer> breath = new HashMap<>();
+        /** Who has fallen in the fight after an opening. */
+        private final Set<UUID> knows = new HashSet<>();
         private Running night;
 
         private Held(String id, Defence plan, ServerLevel level, PlaceLookup.Anchor anchor) {
@@ -134,24 +133,33 @@ public final class Defences {
         private void gather() {
             people.values().removeIf(fighter -> fighter.figure().isRemoved());
             plan.people().forEach((name, who) -> {
-                if (!people.containsKey(name)) ground(who.post().at()).ifPresent(at ->
-                        people.put(name, Fighter.come(level, at, anchor.yaw(who.post().yaw()), who, Component.translatable(who.name()))));
+                if (!people.containsKey(name)) come(who).ifPresent(fighter -> people.put(name, fighter));
             });
         }
 
+        private Optional<Fighter> come(Defence.Person who) {
+            return ground(who.post().at()).map(at -> Fighter.come(level, at, anchor.yaw(who.post().yaw()), new Fighter.Looks(who.name(), who.skin(), who.hand(), who.shield())));
+        }
+
         private void leave() {
+            if (night != null) dismiss(false);
             people.values().forEach(fighter -> fighter.figure().discard());
             people.clear();
         }
 
-        private Optional<Mannequin> speaker() {
-            return Optional.ofNullable(people.get(plan.speaker())).map(Fighter::figure);
+        private void say(String text) {
+            say(plan.speaker(), text);
         }
 
-        private void say(String text) {
-            night.players.forEach(player -> speaker().ifPresentOrElse(
-                    who -> speech.show(player, who, who.getDisplayName(), Component.translatable(text)),
-                    () -> speech.call(player, Component.translatable(plan.people().get(plan.speaker()).name()), Component.translatable(text))));
+        /** Returns how many ticks it takes to read. */
+        private int say(String who, String text) {
+            Mannequin figure = Optional.ofNullable(night.strangers.get(who)).or(() -> Optional.ofNullable(people.get(who))).map(Fighter::figure).orElse(null);
+            int takes = 0;
+            for (ServerPlayer player : night.players) {
+                if (figure != null) takes = Math.max(takes, speech.show(player, figure, figure.getDisplayName(), Component.translatable(text)) - level.getServer().getTickCount());
+                else speech.call(player, Component.translatable(plan.people().get(plan.speaker()).name()), Component.translatable(text));
+            }
+            return Math.max(takes, SPOKEN);
         }
 
         // ---- every tick
@@ -162,10 +170,14 @@ public final class Defences {
                 if (people.size() < plan.people().size()) gather();
             }
             if (night != null) step();
-            List<Mob> foes = night == null ? List.of() : night.comers.stream().filter(comer -> !comer.down && comer.mob != null).map(comer -> comer.mob).toList();
+            List<Mob> foes = night == null ? List.of() : night.comers.standing();
             List<Fighter> friends = List.copyOf(people.values());
-            people.forEach((name, fighter) -> fighter.tick(now, foes, friends, night != null && plan.people().get(name).follows()
-                    ? night.players.stream().min((a, b) -> Double.compare(a.distanceToSqr(fighter.figure()), b.distanceToSqr(fighter.figure()))) : Optional.empty()));
+            people.forEach((name, fighter) -> {
+                Defence.Person who = plan.people().get(name);
+                boolean with = night != null && (who.follows() || !who.fights() && night.phase == Phase.WON);
+                fighter.tick(now, who.fights() ? foes : List.of(), friends, with
+                        ? night.players.stream().min((a, b) -> Double.compare(a.distanceToSqr(fighter.figure()), b.distanceToSqr(fighter.figure()))) : Optional.empty());
+            });
             if (night != null) guards.computeIfAbsent(id, key -> new ArrayList<>()).forEach(guard -> guard.tick(now, foes, friends, Optional.empty()));
             if (now % 10 == 0) seek(foes);
         }
@@ -174,7 +186,7 @@ public final class Defences {
         private void join(int now, List<ServerPlayer> watching) {
             for (ServerPlayer player : watching) {
                 StoryLookup.Watch watch = story.get().flatMap(s -> s.watch(player)).orElseThrow();
-                boolean may = watch.now() && player.isAlive() && player.gameMode.isSurvival() && from(player) <= BEGINS && !RpgScreens.anyOpen(player)
+                boolean may = watch.now() && player.isAlive() && player.gameMode.isSurvival() && from(player) <= plan.within() && !RpgScreens.anyOpen(player)
                         && level.getDifficulty() != Difficulty.PEACEFUL && people.size() == plan.people().size() && watch.night() <= plan.nights().size();
                 if (!may || night != null && (night.players.contains(player) || night.number != watch.night())) {
                     if (!may) breath.computeIfPresent(player.getUUID(), (id, until) -> until > now + BREATH ? until : null);
@@ -186,16 +198,21 @@ public final class Defences {
                 }
                 if (now < breath.computeIfAbsent(player.getUUID(), id -> now + BREATH)) continue;
                 breath.clear();
-                night = new Running(watch.night(), plan.nights().get(watch.night() - 1));
+                night = new Running(watch.night(), plan.nights().get(watch.night() - 1), level, knows.contains(player.getUUID()));
                 enter(player);
-                say(night.plan.begins());
+                say(night.plan.opening().filter(opening -> night.again).map(Defence.Opening::beginsAgain).orElse(night.plan.begins()));
             }
         }
 
         private void enter(ServerPlayer player) {
             night.players.add(player);
             if (night.dark) dark(player);
-            if (night.phase == Phase.FIGHT) night.bar.addPlayer(player);
+            if (night.phase == Phase.FIGHT) count(player);
+        }
+
+        /** Whoever fights one foe sees that one's own bar. */
+        private void count(ServerPlayer player) {
+            if (night.plan.opening().isEmpty()) night.bar.addPlayer(player);
         }
 
         private void step() {
@@ -206,7 +223,7 @@ public final class Defences {
             night.into++;
             switch (night.phase) {
                 case BEGINS -> {
-                    if (night.into < SPOKEN) return;
+                    if (night.into < (night.plan.opening().isPresent() ? 2 * SPOKEN : SPOKEN)) return;
                     night.players.forEach(player -> Fades.show(player, DARKENS, BLACK, LIGHTENS));
                     night.turn(Phase.FALLS);
                 }
@@ -217,31 +234,42 @@ public final class Defences {
                         townsfolk.empty(plan.place(), true);
                         people.values().forEach(Fighter::toPost);
                         guards.put(id, new ArrayList<>(plan.npcs().stream().flatMap(npc -> npcs.figure(level, npc).stream()).map(Fighter::npc).toList()));
+                        night.plan.opening().ifPresent(this::set);
                     }
                     if (night.into < DARKENS + BLACK + LIGHTENS) return;
                     night.players.forEach(player -> Notices.large(player, Notice.Look.PLACE, 60, Component.translatable(night.plan.name())));
+                    night.turn(night.plan.opening().isPresent() ? Phase.TALK : Phase.WAITS);
+                }
+                case TALK -> {
+                    if (night.into < night.speaksAt) return;
+                    List<Defence.Said> lines = night.plan.opening().orElseThrow().lines(night.again);
+                    if (night.spoken < lines.size()) {
+                        Defence.Said line = lines.get(night.spoken++);
+                        night.speaksAt = night.into + say(line.who(), line.text());
+                        return;
+                    }
+                    dismiss(true);
+                    // At once: whoever fights stands there already.
                     night.turn(Phase.WAITS);
+                    night.into = SPOKEN;
                 }
                 case WAITS -> {
                     if (night.into < SPOKEN) return;
                     Defence.Wave wave = night.plan.waves().get(night.wave);
-                    say(wave.says());
-                    night.comers.clear();
-                    wave.parties().forEach(party -> {
-                        for (int i = 0; i < party.mobs().size(); i++) night.comers.add(new Comer(party, i));
-                        ground(party.from()).ifPresent(this::horn);
-                    });
-                    send();
-                    night.players.forEach(night.bar::addPlayer);
+                    // Whoever tries again has heard the first of it, and nobody has just vanished.
+                    if (night.wave > 0 || !night.again || night.plan.opening().isEmpty()) say(wave.says());
+                    night.comers.plan(wave.parties().stream().map(party -> new Comers.Party(() -> ground(party.from()), () -> ground(party.to()), party.mobs())).toList());
+                    if (night.plan.opening().isEmpty()) wave.parties().forEach(party -> ground(party.from()).ifPresent(this::horn));
+                    night.comers.send(night.players.getFirst());
+                    night.players.forEach(this::count);
                     night.turn(Phase.FIGHT);
                 }
                 case FIGHT -> {
-                    night.comers.forEach(comer -> comer.down |= comer.mob != null && comer.mob.isDeadOrDying());
-                    long left = night.comers.stream().filter(comer -> !comer.down).count();
+                    int left = night.comers.left();
                     night.bar.setName(Component.translatable("hud.rpgmod.defence", night.wave + 1, night.plan.waves().size(), left));
                     night.bar.setProgress((float) left / night.comers.size());
                     if (left > 0) {
-                        if (night.into % EVERY_TICKS == 0) send();
+                        if (night.into % EVERY_TICKS == 0) night.comers.send(night.players.getFirst());
                         return;
                     }
                     night.bar.removeAllPlayers();
@@ -267,20 +295,34 @@ public final class Defences {
             }
         }
 
-        /** Sends those of the wave who are not there: all of them at first, later whoever was lost on the way. */
-        private void send() {
-            ServerPlayer first = night.players.getFirst();
-            for (Comer comer : night.comers) {
-                if (comer.down || comer.mob != null && !comer.mob.isRemoved()) continue;
-                Vec3 from = ground(comer.party.from()).or(() -> ground(comer.party.to())).orElse(null);
-                Vec3 to = ground(comer.party.to()).orElse(from);
-                if (from == null) continue;
-                // Beside each other.
-                double turn = 2 * Math.PI * comer.number / comer.party.mobs().size();
-                Vec3 beside = from.add(1.3 * Math.cos(turn), 0, 1.3 * Math.sin(turn));
-                Vec3 at = Ground.at(level, BlockPos.containing(beside), from.y).filter(spot -> Math.abs(spot.y - from.y) < 1.5).orElse(from);
-                raids.get().ifPresent(all -> all.join(first, List.of(comer.party.mobs().get(comer.number)), at, to).forEach(mob -> comer.mob = mob));
-            }
+        /** In the dark everyone takes their place for what is about to be said. */
+        private void set(Defence.Opening opening) {
+            opening.stands().forEach((name, post) -> ground(post.at()).ifPresent(at -> {
+                people.get(name).stand(at, anchor.yaw(post.yaw()));
+                people.get(name).toPost();
+            }));
+            opening.strangers().forEach((name, who) -> {
+                if (opening.lines(night.again).stream().anyMatch(line -> line.who().equals(name))) come(who).ifPresent(fighter -> night.strangers.put(name, fighter));
+            });
+            ground(opening.hides().at()).ifPresent(at -> night.players.forEach(player ->
+                    player.teleportTo(level, at.x, at.y, at.z, Set.of(), anchor.yaw(opening.hides().yaw()), 0, true)));
+        }
+
+        /** The strangers are gone, and the people of the place run to where they belong. */
+        private void dismiss(boolean smoke) {
+            night.strangers.forEach((name, fighter) -> {
+                Mannequin figure = fighter.figure();
+                figure.discard();
+                if (!smoke || name.equals(night.plan.opening().orElseThrow().fighter())) return;
+                level.sendParticles(ParticleTypes.LARGE_SMOKE, figure.getX(), figure.getY() + 1, figure.getZ(), 40, 0.3, 0.6, 0.3, 0.02);
+                level.sendParticles(ParticleTypes.WITCH, figure.getX(), figure.getY() + 1, figure.getZ(), 30, 0.3, 0.6, 0.3, 0);
+                level.playSound(null, figure.getX(), figure.getY(), figure.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.NEUTRAL, 1, 0.7F);
+            });
+            night.strangers.clear();
+            night.plan.opening().ifPresent(opening -> opening.stands().keySet().forEach(name -> {
+                Defence.Post post = plan.people().get(name).post();
+                if (people.containsKey(name)) ground(post.at()).ifPresent(at -> people.get(name).stand(at, anchor.yaw(post.yaw())));
+            }));
         }
 
         private void horn(Vec3 at) {
@@ -293,10 +335,11 @@ public final class Defences {
 
         /** Half of them go for the people of the place, unless the player has just struck them. */
         private void seek(List<Mob> foes) {
+            if (plan.people().values().stream().noneMatch(Defence.Person::fights)) return;
             for (int i = 0; i < foes.size(); i += 2) {
                 Mob mob = foes.get(i);
                 if (mob.getLastHurtByMob() instanceof ServerPlayer || mob.getTarget() instanceof Fighter.Figure) continue;
-                people.values().stream().map(Fighter::figure).filter(figure -> figure.distanceTo(mob) < 18)
+                people.entrySet().stream().filter(one -> plan.people().get(one.getKey()).fights()).map(one -> one.getValue().figure()).filter(figure -> figure.distanceTo(mob) < 18)
                         .min((a, b) -> Double.compare(a.distanceToSqr(mob), b.distanceToSqr(mob))).ifPresent(mob::setTarget);
             }
         }
@@ -308,6 +351,7 @@ public final class Defences {
             int number = night.number;
             boolean fell = !player.isAlive() && !player.isRemoved();
             boolean first = night.players.getFirst() == player;
+            if (night.phase == Phase.FIGHT) knows.add(player.getUUID());
             night.players.remove(player);
             night.bar.removePlayer(player);
             // Whoever came for them comes for the next.
@@ -323,6 +367,7 @@ public final class Defences {
         private void end() {
             if (!night.players.isEmpty()) raids.get().ifPresent(all -> all.callOff(night.players.getFirst()));
             night.bar.removeAllPlayers();
+            dismiss(false);
             night = null;
             Optional.ofNullable(guards.remove(id)).ifPresent(all -> all.forEach(Fighter::toPost));
             townsfolk.empty(plan.place(), false);
@@ -384,7 +429,8 @@ public final class Defences {
             PlaceLookup.Anchor anchor = watching.isEmpty() ? null : places.anchor(server, plan.place()).orElse(null);
             if (anchor == null) return;
             Held come = new Held(id, plan, server.overworld(), anchor);
-            if (watching.stream().anyMatch(player -> come.from(player) < COME)) held.put(id, come);
+            // Whoever only meets there is not there before.
+            if (watching.stream().anyMatch(player -> come.from(player) < COME && (!plan.meets() || story.get().flatMap(s -> s.watch(player)).filter(StoryLookup.Watch::now).isPresent()))) held.put(id, come);
             return;
         }
         // They stay as long as somebody could see them go.
@@ -426,7 +472,7 @@ public final class Defences {
         player.teleportTo(place.level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), place.anchor.yaw(place.plan.wakes().yaw()), 0, true);
         player.resetFallDistance();
         Fades.show(player, 0, 20, LIGHTENS);
-        Notices.card(player, Notice.Look.DANGER, Component.translatable("message.rpgmod.defence.fell"), Component.translatable("message.rpgmod.defence.fell.again"));
+        Notices.card(player, Notice.Look.DANGER, Component.translatable(place.plan.fell().getFirst()), Component.translatable(place.plan.fell().getLast()));
     }
 
     void forget(ServerPlayer player) {
