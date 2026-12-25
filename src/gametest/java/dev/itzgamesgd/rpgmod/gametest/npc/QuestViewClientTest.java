@@ -8,6 +8,7 @@ import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
+import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import java.util.Comparator;
@@ -49,12 +50,15 @@ public final class QuestViewClientTest implements FabricClientGameTest {
                 });
                 village = server.computeOnServer(s -> new RpgWorld().anchor(s, "forest_village").orElseThrow());
                 RpgWorldView.go(server, connection, village.column(3, 57), 0, village.yaw(180), 4);
-                context.waitTicks(120);
-                expect(server, "1:0");
+                context.waitTicks(20);
+                // The road there is RoadViewClientTest's.
+                server.runOnServer(s -> QuestSkips.to(RpgWorldView.player(s), "first_road", 3));
+                context.waitTicks(100);
+                expect(server, "3:0");
                 RpgWorldView.shot(context, connection, "questview-01-guard");
                 talk(context, "questview-02-guard-asks");
                 context.setScreen(() -> null);
-                expect(server, "2:0");
+                expect(server, "4:0");
                 // North, as the guard said, although another pack is nearer (decision 0043).
                 context.waitTicks(25);
                 int north = context.computeOnClient(c -> ObjectiveHud.INSTANCE.shown().orElseThrow().z());
@@ -65,20 +69,20 @@ public final class QuestViewClientTest implements FabricClientGameTest {
                 kill(server, 2);
                 context.waitTicks(10);
                 context.takeScreenshot("questview-04-two-down");
-                expect(server, "2:2");
+                expect(server, "4:2");
                 shows(context, "2/5");
             }
             // Out and in again.
             try (TestDedicatedServerConnection connection = server.connect()) {
                 context.waitFor(c -> c.player != null && c.level != null);
                 context.waitTicks(60);
-                expect(server, "2:2");
+                expect(server, "4:2");
                 shows(context, "2/5");
                 RpgWorldView.shot(context, connection, "questview-05-back");
                 kill(server, 1);
                 walk(context, server, connection, PACKS[1]);
                 kill(server, 2);
-                expect(server, "3:0");
+                expect(server, "5:0");
 
                 server.runOnServer(s -> {
                     ServerPlayer player = RpgWorldView.player(s);
@@ -96,12 +100,12 @@ public final class QuestViewClientTest implements FabricClientGameTest {
                 ScreenClicks.click(context, "쇳조각 3개 건네주기");
                 context.waitTicks(60);
                 context.takeScreenshot("questview-08-not-enough");
-                expect(server, "3:0");
+                expect(server, "5:0");
                 server.runOnServer(s -> RpgWorldView.player(s).getInventory().add(Materials.stack("iron_scrap", 1)));
                 ScreenClicks.click(context, "쇳조각 3개 건네주기");
                 context.waitTicks(60);
                 context.takeScreenshot("questview-09-handed-over");
-                expect(server, "4:0");
+                expect(server, "6:0");
                 context.setScreen(() -> null);
 
                 int money = money(server);

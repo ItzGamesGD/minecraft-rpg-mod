@@ -6,8 +6,8 @@
   ],
   "options": [
     {
-      "label": "dialogue.rpgmod.village_chief.worry",
-      "say": "dialogue.rpgmod.village_chief.worry.say"
+      "label": "dialogue.rpgmod.village_chief.son",
+      "say": "dialogue.rpgmod.village_chief.son.say"
     },
     {
       "label": "dialogue.rpgmod.village_chief.kingdom",

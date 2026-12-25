@@ -4,6 +4,7 @@ import dev.itzgamesgd.rpgmod.client.npc.DialogueScreen;
 import dev.itzgamesgd.rpgmod.client.quest.ObjectiveHud;
 import dev.itzgamesgd.rpgmod.client.quest.RequestScreen;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
+import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
@@ -31,7 +32,7 @@ public final class RequestViewClientTest implements FabricClientGameTest {
             context.runOnClient(c -> c.options.renderDistance().set(8));
             PlaceLookup.Anchor town = server.computeOnServer(s -> {
                 RpgWorldView.command(s, "execute as @a run rpgmod class choose swordsman");
-                for (int i = 0; i < 5; i++) RpgWorldView.command(s, "rpgmod quest skip @p");
+                QuestSkips.to(RpgWorldView.player(s), "guild_start", 0);
                 RpgWorldView.command(s, "rpgmod unlock give @a bandit_chief_down");
                 RpgWorldView.player(s).setGameMode(GameType.CREATIVE);
                 return new RpgWorld().anchor(s, "plains_town").orElseThrow();

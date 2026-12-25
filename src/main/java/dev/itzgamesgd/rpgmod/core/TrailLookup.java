@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.core;
 
 import java.util.Optional;
+import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 
@@ -16,4 +17,7 @@ public interface TrailLookup {
      * @param side blocks to the right of whoever walks it from its start, or to the left if negative; 0 is its middle
      */
     Optional<BlockPos> column(MinecraftServer server, String trailId, int at, int side);
+
+    /** How many blocks along the road its nearest spot to this column is. Empty if that is farther than {@code within}. */
+    OptionalInt along(MinecraftServer server, String trailId, double x, double z, double within);
 }

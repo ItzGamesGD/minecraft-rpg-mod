@@ -69,6 +69,9 @@ class TownsfolkFilesTest {
         try (Stream<Path> npcs = Files.list(DATA.resolve("npcs"))) {
             for (Path npc : npcs.toList()) collect(read(npc).getAsJsonObject(), lines);
         }
+        for (Scene scene : SceneFilesTest.scenes().values()) {
+            Stream.of(scene.moving(), scene.waiting(), scene.danger(), scene.there()).flatMap(List::stream).forEach(line -> lines.put(line, ""));
+        }
         return lines;
     }
 
@@ -122,6 +125,13 @@ class TownsfolkFilesTest {
                 }
             });
         }
+    }
+
+    /** For someone who stands at that column of a place's plan, on the street there. */
+    static void roomAt(String place, int x, int z, String who) throws IOException {
+        Map<Vec3, String> blocks = blocks(place);
+        double street = 1 + blocks.keySet().stream().filter(b -> b.x == x && b.z == z && !soft(blocks.get(b))).mapToDouble(b -> b.y).max().orElseThrow();
+        room(blocks, new Vec3(x + 0.5, street, z + 0.5), who);
     }
 
     /** Ground under the feet, and nothing where the body is. */

@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.gametest.npc;
 
 import dev.itzgamesgd.rpgmod.client.zone.DungeonScreen;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
+import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import dev.itzgamesgd.rpgmod.zone.ZoneModule;
@@ -33,7 +34,7 @@ public final class DungeonViewClientTest implements FabricClientGameTest {
             context.runOnClient(c -> c.options.renderDistance().set(8));
             PlaceLookup.Anchor ground = server.computeOnServer(s -> {
                 RpgWorldView.command(s, "execute as @a run rpgmod class choose swordsman");
-                for (int i = 0; i < 5; i++) RpgWorldView.command(s, "rpgmod quest skip @p");
+                QuestSkips.to(RpgWorldView.player(s), "guild_start", 0);
                 RpgWorldView.player(s).getAbilities().invulnerable = true;
                 RpgWorldView.player(s).onUpdateAbilities();
                 return new RpgWorld().anchor(s, "forest_hunting").orElseThrow();
