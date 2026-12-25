@@ -3,6 +3,7 @@ package dev.itzgamesgd.rpgmod.zone.dungeon;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.itzgamesgd.rpgmod.core.CombatLookup;
+import dev.itzgamesgd.rpgmod.core.DungeonLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
@@ -52,13 +53,14 @@ import net.minecraft.world.phys.Vec3;
  * Dungeons (decision 0055): their gates in the world, who is inside, and what clearing one gives. Each group gets its own
  * copy of the rooms in a dimension that holds nothing else.
  */
-public final class Dungeons {
+public final class Dungeons implements DungeonLookup {
     public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, RpgIds.id("dungeon"));
     /** Presses in the window. */
     public static final String ENTER = "enter";
     public static final String JOIN = "join";
     private static final double REACH = 6;
     private static final int GATE_EVERY_TICKS = 80;
+    private static final int WINDOW_EVERY_TICKS = 10;
 
     public enum Outcome {
         DONE, UNKNOWN, TOO_FAR, FIGHTING, LOCKED, PEACEFUL, BEGUN;
@@ -72,9 +74,13 @@ public final class Dungeons {
     private final Supplier<Optional<CombatLookup>> combat;
     private final DataFolder<Dungeon> dungeons = DataFolders.register("dungeons", (id, json) -> Dungeon.parse(json), Dungeons::check);
     private final ScreenType<DungeonView> window = RpgScreens.register(RpgIds.id("dungeon"), DungeonView.CODEC, this::pressed);
-    private final Map<UUID, String> open = new HashMap<>();
+    /** Which gate each player last touched, and what its window showed them. */
+    private final Map<UUID, Shown> open = new HashMap<>();
     private final List<DungeonRun> runs = new ArrayList<>();
     private final List<Entity> strays = new ArrayList<>();
+
+    private record Shown(String id, DungeonView view) {
+    }
 
     public Dungeons(PlaceLookup places, Supplier<Optional<CombatLookup>> combat) {
         this.places = places;
@@ -103,6 +109,16 @@ public final class Dungeons {
     private Optional<Dungeon> dungeon(String id) {
         // It may come from a client, so it need not even be an id.
         return Optional.ofNullable(Identifier.tryBuild(RpgIds.MOD_ID, id)).flatMap(dungeons::get);
+    }
+
+    @Override
+    public Optional<BlockPos> gate(MinecraftServer server, String id) {
+        return dungeon(id).flatMap(dungeon -> places.anchor(server, dungeon.place()).map(anchor -> anchor.column(dungeon.gate().x(), dungeon.gate().z())));
+    }
+
+    @Override
+    public int cleared(ServerPlayer player, String id) {
+        return record(player).times(id);
     }
 
     private static PlayerProfiles profiles(ServerPlayer player) {
@@ -143,6 +159,7 @@ public final class Dungeons {
             }
             run.end(inside);
         }
+        if (server.getTickCount() % WINDOW_EVERY_TICKS == 0) refresh(server);
         if (server.getTickCount() % GATE_EVERY_TICKS != 0 || server.getPlayerList().getPlayers().isEmpty()) return;
         ServerLevel level = server.overworld();
         dungeons.all().forEach((file, dungeon) -> places.anchor(server, dungeon.place()).ifPresent(anchor -> {
@@ -170,8 +187,20 @@ public final class Dungeons {
             return;
         }
         if (dungeon(id).isEmpty()) return;
-        open.put(player.getUUID(), id);
+        open.put(player.getUUID(), new Shown(id, view(player, id)));
         RpgScreens.open(player, window, view(player, id));
+    }
+
+    /** What closed the gate may pass while someone looks at it, a fight above all: then the way in opens by itself. */
+    private void refresh(MinecraftServer server) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            Shown shown = open.get(player.getUUID());
+            if (shown == null || !RpgScreens.isOpen(player, window) || dungeon(shown.id()).isEmpty()) continue;
+            DungeonView now = view(player, shown.id());
+            if (now.equals(shown.view())) continue;
+            open.put(player.getUUID(), new Shown(shown.id(), now));
+            RpgScreens.open(player, window, now);
+        }
     }
 
     public DungeonView view(ServerPlayer player, String id) {
@@ -190,7 +219,7 @@ public final class Dungeons {
     }
 
     private void pressed(ServerPlayer player, String action, String argument) {
-        String id = open.get(player.getUUID());
+        String id = Optional.ofNullable(open.get(player.getUUID())).map(Shown::id).orElse(null);
         if (!action.equals(ENTER) && !action.equals(JOIN)) return;
         Outcome outcome = id == null || !near(player, id) ? Outcome.TOO_FAR : enter(player, id, action.equals(JOIN));
         if (outcome != Outcome.DONE) player.sendOverlayMessage(outcome.message());
@@ -200,7 +229,7 @@ public final class Dungeons {
 
     private boolean near(ServerPlayer player, String id) {
         ServerLevel level = player.level().getServer().overworld();
-        return player.level() == level && dungeon(id).flatMap(d -> places.anchor(level.getServer(), d.place()).map(a -> a.column(d.gate().x(), d.gate().z())))
+        return player.level() == level && gate(level.getServer(), id)
                 .filter(column -> player.position().closerThan(Vec3.atBottomCenterOf(ground(level, column)), REACH)).isPresent();
     }
 

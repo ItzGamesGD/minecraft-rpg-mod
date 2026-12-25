@@ -13,6 +13,7 @@
       "dev.itzgamesgd.rpgmod.gametest.world.DungeonGameTests",
       "dev.itzgamesgd.rpgmod.gametest.world.TrainingGameTests",
       "dev.itzgamesgd.rpgmod.gametest.world.RpgTerrainGameTests",
+      "dev.itzgamesgd.rpgmod.gametest.world.TreesGameTests",
       "dev.itzgamesgd.rpgmod.gametest.world.RpgStructureGameTests",
       "dev.itzgamesgd.rpgmod.gametest.start.StartFlowGameTests",
       "dev.itzgamesgd.rpgmod.gametest.gear.SmithingGameTests",
