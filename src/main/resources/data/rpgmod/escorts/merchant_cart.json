@@ -93,7 +93,7 @@
   "arrives": {
     "place": "plains_town",
     "at": [3, 65],
-    "yaw": -115,
+    "yaw": -95,
     "cart": [12, 62],
     "cart_yaw": 90
   }

@@ -101,6 +101,7 @@ public final class CartViewClientTest implements FabricClientGameTest {
         along("last", "");
         say("the ride took " + (tick() - began) / 20 + " seconds");
         until("the quest goes on", 200, () -> stage().equals("merchant_road 2"));
+        until("the cart stands there", 200, () -> server.computeOnServer(s -> !drivers(s).isEmpty()));
         context.waitTicks(10);
         picture("arrives");
         dialogue("merchant", 3);

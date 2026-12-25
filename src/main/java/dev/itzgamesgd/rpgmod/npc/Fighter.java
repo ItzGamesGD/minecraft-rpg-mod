@@ -146,6 +146,13 @@ final class Fighter {
         marches = true;
     }
 
+    /** They stop fighting and run there. */
+    void leave(Vec3 to) {
+        rest();
+        post = Optional.of(to);
+        marches = false;
+    }
+
     /** How far they are from their post. */
     double astray() {
         return post.map(at -> at.distanceTo(figure.position())).orElse(0.0);
