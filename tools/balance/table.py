@@ -18,7 +18,7 @@ TOWN, DUNGEON = 1.5, 3
 # What the way from the glade to the capital takes and brings (MeasureClientTest, road), with its quest.
 ROAD_MINUTES = 18
 # Quests that are more than a talk, with their ways.
-MINUTES = {"bandit_chief": 6, "undercroft": 6, "village_nights 1": 7, "village_nights 2": 7}
+MINUTES = {"bandit_chief": 6, "undercroft": 6, "village_nights 1": 7, "village_nights 2": 7, "merchant_road 1": 6, "merchant_road 2": 8}
 PACKS = [p for p in sorted((DATA / "packs").glob("goblin_ground_*.json"))]
 
 
@@ -91,7 +91,7 @@ def main():
     levels = read("growth/player.json")["experience"]
     tiers = read("smithing/swordsman.json")["tiers"]
     steps = [(f"+{i + 1}", s) for i, s in enumerate(tiers[0]["steps"])] + [("breakthrough", tiers[0]["breakthrough"])]
-    quests = {name: read(f"quests/{name}.json") for name in ("first_road", "guild_start", "bandit_chief", "undercroft", "village_nights", "breakthrough")}
+    quests = {name: read(f"quests/{name}.json") for name in ("first_road", "guild_start", "bandit_chief", "undercroft", "village_nights", "merchant_road", "breakthrough")}
     paid = {name: gains([e for s in q["stages"] for e in s.get("effects", [])] + q.get("rewards", [])) for name, q in quests.items()}
 
     # The village pays for the first night before +4 and for the second one after it, and so do those who come.
@@ -101,6 +101,15 @@ def main():
     for i, night in enumerate(read("defences/forest_village.json")["nights"]):
         for mob in (m for w in night["waves"] for p in w["parties"] for m in p["mobs"]):
             add(paid[f"village_nights {i + 1}"], mob_gains()[mob])
+
+    # The merchant pays at the end of the ride, before +6, and the guild after the hideout.
+    paid["merchant_road 1"] = gains([e for s in quests["merchant_road"]["stages"][:3] for e in s.get("effects", [])])
+    paid["merchant_road 2"] = {k: v - paid["merchant_road 1"].get(k, 0) for k, v in paid["merchant_road"].items()}
+    for mob in (m for a in read("escorts/merchant_cart.json")["attacks"] for p in a["parties"] for m in p["mobs"]):
+        add(paid["merchant_road 1"], mob_gains()[mob])
+    for path in (DATA / "packs").glob("hideout_*.json"):
+        for mob, n in json.loads(path.read_text())["mobs"].items():
+            add(paid["merchant_road 2"], mob_gains()[mob], n)
 
     have, minutes, rounds, spent_xp = {}, ROAD_MINUTES, 0, 0
     add(have, paid["first_road"])
@@ -131,7 +140,7 @@ def main():
                 minutes += TOWN + around * sum(fallen.values()) / pace(step)
         add(have, need, -1)
         step += 1
-        for quest, at in (("guild_start", 3), ("bandit_chief", 3), ("undercroft", 3), ("village_nights 1", 3), ("village_nights 2", 4), ("breakthrough", 11)):
+        for quest, at in (("guild_start", 3), ("bandit_chief", 3), ("undercroft", 3), ("village_nights 1", 3), ("village_nights 2", 4), ("merchant_road 1", 5), ("merchant_road 2", 6), ("breakthrough", 11)):
             if step == at:
                 add(have, paid[quest])
                 if quest == "bandit_chief":

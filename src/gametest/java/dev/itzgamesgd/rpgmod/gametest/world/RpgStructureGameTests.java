@@ -233,7 +233,7 @@ public final class RpgStructureGameTests {
         Map<String, Integer> lost = new HashMap<>();
         List<String> faults = new ArrayList<>();
         Set<String> built = built(w);
-        ctx.assertTrue(built.size() == 18 && !built.contains("volcano_town"), "built places are " + built);
+        ctx.assertTrue(built.size() == 19 && !built.contains("volcano_town"), "built places are " + built);
         for (PlaceSlot slot : w.layout().places()) {
             RegionLayout.Point c = w.layout().centerOf(slot);
             List<Standing> here = startsAt(w, sites, new ChunkPos(c.blockX() >> 4, c.blockZ() >> 4));

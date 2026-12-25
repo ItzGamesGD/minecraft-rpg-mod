@@ -245,6 +245,11 @@ public final class Escorts implements EscortLookup {
 
         /** Returns whether it is over. */
         private boolean tick(int now) {
+            // Its chunk is gone, and it with that.
+            if (cart.horse().isRemoved()) {
+                if (phase != Phase.PARKED) List.copyOf(players).forEach(this::lost);
+                return true;
+            }
             for (ServerPlayer player : List.copyOf(players)) {
                 if (phase == Phase.PARKED) break;
                 if (player.isRemoved() || !player.isAlive() || !player.gameMode.isSurvival() || from(player) > LEFT_BEHIND) lost(player);
