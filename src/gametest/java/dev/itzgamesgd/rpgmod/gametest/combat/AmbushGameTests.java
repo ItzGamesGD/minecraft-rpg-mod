@@ -27,7 +27,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** Decision 0065: a fight that ends the same way however well one fights, and costs nothing. Each on a floor of its own. */
+/** Decision 0067: a fight that ends the same way however well one fights, and costs nothing. Each on a floor of its own. */
 public final class AmbushGameTests {
     private static final List<UUID> OVER = new CopyOnWriteArrayList<>();
 

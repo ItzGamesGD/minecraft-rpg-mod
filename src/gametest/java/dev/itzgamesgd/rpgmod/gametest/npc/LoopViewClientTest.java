@@ -102,7 +102,7 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         smith("수리 후 +1 강화");
         weapon(0, 1);
         shot("mended");
-        // Decision 0066: he goes on by himself, and the money is what is missing.
+        // Decision 0068: he goes on by himself, and the money is what is missing.
         speaksUp(4, "smith-money");
         asks("guild_start.guild");
     }

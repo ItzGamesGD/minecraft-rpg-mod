@@ -24,7 +24,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * Things that lie somewhere and hold a piece of the story, one per file of {@code data/rpgmod/finds} (decision 0066).
+ * Things that lie somewhere and hold a piece of the story, one per file of {@code data/rpgmod/finds} (decision 0068).
  * They are always there; only a player whose quest is at it finds something in it.
  *
  * <pre>{@code

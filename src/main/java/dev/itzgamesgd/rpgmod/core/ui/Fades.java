@@ -6,7 +6,7 @@ import dev.itzgamesgd.rpgmod.core.RpgIds;
 import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
 
-/** The screen goes black and comes back, for what the player does not see happen (decision 0065). */
+/** The screen goes black and comes back, for what the player does not see happen (decision 0067). */
 public final class Fades {
     /** Ticks: until it is black, how long it stays so, and until all is seen again. */
     public record Fade(int in, int black, int out) {

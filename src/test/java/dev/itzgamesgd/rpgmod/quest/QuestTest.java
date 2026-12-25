@@ -159,7 +159,7 @@ class QuestTest {
         refused("\"event\": \"rpgmod:delivered\", \"match\": {\"npc\": \"a\", \"material\": \"b\"}, \"lines\": {\"ask\": \"a\", \"done\": \"b\"}");
     }
 
-    /** Decision 0066. */
+    /** Decision 0068. */
     @Test
     void onlyATalkBeginsByItselfAndOnlySomeoneSaysThings() {
         assertTrue(quest("\"event\": \"rpgmod:talked_to\", \"match\": {\"npc\": \"a\"}, \"lines\": {\"done\": \"b\"}, \"speaks_first\": true").stages().getFirst().speaksFirst());
@@ -172,7 +172,7 @@ class QuestTest {
         refused(box.formatted("[\"a\", \"b\", \"c\"]"));
     }
 
-    /** What the smith says it takes is what it takes, and the first request pays for it (decision 0066). */
+    /** What the smith says it takes is what it takes, and the first request pays for it (decision 0068). */
     @Test
     void theSmithKnowsHisPrices() throws IOException {
         JsonObject track = json(Files.readString(RESOURCES.resolve("data/rpgmod/smithing/swordsman.json"))).getAsJsonObject();

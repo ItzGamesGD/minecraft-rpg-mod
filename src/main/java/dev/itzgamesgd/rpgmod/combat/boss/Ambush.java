@@ -11,7 +11,7 @@ import net.minecraft.resources.Identifier;
 
 /**
  * Someone who lies in wait at a road and cannot be beaten yet, read from {@code data/rpgmod/ambushes/<id>.json}
- * (decision 0065). A stage of a quest says when: it waits for {@code rpgmod:ambushed} with this file's name.
+ * (decision 0067). A stage of a quest says when: it waits for {@code rpgmod:ambushed} with this file's name.
  *
  * <pre>{@code
  * {

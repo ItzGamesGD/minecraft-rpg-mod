@@ -33,7 +33,7 @@ import net.minecraft.network.chat.Component;
  *       "lines": {"ask": "...", "lacking": "...", "done": "..."},   // or a list, said one after the other
  *       "effects": [{"type": "rpgmod:unlock", "unlock": "bandit_request"}], // optional: what happens when the stage ends, see Rules
  *       "again": "quest.rpgmod.bandit_chief.again",      // optional, kills only: the line after a fight was lost
- *       "speaks_first": true,                            // optional, talks only: whoever is still beside them need not ask (decision 0066)
+ *       "speaks_first": true,                            // optional, talks only: whoever is still beside them need not ask (decision 0068)
  *       "scene": "chased_man" }                          // optional: who of the story is around meanwhile, a file of scenes (decision 0057)
  *   ],
  *   "rewards": [{"type": "rpgmod:give_money", "amount": 100}]   // effects too; once, after the last stage

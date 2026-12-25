@@ -180,7 +180,7 @@ public final class QuestGameTests {
         // Decision 0053: with this the goblins stay away from the road once the quest is done.
         Condition finished = Rules.condition(JsonParser.parseString("{\"type\": \"rpgmod:quest_finished\", \"quest\": \"first_road\"}"), "test");
         ctx.assertFalse(finished.test(player), "not finished yet");
-        // Decision 0065: nobody gets there with it. The guard who found them says what to do next.
+        // Decision 0067: nobody gets there with it. The guard who found them says what to do next.
         int before = money(ctx, player);
         enter(player, "plains_town");
         expect(ctx, player, "8:0", "whoever slipped past them is still waited for");
@@ -208,7 +208,7 @@ public final class QuestGameTests {
         ctx.succeed();
     }
 
-    /** Decisions 0056 and 0066: smith, guild, a request and +3 come before the bandits, and each says why the next. */
+    /** Decisions 0056 and 0068: smith, guild, a request and +3 come before the bandits, and each says why the next. */
     @GameTest(maxTicks = 300)
     public void oneThingLeadsToTheNextInTheKingdom(GameTestHelper ctx) {
         ServerPlayer player = join(ctx);
@@ -290,7 +290,7 @@ public final class QuestGameTests {
 
         int before = money(ctx, player);
         int had = scrap(player);
-        // Decision 0066: the letter is in the chest, and there is nothing in it for whoever has not beaten him.
+        // Decision 0068: the letter is in the chest, and there is nothing in it for whoever has not beaten him.
         Entity chest = chest(ctx);
         touch(player, chest);
         expect(ctx, player, "2:0", "he still stands in the way");
