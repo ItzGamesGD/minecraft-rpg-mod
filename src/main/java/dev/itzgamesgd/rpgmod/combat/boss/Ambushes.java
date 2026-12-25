@@ -419,7 +419,7 @@ public final class Ambushes {
         level.sendParticles(ParticleTypes.CRIT, hand.x, hand.y, hand.z, 40, 0.2, 0.2, 0.2, 0.6);
         MoveCues.BROKEN.play(player, hand);
         // Past the boss, to the side: where the player is looking.
-        Vec3 away = off.yRot(2.3F).scale(0.24);
+        Vec3 away = off.yRot(2.72F).scale(0.22);
         sword(player).ifPresent(sword -> {
             ItemEntity flying = new ItemEntity(level, hand.x, hand.y, hand.z, sword, away.x, 0.4, away.z);
             flying.setNeverPickUp();
