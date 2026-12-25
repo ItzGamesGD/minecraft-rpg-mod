@@ -8,6 +8,7 @@ import numpy as np
 from kit import *
 from parts import *
 from registry import place
+from towns import dress_capital, dress_village
 
 # --- forest: elves
 
@@ -380,6 +381,7 @@ def forest_village():
         if abs(x) < 8 or (~np.isin(near, [-1, idx("air")])).any() or c.get(x, 0, z) != "grass_block":
             continue
         c.pine(x, z, 9 + k % 4) if k % 3 == 0 else c.tree(x, z, 6 + k % 3, ("oak_log", "birch_log")[k % 3 == 1], leaves(("oak", "birch")[k % 3 == 1]), r=3, seed=k)
+    dress_village(c)
     c.scatter(-60, -60, 60, 60, .11, Mix(("short_grass", 9), ("poppy", 2), ("dandelion", 2), ("oxeye_daisy", 1), ("cornflower", 1), ("fern", 1), seed=85), 7)
     return c
 
@@ -596,6 +598,7 @@ def imperial_capital():
                 x, z = dx * r + s * abs(dz), dz * r + s * abs(dx)
                 if c.get(x, 1, z) in (None, "air") and c.get(x, 2, z) in (None, "air"):
                     c.lamp(x, 1, z, "stone_brick_wall", 3)
+    dress_capital(c, town_house)
     c.scatter(-90, -90, 90, 90, .08, Mix(("short_grass", 6), ("poppy", 1), ("oxeye_daisy", 1), ("cornflower", 1)), 6)
     return c
 
