@@ -1,0 +1,10 @@
+{
+  "name": "find.rpgmod.hideout_box",
+  "place": "forest_hideout",
+  "offset": [
+    0,
+    -31
+  ],
+  "yaw": 0,
+  "block": "minecraft:chest"
+}

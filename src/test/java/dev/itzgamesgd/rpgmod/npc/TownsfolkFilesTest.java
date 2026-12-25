@@ -73,6 +73,7 @@ class TownsfolkFilesTest {
             }
         }
         for (Defence defence : DefenceFilesTest.defences().values()) DefenceFilesTest.calls(defence).forEach(line -> lines.put(line, ""));
+        for (Escort escort : EscortFilesTest.escorts().values()) EscortFilesTest.words(escort).forEach(line -> lines.put(line, ""));
         return lines;
     }
 

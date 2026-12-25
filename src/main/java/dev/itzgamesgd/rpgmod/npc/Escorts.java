@@ -606,7 +606,7 @@ public final class Escorts implements EscortLookup {
         player.teleportTo(level, at.x, at.y, at.z, Set.of(), yaw, 0, true);
         player.resetFallDistance();
         Fades.show(player, 0, 20, LIGHTENS);
-        Notices.card(player, Notice.Look.DANGER, Component.translatable("message.rpgmod.defence.fell"), Component.translatable("message.rpgmod.escort.fell.again"));
+        Notices.card(player, Notice.Look.DANGER, Component.translatable("message.rpgmod.escort.fell"), Component.translatable("message.rpgmod.escort.fell.again"));
     }
 
     void forget(ServerPlayer player) {

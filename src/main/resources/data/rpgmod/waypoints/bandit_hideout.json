@@ -1,0 +1,10 @@
+{
+  "order": 4,
+  "name": "waypoint.rpgmod.bandit_hideout",
+  "place": "forest_hideout",
+  "offset": [
+    9,
+    33
+  ],
+  "yaw": 90
+}

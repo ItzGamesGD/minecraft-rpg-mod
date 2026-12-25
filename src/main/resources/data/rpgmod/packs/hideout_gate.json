@@ -1,0 +1,16 @@
+{
+  "place": "forest_hideout",
+  "offset": [
+    0,
+    22
+  ],
+  "spread": 4,
+  "mobs": {
+    "rpgmod:bandit": 3
+  },
+  "tougher": {
+    "health": 1.8,
+    "damage": 1.5
+  },
+  "respawn_seconds": 120
+}

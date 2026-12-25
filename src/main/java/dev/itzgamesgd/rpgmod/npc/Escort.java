@@ -70,7 +70,7 @@ record Escort(String trail, int from, int to, Driver driver, List<Guard> guards,
         Fields fields = Fields.of(element, "escort");
         Fields driver = Fields.of(fields.get("driver"), "driver");
         List<Guard> guards = new ArrayList<>();
-        for (JsonElement one : fields.list("guards")) guards.add(guard(Fields.of(one, "guards[" + guards.size() + "]")));
+        for (JsonElement one : fields.has("guards") ? fields.list("guards") : List.<JsonElement>of()) guards.add(guard(Fields.of(one, "guards[" + guards.size() + "]")));
         List<Word> words = new ArrayList<>();
         for (JsonElement one : fields.has("words") ? fields.list("words") : List.<JsonElement>of()) {
             Fields word = Fields.of(one, "words[" + words.size() + "]");

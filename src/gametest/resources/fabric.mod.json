@@ -23,6 +23,7 @@
       "dev.itzgamesgd.rpgmod.gametest.npc.TownsfolkGameTests",
       "dev.itzgamesgd.rpgmod.gametest.npc.SceneGameTests",
       "dev.itzgamesgd.rpgmod.gametest.npc.DefenceGameTests",
+      "dev.itzgamesgd.rpgmod.gametest.npc.EscortGameTests",
       "dev.itzgamesgd.rpgmod.gametest.combat.GoblinGameTests",
       "dev.itzgamesgd.rpgmod.gametest.combat.MoveGameTests",
       "dev.itzgamesgd.rpgmod.gametest.combat.BossGameTests",

@@ -74,6 +74,10 @@
     {
       "structure": "rpgmod:goblin_hunting_ground",
       "weight": 1
+    },
+    {
+      "structure": "rpgmod:bandit_hideout",
+      "weight": 1
     }
   ]
 }

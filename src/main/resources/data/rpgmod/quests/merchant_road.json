@@ -1,0 +1,182 @@
+{
+  "category": "main",
+  "order": 37,
+  "name": "quest.rpgmod.merchant_road",
+  "stages": [
+    {
+      "text": "quest.rpgmod.merchant_road.ask",
+      "target": {
+        "npc": "village_chief"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "village_chief"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.merchant_road.ask.done.0",
+          "quest.rpgmod.merchant_road.ask.done.1",
+          "quest.rpgmod.merchant_road.ask.done.2"
+        ]
+      },
+      "speaks_first": true
+    },
+    {
+      "text": "quest.rpgmod.merchant_road.ride",
+      "target": {
+        "escort": "merchant_cart"
+      },
+      "event": "rpgmod:escorted",
+      "match": {
+        "escort": "merchant_cart"
+      },
+      "again": "quest.rpgmod.merchant_road.ride.again",
+      "effects": [
+        {
+          "type": "rpgmod:unlock",
+          "unlock": "merchant_arrived"
+        }
+      ]
+    },
+    {
+      "text": "quest.rpgmod.merchant_road.merchant",
+      "target": {
+        "npc": "merchant"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "merchant"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.merchant_road.merchant.done.0",
+          "quest.rpgmod.merchant_road.merchant.done.1",
+          "quest.rpgmod.merchant_road.merchant.done.2"
+        ]
+      },
+      "speaks_first": true,
+      "effects": [
+        {
+          "type": "rpgmod:give_money",
+          "amount": 700
+        },
+        {
+          "type": "rpgmod:give_material",
+          "material": "iron_scrap",
+          "amount": 60
+        },
+        {
+          "type": "rpgmod:give_material",
+          "material": "steel",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "text": "quest.rpgmod.merchant_road.clerk",
+      "target": {
+        "npc": "guild_clerk"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "guild_clerk"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.merchant_road.clerk.done.0",
+          "quest.rpgmod.merchant_road.clerk.done.1",
+          "quest.rpgmod.merchant_road.clerk.done.2"
+        ]
+      }
+    },
+    {
+      "text": "quest.rpgmod.merchant_road.upgrade",
+      "target": {
+        "npc": "royal_smith"
+      },
+      "event": "rpgmod:condition",
+      "when": {
+        "type": "rpgmod:weapon_at_least",
+        "tier": 0,
+        "level": 6
+      },
+      "lines": {
+        "ask": "quest.rpgmod.merchant_road.upgrade.ask"
+      }
+    },
+    {
+      "text": "quest.rpgmod.merchant_road.go",
+      "target": "forest_hideout",
+      "event": "rpgmod:place_entered",
+      "match": {
+        "place": "forest_hideout"
+      },
+      "traces": {
+        "trail": "forest_road",
+        "at": 616
+      }
+    },
+    {
+      "text": "quest.rpgmod.merchant_road.fight",
+      "target": "forest_hideout",
+      "event": "rpgmod:mob_killed",
+      "match": {
+        "mob": "rpgmod:bandit_deputy"
+      },
+      "again": "quest.rpgmod.merchant_road.fight.again"
+    },
+    {
+      "text": "quest.rpgmod.merchant_road.search",
+      "target": {
+        "find": "hideout_box"
+      },
+      "event": "rpgmod:searched",
+      "match": {
+        "find": "hideout_box"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.merchant_road.search.done.0",
+          "quest.rpgmod.merchant_road.search.done.1"
+        ]
+      }
+    },
+    {
+      "text": "quest.rpgmod.merchant_road.report",
+      "target": {
+        "npc": "guild_clerk"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "guild_clerk"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.merchant_road.report.done.0",
+          "quest.rpgmod.merchant_road.report.done.1",
+          "quest.rpgmod.merchant_road.report.done.2"
+        ]
+      }
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 300
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 1200
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": 130
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 20
+    }
+  ]
+}

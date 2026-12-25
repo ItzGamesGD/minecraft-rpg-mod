@@ -74,6 +74,8 @@ public final class Quests implements StoryLookup {
     private static final int SHOW_EVERY_TICKS = 20;
     /** Blocks around the spot a hunting stage names in which what it asks for is looked for. */
     private static final int HUNT_AROUND = 60;
+    /** This near the traces, the arrow shows where they lead. */
+    private static final double AT_THE_TRACES = 6;
 
     /** The quest a player is at. {@code index} is the number of the stage. */
     public record Current(Identifier quest, int index, Quest.Stage stage, int count, boolean tried) {
@@ -413,7 +415,7 @@ public final class Quests implements StoryLookup {
     }
 
     private Optional<BlockPos> spot(ServerPlayer player, Quest.Target target, Optional<Quest.Stage> stage) {
-        return column(player, target).map(at -> stage.flatMap(goal -> hunted(player, goal, at)).orElse(at));
+        return column(player, target).map(at -> stage.flatMap(goal -> hunted(player, goal, at).or(() -> traced(player, goal, at))).orElse(at));
     }
 
     /** Where what the stage wants killed is, rather than a spot on the road near it (decision 0043). */
@@ -422,6 +424,15 @@ public final class Quests implements StoryLookup {
         if (stage.event().equals(Quest.DEFENDED)) return hunts.get().flatMap(lookup -> lookup.nearest(player, type -> true, spot, 0));
         if (!stage.event().equals(Quest.MOB_KILLED)) return Optional.empty();
         return hunts.get().flatMap(lookup -> lookup.nearest(player, type -> is(type, stage.match().get("mob")), spot, HUNT_AROUND));
+    }
+
+    /** First to where the traces begin; from there on they lead the way. */
+    private Optional<BlockPos> traced(ServerPlayer player, Quest.Stage stage, BlockPos spot) {
+        return stage.traces().flatMap(trail -> column(player, trail)).filter(from -> flat(player.blockPosition(), spot) > flat(from, spot) + AT_THE_TRACES);
+    }
+
+    private static double flat(BlockPos a, BlockPos b) {
+        return Math.hypot(a.getX() - b.getX(), a.getZ() - b.getZ());
     }
 
     private Optional<BlockPos> column(ServerPlayer player, Quest.Target target) {

@@ -88,8 +88,10 @@ class QuestTest {
                         assertTrue(layout.contains("\"id\": \"" + find.place() + "\""), id + " lies in unknown " + find.place());
                         keys.add(find.name());
                     }
+                    case Quest.Target.Escort(String id) -> assertTrue(Files.exists(RESOURCES.resolve("data/rpgmod/escorts/" + id + ".json")), file + " points to unknown escort " + id);
                     case Quest.Target.Npc npc -> { }
                 }
+                stage.traces().ifPresent(from -> assertTrue(layout.contains("\"id\": \"" + from.id() + "\""), file + " has traces beside unknown road " + from.id()));
                 for (String field : List.of("place", "region")) {
                     String value = stage.match().get(field);
                     if (value != null) assertTrue(layout.contains("\"" + value + "\""), file + " waits for unknown " + value);
@@ -112,6 +114,9 @@ class QuestTest {
         Quest.Stage stage = quest("\"event\": \"rpgmod:mob_killed\", \"match\": {\"mob\": \"a\"}, \"again\": \"x\", "
                 + "\"effects\": [{\"type\": \"rpgmod:unlock\", \"unlock\": \"u\"}]").stages().getFirst();
         assertEquals("x", stage.again().orElseThrow());
+        String ride = "\"event\": \"rpgmod:escorted\", \"match\": {\"escort\": \"a\"}, \"again\": \"x\", \"traces\": {\"trail\": \"b\", \"at\": 7}";
+        assertEquals("x", quest(ride).stages().getFirst().again().orElseThrow());
+        assertEquals(new Quest.Target.Trail("b", 7), quest(ride).stages().getFirst().traces().orElseThrow());
         assertEquals(1, stage.effects().size());
     }
 
@@ -140,6 +145,7 @@ class QuestTest {
                 + "\"event\": \"rpgmod:mob_killed\", \"match\": {\"mob\": \"a:b\"}, \"count\": 5}]}";
         assertEquals(new Quest.Target.Npc("a"), Quest.parse(json(one.formatted("{\"npc\": \"a\"}"))).stages().getFirst().target());
         assertEquals(new Quest.Target.Trail("a", 7), Quest.parse(json(one.formatted("{\"trail\": \"a\", \"at\": 7}"))).stages().getFirst().target());
+        assertEquals(new Quest.Target.Escort("a"), Quest.parse(json(one.formatted("{\"escort\": \"a\"}"))).stages().getFirst().target());
         for (String broken : List.of("{}", "{\"trail\": \"a\"}", "{\"npc\": \"a\", \"at\": 1}", "null", "[]")) {
             assertThrows(RuntimeException.class, () -> Quest.parse(json(one.formatted(broken))), broken);
         }

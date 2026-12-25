@@ -6,6 +6,7 @@ import dev.itzgamesgd.rpgmod.combat.moves.MoveCues;
 import dev.itzgamesgd.rpgmod.combat.moves.Staggers;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
@@ -19,6 +20,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -32,6 +34,9 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -51,7 +56,9 @@ public final class Goblin extends Monster implements Staggers {
         /** Grown over with violet stone that a usual sword does not get through (decision 0070). */
         STONECLAD("stoneclad_goblin", 130, 7, 0.24, 1.5F),
         /** The bandit chief's men. A person, not a goblin: no hop, and no place is closed to them. */
-        BANDIT("bandit", 16, 2.5, 0.27, 1.95F);
+        BANDIT("bandit", 16, 2.5, 0.27, 1.95F),
+        /** Leads those who are left once the chief is beaten (decision 0071). */
+        BANDIT_DEPUTY("bandit_deputy", 150, 7, 0.26, 1.95F);
 
         private final String id;
         private final double health;
@@ -72,7 +79,7 @@ public final class Goblin extends Monster implements Staggers {
         }
 
         public boolean goblin() {
-            return this != BANDIT;
+            return this != BANDIT && this != BANDIT_DEPUTY;
         }
 
         /** Whose model and texture it is drawn with. */
@@ -86,6 +93,7 @@ public final class Goblin extends Monster implements Staggers {
             return switch (this) {
                 case CAPTAIN -> all.add(Attributes.SCALE, 1.45).add(Attributes.KNOCKBACK_RESISTANCE, 0.7);
                 case STONECLAD -> all.add(Attributes.SCALE, 1.6).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ATTACK_KNOCKBACK, 1.6);
+                case BANDIT_DEPUTY -> all.add(Attributes.SCALE, 1.18).add(Attributes.KNOCKBACK_RESISTANCE, 0.8);
                 default -> all;
             };
         }
@@ -128,6 +136,12 @@ public final class Goblin extends Monster implements Staggers {
         super(type, level);
         this.kind = kind;
         xpReward = 0; // Experience comes from the hunting files (decision 0048).
+        if (kind != Kind.BANDIT_DEPUTY || level.isClientSide()) return;
+        // How hard he strikes is his own, not the axe's.
+        ItemStack axe = new ItemStack(Items.IRON_AXE);
+        axe.set(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+        setItemSlot(EquipmentSlot.MAINHAND, axe);
+        setDropChance(EquipmentSlot.MAINHAND, 0);
     }
 
     public Kind kind() {

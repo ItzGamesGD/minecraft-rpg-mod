@@ -1,0 +1,43 @@
+{
+  "mobs": [
+    "rpgmod:bandit_deputy"
+  ],
+  "effects": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 50
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": {
+        "min": 60,
+        "max": 90
+      }
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": {
+        "min": 8,
+        "max": 12
+      }
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": {
+        "min": 3,
+        "max": 4
+      }
+    },
+    {
+      "type": "rpgmod:find_rune",
+      "from": [
+        "fire_1",
+        "lightning_1"
+      ],
+      "at_first": 0.08,
+      "rise": 0.01
+    }
+  ]
+}

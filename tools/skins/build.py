@@ -360,6 +360,40 @@ def bandit():
     return s
 
 
+def bandit_deputy():
+    """The chief's right hand (decision 0071): a big bald man with a gray beard and an axe."""
+    s = Skin(70)
+    s.fill("head", "skin")
+    s.face("skin", "red_hair", "gray", False)
+    s.rows("head", "front", 5, ["gggggggg", "gggggggg", "gggggggg"], {"g": ("gray", 1.8)})
+    s.rows("head", "front", 6, ["  kkkk  "], {"k": ("dark_leather", 1.2)})
+    for side in ("right", "left"):
+        s.fill("head", "gray", (5, 7), (side,), 1.8)
+    # A black rag over one eye.
+    for side in SIDES:
+        s.ring("hat", 2, "black", 1.8, (side,))
+    s.rows("hat", "front", 3, [" kkk    ", " kkk    "], {"k": ("black", 1.4)})
+    # Chain under a crimson coat, crossed by a strap.
+    s.fill("body", "steel", shade=1.6)
+    s.fill("jacket", "crimson", (0, 11), ("front", "back"), 1.5, columns=(0, 7))
+    s.fill("jacket", "crimson", (0, 11), ("right", "left"), 1.4)
+    s.rows("jacket", "front", 0, ["  l     ", "   l    ", "   ll   ", "    l   ", "    ll  ", "     l  ", "     ll "], {"l": ("leather", 2.6)})
+    s.ring("jacket", 8, "black", 2.2)
+    s.rows("jacket", "front", 8, ["   ss   "], {"s": ("steel", 3.4)})
+    for arm in s.limbs("arm"):
+        s.fill(arm, "skin", shade=2.0)
+        s.fill(arm, "black", (8, 11), ("bottom", *SIDES), 1.8)
+        s.ring(arm, 7, "steel", 2.6)
+    for arm in s.limbs("sleeve"):
+        s.fill(arm, "steel", (0, 2), ("top", *SIDES), 2.6, 1.0)
+        s.ring(arm, 3, "crimson", 1.6)
+    for leg in s.limbs("leg"):
+        s.fill(leg, "dark_leather", shade=1.8)
+        s.ring(leg, 4, "steel", 2.2)
+    s.boots("black", 7)
+    return s
+
+
 def citizen(seed, top, legs, skin="skin", hair="brown", eye="brown", style="short", beard=None, apron=None, dress=False, hat=None, belt="dark_leather", vest=None, sleeves=9):
     """One of the people without a name (decision 0061): the same cut, in cloth of their own.
 
@@ -471,6 +505,8 @@ PEOPLE = {"royal_smith": smith, "royal_banker": royal_banker, "guild_clerk": gui
           "village_chief": village_chief, "village_farmer": village_farmer, "knight": knight, "priest": priest}
 # The chief's son (decision 0057), who was out for wood.
 PEOPLE["young_man"] = lambda: citizen(60, "linen", "brown", hair="brown", eye="green", vest="green", belt="leather", sleeves=6)
+# Who brings steel and what the village sends to the kingdom (decision 0071).
+PEOPLE["merchant"] = lambda: citizen(71, "white", "slate", hair="brown", beard="brown", eye="green", vest="blue", hat="crimson", belt="gold", sleeves=9)
 # Those without a name (decision 0061).
 PEOPLE |= {f"townsfolk_{name}": lambda look=look: citizen(**look) for name, look in {
     "baker": dict(seed=40, top="linen", legs="brown", hair="red_hair", apron="white", hat="white", sleeves=5),
@@ -492,7 +528,7 @@ PEOPLE |= {f"townsfolk_{name}": lambda look=look: citizen(**look) for name, look
     "girl": dict(seed=56, top="crimson", legs="linen", hair="brown", style="long", dress=True, sleeves=5, eye="green"),
 }.items()}
 # Bosses and their men until models of their own are there (decisions 0038 and 0040), one folder up.
-BOSSES = {"bandit_chief": bandit_chief, "bandit": bandit}
+BOSSES = {"bandit_chief": bandit_chief, "bandit": bandit, "bandit_deputy": bandit_deputy}
 
 
 def look(skin, back=False):

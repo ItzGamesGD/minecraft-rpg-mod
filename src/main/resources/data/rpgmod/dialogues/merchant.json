@@ -1,0 +1,16 @@
+{
+  "text": [
+    "dialogue.rpgmod.merchant.hello.0",
+    "dialogue.rpgmod.merchant.hello.1"
+  ],
+  "options": [
+    {
+      "label": "dialogue.rpgmod.merchant.trade",
+      "say": "dialogue.rpgmod.merchant.trade.say"
+    },
+    {
+      "label": "dialogue.rpgmod.merchant.road",
+      "say": "dialogue.rpgmod.merchant.road.say"
+    }
+  ]
+}
