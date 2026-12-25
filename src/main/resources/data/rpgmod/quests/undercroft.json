@@ -17,7 +17,8 @@
           "quest.rpgmod.undercroft.ask.done.0",
           "quest.rpgmod.undercroft.ask.done.1"
         ]
-      }
+      },
+      "speaks_first": true
     },
     {
       "text": "quest.rpgmod.undercroft.clear",

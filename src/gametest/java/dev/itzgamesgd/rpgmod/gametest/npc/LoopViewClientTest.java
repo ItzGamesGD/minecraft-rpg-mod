@@ -14,6 +14,7 @@ import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.combat.status.Status;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
+import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
@@ -42,7 +43,7 @@ import net.minecraft.world.level.GameType;
 
 /**
  * The whole loop of decision 0044 in one go, in the order its quests lead: the smith, the guild and its first request,
- * the hunting ground, +3, the bandit chief, the dungeon, +10, the breakthrough and a merged rune. Every talk, window and
+ * the hunting ground, +3, the bandit chief and the letter, the dungeon, +10, the breakthrough and a merged rune. Every talk, window and
  * button is pressed as a player does. The enemies fall at once and what the smith asks for is handed out: how long that
  * takes is measured elsewhere (HuntMeasure). The first quest has a test of its own (QuestViewClientTest).
  * Opt-in with {@code -Drpgmod.loopview=true}.
@@ -100,14 +101,18 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         // What the first quest paid is enough for the first step.
         smith("수리 후 +1 강화");
         weapon(0, 1);
+        shot("mended");
+        // Decision 0066: he goes on by himself, and the money is what is missing.
+        speaksUp(4, "smith-money");
         asks("guild_start.guild");
     }
 
     private void firstRequest() {
         talk(town, -23, 24, 90);
         shot("clerk");
-        next(1);
-        asks("guild_start.request");
+        next(3);
+        shot("clerk-waypoint");
+        asks("guild_start.take");
         ScreenClicks.click(context, "의뢰를 볼게요");
         window(RequestScreen.class);
         shot("board");
@@ -116,9 +121,11 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         context.waitFor(c -> ObjectiveHud.INSTANCE.shown().filter(view -> view.request()).isPresent());
         String taken = context.computeOnClient(c -> ObjectiveHud.INSTANCE.shown().orElseThrow().text().getString());
         System.out.println("RPG_LOOPVIEW took " + taken);
+        asks("guild_start.waypoint");
         go(ground, 0, 46, 180);
         context.waitTicks(40);
         shot("hunting-ground");
+        asks("guild_start.request");
         int laps = 0;
         while (!server.computeOnServer(s -> QuestModule.quests().requests().ready(RpgWorldView.player(s))) && laps < 2) {
             for (int[] at : CLEARINGS) {
@@ -132,6 +139,7 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         boolean ready = server.computeOnServer(s -> QuestModule.quests().requests().ready(RpgWorldView.player(s)));
         System.out.println("RPG_LOOPVIEW after " + laps + " laps the request is " + (ready ? "done" : "not done: finished by command"));
         if (!ready) run("rpgmod request finish @a");
+        else shot("request-done");
         // Back the way a player goes: the waypoint.
         go(ground, 5, 40, -90);
         shot("waypoint");
@@ -147,29 +155,45 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         context.waitTicks(20);
         shot("paid");
         asks("guild_start.stronger");
+        int gold = server.computeOnServer(s -> PlayerProfiles.of(s).get(RpgWorldView.player(s).getUUID()).money(Currencies.GOLD));
+        System.out.println("RPG_LOOPVIEW " + gold + " gold after one request");
+        if (gold < 450) throw new AssertionError("one request should pay for +3, there are " + gold + " gold");
         smith("+2 강화", "+3 강화");
         weapon(0, 3);
-        asks("bandit_chief.ask");
+        speaksUp(2, "smith-says-go");
+        asks("bandit_chief.go");
     }
 
     private void chief() {
-        talk(town, 4, 93, 180);
-        shot("guard");
-        asks("bandit_chief.go");
         PlaceLookup.Anchor clearing = anchor("forest_clearing");
         go(clearing, -28, 1, -90);
         go(clearing, -10, 0, -90);
         until(s -> BossSites.out() != null && BossSites.out().fighting(), "he never began to fight");
         shot("chief");
         run("damage @e[type=rpgmod:bandit_chief,limit=1] 100000 minecraft:player_attack by @a[limit=1]");
+        context.waitTicks(15);
+        shot("chief-falls");
+        asks("bandit_chief.search");
+        go(clearing, 4, 2, -110);
+        context.waitTicks(60);
+        shot("chest");
+        // It is low: whoever stands before it looks down.
+        RpgWorldView.go(server, connection, clearing.column(8, 5), 0, clearing.yaw(-90), 30);
+        context.waitTicks(20);
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitTicks(20);
+        shot("letter");
         asks("bandit_chief.report");
-        talk(town, 4, 93, 180);
-        shot("guard-pays");
+        talk(town, -23, 24, 90);
+        shot("clerk-letter");
+        next(2);
+        shot("clerk-pays");
         asks("undercroft.ask");
     }
 
     private void dungeon() {
-        talk(town, -23, 24, 90);
+        // She has just heard of the violet stone.
+        speaksUp(2, "clerk-ruins");
         asks("undercroft.clear");
         go(ground, 14, 39, -90);
         use(DungeonScreen.class);
@@ -274,6 +298,17 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         context.waitTicks(80);
         use(DialogueScreen.class);
         context.waitTicks(60);
+    }
+
+    /** Closes what is open, and whoever is there goes on by themselves. */
+    private void speaksUp(int pages, String name) {
+        context.setScreen(() -> null);
+        context.waitFor(c -> c.gui.screen() instanceof DialogueScreen, 100);
+        context.waitTicks(60);
+        for (int page = 1; page <= pages; page++) {
+            shot(name + "-" + page);
+            if (page < pages) next(1);
+        }
     }
 
     /** Hears so many more pages. */

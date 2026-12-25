@@ -74,6 +74,10 @@ public final class Quests implements StoryLookup {
     public record Current(Identifier quest, int index, Quest.Stage stage, int count, boolean tried) {
     }
 
+    /** @param waited 0 when it has just come up, 1 while they are about to speak, 2 once they have */
+    private record Word(String stage, int waited) {
+    }
+
     private final PlaceLookup places;
     private final TrailLookup trails;
     private final NpcLookup npcs;
@@ -86,8 +90,8 @@ public final class Quests implements StoryLookup {
     private final HudType<ObjectiveView> hud = RpgHuds.register(RpgIds.id("objective"), ObjectiveView.CODEC);
     /** What each player's screen shows now. */
     private final Map<UUID, Optional<ObjectiveView>> shown = new HashMap<>();
-    /** The last stage at which someone spoke up by themselves. Whoever walked out on them has to ask. */
-    private final Map<UUID, String> spokenTo = new HashMap<>();
+    /** The stage at which someone speaks up by themselves, once: whoever walks out on them has to ask. */
+    private final Map<UUID, Word> words = new HashMap<>();
 
     Quests(PlaceLookup places, TrailLookup trails, NpcLookup npcs, DungeonLookup dungeons, Supplier<Optional<HuntLookup>> hunts) {
         this.places = places;
@@ -117,11 +121,11 @@ public final class Quests implements StoryLookup {
         });
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> {
             shown.remove(listener.getPlayer().getUUID());
-            spokenTo.remove(listener.getPlayer().getUUID());
+            words.remove(listener.getPlayer().getUUID());
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             shown.clear();
-            spokenTo.clear();
+            words.clear();
         });
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> register(dispatcher));
     }
@@ -231,7 +235,10 @@ public final class Quests implements StoryLookup {
         Current now = current(player).orElse(null);
         if (now == null || !now.stage().speaksFirst() || !begun(player) || !player.isAlive() || player.isSpectator() || RpgScreens.anyOpen(player)) return;
         String stage = now.quest() + "/" + now.index();
-        if (!stage.equals(spokenTo.get(player.getUUID())) && npcs.talk(player, now.stage().match().get("npc"))) spokenTo.put(player.getUUID(), stage);
+        Word word = Optional.ofNullable(words.get(player.getUUID())).filter(w -> w.stage().equals(stage)).orElse(new Word(stage, 0));
+        // Not in the same breath in which the window closed.
+        boolean speaks = word.waited() == 1 && npcs.talk(player, now.stage().match().get("npc"));
+        words.put(player.getUUID(), new Word(stage, speaks ? 2 : Math.max(word.waited(), 1)));
     }
 
     /** Whether something was in it for the player. */
