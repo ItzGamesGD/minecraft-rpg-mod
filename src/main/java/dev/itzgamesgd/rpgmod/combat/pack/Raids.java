@@ -4,17 +4,16 @@ import dev.itzgamesgd.rpgmod.combat.boss.Boss;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
 import dev.itzgamesgd.rpgmod.core.RaidLookup;
-import dev.itzgamesgd.rpgmod.core.ui.Titles;
+import dev.itzgamesgd.rpgmod.core.ui.Notice;
+import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -101,7 +100,7 @@ final class Raids implements RaidLookup {
             sent.computeIfAbsent(player.getUUID(), id -> new ArrayList<>()).add(mob);
             level.addFreshEntity(mob);
             mob.setTarget(player);
-            if (mob instanceof Boss) Titles.show(player, mob.getDisplayName().copy().withStyle(ChatFormatting.RED), Optional.empty(), 40);
+            if (mob instanceof Boss) Notices.large(player, Notice.Look.DANGER, 50, mob.getDisplayName());
         }
     }
 }

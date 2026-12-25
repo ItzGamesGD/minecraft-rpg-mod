@@ -2,18 +2,21 @@ package dev.itzgamesgd.rpgmod.gametest.npc;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.itzgamesgd.rpgmod.client.npc.DialogueScreen;
+import dev.itzgamesgd.rpgmod.client.npc.SpeechHud;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.level.hunting.KillCount;
 import dev.itzgamesgd.rpgmod.npc.NpcModule;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import java.util.Arrays;
+import java.util.Comparator;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.Display;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.level.GameType;
 
 /** Decision 0061 in the real 'RPG' world: the people of both towns, and the knight before and after five goblins. Opt-in with {@code -Drpgmod.townsfolkview=true}. */
@@ -68,12 +71,21 @@ public final class TownsfolkViewClientTest implements FabricClientGameTest {
             // The first passer-by who knows the way.
             RpgWorldView.go(context, server, connection, town.column(3, 50), town.yaw(180));
             hear(context, server, "say.rpgmod.imperial_capital.walker_1.0");
-            server.runOnServer(s -> {
-                Display.TextDisplay words = NpcModule.townsfolk().words(RpgWorldView.player(s)).orElseThrow();
-                RpgWorldView.command(s, "execute as @p at @s anchored eyes run tp @s ~ ~ ~ facing " + words.getX() + " " + (words.getY() - 0.5) + " " + words.getZ());
-            });
             context.waitTicks(8);
             context.takeScreenshot("townsfolk-20-the-way");
+            if (context.computeOnClient(c -> SpeechHud.INSTANCE.shown().isEmpty())) throw new AssertionError("the words are not on the screen");
+            // Whoever is touched answers in the window.
+            server.runOnServer(s -> {
+                ServerPlayer player = RpgWorldView.player(s);
+                Mannequin near = player.level().getEntitiesOfClass(Mannequin.class, player.getBoundingBox().inflate(5.5)).stream()
+                        .min(Comparator.comparingDouble(player::distanceToSqr)).orElseThrow();
+                if (!NpcModule.townsfolk().touched(player, near)) throw new AssertionError("nobody answers");
+            });
+            context.waitFor(c -> c.gui.screen() instanceof DialogueScreen);
+            context.waitTicks(50);
+            context.takeScreenshot("townsfolk-21-asked");
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            context.waitFor(c -> c.gui.screen() == null);
             PlaceLookup.Anchor village = server.computeOnServer(s -> new RpgWorld().anchor(s, "forest_village").orElseThrow());
             for (View view : VILLAGE) look(context, server, connection, village, view);
             System.out.println("RPG_TOWNSFOLKVIEW_COMPLETE");
@@ -96,7 +108,7 @@ public final class TownsfolkViewClientTest implements FabricClientGameTest {
         String wanted = context.computeOnClient(c -> Component.translatable(key).getString());
         for (int i = 0; i < 1800; i += 5) {
             context.waitTicks(5);
-            String said = server.computeOnServer(s -> NpcModule.townsfolk().words(RpgWorldView.player(s)).map(words -> words.getText().toString()).orElse(""));
+            String said = server.computeOnServer(s -> NpcModule.townsfolk().words(RpgWorldView.player(s)).map(words -> words.toString()).orElse(""));
             if (said.contains(key)) return;
         }
         throw new AssertionError("nobody said " + wanted);

@@ -5,6 +5,8 @@ import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.core.ui.Notice;
+import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -142,7 +144,7 @@ final class CoreRules {
             PlayerProfile before = profiles.get(ctx.player().getUUID());
             if (before.unlocks().contains(unlock)) return;
             profiles.update(ctx.player().getUUID(), p -> p.withUnlock(unlock));
-            message.ifPresent(text -> ctx.player().sendSystemMessage(Component.translatable(text)));
+            message.ifPresent(text -> Notices.card(ctx.player(), Notice.Look.PLACE, Component.translatable(text)));
         }
     }
 }

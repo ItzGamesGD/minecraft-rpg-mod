@@ -1,5 +1,7 @@
 package dev.itzgamesgd.rpgmod.client.combat.status;
 
+import dev.itzgamesgd.rpgmod.client.combat.MoveKeys;
+import dev.itzgamesgd.rpgmod.client.ui.Rings;
 import dev.itzgamesgd.rpgmod.client.ui.RpgStyle;
 import dev.itzgamesgd.rpgmod.combat.status.StatusLine;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
@@ -13,6 +15,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -22,7 +25,7 @@ import net.minecraft.world.entity.HumanoidArm;
 
 /**
  * The bottom of the screen: a health bar in place of the hearts, mana in place of the food, the level between them over
- * its experience, and money and weapon beside the hotbar.
+ * its experience, and in the left corner the way to the status window (decision 0065), the money and the weapon.
  */
 public final class StatusHud {
     public static final StatusHud INSTANCE = new StatusHud();
@@ -34,7 +37,9 @@ public final class StatusHud {
     private static final int EXPERIENCE_TOP = 29;
     private static final int EXPERIENCE_HEIGHT = 5;
     private static final int HOTBAR_HALF = 91;
-    private static final int BACK = 0x90100C08;
+    private static final int EDGE = 6;
+    private static final int PLATE_HEIGHT = 30;
+    private static final int PLATE_PADDING = 7;
     private static final int CHAT_UP = 40;
 
     private Optional<StatusLine> line = Optional.empty();
@@ -118,29 +123,42 @@ public final class StatusHud {
         if (filled > 0) RpgStyle.sprite(graphics, fill, x + 1, y + 1, filled, height - 2);
     }
 
+    /** In the bottom left corner: the player's face with the key of the status window, and the money and weapon beside it. */
     private void purse(GuiGraphicsExtractor graphics, DeltaTracker delta) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
         if (line.isEmpty() || player == null || player.isSpectator()) return;
         StatusLine now = line.get();
         Font font = minecraft.font;
-        int x = graphics.guiWidth() / 2 + HOTBAR_HALF + 4 + RpgStyle.besideHotbar(HumanoidArm.RIGHT);
-        int room = graphics.guiWidth() - x - 8;
+        int y = graphics.guiHeight() - Rings.HEIGHT - 2;
+        RpgStyle.sprite(graphics, now.points() > 0 ? "ring_ready" : "ring", EDGE, y, Rings.SIZE, Rings.SIZE);
+        PlayerFaceExtractor.extractRenderState(graphics, player.getSkin(), EDGE + 7, y + 7, 16);
+        if (now.points() > 0) RpgStyle.sprite(graphics, "dot", EDGE + Rings.SIZE - 9, y, 9, 9);
+        Rings.key(graphics, font, MoveKeys.status(), EDGE, y);
+
+        int x = EDGE + Rings.SIZE + 3;
+        int room = graphics.guiWidth() / 2 - HOTBAR_HALF - 3 - RpgStyle.besideHotbar(HumanoidArm.LEFT) - x - 2 * PLATE_PADDING;
         // The name goes before its level does.
-        Optional<Component> weapon = now.weapon().map(name -> font.width(name) <= room ? name : Component.literal("+" + now.weaponLevel()));
+        Optional<Component> weapon = now.weapon().map(name -> font.width(name) <= room ? name : Component.translatable("hud.rpgmod.weapon", now.weaponLevel()));
         // The newest currency matters most; two of them is all there is room for.
         List<Good> money = now.money().subList(Math.max(0, now.money().size() - 2), now.money().size());
-        int purse = money.stream().mapToInt(good -> 12 + font.width(RpgStyle.amount(good.count())) + 5).sum() - 5;
-        int width = Math.max(purse, weapon.map(font::width).orElse(0));
-        int top = graphics.guiHeight() - 23;
-        graphics.fill(x, top, x + width + 8, graphics.guiHeight() - 1, BACK);
-        int at = x + 4;
+        while (money.size() > 1 && width(font, money) > room) money = money.subList(1, money.size());
+        int width = Math.max(width(font, money), weapon.map(font::width).orElse(0));
+        // Too narrow a screen for anything there.
+        if (width > room) return;
+        int top = graphics.guiHeight() - PLATE_HEIGHT - 2;
+        RpgStyle.sprite(graphics, "hud_plate", x, top, width + 2 * PLATE_PADDING, PLATE_HEIGHT);
+        int at = x + PLATE_PADDING;
         for (Good good : money) {
             String amount = RpgStyle.amount(good.count());
-            if (good.icon().isPresent()) RpgStyle.sprite(graphics, good.icon().get().withSuffix("_small"), at, top + 2, 9, 9);
-            graphics.text(font, amount, at + 12, top + 3, RpgStyle.ACCENT);
+            if (good.icon().isPresent()) RpgStyle.sprite(graphics, good.icon().get().withSuffix("_small"), at, top + 5, 9, 9);
+            graphics.text(font, amount, at + 12, top + 6, RpgStyle.ACCENT);
             at += 12 + font.width(amount) + 5;
         }
-        weapon.ifPresent(name -> graphics.text(font, name, x + 4, top + 13, RpgStyle.TEXT));
+        weapon.ifPresent(name -> graphics.text(font, name, x + PLATE_PADDING, top + 17, RpgStyle.TEXT));
+    }
+
+    private static int width(Font font, List<Good> money) {
+        return money.stream().mapToInt(good -> 12 + font.width(RpgStyle.amount(good.count())) + 5).sum() - 5;
     }
 }

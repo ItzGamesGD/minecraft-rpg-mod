@@ -1,8 +1,10 @@
 package dev.itzgamesgd.rpgmod.combat.classes;
 
-import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.core.ui.Notice;
+import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
 import dev.itzgamesgd.rpgmod.core.ui.ScreenType;
 import java.util.HashSet;
@@ -136,8 +138,8 @@ public final class ClassSelection {
         ClassChoice.Result result = choice.choose(player.level().getServer(), player.getUUID(), classId);
         if (result.outcome() == ClassChoice.Outcome.CHOSEN) {
             give(player, result.kit());
-            player.sendSystemMessage(Component.translatable("message.rpgmod.class.chosen", name(classId)));
-            player.sendSystemMessage(Component.translatable("message.rpgmod.status.hint", Component.keybind("key.rpgmod.status")));
+            Notices.card(player, Notice.Look.LESSON, Component.translatable("message.rpgmod.class.chosen", name(classId)),
+                    Component.translatable("message.rpgmod.status.hint", Component.keybind("key.rpgmod.status")));
         }
         return result;
     }

@@ -10,7 +10,8 @@ import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
-import dev.itzgamesgd.rpgmod.core.ui.Titles;
+import dev.itzgamesgd.rpgmod.core.ui.Notice;
+import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -197,7 +198,7 @@ public final class Smithing implements WeaponLookup {
         WeaponState weapon = state(player);
         if (weapon.cracked() || trackOf(player).isEmpty()) return;
         set(player, new WeaponState(weapon.tier(), weapon.level(), true));
-        Titles.show(player, Component.translatable("message.rpgmod.smith.cracks"), Optional.of(Component.translatable("message.rpgmod.smith.cracks.below")), 70);
+        Notices.large(player, Notice.Look.DANGER, 80, Component.translatable("message.rpgmod.smith.cracks"), Component.translatable("message.rpgmod.smith.cracks.below"));
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ITEM_BREAK.value(), SoundSource.PLAYERS, 1, 0.6F);
     }
 

@@ -14,6 +14,8 @@ import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.ui.HudType;
+import dev.itzgamesgd.rpgmod.core.ui.Notice;
+import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import dev.itzgamesgd.rpgmod.core.ui.RpgHuds;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -252,10 +254,8 @@ public final class Skills {
         for (int i = 0; i < slots.size(); i++) {
             Slot slot = slots.get(i);
             if (slot.level() <= gained.before() || slot.level() > gained.now()) continue;
-            player.sendSystemMessage(Component.translatable("message.rpgmod.skill.learned", Component.translatable(slot.skill().name()),
-                    Component.keybind("key.rpgmod.skill_" + (i + 1))));
+            Notices.card(player, Notice.Look.LESSON, Component.translatable("message.rpgmod.skill.learned"), Component.translatable("message.rpgmod.skill.learned.how",
+                    Component.translatable(slot.skill().name()), Component.keybind("key.rpgmod.skill_" + (i + 1))));
         }
-        int points = points(player);
-        if (points > 0) player.sendSystemMessage(Component.translatable("message.rpgmod.skill.points", points, Component.keybind("key.rpgmod.status")));
     }
 }

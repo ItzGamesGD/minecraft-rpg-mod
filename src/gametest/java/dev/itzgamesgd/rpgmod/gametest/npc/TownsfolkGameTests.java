@@ -13,7 +13,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -55,11 +54,11 @@ public final class TownsfolkGameTests {
     }
 
     private static String said(ServerPlayer player) {
-        return NpcModule.townsfolk().words(player).map(words -> ((TranslatableContents) words.getText().getContents()).getKey()).orElse("nothing");
+        return NpcModule.townsfolk().words(player).map(words -> ((TranslatableContents) words.getContents()).getKey()).orElse("nothing");
     }
 
     private static Object number(ServerPlayer player) {
-        Object[] args = ((TranslatableContents) NpcModule.townsfolk().words(player).orElseThrow().getText().getContents()).getArgs();
+        Object[] args = ((TranslatableContents) NpcModule.townsfolk().words(player).orElseThrow().getContents()).getArgs();
         return args.length == 0 ? "none" : args[0];
     }
 
@@ -73,11 +72,8 @@ public final class TownsfolkGameTests {
         Townsfolk.Settlement camp = camp(ctx, TALKER);
         ctx.runAfterDelay(45, () -> {
             ctx.assertTrue(said(hunter).equals("five"), "seven goblins are worth a remark, heard " + said(hunter));
-            Display.TextDisplay words = NpcModule.townsfolk().words(hunter).orElseThrow();
             ctx.assertTrue(number(hunter).equals(7), "it should say how many, said " + number(hunter));
-            ctx.assertTrue(words.broadcastToPlayer(hunter) && !words.broadcastToPlayer(other), "only the hunter sees it");
             ctx.assertTrue(said(other).equals("there"), "who has hunted nothing hears something else, heard " + said(other));
-            ctx.assertTrue(!words.shouldBeSaved(), "words are not kept with the world");
             ctx.assertTrue(NpcModule.townsfolk().touched(hunter, camp.figure("talker").orElseThrow()), "touching someone makes them speak");
             ctx.assertTrue(said(hunter).equals("there"), "news are told once, heard " + said(hunter));
         });

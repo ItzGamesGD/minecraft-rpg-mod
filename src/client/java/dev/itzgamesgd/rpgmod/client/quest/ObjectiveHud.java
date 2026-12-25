@@ -21,8 +21,8 @@ public final class ObjectiveHud implements HudElement {
     private static final String ARROWS = "↑↗→↘↓↙←↖";
     private static final int LEFT = 6;
     private static final int TOP = 6;
-    private static final int PADDING = 5;
-    private static final int BACK = 0x90100C08;
+    private static final int PADDING = 8;
+    private static final int MARK = 10;
     private static final int NEW_TICKS = 100;
 
     private Optional<ObjectiveView> objective = Optional.empty();
@@ -62,14 +62,23 @@ public final class ObjectiveHud implements HudElement {
         Component label = Component.translatable(view.request() ? "hud.rpgmod.objective.request" : "hud.rpgmod.objective");
         Component way = Component.translatable("hud.rpgmod.objective.way", String.valueOf(arrow(dx, dz, player.getYRot())), Math.round(Math.hypot(dx, dz)));
         Component waiting = view.waiting().map(text -> Component.translatable("hud.rpgmod.objective.waiting", text)).orElse(null);
-        int width = Math.max(Math.max(font.width(label) + 14 + font.width(way), font.width(view.text())), waiting == null ? 0 : font.width(waiting)) + 2 * PADDING;
-        int height = 2 * font.lineHeight + 2 * PADDING + 2 + (waiting == null ? 0 : font.lineHeight + 4);
-        graphics.fill(LEFT, TOP, LEFT + width, TOP + height, BACK);
+        int width = Math.max(Math.max(MARK + font.width(label) + 14 + font.width(way), font.width(view.text())), waiting == null ? 0 : font.width(waiting)) + 2 * PADDING;
+        int line = TOP + PADDING - 1;
+        int text = line + font.lineHeight + 7;
+        int height = PADDING + 2 * font.lineHeight + 12 + (waiting == null ? 0 : font.lineHeight + 3);
         boolean fresh = minecraft.level.getGameTime() - since < NEW_TICKS;
-        graphics.fill(LEFT, TOP, LEFT + 2, TOP + height, RpgStyle.ACCENT);
-        graphics.text(font, label, LEFT + PADDING, TOP + PADDING, RpgStyle.TEXT_QUIET);
-        graphics.text(font, way, LEFT + width - PADDING - font.width(way), TOP + PADDING, RpgStyle.ACCENT);
-        graphics.text(font, view.text(), LEFT + PADDING, TOP + PADDING + font.lineHeight + 2, fresh ? RpgStyle.ACCENT : RpgStyle.TEXT);
-        if (waiting != null) graphics.text(font, waiting, LEFT + PADDING, TOP + PADDING + 2 * font.lineHeight + 6, RpgStyle.TEXT_QUIET);
+        int right = LEFT + width - PADDING;
+        RpgStyle.sprite(graphics, "hud_plate", LEFT, TOP, width, height);
+        // A small mark, a request's in another color.
+        int color = view.request() ? RpgStyle.ENOUGH : RpgStyle.ACCENT;
+        for (int row = 0; row < 7; row++) {
+            int half = 3 - Math.abs(row - 3);
+            graphics.fill(LEFT + PADDING + 3 - half, line + row, LEFT + PADDING + 4 + half, line + row + 1, color);
+        }
+        graphics.text(font, label, LEFT + PADDING + MARK, line, RpgStyle.TEXT_QUIET);
+        graphics.text(font, way, right - font.width(way), line, RpgStyle.ACCENT);
+        graphics.fill(LEFT + PADDING, text - 5, right, text - 4, 0x60FFD36B);
+        graphics.text(font, view.text(), LEFT + PADDING, text, fresh ? RpgStyle.ACCENT : RpgStyle.TEXT);
+        if (waiting != null) graphics.text(font, waiting, LEFT + PADDING, text + font.lineHeight + 3, RpgStyle.TEXT_QUIET);
     }
 }

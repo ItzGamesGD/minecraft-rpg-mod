@@ -46,7 +46,7 @@ public final class SceneGameTests {
     }
 
     private static String said(ServerPlayer player) {
-        return NpcModule.townsfolk().words(player).map(words -> ((TranslatableContents) words.getText().getContents()).getKey()).orElse("nothing");
+        return NpcModule.townsfolk().words(player).map(words -> ((TranslatableContents) words.getContents()).getKey()).orElse("nothing");
     }
 
     @GameTest(maxTicks = 600, skyAccess = true)

@@ -26,8 +26,9 @@ import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import dev.itzgamesgd.rpgmod.core.ui.HudType;
+import dev.itzgamesgd.rpgmod.core.ui.Notice;
+import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import dev.itzgamesgd.rpgmod.core.ui.RpgHuds;
-import dev.itzgamesgd.rpgmod.core.ui.Titles;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
@@ -236,8 +237,7 @@ public final class Quests implements StoryLookup {
     private static void finish(ServerPlayer player, Quest quest) {
         Component gained = Rules.apply(quest.rewards(), player).orElse(Component.empty());
         Component name = Component.translatable(quest.name());
-        Titles.show(player, Component.translatable("message.rpgmod.quest.finished"), Optional.empty(), 50);
-        player.sendSystemMessage(Component.translatable("message.rpgmod.quest.finished.line", name, gained));
+        Notices.large(player, Notice.Look.DONE, 90, Component.translatable("message.rpgmod.quest.finished"), name, gained);
         sound(player, SoundEvents.PLAYER_LEVELUP, 1.0F);
     }
 

@@ -19,7 +19,6 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.function.Supplier;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -129,7 +128,7 @@ public final class Scenes {
     boolean touched(ServerPlayer player, Entity entity) {
         Act act = acts.get(player.getUUID());
         if (act == null || act.figure != entity) return false;
-        act.last.ifPresent(line -> speech.show(player, act.figure, line));
+        act.last.ifPresent(line -> speech.answer(player, act.figure, act.name(), line));
         return true;
     }
 
@@ -457,16 +456,16 @@ public final class Scenes {
             over = lines.isEmpty();
         }
 
+        private Component name() {
+            return Component.translatable("npc.rpgmod." + person);
+        }
+
         private void talk(ServerPlayer player, int now) {
             if (over || figure == null || now < speakAt || figure.distanceTo(player) > HEARD) return;
             String line = lines.get(next++);
             Component text = Component.translatable(line);
-            speakAt = speech.show(player, figure, text) + 10;
+            speakAt = speech.show(player, figure, name(), text) + 10;
             over = next >= lines.size();
-            // Whoever fights does not look behind them, so it is in the chat as well, once.
-            if (last.filter(text::equals).isEmpty() && lines != scene.waiting()) {
-                player.sendSystemMessage(Component.translatable("message.rpgmod.scene.said", Component.translatable("npc.rpgmod." + person), text).withStyle(ChatFormatting.GRAY));
-            }
             if (waits && lines == scene.waiting()) figure.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
             last = Optional.of(text);
         }

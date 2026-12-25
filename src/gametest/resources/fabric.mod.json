@@ -6,6 +6,7 @@
   "environment": "*",
   "entrypoints": {
     "fabric-gametest": [
+      "dev.itzgamesgd.rpgmod.gametest.ui.NoticeGameTests",
       "dev.itzgamesgd.rpgmod.gametest.SkeletonGameTests",
       "dev.itzgamesgd.rpgmod.gametest.world.RpgWorldGameTests",
       "dev.itzgamesgd.rpgmod.gametest.world.BarrierGameTests",

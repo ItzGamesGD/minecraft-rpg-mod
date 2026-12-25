@@ -12,6 +12,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 SPRITES = ROOT / "src/main/resources/assets/rpgmod/textures/gui/sprites"
+GAME_SPRITES = ROOT / "src/main/resources/assets/minecraft/textures/gui/sprites"
 
 # Dark to light. The first color of a ramp is also its outline.
 THEMES = {
@@ -316,6 +317,134 @@ def crystal_small():
     return c
 
 
+def hud_plate():
+    """What stays on the screen during play: dark wood with a thin gold edge and cut corners."""
+    c = Canvas(48, 32)
+    cut = np.minimum(c.x, c.w - c.x) + np.minimum(c.y, c.h - c.y)
+    e = np.minimum(c.edge(), np.floor(cut) - 3)
+    lit = c.x + c.y < 40
+    c.put(e >= 0, "metal", 0, 0)
+    c.put(e == 1, "metal", 0, np.where(lit, 3.4, 1.8))
+    c.put(e == 2, "metal", 0, 0)
+    c.put(e >= 3, "wood", 0, 0.7 + (noise(c.w, c.h, 14, 5) > 0.6) * 0.7)
+    for x in (5.5, c.w - 5.5):
+        for y in (5.5, c.h - 5.5):
+            d = np.abs(c.x - x) + np.abs(c.y - y)
+            c.put(d <= 1.5, "metal", 0, np.where(d < 0.6, 5, 3))
+    return c
+
+
+def banner():
+    """News in the middle of the screen: a long plate that tapers to a gem at either end."""
+    c = Canvas(120, 40)
+    dx = np.minimum(c.x, c.w - c.x)
+    dy = np.abs(c.y - c.h / 2)
+    # Straight above and below, and a point at each side.
+    e = np.floor(np.minimum(c.h / 2 - 3 - dy, (dx - 9) * 0.9 - np.maximum(dy - 5, 0) * 0.75 + 3))
+    lit = c.y < c.h / 2
+    c.put(e >= 0, "metal", 0, 0)
+    c.put(e >= 5, "cloth", 0, 0.6 + (noise(c.w, c.h, 21) > 0.9) * 0.6)
+    for ring, shade in ((1, (5, 2)), (2, (3, 1)), (4, (1.4, 2.6))):
+        c.put(e == ring, "metal", 0, np.where(lit, *shade))
+    c.put(e == 3, "wood", 0, 1.4)
+    for x in (11, c.w - 11):
+        out = -1 if x < 60 else 1
+        for up in (-1, 1):
+            d = strand(c, [(x, 20), (x + out * 1, 20 + up * 10), (x - out * 8, 20 + up * 17), (x - out * 17, 20 + up * 16.5)], 2.6, 2)
+            c.put(d <= 1.5, "metal", 0, 0)
+            c.put(d <= 1, "metal", dome(np.minimum(d, 1), 1.8), 3)
+        c.put(disc(c, x, 20, 7.2) <= 1, "metal", 0, 0)
+        d = disc(c, x, 20, 6.3)
+        c.put(d <= 1, "metal", 2 * np.clip(1 - np.abs(d - 0.78) * 4, 0, 1), 3)
+        c.put(d <= 0.62, "metal", 0, 0)
+        gem(c, x, 20, 3.4)
+    return c
+
+
+def ring(lit):
+    """Around a skill: 30 wide, with room for a picture of 16 in the middle. The brighter one is ready."""
+    c = Canvas(30, 30)
+    d = np.hypot(c.x - 15, c.y - 15)
+    c.put(d <= 15, "metal", 0, 0)
+    c.put(d <= 14.1, "metal", 1.8 * np.clip(1 - np.abs(d - 13.1) / 1.4, 0, 1), 3.2 if lit else 1.2)
+    c.put(d <= 12.2, "metal", 0, 0)
+    c.put(d <= 11.6, "wood", 0, 0.6 + (c.y > 15) * 0.5)
+    if lit:
+        for x, y in ((15, 1.8), (15, 28.2), (1.8, 15), (28.2, 15)):
+            away = np.abs(c.x - x) + np.abs(c.y - y)
+            c.put(away <= 2.4, "metal", 0, 0)
+            c.put(away <= 1.5, "metal", 0, 5)
+    return c
+
+
+def key():
+    """A small cap with the name of a key on it."""
+    c = Canvas(16, 11)
+    e = c.edge()
+    c.put(e >= 0, "metal", 0, 0)
+    c.put(e >= 1, "wood", 0, np.where(c.y < 3, 4, np.where(c.y > 8, 1, 2.2)))
+    c.material[(np.minimum(c.x, c.w - c.x) < 1) & (np.minimum(c.y, c.h - c.y) < 1)] = ""
+    return c
+
+
+def dot():
+    """There is something to spend."""
+    c = Canvas(9, 9)
+    d = disc(c, 4.5, 4.5, 4.4)
+    c.put(d <= 1.05, "metal", 0, 0)
+    c.put(d <= 0.8, "poison", 0, np.where(c.x + c.y < 9, 3, 2))
+    c.put((np.abs(c.x - 4.5) < 0.6) & (np.abs(c.y - 4.5) < 2.1) | (np.abs(c.y - 4.5) < 0.6) & (np.abs(c.x - 4.5) < 2.1), "poison", 0, 0)
+    return c
+
+
+# ---- the game's own sprites, under its names and in its sizes
+
+def hotbar():
+    """Nine slots, 20 apart, in one frame."""
+    c = Canvas(182, 22)
+    e = c.edge()
+    lit = c.y < 11
+    c.put(e >= 0, "metal", 0, 0)
+    c.put(e == 1, "metal", 0, np.where(lit, 3.6, 1.8))
+    c.put(e >= 2, "metal", 0, 0)
+    at = (c.x - 1) % 20
+    field = (e >= 3) & (at > 1.9) & (at < 18.1)
+    c.put(field, "wood", 0, np.where((c.y < 4) | (at < 3), 0, 0.9 + (noise(c.w, c.h, 31, 3) > 0.7) * 0.5))
+    wall = (e >= 2) & ((at < 1) | (at > 19))
+    c.put(wall, "metal", 0, np.where(at < 1, 2.6, 1.2))
+    for i in range(10):
+        x = 1 + i * 20
+        for y in (1.5, 20.5):
+            d = np.abs(c.x - np.clip(x, 1.5, 180.5)) + np.abs(c.y - y)
+            c.put(d <= 1.3, "metal", 0, 5)
+    return c
+
+
+def hotbar_selection():
+    c = Canvas(24, 23)
+    e = c.edge()
+    lit = c.x + c.y < 24
+    c.put(e == 0, "metal", 0, 0)
+    c.put(e == 1, "metal", 0, np.where(lit, 5, 3))
+    c.put(e == 2, "metal", 0, np.where(lit, 4, 5))
+    c.put(e == 3, "metal", 0, 0)
+    for x in (2, 22):
+        for y in (2, 21):
+            gem(c, x, y, 1.9)
+    return c
+
+
+def hotbar_offhand(left):
+    """The slot of the other hand, 22 wide, on this side of a sprite of 29."""
+    c = Canvas(29, 24)
+    x = c.x if left else c.x - 7
+    e = np.floor(np.minimum.reduce([x, c.y - 1, 22 - x, 23 - c.y]))
+    c.put(e >= 0, "metal", 0, 0)
+    c.put(e == 1, "metal", 0, np.where(c.y < 12, 3.6, 1.8))
+    c.put(e >= 3, "wood", 0, np.where((e == 3) & (c.y < 6), 0, 0.9))
+    return c
+
+
 # name: (drawing, border that is kept when stretched, or None for a fixed size)
 PIECES = {
     "panel": (panel, 32),
@@ -339,6 +468,19 @@ PIECES = {
     "bar_experience": (lambda: fill("experience"), 1),
     "bar_poison": (lambda: fill("poison"), 1),
     "bar_wither": (lambda: fill("wither"), 1),
+    "hud_plate": (hud_plate, 9),
+    "banner": (banner, {"left": 40, "right": 40, "top": 19, "bottom": 19}),
+    "ring": (lambda: ring(False), None),
+    "ring_ready": (lambda: ring(True), None),
+    "key": (key, 3),
+    "dot": (dot, None),
+}
+# These take the place of the game's.
+GAME_PIECES = {
+    "hud/hotbar": hotbar,
+    "hud/hotbar_selection": hotbar_selection,
+    "hud/hotbar_offhand_left": lambda: hotbar_offhand(True),
+    "hud/hotbar_offhand_right": lambda: hotbar_offhand(False),
 }
 
 
@@ -400,7 +542,11 @@ def main():
         if border is not None:
             scaling = {"type": "nine_slice", "width": image.width, "height": image.height, "border": border}
             (SPRITES / f"{name}.png.mcmeta").write_text(json.dumps({"gui": {"scaling": scaling}}, indent=2) + "\n")
-    print(f"{len(PIECES)} sprites, theme {args.theme}")
+    for name, draw in GAME_PIECES.items():
+        path = GAME_SPRITES / f"{name}.png"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        draw().image(THEMES[args.theme]).save(path, optimize=True)
+    print(f"{len(PIECES) + len(GAME_PIECES)} sprites, theme {args.theme}")
 
 
 if __name__ == "__main__":

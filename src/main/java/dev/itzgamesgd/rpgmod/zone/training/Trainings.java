@@ -10,9 +10,10 @@ import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.interact.Talks;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
+import dev.itzgamesgd.rpgmod.core.ui.Notice;
+import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
 import dev.itzgamesgd.rpgmod.core.ui.ScreenType;
-import dev.itzgamesgd.rpgmod.core.ui.Titles;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -289,13 +290,13 @@ public final class Trainings {
         Component count = count(training, run.count());
         Component title = training.trial().isEmpty() ? count : Component.translatable(passed ? "message.rpgmod.training.passed" : "message.rpgmod.training.failed");
         Component below = Component.translatable(run.count() > best ? "message.rpgmod.training.new_record" : "message.rpgmod.training.best", count(training, Math.max(best, run.count())));
-        Titles.show(player, title, Optional.of(below), 60);
-        player.sendSystemMessage(Component.translatable(fell ? "message.rpgmod.training.line.fell" : "message.rpgmod.training.line", name, count));
+        List<Component> lines = new ArrayList<>(List.of(fell ? Component.translatable("message.rpgmod.training.fell") : name, below));
         for (Training.Mark mark : training.marks()) {
             if (mark.at() <= best || mark.at() > run.count()) continue;
             Component gained = Rules.apply(mark.rewards(), player).orElse(Component.empty());
-            player.sendSystemMessage(Component.translatable("message.rpgmod.training.reward", count(training, mark.at()), gained));
+            lines.add(Component.translatable("message.rpgmod.training.reward", count(training, mark.at()), gained));
         }
+        Notices.large(player, passed ? Notice.Look.DONE : Notice.Look.DANGER, 80, title, lines.toArray(Component[]::new));
         player.level().playSound(null, player.blockPosition(), passed ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.6F, 1.0F);
     }
 }

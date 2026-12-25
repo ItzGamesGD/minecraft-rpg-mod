@@ -1,17 +1,16 @@
 package dev.itzgamesgd.rpgmod.combat.boss;
 
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
-import dev.itzgamesgd.rpgmod.core.ui.Titles;
+import dev.itzgamesgd.rpgmod.core.ui.Notice;
+import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -145,8 +144,7 @@ public final class BossSites {
         quiet = 0;
         level.addFreshEntity(made);
         if (!known) {
-            Component name = made.getDisplayName().copy().withStyle(ChatFormatting.RED);
-            for (ServerPlayer player : called) Titles.show(player, name, Optional.empty(), 60);
+            for (ServerPlayer player : called) Notices.large(player, Notice.Look.DANGER, 60, made.getDisplayName());
         }
         called.forEach(p -> seen.add(p.getUUID()));
         // Behind whoever came, on both sides of the way in.
