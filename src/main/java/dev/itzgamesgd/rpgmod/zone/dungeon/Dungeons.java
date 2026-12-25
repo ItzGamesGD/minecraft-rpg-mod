@@ -253,7 +253,7 @@ public final class Dungeons {
             change(player, before.clearedOnce(run.id));
             Optional<Component> first = before.times(run.id) == 0 ? Rules.apply(run.dungeon.first(), player) : Optional.empty();
             Component gained = Rules.apply(run.dungeon.rewards(), player).orElse(Component.empty());
-            Titles.show(player, Component.translatable("message.rpgmod.dungeon.cleared"), Optional.of(Component.translatable(run.dungeon.name())), 60);
+            Titles.show(player, Component.translatable("message.rpgmod.dungeon.cleared"), Optional.empty(), 60);
             player.sendSystemMessage(Component.translatable("message.rpgmod.dungeon.cleared.line", Component.translatable(run.dungeon.name()), gained));
             first.ifPresent(more -> player.sendSystemMessage(Component.translatable("message.rpgmod.dungeon.first.line", more)));
             player.sendSystemMessage(Component.translatable("message.rpgmod.dungeon.linger", DungeonRun.LINGER_TICKS / 20));

@@ -24,6 +24,7 @@ import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import dev.itzgamesgd.rpgmod.zone.ZoneModule;
 import dev.itzgamesgd.rpgmod.zone.dungeon.DungeonRun;
 import dev.itzgamesgd.rpgmod.zone.dungeon.Dungeons;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -116,7 +117,8 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         while (!server.computeOnServer(s -> QuestModule.quests().requests().ready(RpgWorldView.player(s))) && laps < 2) {
             for (int[] at : CLEARINGS) {
                 go(ground, at[0], at[1] + 9, 180);
-                context.waitTicks(30);
+                // Whoever is put down beside a pack's place sees it come after three seconds.
+                for (int i = 0; i < 12 && server.computeOnServer(s -> goblins(RpgWorldView.player(s)).isEmpty()); i++) context.waitTicks(10);
                 kill();
             }
             laps++;
@@ -285,11 +287,15 @@ public final class LoopViewClientTest implements FabricClientGameTest {
     private void kill() {
         server.runOnServer(s -> {
             ServerPlayer player = RpgWorldView.player(s);
-            for (Goblin goblin : s.overworld().getEntitiesOfClass(Goblin.class, player.getBoundingBox().inflate(18), Goblin::isAlive)) {
+            for (Goblin goblin : goblins(player)) {
                 goblin.hurtServer(s.overworld(), s.overworld().damageSources().playerAttack(player), 1000);
             }
         });
         context.waitTicks(5);
+    }
+
+    private static List<Goblin> goblins(ServerPlayer player) {
+        return player.level().getEntitiesOfClass(Goblin.class, player.getBoundingBox().inflate(18), Goblin::isAlive);
     }
 
     private void run(String command) {

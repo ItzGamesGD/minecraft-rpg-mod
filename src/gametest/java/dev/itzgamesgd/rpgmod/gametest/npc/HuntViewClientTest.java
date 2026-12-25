@@ -30,7 +30,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 public final class HuntViewClientTest implements FabricClientGameTest {
     /** As in tools/structures/rpg/grounds.py: x, z, radius, and how many the pack has. */
     private static final Map<String, int[]> GLADES = new TreeMap<>(Map.of("outer_1", new int[] {-18, 27, 8, 3}, "outer_2", new int[] {20, 19, 8, 3},
-            "outer_3", new int[] {33, -6, 8, 3}, "inner_1", new int[] {7, -4, 8, 4}, "inner_2", new int[] {-27, -5, 8, 4}, "elite", new int[] {-3, -31, 11, 3}));
+            "outer_3", new int[] {33, -6, 8, 4}, "inner_1", new int[] {7, -4, 8, 4}, "inner_2", new int[] {-27, -5, 8, 4}, "elite", new int[] {-3, -31, 11, 3}));
 
     @Override
     public void runTest(ClientGameTestContext context) {
