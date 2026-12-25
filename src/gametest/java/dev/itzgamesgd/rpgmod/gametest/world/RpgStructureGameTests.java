@@ -71,7 +71,7 @@ public final class RpgStructureGameTests {
             Map.entry("forest_start", "forest_glade -150, 66, -215 NONE"),
             Map.entry("forest_village", "forest_village 0, 69, -596 NONE"),
             Map.entry("forest_clearing", "bandit_clearing 41, 76, -833 NONE"),
-            Map.entry("forest_hideout", "bandit_hideout 150, 70, -745 CLOCKWISE_90"),
+            Map.entry("forest_hideout", "bandit_hideout 150, 72, -745 CLOCKWISE_90"),
             Map.entry("forest_hunting", "goblin_hunting_ground -176, 74, -791 COUNTERCLOCKWISE_90"),
             Map.entry("forest_tower", "moon_tower 503, 68, -1 NONE"),
             Map.entry("forest_boss", "lost_temple -324, 76, 444 NONE"),

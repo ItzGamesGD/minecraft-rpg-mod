@@ -347,7 +347,6 @@ public final class Escorts implements EscortLookup {
             if (attack.blocked()) block();
             comers.plan(attack.parties().stream().map(party -> new Comers.Party(() -> spot(party.from()), () -> Optional.of(cart.driver().position()), party.mobs())).toList());
             comers.send(players.getFirst());
-            players.forEach(player -> Notices.card(player, Notice.Look.DANGER, Component.translatable("hud.rpgmod.escort"), Component.translatable(attack.begins())));
             turn(Phase.FIGHT);
         }
 
