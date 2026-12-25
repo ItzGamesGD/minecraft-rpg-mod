@@ -238,6 +238,9 @@ public final class Boss extends Monster implements Staggers {
         groggyLeft = 0;
         roarLeft = 0;
         into = 0;
+        // What it says next stands where they were.
+        healthBar.removeAllPlayers();
+        gaugeBar.removeAllPlayers();
         act(new BossAction("smash", List.of(FINISH_STRIKE), FINISH_LENGTH));
         warn(false);
     }

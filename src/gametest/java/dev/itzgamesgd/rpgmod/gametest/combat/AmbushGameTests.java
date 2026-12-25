@@ -80,6 +80,7 @@ public final class AmbushGameTests {
             ctx.assertTrue(ItemStack.isSameItem(before.get(i), now.get(i)) && before.get(i).getCount() == now.get(i).getCount(), "nothing is lost: slot " + i + " had " + before.get(i) + ", has " + now.get(i));
         }
         ctx.assertTrue(theirs(ctx.getLevel(), middle).isEmpty(), "everybody is gone, left are " + theirs(ctx.getLevel(), middle));
+        ctx.assertFalse(player.getMainHandItem().isEmpty(), "the sword is in the hand again");
         ctx.assertTrue(player.getActiveEffects().isEmpty(), "and nothing holds them any more");
     }
 

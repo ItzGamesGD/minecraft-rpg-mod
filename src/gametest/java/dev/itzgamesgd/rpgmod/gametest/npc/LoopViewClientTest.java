@@ -98,7 +98,7 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         go(town, 0, 24, 180);
         until(s -> WaypointModule.waypoints().found(RpgWorldView.player(s)).contains("kingdom"), "the waypoint of the kingdom was not found");
         // What the first quest paid is enough for the first step.
-        smith("+1 강화");
+        smith("수리 후 +1 강화");
         weapon(0, 1);
         asks("guild_start.guild");
     }
@@ -240,9 +240,9 @@ public final class LoopViewClientTest implements FabricClientGameTest {
     /** Up to the smith, his talk, his window, and these buttons one after the other with what each of them costs. */
     private void smith(String... buttons) {
         // Before the window opens, as a player comes with what they found. The very first step is paid by the first quest.
-        if (!buttons[0].startsWith("+1 ")) server.runOnServer(s -> supply(RpgWorldView.player(s), buttons.length));
+        if (!buttons[0].endsWith("+1 강화")) server.runOnServer(s -> supply(RpgWorldView.player(s), buttons.length));
         talk(town, -47, -6, 90);
-        if (buttons[0].startsWith("+1 ")) next(2);
+        if (buttons[0].endsWith("+1 강화")) next(2);
         ScreenClicks.click(context, "검을 강화할게요");
         window(SmithingScreen.class);
         for (String button : buttons) {

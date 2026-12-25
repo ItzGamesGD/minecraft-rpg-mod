@@ -16,7 +16,9 @@ import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
 import dev.itzgamesgd.rpgmod.core.ui.Fades;
 import dev.itzgamesgd.rpgmod.core.ui.Titles;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -95,6 +97,8 @@ public final class Ambushes {
         final Boss boss;
         /** The men and the swords on the ground. */
         final List<Entity> around = new ArrayList<>();
+        /** Which slot each of them had in hand. */
+        final Map<UUID, Integer> held = new HashMap<>();
         Phase phase = Phase.FIGHT;
         int into;
         int said;
@@ -292,7 +296,7 @@ public final class Ambushes {
     }
 
     private void leaves(Running run, ServerPlayer player) {
-        if (run.phase != Phase.FIGHT) recover(player);
+        if (run.phase != Phase.FIGHT) recover(run, player);
         run.players.remove(player);
         if (run.players.isEmpty()) end(run);
     }
@@ -309,7 +313,8 @@ public final class Ambushes {
         run.around.clear();
     }
 
-    private static void recover(ServerPlayer player) {
+    private static void recover(Running run, ServerPlayer player) {
+        Optional.ofNullable(run.held.remove(player.getUUID())).ifPresent(slot -> hold(player, slot));
         player.removeEffect(MobEffects.SLOWNESS);
         player.setHealth(player.getMaxHealth());
         player.clearFire();
@@ -369,7 +374,7 @@ public final class Ambushes {
                 away(run);
                 for (ServerPlayer player : run.players) {
                     bring(player, run.plan.rescue());
-                    recover(player);
+                    recover(run, player);
                     RpgEvents.post(new Ambushed(player, run.id));
                 }
                 run.turn(Phase.WAKES);
@@ -413,18 +418,19 @@ public final class Ambushes {
         level.playSound(null, hand.x, hand.y, hand.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.8F, 1.7F);
         level.sendParticles(ParticleTypes.CRIT, hand.x, hand.y, hand.z, 40, 0.2, 0.2, 0.2, 0.6);
         MoveCues.BROKEN.play(player, hand);
+        // Past the boss, to the side: where the player is looking.
+        Vec3 away = off.yRot(2.3F).scale(0.24);
         sword(player).ifPresent(sword -> {
-            ItemEntity flying = new ItemEntity(level, hand.x, hand.y, hand.z, sword);
+            ItemEntity flying = new ItemEntity(level, hand.x, hand.y, hand.z, sword, away.x, 0.4, away.z);
             flying.setNeverPickUp();
             flying.addTag(TAG);
             run.around.add(flying);
             level.addFreshEntity(flying);
         });
-        run.around.stream().filter(ItemEntity.class::isInstance).reduce((a, b) -> b).ifPresent(flying ->
-                flying.setDeltaMovement(new Vec3(player.getX() - from.x, 0, player.getZ() - from.z).normalize().yRot(0.9F).scale(0.28).add(0, 0.42, 0)));
+        run.held.put(player.getUUID(), player.getInventory().getSelectedSlot());
         emptyHand(player);
         player.setHealth(Math.min(player.getHealth(), 2));
-        player.setDeltaMovement(off.scale(0.5).add(0, 0.25, 0));
+        player.setDeltaMovement(off.scale(0.9).add(0, 0.25, 0));
         player.connection.send(new ClientboundSetEntityMotionPacket(player));
     }
 
@@ -447,10 +453,14 @@ public final class Ambushes {
         if (inventory.getSelectedItem().isEmpty()) return;
         for (int slot = 0; slot < Inventory.getSelectionSize(); slot++) {
             if (!inventory.getItem(slot).isEmpty()) continue;
-            inventory.setSelectedSlot(slot);
-            player.connection.send(new ClientboundSetHeldSlotPacket(slot));
+            hold(player, slot);
             return;
         }
+    }
+
+    private static void hold(ServerPlayer player, int slot) {
+        player.getInventory().setSelectedSlot(slot);
+        player.connection.send(new ClientboundSetHeldSlotPacket(slot));
     }
 
     /** Somebody is coming. They are not there yet, so it is only heard. */

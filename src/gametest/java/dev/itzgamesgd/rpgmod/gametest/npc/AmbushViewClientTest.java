@@ -67,6 +67,7 @@ public final class AmbushViewClientTest implements FabricClientGameTest {
                 connection = joined;
                 context.waitFor(c -> c.player != null && c.level != null);
                 if (stage() != 8) throw new AssertionError("whoever left has not lost the letter, at " + stage());
+                server.runOnServer(s -> player(s).setHealth(player(s).getMaxHealth()));
                 road(655, 0);
                 until("they are there again", 60, () -> phase().isPresent());
                 fight();
@@ -121,7 +122,7 @@ public final class AmbushViewClientTest implements FabricClientGameTest {
         context.waitTicks(14);
         picture("last-blow");
         until("it falls", 40, () -> phase().equals(Optional.of("WORDS")));
-        context.waitTicks(3);
+        context.waitTicks(6);
         picture("sword-flies");
         context.waitTicks(40);
         face();
@@ -168,7 +169,7 @@ public final class AmbushViewClientTest implements FabricClientGameTest {
         ScreenClicks.click(context, "검을 강화할게요");
         context.waitTicks(20);
         picture("smithing");
-        ScreenClicks.click(context, "+1 강화");
+        ScreenClicks.click(context, "수리 후 +1 강화");
         until("the crack is gone", 60, () -> server.computeOnServer(s -> GearModule.smithing().state(player(s)).equals(new WeaponState(1, false))));
         context.waitTicks(10);
         picture("mended");
