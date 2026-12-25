@@ -75,7 +75,7 @@
 
 ## 확인
 
-- JUnit `DefenceFilesTest`: 숨는 자리와 선 자리, 대사와 스킨, 싸우는 사람이 서 있던 자리에서 나오는지. `BossPlanTest`: 줄 모양 공격.
+- JUnit `DefenceFilesTest`: 숨는 자리와 선 자리, 숨은 자리에서 세 사람이 가려지지 않는지, 대사와 스킨, 싸우는 사람이 서 있던 자리에서 나오는지. `BossPlanTest`: 줄 모양 공격.
 - GameTest `DefenceGameTests`(엿듣기 → 싸움 → 쓰러짐 → 짧은 말 → 다시 싸움 → 수정), `BossGameTests`(줄은 멀어도 맞고 옆으로 비키면 안 맞는다), `GoblinGameTests`(절반에서 갑옷이 깨진다), `DungeonGameTests`(다시 가면 있고, 져도 다시 갈 수 있고, 쓰러뜨리면 끝난다), `QuestGameTests`(문양부터 마탑까지), `SmithingGameTests`(수정 없이는 돌파할 수 없다).
 - 선택 시험 `StoneViewClientTest`(`-Drpgmod.stoneview=true`): 새 세계에서 상인의 말부터 마탑 이야기까지 실제로 한다.
 

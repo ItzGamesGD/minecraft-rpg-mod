@@ -21,6 +21,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
@@ -244,7 +246,10 @@ public final class BossGameTests {
         boolean[] hit = {false};
         fight.answering(player, null, 0, (action, lost) -> {
             if (!fight.boss.inSecondPhase()) return;
-            if (!hit[0]) ctx.assertTrue(Math.abs(lost - damage) < 0.01, "whoever stands in the line is hit from afar for " + damage + ", was " + lost);
+            if (!hit[0]) {
+                ctx.assertTrue(Math.abs(lost - damage) < 0.01, "whoever stands in the line is hit from afar for " + damage + ", was " + lost);
+                ctx.assertTrue(stones(fight) > 8, "one sees them, there are " + stones(fight));
+            }
             else {
                 ctx.assertTrue(lost == 0, "whoever stepped aside is not, lost " + lost);
                 fight.leave();
@@ -258,7 +263,13 @@ public final class BossGameTests {
             }
             if (fight.boss.inSecondPhase()) ctx.assertTrue(fight.boss.changed(), "the client can see it");
             if (hit[0] && fight.boss.attackTicks() == 12) player.snapTo(player.getX() + 2, player.getY(), player.getZ());
+            if (!hit[0] || fight.boss.attackTicks() != 10) return;
+            ctx.assertTrue(stones(fight) == 0, "those of the last time have sunk back into the ground, there are " + stones(fight));
         });
+    }
+
+    private static int stones(Fight fight) {
+        return fight.level.getEntitiesOfClass(Display.BlockDisplay.class, fight.boss.getBoundingBox().inflate(14), Entity::isAlive).size();
     }
 
     @GameTest(maxTicks = 400)

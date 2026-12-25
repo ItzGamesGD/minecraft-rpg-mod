@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.gametest.npc;
 
+import dev.itzgamesgd.rpgmod.client.ui.NoticeHud;
 import dev.itzgamesgd.rpgmod.client.npc.DialogueScreen;
 import dev.itzgamesgd.rpgmod.combat.boss.Boss;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
@@ -39,7 +40,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Decision 0072 in a real new 'RPG' world: the trade at the stones and the mercenary, the goblins the stones have spread
  * to, and the stoneclad goblin once the sword has broken through. Opt-in with {@code -Drpgmod.stoneview=true}; with
- * {@code -Drpgmod.stoneview.part=trade} or {@code back} only that half.
+ * {@code -Drpgmod.stoneview.part=trade} or {@code back} only that half, {@code fight} only the fight of the first.
  */
 public final class StoneViewClientTest implements FabricClientGameTest {
     /** When the stones of the mercenary come, as in its file. His smash looks the same but comes a tick earlier. */
@@ -49,6 +50,7 @@ public final class StoneViewClientTest implements FabricClientGameTest {
     private TestDedicatedServerContext server;
     private TestDedicatedServerConnection connection;
     private int shot = 1;
+    private Vec3 middle = Vec3.ZERO;
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -67,27 +69,30 @@ public final class StoneViewClientTest implements FabricClientGameTest {
             server.runOnServer(s -> {
                 for (String command : new String[] {"time set 6000", "weather clear", "execute as @a run rpgmod class choose swordsman", "rpgmod level set @a 9"}) RpgWorldView.command(s, command);
                 if (part.equals("back")) QuestSkips.to(player(s), "spreading_stones", 0);
-                else QuestSkips.to(player(s), "stone_buyer", 0);
+                else QuestSkips.to(player(s), "stone_buyer", part.equals("fight") ? 1 : 0);
                 GearModule.smithing().set(player(s), new WeaponState(7, false));
                 player(s).setGameMode(GameType.SURVIVAL);
             });
             // The news of all that was skipped, one after the other.
             context.waitTicks(20 * 40);
-            if (!part.equals("back")) trade();
-            if (!part.equals("trade")) back();
+            if (!part.equals("back")) trade(part.equals("fight"));
+            if (part.isEmpty() || part.equals("back")) back();
             System.out.println("RPG_STONEVIEW_COMPLETE");
         }
     }
 
     // ---- the trade
 
-    private void trade() {
-        PlaceLookup.Anchor market = anchor("plains_town");
-        RpgWorldView.go(server, connection, market.column(5, 65), 0, market.yaw(-90), 4);
-        talk("merchant");
-        dialogue("merchant", 4);
+    private void trade(boolean fightOnly) {
+        if (!fightOnly) {
+            PlaceLookup.Anchor market = anchor("plains_town");
+            RpgWorldView.go(server, connection, market.column(5, 65), 0, market.yaw(-90), 4);
+            talk("merchant");
+            dialogue("merchant", 4);
+        }
         until("the trade is next", 100, () -> stage().equals("stone_buyer 1"));
         PlaceLookup.Anchor stones = anchor("forest_stones");
+        middle = Vec3.atCenterOf(stones.column(0, 0));
         RpgWorldView.go(server, connection, stones.column(1, 40), 0, stones.yaw(180), 4);
         context.waitTicks(60);
         picture("from-the-path");
@@ -113,18 +118,25 @@ public final class StoneViewClientTest implements FabricClientGameTest {
         until("he fights", 100, () -> phase().equals("FIGHT"));
         context.waitTicks(16);
         picture("fight-begins");
-        // Falls once: no second talk.
-        server.runOnServer(s -> player(s).kill(player(s).level()));
-        context.waitTicks(30);
-        context.runOnClient(c -> c.player.respawn());
-        until("they get up", 100, this::alive);
-        context.waitTicks(30);
-        picture("gets-up");
-        until("he fights again", 900, () -> phase().equals("FIGHT"));
+        if (!fightOnly) {
+            // Falls once: no second talk.
+            server.runOnServer(s -> player(s).kill(player(s).level()));
+            context.waitTicks(30);
+            context.runOnClient(c -> c.player.respawn());
+            until("they get up", 100, this::alive);
+            context.waitTicks(30);
+            picture("gets-up");
+            until("he fights again", 900, () -> phase().equals("FIGHT"));
+        }
         mercenary();
         until("the quest goes on", 400, () -> stage().equals("stone_buyer 2"));
-        context.waitTicks(70);
-        picture("crystal");
+        // Cards go by the real time and the dark by ticks, so where this runs slowly the card may be gone before it is light.
+        until("they are told of the crystal", 20, () -> context.computeOnClient(c -> NoticeHud.INSTANCE.shown().toString()).contains("trade.crystal"));
+        for (int i = 0; i < 3; i++) {
+            context.waitTicks(15);
+            picture("crystal");
+        }
+        if (fightOnly) return;
         PlaceLookup.Anchor town = anchor("plains_town");
         RpgWorldView.go(server, connection, town.column(-23, 24), 0, town.yaw(90), 2);
         talk("guild_clerk");
@@ -167,7 +179,7 @@ public final class StoneViewClientTest implements FabricClientGameTest {
             context.waitTicks(14);
             // He uses his long one on whoever keeps away.
             if (grown && blows % 6 == 0) {
-                stand(8);
+                standInside(8);
                 context.waitTicks(20);
             }
             if (sip()) potions++;
@@ -179,13 +191,28 @@ public final class StoneViewClientTest implements FabricClientGameTest {
         picture("won");
     }
 
+    /** That far from him towards the middle, so that they stay among the stones. */
+    private void standInside(double distance) {
+        double[] at = foes();
+        if (at == null) return;
+        server.runOnServer(s -> {
+            Vec3 off = middle.subtract(at[0], 0, at[2]).multiply(1, 0, 1);
+            Vec3 to = off.lengthSqr() < 1 ? new Vec3(0, 0, distance) : off.normalize().scale(distance);
+            player(s).teleportTo(player(s).level(), at[0] + to.x, at[1], at[2] + to.z, Set.of(), player(s).getYRot(), 4, true);
+        });
+        context.waitTicks(2);
+        face(this::foes);
+    }
+
     /** Out of the line, to where one sees all of it. */
     private void stepAside() {
         double[] at = foes();
         if (at == null) return;
         server.runOnServer(s -> {
             Vec3 off = new Vec3(player(s).getX() - at[0], 0, player(s).getZ() - at[2]).normalize();
-            Vec3 to = new Vec3(at[0], at[1], at[2]).add(off.scale(5)).add(new Vec3(-off.z, 0, off.x).scale(6));
+            Vec3 aside = new Vec3(-off.z, 0, off.x);
+            if (aside.dot(middle.subtract(at[0], at[1], at[2])) < 0) aside = aside.scale(-1);
+            Vec3 to = new Vec3(at[0], at[1], at[2]).add(off.scale(5)).add(aside.scale(6));
             Vec3 look = new Vec3(at[0], at[1], at[2]).add(off.scale(3.5)).subtract(to);
             player(s).teleportTo(player(s).level(), to.x, to.y, to.z, Set.of(), (float) Math.toDegrees(Math.atan2(-look.x, look.z)), 12, true);
         });

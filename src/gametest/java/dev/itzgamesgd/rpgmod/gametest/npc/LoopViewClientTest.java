@@ -240,6 +240,7 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         speaksUp(2, "smith-through");
         // StoneViewClientTest plays what is before the breakthrough and after it.
         asks("undercroft_again.fight");
+        context.setScreen(() -> null);
     }
 
     /** The chief's quest and the last one paid the same rune: two of them merge, now that the weapon can bear it. */

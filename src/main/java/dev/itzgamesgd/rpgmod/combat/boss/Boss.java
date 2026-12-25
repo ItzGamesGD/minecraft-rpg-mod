@@ -499,6 +499,8 @@ public final class Boss extends Monster implements Staggers {
             Vec3 at = position().add(along.scale(far));
             level.sendParticles(STONE, at.x, at.y + 0.6, at.z, 9, now.width() / 5, 0.5, now.width() / 5, 0.12);
             level.sendParticles(ParticleTypes.WITCH, at.x, at.y + 0.3, at.z, 2, now.width() / 5, 0.3, now.width() / 5, 0);
+            double aside = (random.nextDouble() - 0.5) * (now.width() - 1);
+            StoneSpike.grow(level, at.add(-along.z * aside, 0, along.x * aside));
         }
         sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 2, 0.6F);
     }
