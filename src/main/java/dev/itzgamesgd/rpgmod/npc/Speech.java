@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.npc;
 
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.VoiceLookup;
 import dev.itzgamesgd.rpgmod.core.ui.HudType;
 import dev.itzgamesgd.rpgmod.core.ui.RpgHuds;
 import java.util.ArrayList;
@@ -19,6 +20,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.Mannequin;
 
 /**
@@ -26,7 +28,7 @@ import net.minecraft.world.entity.decoration.Mannequin;
  * their face (decision 0065). It is each player's own. What someone says depends on where the player is in the game, so
  * nobody else sees it. Whoever is spoken to answers in the window every conversation has.
  */
-final class Speech {
+final class Speech implements VoiceLookup {
     /** How near, in blocks, a player has to come. */
     static final double HEAR = 5.5;
     private static final int LISTEN_EVERY_TICKS = 10;
@@ -40,7 +42,7 @@ final class Speech {
     }
 
     /** What a player hears, until that tick. */
-    private record Said(Mannequin speaker, Component text, int until) {
+    private record Said(Optional<LivingEntity> speaker, Component text, int until) {
     }
 
     private static final class Listener {
@@ -90,7 +92,7 @@ final class Speech {
     void tick(MinecraftServer server) {
         int now = server.getTickCount();
         listeners.forEach((id, listener) -> {
-            if (listener.now == null || now < listener.now.until && !listener.now.speaker.isRemoved()) return;
+            if (listener.now == null || now < listener.now.until && listener.now.speaker.filter(Speech::left).isEmpty()) return;
             ServerPlayer player = server.getPlayerList().getPlayer(id);
             if (player == null) listener.now = null;
             else quiet(player, listener);
@@ -103,6 +105,11 @@ final class Speech {
                     .min((a, b) -> Double.compare(a.figure().distanceToSqr(player), b.figure().distanceToSqr(player)))
                     .ifPresent(voice -> say(player, voice));
         }
+    }
+
+    /** Someone's last words stay after the fall. */
+    private static boolean left(LivingEntity speaker) {
+        return speaker.isRemoved() && !speaker.isDeadOrDying();
     }
 
     private Stream<Voice> around(ServerPlayer player) {
@@ -133,7 +140,7 @@ final class Speech {
 
     void answer(ServerPlayer player, Mannequin figure, Component name, Component text) {
         hush(player);
-        listener(player).now = new Said(figure, text, until(player, text));
+        listener(player).now = new Said(Optional.of(figure), text, until(player, text));
         window.accept(player, new DialogueView(figure.getId(), name, text, List.of()));
     }
 
@@ -148,11 +155,15 @@ final class Speech {
     }
 
     /** Lets this player hear it, in place of anyone else. Returns the tick at which it is over. */
-    int show(ServerPlayer player, Mannequin figure, Component name, Component text) {
+    int show(ServerPlayer player, LivingEntity figure, Component name, Component text) {
+        return show(player, Optional.of(figure), name, text);
+    }
+
+    private int show(ServerPlayer player, Optional<LivingEntity> figure, Component name, Component text) {
         Listener listener = listener(player);
         listener.now = new Said(figure, text, until(player, text));
         listener.quietUntil = listener.now.until + QUIET;
-        RpgHuds.show(player, hud, Optional.of(new DialogueView(figure.getId(), name, text, List.of())));
+        RpgHuds.show(player, hud, Optional.of(new DialogueView(figure.map(LivingEntity::getId).orElse(DialogueView.UNSEEN), name, text, List.of())));
         return listener.now.until;
     }
 
@@ -164,6 +175,16 @@ final class Speech {
     private void quiet(ServerPlayer player, Listener listener) {
         if (listener.now != null) RpgHuds.show(player, hud, Optional.empty());
         listener.now = null;
+    }
+
+    @Override
+    public int speak(ServerPlayer player, LivingEntity speaker, Component text) {
+        return show(player, speaker, speaker.getDisplayName(), text) - player.level().getServer().getTickCount();
+    }
+
+    @Override
+    public void call(ServerPlayer player, Component name, Component text) {
+        show(player, Optional.empty(), name, text);
     }
 
     /** The first line whose condition holds and that this player has not heard yet. */

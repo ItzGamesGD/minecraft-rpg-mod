@@ -8,6 +8,7 @@ import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
 import dev.itzgamesgd.rpgmod.core.StoryLookup;
 import dev.itzgamesgd.rpgmod.core.TrailLookup;
+import dev.itzgamesgd.rpgmod.core.VoiceLookup;
 import dev.itzgamesgd.rpgmod.core.ui.HudType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -43,6 +44,7 @@ public final class NpcModule implements RpgModule {
                 () -> services.find(CombatLookup.class));
         scenes = story;
         services.register(NpcLookup.class, people);
+        services.register(VoiceLookup.class, words);
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             people.tick(server);
             others.tick(server);
@@ -73,6 +75,10 @@ public final class NpcModule implements RpgModule {
     /** What people say in passing, for the client, to say how it is drawn. */
     public static HudType<DialogueView> speech() {
         return speech.hud();
+    }
+
+    public static VoiceLookup voices() {
+        return speech;
     }
 
     /** The people of the story, for tests. */

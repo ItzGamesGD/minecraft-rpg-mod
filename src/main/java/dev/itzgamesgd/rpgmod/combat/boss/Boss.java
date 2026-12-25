@@ -65,6 +65,11 @@ public final class Boss extends Monster implements Staggers {
     /** Before its first attack, and once it is back on its feet. */
     private static final int BREATH = 30;
     private static final double SPEED = 1.0;
+    /** The blow that ends an ambush: when it falls, and when it is over. */
+    static final int FINISH_STRIKE = 24;
+    private static final int FINISH_LENGTH = 48;
+    /** How far it stands from whoever it has beaten. */
+    private static final double ALOOF = 5.5;
     /** It turns by this many degrees a tick at most while it raises its weapon. */
     private static final float TURN = 14;
 
@@ -92,6 +97,8 @@ public final class Boss extends Monster implements Staggers {
     private final AttackPicker picker = new AttackPicker();
     /** Ticks of its walk onto the ground that are left. It does not fight yet and cannot be hurt. */
     private int entranceLeft;
+    /** Whom its last blow is for. After that one it only stands there ({@link Ambushes}). */
+    private LivingEntity beaten;
     private final Set<UUID> fought = new HashSet<>();
     private final List<Mob> minions = new ArrayList<>();
 
@@ -171,6 +178,14 @@ public final class Boss extends Monster implements Staggers {
         BossPlan plan = plan();
         if (!ready) begin(plan);
         if (isNoAi()) return;
+        if (beaten != null) {
+            getNavigation().stop();
+            getLookControl().setLookAt(beaten, 30, 30);
+            if (into++ < FINISH_STRIKE) turnTo(beaten);
+            else if (into == FINISH_LENGTH) act(BossAction.NONE);
+            if (into > FINISH_STRIKE + 6) stepBack(beaten);
+            return;
+        }
         List<ServerPlayer> fighters = level.players().stream().filter(p -> canFight(p, plan, fighting ? EDGE : 0)).toList();
         if (entranceLeft > 0) {
             enter(plan, fighters);
@@ -217,6 +232,28 @@ public final class Boss extends Monster implements Staggers {
 
     boolean leads(Entity minion) {
         return minions.contains(minion);
+    }
+
+    /** Whatever else it was doing, it raises its weapon against them one last time. */
+    void finish(LivingEntity who) {
+        beaten = who;
+        attack = null;
+        groggyLeft = 0;
+        roarLeft = 0;
+        into = 0;
+        // What it says next stands where they were.
+        healthBar.removeAllPlayers();
+        gaugeBar.removeAllPlayers();
+        act(new BossAction("smash", List.of(FINISH_STRIKE), FINISH_LENGTH));
+        warn(false);
+    }
+
+    /** So that whoever lies there sees all of it, and what it says over its head. */
+    private void stepBack(LivingEntity from) {
+        Vec3 way = position().subtract(from.position()).multiply(1, 0, 1);
+        if (way.length() >= ALOOF || !onGround()) return;
+        way = way.length() < 0.1 ? getForward().multiply(-1, 0, -1).normalize() : way.normalize();
+        setDeltaMovement(way.x * 0.2, getDeltaMovement().y, way.z * 0.2);
     }
 
     private void enter(BossPlan plan, List<ServerPlayer> fighters) {
@@ -382,14 +419,14 @@ public final class Boss extends Monster implements Staggers {
         act(new BossAction(next.animation(), next.strikes(), next.length()));
         getNavigation().stop();
         if (next.shape() == BossPlan.Shape.CIRCLE) circle = target == null ? position().add(getForward().scale(2)) : target.position();
-        warn(next);
+        warn(next.parryable());
     }
 
-    private void warn(BossPlan.Attack of) {
+    private void warn(boolean parryable) {
         // In front of its chest, where whoever it faces is looking.
         Vec3 at = position().add(0, getBbHeight() * 0.75, 0).add(getForward().multiply(1, 0, 1).normalize().scale(0.7));
-        ((ServerLevel) level()).sendParticles(of.parryable() ? YELLOW : RED, at.x, at.y, at.z, 24, 0.35, 0.35, 0.35, 0);
-        sound(of.parryable() ? SoundEvents.TRIDENT_RETURN : SoundEvents.RAVAGER_ROAR, 1, of.parryable() ? 1.5F : 0.7F);
+        ((ServerLevel) level()).sendParticles(parryable ? YELLOW : RED, at.x, at.y, at.z, 24, 0.35, 0.35, 0.35, 0);
+        sound(parryable ? SoundEvents.TRIDENT_RETURN : SoundEvents.RAVAGER_ROAR, 1, parryable ? 1.5F : 0.7F);
     }
 
     private void swing(ServerLevel level, BossPlan plan, List<ServerPlayer> fighters, LivingEntity target) {
@@ -402,7 +439,7 @@ public final class Boss extends Monster implements Staggers {
         if (now.shape() == BossPlan.Shape.CIRCLE && next > 0 && into % 2 == 0) drawCircle(level, now.reach());
         if (into == next) {
             blow(level, now, fighters);
-            if (attack == now && next < now.strikes().getLast()) warn(now);
+            if (attack == now && next < now.strikes().getLast()) warn(now.parryable());
         }
         if (attack != now || into < now.length()) return;
         attack = null;

@@ -4,6 +4,7 @@ import dev.itzgamesgd.rpgmod.core.CombatLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
+import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import java.util.Optional;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -27,6 +28,7 @@ public final class WaypointModule implements RpgModule {
         // Combat starts later than this.
         Waypoints network = new Waypoints(services.require(PlaceLookup.class), () -> services.find(CombatLookup.class));
         waypoints = network;
+        Rules.condition("rpgmod:waypoint_found", fields -> new WaypointFound(network, fields.text("waypoint")));
         ServerTickEvents.END_SERVER_TICK.register(network::tick);
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> network.register(dispatcher));
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> network.forgetWindow(listener.getPlayer().getUUID()));

@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.combat;
 
+import dev.itzgamesgd.rpgmod.combat.boss.Ambushes;
 import dev.itzgamesgd.rpgmod.combat.boss.BossSites;
 import dev.itzgamesgd.rpgmod.combat.boss.Bosses;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassSelection;
@@ -14,6 +15,7 @@ import dev.itzgamesgd.rpgmod.combat.status.Vitals;
 import dev.itzgamesgd.rpgmod.core.CombatLookup;
 import dev.itzgamesgd.rpgmod.core.GrowthLookup;
 import dev.itzgamesgd.rpgmod.core.HuntLookup;
+import dev.itzgamesgd.rpgmod.core.NpcLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RaidLookup;
 import dev.itzgamesgd.rpgmod.core.RegionLookup;
@@ -21,7 +23,9 @@ import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
 import dev.itzgamesgd.rpgmod.core.RuneLookup;
+import dev.itzgamesgd.rpgmod.core.StoryLookup;
 import dev.itzgamesgd.rpgmod.core.TrailLookup;
+import dev.itzgamesgd.rpgmod.core.VoiceLookup;
 import dev.itzgamesgd.rpgmod.core.WeaponLookup;
 import dev.itzgamesgd.rpgmod.core.interact.Interactions;
 import java.util.Optional;
@@ -38,7 +42,9 @@ public final class CombatModule implements RpgModule {
         CombatMoves.install();
         Goblins.install(services.require(RegionLookup.class), services.require(PlaceLookup.class));
         Bosses.install();
-        BossSites.install(services.require(PlaceLookup.class));
+        BossSites.install(services.require(PlaceLookup.class), () -> services.find(VoiceLookup.class));
+        Ambushes.install(services.require(TrailLookup.class), services.require(PlaceLookup.class), () -> services.find(StoryLookup.class),
+                () -> services.find(NpcLookup.class), () -> services.find(VoiceLookup.class));
         Dummies.install(services.require(PlaceLookup.class));
         RaidLookup raids = Packs.raids();
         services.register(RaidLookup.class, raids);

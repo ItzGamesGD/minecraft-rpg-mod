@@ -11,11 +11,13 @@ import dev.itzgamesgd.rpgmod.npc.Townsfolk;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.level.block.Blocks;
@@ -55,6 +57,21 @@ public final class TownsfolkGameTests {
 
     private static String said(ServerPlayer player) {
         return NpcModule.townsfolk().words(player).map(words -> ((TranslatableContents) words.getContents()).getKey()).orElse("nothing");
+    }
+
+    /** What a boss says as it falls is there long after the body is gone. */
+    @GameTest(maxTicks = 100)
+    public void lastWordsOutliveTheSpeaker(GameTestHelper ctx) {
+        ServerPlayer player = player(ctx, 6);
+        LivingEntity speaker = ctx.spawn(EntityTypes.HUSK, new BlockPos(1, 2, 3));
+        speaker.kill(ctx.getLevel());
+        NpcModule.voices().speak(player, speaker, Component.translatable("last.words"));
+        ctx.runAfterDelay(50, () -> {
+            ctx.assertTrue(speaker.isRemoved(), "the body should be gone");
+            ctx.assertTrue(said(player).equals("last.words"), "the player still reads the words, not " + said(player));
+            ctx.getLevel().getServer().getPlayerList().remove(player);
+            ctx.succeed();
+        });
     }
 
     private static Object number(ServerPlayer player) {

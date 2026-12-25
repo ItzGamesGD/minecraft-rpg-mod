@@ -1,13 +1,16 @@
 package dev.itzgamesgd.rpgmod.combat.boss;
 
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
+import dev.itzgamesgd.rpgmod.core.VoiceLookup;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -43,6 +46,8 @@ public final class BossSites {
     private static final int SHORT_ENTRANCE_TICKS = 20;
 
     private final PlaceLookup places;
+    /** Asked for each time: people start after combat does. */
+    private final Supplier<Optional<VoiceLookup>> voices;
     /** Who has seen it come out since the server started: for them it does not take as long. */
     private final Set<UUID> seen = new HashSet<>();
     private final List<Entity> strays = new ArrayList<>();
@@ -51,13 +56,14 @@ public final class BossSites {
 
     private static BossSites installed;
 
-    private BossSites(PlaceLookup places) {
+    private BossSites(PlaceLookup places, Supplier<Optional<VoiceLookup>> voices) {
         this.places = places;
+        this.voices = voices;
     }
 
     /** Called once by the combat module. */
-    public static void install(PlaceLookup places) {
-        BossSites sites = new BossSites(places);
+    public static void install(PlaceLookup places, Supplier<Optional<VoiceLookup>> voices) {
+        BossSites sites = new BossSites(places, voices);
         installed = sites;
         ServerTickEvents.END_SERVER_TICK.register(sites::tick);
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> sites.loaded(entity));
@@ -97,7 +103,11 @@ public final class BossSites {
         String id = BuiltInRegistries.ENTITY_TYPE.getKey(type).toString();
         BlockPos middle = at.column(0, 0);
         if (boss != null && !boss.isAlive()) {
-            if (boss.isDeadOrDying()) BossSiteMemory.of(server).fell(id, level.getGameTime());
+            if (boss.isDeadOrDying()) {
+                BossSiteMemory.of(server).fell(id, level.getGameTime());
+                Boss fallen = boss;
+                say(fallen, level.players().stream().filter(p -> p.distanceTo(fallen) < NEAR).toList(), site.falls());
+            }
             boss = null;
         }
         // Asking for the height of land that is not there would make it.
@@ -145,10 +155,15 @@ public final class BossSites {
         level.addFreshEntity(made);
         if (!known) {
             for (ServerPlayer player : called) Notices.large(player, Notice.Look.DANGER, 90, made.getDisplayName());
+            say(made, called, site.comes());
         }
         called.forEach(p -> seen.add(p.getUUID()));
         // Behind whoever came, on both sides of the way in.
         send(made, site, site.minions().atStart(), at.column(site.entranceX(), site.entranceZ()), at.column(site.entranceZ(), -site.entranceX()));
+    }
+
+    private void say(Boss speaker, List<ServerPlayer> listeners, Optional<String> text) {
+        text.ifPresent(key -> voices.get().ifPresent(voice -> listeners.forEach(p -> voice.speak(p, speaker, Component.translatable(key)))));
     }
 
     /** More of them, from both sides, when the boss calls. */

@@ -17,7 +17,7 @@ public final class RpgContent {
             "npcs",
             "townsfolk", "scenes",
             "dialogues",
-            "quests", "requests", "dungeons", "training", "dummies",
+            "quests", "requests", "finds", "dungeons", "training", "dummies",
             "currencies",
             "materials",
             "smithing",
@@ -27,7 +27,7 @@ public final class RpgContent {
             "moves",
             "mobs",
             "packs",
-            "bosses",
+            "bosses", "ambushes",
             "barriers");
 
     private RpgContent() {

@@ -44,6 +44,8 @@
 | `minecraft:hud/hotbar*` | 핫바 (`assets/minecraft/textures/gui/sprites/hud`) | 임시 | `tools/ui/build.py`가 그린 그림 | 게임의 핫바 그림을 대신함 (결정 0065) |
 | `minecraft:container/inventory` | 인벤토리 창 (`assets/minecraft/textures/gui/container`) | 임시 | `tools/ui/build.py`가 그린 그림 | 게임의 인벤토리 창 그림을 대신함 (결정 0066) |
 | `MoveCues`의 `WARNING`, `DODGE`, `DODGED`, `GUARD`, `PARRIED`, `COUNTER`, `DAZED`, `ROAR`, `BROKEN` | 소리와 이펙트 | 바닐라 대체 | 바닐라 소리와 파티클 | 회피, 패링, 공격 예고 (결정 0034), 보스 (결정 0038) |
+| 산적 두목의 습격 | 소리와 이펙트 | 바닐라 대체 | 검이 튕기는 소리(모루), 순찰대의 뿔피리(염소 뿔) | 왕국으로 가는 길 (결정 0067) |
+| 산적의 상자 | 블록 그림 | 바닐라 대체 | 상자 하나와 여는 소리. 편지와 보랏빛 돌은 글로만 나온다 | 산적의 공터 (결정 0068) |
 | `rpgmod:duelist` | 몹 (E1 정예) | 바닐라 대체 | 위더 스켈레톤 + 돌 검 | E1 전투 실험 (PR #7) |
 | `rpgmod:dash_slash` | 스킬 아이콘 | 바닐라 대체 | 아이콘 없음 | E1 전투 실험 (PR #7) |
 | `rpgmod:area_slash` | 스킬 아이콘 | 바닐라 대체 | 아이콘 없음 | 기사 스킬 (E1) |

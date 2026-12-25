@@ -37,6 +37,8 @@ class QuestTest {
             return ctx -> { };
         });
         Rules.condition("rpgmod:requests_done", fields -> new Asked("requests", fields.whole("count", 1, 100)));
+        Rules.condition("rpgmod:request_taken", fields -> new Asked("taken", 1));
+        Rules.condition("rpgmod:waypoint_found", fields -> new Asked("waypoint " + fields.text("waypoint"), 1));
         Rules.condition("rpgmod:weapon_at_least", fields -> new Asked("weapon", 100 * fields.whole("tier", 0, 9) + fields.whole("level", 0, 99)));
     }
 
@@ -81,6 +83,11 @@ class QuestTest {
                     case Quest.Target.Place(String id) -> assertTrue(layout.contains("\"id\": \"" + id + "\""), file + " points to unknown place " + id);
                     case Quest.Target.Trail(String id, int at) -> assertTrue(layout.contains("\"id\": \"" + id + "\""), file + " points to unknown road " + id);
                     case Quest.Target.Dungeon(String id) -> assertTrue(Files.exists(RESOURCES.resolve("data/rpgmod/dungeons/" + id + ".json")), file + " points to unknown dungeon " + id);
+                    case Quest.Target.Find(String id) -> {
+                        Finds.Find find = Finds.Find.parse(json(Files.readString(RESOURCES.resolve("data/rpgmod/finds/" + id + ".json"))));
+                        assertTrue(layout.contains("\"id\": \"" + find.place() + "\""), id + " lies in unknown " + find.place());
+                        keys.add(find.name());
+                    }
                     case Quest.Target.Npc npc -> { }
                 }
                 for (String field : List.of("place", "region")) {
@@ -150,6 +157,44 @@ class QuestTest {
         refused("\"event\": \"rpgmod:condition\", \"lines\": {\"ask\": \"a\"}");
         refused("\"event\": \"rpgmod:place_entered\", \"match\": {\"place\": \"a\"}, \"when\": {\"type\": \"rpgmod:unlocked\", \"unlock\": \"u\"}");
         refused("\"event\": \"rpgmod:delivered\", \"match\": {\"npc\": \"a\", \"material\": \"b\"}, \"lines\": {\"ask\": \"a\", \"done\": \"b\"}");
+    }
+
+    /** Decision 0068. */
+    @Test
+    void onlyATalkBeginsByItselfAndOnlySomeoneSaysThings() {
+        assertTrue(quest("\"event\": \"rpgmod:talked_to\", \"match\": {\"npc\": \"a\"}, \"lines\": {\"done\": \"b\"}, \"speaks_first\": true").stages().getFirst().speaksFirst());
+        refused("\"event\": \"rpgmod:mob_killed\", \"match\": {\"mob\": \"a:b\"}, \"speaks_first\": true");
+        String when = "\"event\": \"rpgmod:condition\", \"when\": {\"type\": \"rpgmod:request_taken\"}";
+        assertTrue(quest(when).stages().getFirst().lines().isEmpty(), "nobody is at a place to ask for it");
+        refused(when + ", \"lines\": {\"ask\": \"a\"}");
+        String box = "\"event\": \"rpgmod:searched\", \"match\": {\"find\": \"a\"}, \"lines\": {\"done\": %s}";
+        assertEquals(2, quest(box.formatted("[\"a\", \"b\"]")).stages().getFirst().said(Quest.DONE).size());
+        refused(box.formatted("[\"a\", \"b\", \"c\"]"));
+    }
+
+    /** What the smith says it takes is what it takes, and the first request pays for it (decision 0068). */
+    @Test
+    void theSmithKnowsHisPrices() throws IOException {
+        JsonObject track = json(Files.readString(RESOURCES.resolve("data/rpgmod/smithing/swordsman.json"))).getAsJsonObject();
+        int gold = 0;
+        int scrap = 0;
+        for (int step = 1; step < 3; step++) {
+            JsonObject cost = track.getAsJsonArray("tiers").get(0).getAsJsonObject().getAsJsonArray("steps").get(step).getAsJsonObject();
+            gold += cost.getAsJsonObject("money").get("gold").getAsInt();
+            scrap += cost.getAsJsonObject("materials").get("iron_scrap").getAsInt();
+        }
+        assertEquals(45, scrap, "he says forty-five");
+        JsonObject lines = json(Files.readString(RESOURCES.resolve("assets/rpgmod/lang/ko_kr.json"))).getAsJsonObject();
+        assertTrue(lines.get("quest.rpgmod.guild_start.money.done.1").getAsString().contains("마흔다섯 개와 " + gold + "골드"), "he says " + gold);
+        try (Stream<Path> requests = Files.list(RESOURCES.resolve("data/rpgmod/requests"))) {
+            for (Path file : requests.toList()) {
+                for (JsonElement reward : json(Files.readString(file)).getAsJsonObject().getAsJsonArray("rewards")) {
+                    if (!reward.getAsJsonObject().get("type").getAsString().equals("rpgmod:give_money")) continue;
+                    // 50 are left of what the way there paid.
+                    assertTrue(reward.getAsJsonObject().get("amount").getAsInt() + 50 >= gold, file + " is not enough for +3");
+                }
+            }
+        }
     }
 
     /** Decisions 0043 and 0056: he is not to be met with a sword that was hardly upgraded. */

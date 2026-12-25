@@ -75,7 +75,7 @@ public final class BanditViewClientTest implements FabricClientGameTest {
             context.takeScreenshot("banditview-02-he-comes-out");
             waitFor(s -> BossSites.out() != null && BossSites.out().fighting(), 200, "he never began to fight");
             int men = server.computeOnServer(BanditViewClientTest::men);
-            if (men != 2) throw new AssertionError("two men should close the way, there are " + men);
+            if (men != 1) throw new AssertionError("one man should close the way, there are " + men);
             context.waitTicks(30);
             server.runOnServer(s -> {
                 BlockPos middle = clearing.column(0, 0);
@@ -110,7 +110,7 @@ public final class BanditViewClientTest implements FabricClientGameTest {
             context.waitTicks(20);
             server.runOnServer(s -> {
                 String text = QuestModule.quests().objective(RpgWorldView.player(s)).orElseThrow().toString();
-                if (!text.contains("bandit_chief.report")) throw new AssertionError("the kill should end the fight, says " + text);
+                if (!text.contains("bandit_chief.search")) throw new AssertionError("the kill should end the fight, says " + text);
                 if (!PlayerProfiles.of(s).get(RpgWorldView.player(s).getUUID()).unlocks().contains("bandit_chief_down")) throw new AssertionError("the way should be open");
                 if (men(s) != 0) throw new AssertionError("his men should fall back with him");
             });

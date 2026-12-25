@@ -144,6 +144,7 @@ public final class Npcs implements NpcLookup {
     }
 
     /** Shows what the npc says. False if it has no readable dialogue. */
+    @Override
     public boolean talk(ServerPlayer player, String id) {
         Dialogue dialogue = dialogueOf(id);
         Mannequin figure = dialogue == null ? null : nearby(player, id).orElse(null);

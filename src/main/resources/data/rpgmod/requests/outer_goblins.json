@@ -16,7 +16,7 @@
     },
     {
       "type": "rpgmod:give_money",
-      "amount": 200
+      "amount": 400
     },
     {
       "type": "rpgmod:give_material",

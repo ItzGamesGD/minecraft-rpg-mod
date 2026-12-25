@@ -62,8 +62,10 @@ public record BossPlan(double health, double healthPerExtraPlayer, double second
      * @param beatenWhen     holds for players who have beaten it; the others do not wait for it to come back
      * @param respawnSeconds how long after it fell it stays away for those who have
      * @param entranceX      from the middle to where one comes in
+     * @param comes          what it says to whoever it sees for the first time, and {@code falls} once it is beaten
      */
-    public record Site(String place, Condition callWhen, Condition beatenWhen, int respawnSeconds, int entranceX, int entranceZ, Minions minions) {
+    public record Site(String place, Condition callWhen, Condition beatenWhen, int respawnSeconds, int entranceX, int entranceZ, Minions minions,
+                       Optional<String> comes, Optional<String> falls) {
     }
 
     /** Who fights beside it at its own place: at the start, behind whoever came, and more in the second phase. */
@@ -126,8 +128,10 @@ public record BossPlan(double health, double healthPerExtraPlayer, double second
         JsonObject minions = object(json, "minions");
         Identifier mob = Identifier.tryParse(text(minions, "mob"));
         if (mob == null) throw new IllegalArgumentException("site.minions.mob is not an id");
+        JsonObject says = json.has("says") ? object(json, "says") : new JsonObject();
         return new Site(text(json, "place"), condition(json, "call_when"), condition(json, "beaten_when"), whole(json, "respawn_seconds", 1, 86400), x, z,
-                new Minions(mob, whole(minions, "at_start", 0, 8), whole(minions, "second_phase", 0, 8)));
+                new Minions(mob, whole(minions, "at_start", 0, 8), whole(minions, "second_phase", 0, 8)),
+                says.has("comes") ? Optional.of(text(says, "comes")) : Optional.empty(), says.has("falls") ? Optional.of(text(says, "falls")) : Optional.empty());
     }
 
     private static Condition condition(JsonObject json, String field) {

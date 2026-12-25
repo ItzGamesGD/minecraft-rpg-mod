@@ -68,6 +68,11 @@ public final class RpgScreens {
         return OPEN.visit(player.getUUID(), type.id()).isPresent();
     }
 
+    /** Whether any of these screens is open for the player. */
+    public static boolean anyOpen(ServerPlayer player) {
+        return OPEN.any(player.getUUID());
+    }
+
     private static void pressed(ServerPlayer player, ScreenMessages.Press press) {
         if (!OPEN.isOpen(player.getUUID(), press.screen(), press.visit())) {
             LOGGER.debug("ignored {} on {} from {}: not open", press.action(), press.screen(), player.getUUID());

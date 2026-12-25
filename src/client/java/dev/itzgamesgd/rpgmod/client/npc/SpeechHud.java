@@ -27,6 +27,8 @@ public final class SpeechHud implements HudElement {
     private static final int BOTTOM = 44;
 
     private Optional<DialogueView> said = Optional.empty();
+    /** Kept, for someone who falls while they speak. */
+    private Optional<LivingEntity> speaker = Optional.empty();
 
     private SpeechHud() {
     }
@@ -47,6 +49,7 @@ public final class SpeechHud implements HudElement {
     /** What the server says it is now. */
     public void show(Optional<DialogueView> now) {
         said = now;
+        speaker = Optional.empty();
     }
 
     /** What is on the screen, for tests. */
@@ -63,12 +66,21 @@ public final class SpeechHud implements HudElement {
         return Math.min(WIDTH, graphics.guiWidth() - 12);
     }
 
+    private boolean faced() {
+        return said.orElseThrow().speaker() != DialogueView.UNSEEN;
+    }
+
+    /** How much room the face takes. */
+    private int face() {
+        return faced() ? PORTRAIT + PADDING : 0;
+    }
+
     private List<FormattedCharSequence> lines(Font font, int width) {
-        return font.split(said.orElseThrow().text(), width - 3 * PADDING - PORTRAIT);
+        return font.split(said.orElseThrow().text(), width - 2 * PADDING - face());
     }
 
     private int height(Font font, int width) {
-        return Math.max(PORTRAIT, LINE + 2 + lines(font, width).size() * LINE) + 2 * PADDING;
+        return Math.max(faced() ? PORTRAIT : 0, LINE + 2 + lines(font, width).size() * LINE) + 2 * PADDING;
     }
 
     @Override
@@ -81,11 +93,10 @@ public final class SpeechHud implements HudElement {
         int x = (graphics.guiWidth() - width) / 2;
         int y = graphics.guiHeight() - BOTTOM - height;
         RpgStyle.sprite(graphics, "hud_plate", x, y, width, height);
-        RpgStyle.inset(graphics, x + PADDING, y + PADDING, PORTRAIT, PORTRAIT);
-        if (minecraft.level.getEntity(said.get().speaker()) instanceof LivingEntity speaker) {
-            Portrait.draw(graphics, x + PADDING + 2, y + PADDING + 2, PORTRAIT - 4, PORTRAIT - 4, 28, speaker);
-        }
-        int left = x + 2 * PADDING + PORTRAIT;
+        if (faced()) RpgStyle.inset(graphics, x + PADDING, y + PADDING, PORTRAIT, PORTRAIT);
+        if (minecraft.level.getEntity(said.get().speaker()) instanceof LivingEntity there) speaker = Optional.of(there);
+        speaker.ifPresent(who -> Portrait.draw(graphics, x + PADDING + 2, y + PADDING + 2, PORTRAIT - 4, PORTRAIT - 4, 28, who));
+        int left = x + PADDING + face();
         graphics.text(font, said.get().name(), left, y + PADDING + 1, RpgStyle.ACCENT);
         int line = y + PADDING + LINE + 3;
         for (FormattedCharSequence part : lines(font, width)) {
