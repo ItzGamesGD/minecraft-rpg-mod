@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.gametest.quest;
 
 import com.google.gson.JsonParser;
+import dev.itzgamesgd.rpgmod.core.event.Ambushed;
 import dev.itzgamesgd.rpgmod.core.event.BossFightLost;
 import dev.itzgamesgd.rpgmod.core.event.PlaceEntered;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
@@ -175,13 +176,26 @@ public final class QuestGameTests {
         // Decision 0053: with this the goblins stay away from the road once the quest is done.
         Condition finished = Rules.condition(JsonParser.parseString("{\"type\": \"rpgmod:quest_finished\", \"quest\": \"first_road\"}"), "test");
         ctx.assertFalse(finished.test(player), "not finished yet");
+        // Decision 0065: nobody gets there with it. The guard who found them says what to do next.
         int before = money(ctx, player);
         enter(player, "plains_town");
+        expect(ctx, player, "8:0", "whoever slipped past them is still waited for");
+        ctx.assertTrue(QuestModule.quests().ambush(player).equals(Optional.of("bandit_chief")), "someone lies in wait");
+        RpgEvents.post(new Ambushed(player, "bandit_chief"));
+        expect(ctx, player, "9:0", "the letter is gone");
+        ctx.assertTrue(QuestModule.quests().ambush(player).isEmpty(), "and only once");
+        Entity guard = stand(ctx, "city_guard");
+        NpcModule.npcs().talk(player, "city_guard");
+        for (int page = 1; page < 4; page++) {
+            expect(ctx, player, "9:0", "the guard is not through yet");
+            NpcModule.npcs().answer(player, 0);
+        }
+        guard.discard();
         ctx.assertTrue(finished.test(player), "finished");
-        expect(ctx, player, "0:0", "the capital ends the quest, and the next one begins");
+        expect(ctx, player, "0:0", "the guard ends the quest, and the next one begins");
         ctx.assertTrue(money(ctx, player) == before + 100 && scrap(player) == 6, "it pays 100 and 5 scrap, got "
                 + (money(ctx, player) - before) + " and " + (scrap(player) - 1));
-        enter(player, "plains_town");
+        RpgEvents.post(new Ambushed(player, "bandit_chief"));
         ctx.assertTrue(money(ctx, player) == before + 100 && scrap(player) == 6, "it pays only once");
 
         chief.discard();
@@ -209,6 +223,7 @@ public final class QuestGameTests {
         ctx.runAfterDelay(25, () -> {
             expect(ctx, player, "1:0", "the upgrade ends the first stage");
             NpcModule.npcs().talk(player, "guild_clerk");
+            NpcModule.npcs().answer(player, 0);
             expect(ctx, player, "2:0", "talking to the clerk ends the second");
             Requests requests = QuestModule.quests().requests();
             ctx.assertTrue(requests.take(player, requests.offers(player).getFirst()), "there is something to take");
