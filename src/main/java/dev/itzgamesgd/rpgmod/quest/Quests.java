@@ -227,7 +227,7 @@ public final class Quests {
     private static void finish(ServerPlayer player, Quest quest) {
         Component gained = Rules.apply(quest.rewards(), player).orElse(Component.empty());
         Component name = Component.translatable(quest.name());
-        Titles.show(player, Component.translatable("message.rpgmod.quest.finished"), Optional.of(gained), 50);
+        Titles.show(player, Component.translatable("message.rpgmod.quest.finished"), Optional.empty(), 50);
         player.sendSystemMessage(Component.translatable("message.rpgmod.quest.finished.line", name, gained));
         sound(player, SoundEvents.PLAYER_LEVELUP, 1.0F);
     }

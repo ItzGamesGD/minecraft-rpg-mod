@@ -163,7 +163,7 @@ public final class Requests {
         // Off the board first, so that nothing the rewards set off can bring them a second time.
         put(player, board(player).finished());
         Component gained = Rules.apply(request.rewards(), player).orElse(Component.empty());
-        Titles.show(player, Component.translatable("message.rpgmod.request.finished"), Optional.of(gained), 50);
+        Titles.show(player, Component.translatable("message.rpgmod.request.finished"), Optional.empty(), 50);
         player.sendSystemMessage(Component.translatable("message.rpgmod.request.finished.line", Component.translatable(request.name()), gained));
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.0F);
         return true;
