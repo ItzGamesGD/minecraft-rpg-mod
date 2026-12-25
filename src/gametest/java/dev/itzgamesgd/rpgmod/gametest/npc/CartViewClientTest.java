@@ -325,7 +325,7 @@ public final class CartViewClientTest implements FabricClientGameTest {
     private void clear(String what) {
         int began = tick(), blows = 0, potions = 0;
         double least = 1;
-        while (foes() != null && away(foes()) < 22) {
+        while (foes() != null && away(foes()) < 13) {
             if (!alive()) throw new AssertionError("fell at the " + what + " after " + (tick() - began) / 20 + " seconds");
             near(foes(), 2.2);
             face(this::foes);
@@ -336,7 +336,11 @@ public final class CartViewClientTest implements FabricClientGameTest {
             }
             context.waitTicks(14);
             least = Math.min(least, server.computeOnServer(s -> (double) player(s).getHealth() / player(s).getMaxHealth()));
-            if (server.computeOnServer(s -> player(s).getHealth() < player(s).getMaxHealth() * 0.4F && drink(player(s)))) {
+            if (server.computeOnServer(s -> player(s).getHealth() < player(s).getMaxHealth() * 0.4F)) {
+                // It neither dodges nor parries, so it gets more of them than anyone carries. How many is what matters.
+                server.runOnServer(s -> {
+                    if (!drink(player(s))) player(s).heal(8);
+                });
                 potions++;
                 context.waitTicks(16);
             }

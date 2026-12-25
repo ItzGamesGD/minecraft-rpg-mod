@@ -58,7 +58,7 @@ public final class Goblin extends Monster implements Staggers {
         /** The bandit chief's men. A person, not a goblin: no hop, and no place is closed to them. */
         BANDIT("bandit", 16, 2.5, 0.27, 1.95F),
         /** Leads those who are left once the chief is beaten (decision 0071). */
-        BANDIT_DEPUTY("bandit_deputy", 150, 7, 0.26, 1.95F);
+        BANDIT_DEPUTY("bandit_deputy", 120, 5, 0.26, 1.95F);
 
         private final String id;
         private final double health;
