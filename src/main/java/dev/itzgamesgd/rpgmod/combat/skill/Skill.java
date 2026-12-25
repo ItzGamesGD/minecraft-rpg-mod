@@ -47,6 +47,10 @@ record Skill(String name, Identifier icon, int mana, int cooldownTicks, double d
 
     /** From the press to the end of the last part. */
     int ticks() {
+        return ticks(parts);
+    }
+
+    static int ticks(List<SkillPart> parts) {
         return parts.stream().mapToInt(p -> p.at() + p.ticks()).max().orElse(0);
     }
 

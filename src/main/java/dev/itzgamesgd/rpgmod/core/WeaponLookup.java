@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.core;
 
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -15,4 +16,7 @@ public interface WeaponLookup {
 
     /** Empty without a class, or while the weapon is not on the player. */
     Optional<Weapon> of(ServerPlayer player);
+
+    /** The techniques that upgrades of it have opened (decision 0073), as ids of {@code techniques} files. */
+    List<String> techniques(ServerPlayer player);
 }

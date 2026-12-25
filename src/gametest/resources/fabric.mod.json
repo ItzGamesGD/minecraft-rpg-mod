@@ -33,6 +33,7 @@
       "dev.itzgamesgd.rpgmod.gametest.quest.QuestGameTests",
       "dev.itzgamesgd.rpgmod.gametest.quest.RequestGameTests",
       "dev.itzgamesgd.rpgmod.gametest.combat.SkillGameTests",
+      "dev.itzgamesgd.rpgmod.gametest.combat.TechniqueGameTests",
       "dev.itzgamesgd.rpgmod.gametest.combat.DummyGameTests",
       "dev.itzgamesgd.rpgmod.gametest.gear.RuneGameTests",
       "dev.itzgamesgd.rpgmod.gametest.level.GrowthGameTests",
@@ -68,6 +69,7 @@
       "dev.itzgamesgd.rpgmod.gametest.npc.RuneViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.TierViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.SkillViewClientTest",
+      "dev.itzgamesgd.rpgmod.gametest.npc.TechniqueViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.StatusViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.measure.MeasureClientTest",
       "dev.itzgamesgd.rpgmod.gametest.world.RoomViewClientTest"

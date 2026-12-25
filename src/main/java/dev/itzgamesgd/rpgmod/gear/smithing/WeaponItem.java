@@ -1,7 +1,9 @@
 package dev.itzgamesgd.rpgmod.gear.smithing;
 
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import java.util.List;
 import java.util.Optional;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -11,6 +13,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.ItemLore;
 
 /**
  * Shows a {@link WeaponState} on the class weapon item: its name, its attack, its look, and that it never wears out. The attack
@@ -34,6 +37,11 @@ final class WeaponItem {
         if (!java.util.Set.copyOf(next.modifiers()).equals(java.util.Set.copyOf(now.modifiers()))) {
             stack.set(DataComponents.ATTRIBUTE_MODIFIERS, next);
         }
+        // What it can do by itself, for whoever looks at it.
+        List<Component> able = track.opened(weapon).stream().<Component>map(id -> Component.translatable("item.rpgmod.weapon.technique",
+                Component.translatable("technique.rpgmod." + id)).withStyle(style -> style.withItalic(false).withColor(ChatFormatting.GOLD))).toList();
+        if (able.isEmpty()) stack.remove(DataComponents.LORE);
+        else stack.set(DataComponents.LORE, new ItemLore(able));
         Component plain = stack.getOrDefault(DataComponents.ITEM_NAME, stack.getItem().getName(stack));
         Component named = Component.translatable(weapon.cracked() ? "item.rpgmod.weapon.cracked" : track.tier(weapon).name(), plain);
         if (weapon.level() > 0) named = Component.translatable("item.rpgmod.weapon.level", named, weapon.level());

@@ -66,7 +66,7 @@ class SmithingTrackTest {
     void attackIsTheTotalOfTheLevelAndACrackTakesNothingFromIt() {
         SmithingTrack track = parse(track(tier(0, WAY, step(1), step(2.5)), tier(3, "", step(4))));
         SmithingTrack.Cost cost = new SmithingTrack.Cost(Map.of("gold", 5), Map.of("iron_scrap", 2));
-        assertEquals(new SmithingTrack.Step(1, cost), track.tiers().getFirst().next(0));
+        assertEquals(new SmithingTrack.Step(1, cost, Optional.empty()), track.tiers().getFirst().next(0));
         assertEquals(Optional.of(new SmithingTrack.Breakthrough(Optional.empty(), Optional.empty(), cost)), track.tiers().getFirst().breakthrough());
         assertEquals(0, track.attack(WeaponState.NEW));
         assertEquals(1, track.attack(new WeaponState(1, false)));
@@ -97,6 +97,17 @@ class SmithingTrackTest {
                 track(tier(0, WAY.replace("}}", "}, \"when\": {\"type\": \"rpgmod:unlocked\", \"unlock\": \"x\"}}"), step(1)), tier(1, "", step(2)))}) {
             assertThrows(IllegalArgumentException.class, () -> parse(broken), broken);
         }
+    }
+
+    /** Decision 0073. */
+    @Test
+    void upgradesOpenTechniquesForGood() throws IOException {
+        SmithingTrack track = parse(Files.readString(RESOURCES.resolve("data/rpgmod/smithing/swordsman.json")));
+        assertEquals(List.of(), track.opened(new WeaponState(2, false)));
+        assertEquals(List.of("wide_slash"), track.opened(new WeaponState(3, false)));
+        assertEquals(List.of("wide_slash", "sword_wave"), track.opened(new WeaponState(9, false)));
+        assertEquals(List.of("wide_slash", "sword_wave", "last_blow"), track.opened(new WeaponState(10, false)));
+        assertEquals(List.of("wide_slash", "sword_wave", "last_blow"), track.opened(new WeaponState(1, 0, false)), "a breakthrough takes none away");
     }
 
     @Test
