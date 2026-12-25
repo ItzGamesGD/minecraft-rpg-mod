@@ -41,7 +41,9 @@ final class Fighter {
     /** Someone nearly down is left to the player: from this share of their health on it hardly hurts. */
     private static final float NEARLY = 0.35F;
     private static final float SCRATCH = 0.2F;
-    private static final double BESIDE = 0.9;
+    private static final double BESIDE = 1.2;
+    /** So many of them at one enemy at most. The others hold their posts. */
+    private static final int TOGETHER = 3;
 
     /** Can be fought, unlike the other figures, but not brought down. */
     static final class Figure extends Mannequin {
@@ -158,9 +160,14 @@ final class Fighter {
     /** The nearest, but rather one that no friend is at yet. */
     private void choose(List<? extends LivingEntity> foes, List<Fighter> friends) {
         double sees = post.isPresent() ? SEES : ARM + 1;
-        foes.stream().filter(one -> one.isAlive() && one.distanceTo(figure) <= sees)
-                .min(Comparator.comparingDouble(one -> one.distanceTo(figure) + 6 * friends.stream().filter(friend -> friend != this && friend.foe == one).count()))
-                .ifPresent(nearest -> foe = nearest);
+        foe = foes.stream().filter(one -> one.isAlive() && one.distanceTo(figure) <= sees && at(one, friends) < TOGETHER)
+                .min(Comparator.comparingDouble(one -> one.distanceTo(figure) + 6 * at(one, friends))).orElse(null);
+        if (foe == null) lower();
+    }
+
+    /** How many of the others are at this one. */
+    private long at(LivingEntity one, List<Fighter> friends) {
+        return friends.stream().filter(friend -> friend != this && friend.foe == one).count();
     }
 
     private void goBack(int now, Optional<? extends LivingEntity> with) {

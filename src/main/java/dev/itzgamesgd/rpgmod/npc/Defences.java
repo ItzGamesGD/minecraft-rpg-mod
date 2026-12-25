@@ -324,7 +324,7 @@ public final class Defences {
             if (!night.players.isEmpty()) raids.get().ifPresent(all -> all.callOff(night.players.getFirst()));
             night.bar.removeAllPlayers();
             night = null;
-            guards.remove(id);
+            Optional.ofNullable(guards.remove(id)).ifPresent(all -> all.forEach(Fighter::toPost));
             townsfolk.empty(plan.place(), false);
             people.values().forEach(Fighter::toPost);
         }
