@@ -278,7 +278,7 @@ def _stakes(c: Canvas):
         c.box(s * 4, 1, FENCE, s * 4, 7, FENCE, log("stripped_dark_oak_log"))
         c.set(s * 4, 8, FENCE, "lantern[hanging=false]")
         c.set(s * 4, 4, FENCE + 1, "wall_torch[facing=south]")
-        c.banner(s * 2, 5, FENCE + 1, "south", "red")
+        c.banner(s * 2, 6, FENCE + 1, "south", "red")
         c.box(s * 3, 1, FENCE - 1, s * 3, 3, FENCE - 1, "spruce_planks")  # its wings stand open
         c.box(s * 3, 1, FENCE - 3, s * 3, 3, FENCE - 2, "spruce_planks")
     c.box(-5, 6, FENCE, 5, 6, FENCE, log("stripped_dark_oak_log", "x"))
@@ -321,7 +321,7 @@ def _lookout(c: Canvas):
     c.box(0, 1, 0, 0, 7, 0, "spruce_planks")
     c.box(0, 1, 1, 0, 8, 1, "ladder[facing=south]")
     c.set(0, 9, 4, "lantern[hanging=false]")
-    c.banner(0, 7, 6, "south", "red")
+    c.banner(0, 8, 6, "south", "red")
     for x, z in ((-1, 3), (1, 3)):
         c.set(x, 1, z, "barrel[facing=up,open=false]")
     return [(0, 2, 5)]

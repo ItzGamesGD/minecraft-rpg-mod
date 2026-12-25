@@ -162,7 +162,7 @@ def wagon(cloth="red_wool"):
     c.box(-1, 5, -4, 1, 5, 2, cloth)
     c.box(-1, 3, -4, 1, 4, -4, "white_wool")
     c.box(-1, 3, -3, 1, 4, 3, "air")
-    c.set(2, 1, 2, log("oak_log", "x"))  # propped up
+    c.set(2, 1, 2, log("spruce_log", "x"))  # propped up
     c.set(3, 1, 4, "spruce_trapdoor[facing=north,half=bottom,open=false]")  # the wheel
     c.set(-1, 3, -3, "barrel[facing=south,open=false]")
     c.set(0, 3, -3, "barrel[facing=south,open=false]")
