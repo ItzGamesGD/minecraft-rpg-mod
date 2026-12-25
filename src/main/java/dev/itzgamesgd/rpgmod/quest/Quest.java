@@ -75,12 +75,16 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
             // The npc the stage points to says it until then.
             CONDITION, new Kind(Set.of(), false, Set.of(ASK)));
 
-    /** Where the arrow points: {@code "forest_village"}, {@code {"npc": "village_guard"}} or {@code {"trail": "forest_road", "at": 270}}. */
+    /** Where the arrow points: {@code "forest_village"}, {@code {"npc": "village_guard"}}, {@code {"dungeon": "goblin_undercroft"}} or {@code {"trail": "forest_road", "at": 270}}. */
     public sealed interface Target {
         record Place(String id) implements Target {
         }
 
         record Npc(String id) implements Target {
+        }
+
+        /** The way into it. */
+        record Dungeon(String id) implements Target {
         }
 
         record Trail(String id, int at) implements Target {
@@ -153,6 +157,10 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
         if (json.has("npc")) {
             only(json, Set.of("npc"), where);
             return new Target.Npc(text(json, "npc", where));
+        }
+        if (json.has("dungeon")) {
+            only(json, Set.of("dungeon"), where);
+            return new Target.Dungeon(text(json, "dungeon", where));
         }
         only(json, Set.of("trail", "at"), where);
         if (!json.has("at")) throw new IllegalArgumentException(where + " needs at");

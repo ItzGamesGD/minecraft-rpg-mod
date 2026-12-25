@@ -4,6 +4,7 @@ import dev.itzgamesgd.rpgmod.core.event.DungeonCleared;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
+import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import dev.itzgamesgd.rpgmod.zone.ZoneModule;
 import dev.itzgamesgd.rpgmod.zone.dungeon.Dungeon;
 import dev.itzgamesgd.rpgmod.zone.dungeon.DungeonGate;
@@ -15,6 +16,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -150,5 +152,50 @@ public final class DungeonGameTests {
         ctx.assertTrue(parts.size() == DungeonGate.PARTS, "not " + parts.size() + " parts");
         parts.forEach(Entity::discard);
         ctx.succeed();
+    }
+
+    private static void clear(DungeonRun run, ServerPlayer player, GameTestHelper ctx, Runnable then) {
+        ServerLevel level = player.level();
+        int[] ticks = {0};
+        boolean[] over = {false};
+        ctx.onEachTick(() -> {
+            if (over[0] || ++ticks[0] % 5 != 0) return;
+            if (!run.won()) {
+                if (ticks[0] >= 10) stand(player, run.room());
+                run.slay(level);
+                return;
+            }
+            over[0] = true;
+            then.run();
+        });
+    }
+
+    /** Decision 0064: the main quest and the guild's request both hear of it, and somebody who was there before is not sent again. */
+    @GameTest(maxTicks = 300)
+    public void clearingItCountsForQuestAndRequest(GameTestHelper ctx) {
+        ServerPlayer player = join(ctx);
+        MinecraftServer server = ctx.getLevel().getServer();
+        String name = player.getScoreboardName();
+        PlayerProfiles.of(server).update(player.getUUID(), p -> p.withClass("swordsman"));
+        while (QuestModule.quests().current(player).filter(now -> now.quest().getPath().equals("undercroft") && now.index() == 1).isEmpty()) command(server, "rpgmod quest skip " + name);
+        while (!QuestModule.quests().requests().offers(player).contains("undercroft")) command(server, "rpgmod request new " + name);
+        ctx.assertTrue(QuestModule.quests().requests().take(player, "undercroft"), "it is taken");
+        dungeons().enter(player, ID, false);
+        clear(dungeons().run(player).orElseThrow(), player, ctx, () -> {
+            ctx.assertTrue(QuestModule.quests().requests().ready(player), "the request is done");
+            ctx.assertTrue(QuestModule.quests().current(player).orElseThrow().index() == 2, "and the quest goes on");
+            // As if the ruins had been cleared long before the quest asks for them.
+            command(server, "rpgmod quest reset " + name);
+            while (QuestModule.quests().current(player).filter(now -> now.quest().getPath().equals("undercroft") && now.index() == 1).isEmpty()) command(server, "rpgmod quest skip " + name);
+            ctx.runAfterDelay(25, () -> {
+                ctx.assertTrue(QuestModule.quests().current(player).orElseThrow().index() == 2, "whoever cleared it before only reports it");
+                leave(ctx, player);
+                ctx.succeed();
+            });
+        });
+    }
+
+    private static void command(MinecraftServer server, String command) {
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), command);
     }
 }
