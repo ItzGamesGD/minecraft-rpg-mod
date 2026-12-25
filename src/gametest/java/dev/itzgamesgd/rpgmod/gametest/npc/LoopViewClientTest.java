@@ -201,12 +201,13 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         asks("breakthrough.through");
         smith("돌파");
         weapon(1, 0);
-        String left = server.computeOnServer(s -> QuestModule.quests().objective(RpgWorldView.player(s)).map(Object::toString).orElse(""));
-        if (!left.isEmpty()) throw new AssertionError("that was the last quest, but there is " + left);
+        until(s -> QuestModule.quests().objective(RpgWorldView.player(s)).isEmpty(), "that was the last quest, but there is another objective");
     }
 
     /** The chief's quest and the last one paid the same rune: two of them merge, now that the weapon can bear it. */
     private void rune() {
+        // And one that hunting may bring as well: the window has to turn to the merged one although some are left.
+        run("rpgmod rune give @a fire_1");
         context.getInput().pressKey(InputConstants.KEY_K);
         window(StatusScreen.class);
         shot("status");
