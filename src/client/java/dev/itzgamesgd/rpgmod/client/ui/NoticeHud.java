@@ -13,6 +13,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -29,8 +30,9 @@ public final class NoticeHud implements HudElement {
     private static final int CARD_PADDING = 9;
     private static final int CARDS = 3;
     private static final int LINE = 11;
-    /** Where the game shows effects, in the same corner. */
-    private static final int EFFECTS = 54;
+    /** Below a banner, which may be as wide as to reach them, and above the skills. */
+    private static final int CARDS_TOP = BANNER_TOP + BANNER_HEIGHT + 4;
+    private static final int CARDS_BOTTOM = 42;
     private static final int COMING = 220;
     private static final int GOING = 350;
 
@@ -38,8 +40,11 @@ public final class NoticeHud implements HudElement {
     private final Deque<Notice> small = new ArrayDeque<>();
     private final List<Shown> cards = new ArrayList<>();
     private Shown banner;
+    /** Milliseconds during which news could be seen: it stands still behind a window. */
+    private long clock;
+    private long before;
 
-    /** @param since when it came, in milliseconds */
+    /** @param since when it came, by {@link #clock} */
     private record Shown(Notice notice, long since) {
         long left(long now) {
             return since + notice.ticks() * 50L - now;
@@ -67,7 +72,8 @@ public final class NoticeHud implements HudElement {
         if (!news.large()) small.add(news);
         else if (news.look() != Notice.Look.DANGER) large.add(news);
         else {
-            // What is dangerous is so now.
+            // What is dangerous is so now. What it covers comes again, unless it could be read already.
+            if (banner != null && banner.left(clock) > banner.notice.ticks() * 25L) large.addFirst(banner.notice);
             large.addFirst(news);
             banner = null;
         }
@@ -101,14 +107,26 @@ public final class NoticeHud implements HudElement {
     public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker delta) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null) return;
-        long now = Util.getMillis();
+        long millis = Util.getMillis();
+        long passed = Math.clamp(millis - before, 0, 250);
+        before = millis;
+        // Windows cover it, and the answers of a conversation do, too.
+        if (minecraft.gui.screen() != null && !(minecraft.gui.screen() instanceof ChatScreen)) return;
+        clock += passed;
+        long now = clock;
         if (banner != null && banner.left(now) <= 0) banner = null;
         if (banner == null && !large.isEmpty()) banner = new Shown(large.poll(), now);
         if (banner != null) banner(graphics, minecraft.font, banner.notice, banner.there(now));
 
         for (Iterator<Shown> all = cards.iterator(); all.hasNext(); ) if (all.next().left(now) <= 0) all.remove();
-        while (cards.size() < CARDS && !small.isEmpty()) cards.add(new Shown(small.poll(), now));
-        int y = minecraft.player.getActiveEffects().isEmpty() ? 6 : EFFECTS;
+        int end = CARDS_TOP;
+        for (Shown card : cards) end += height(minecraft.font, width(graphics), card.notice) + 4;
+        while (cards.size() < CARDS && !small.isEmpty()) {
+            end += height(minecraft.font, width(graphics), small.peek()) + 4;
+            if (!cards.isEmpty() && end > graphics.guiHeight() - CARDS_BOTTOM) break;
+            cards.add(new Shown(small.poll(), now));
+        }
+        int y = CARDS_TOP;
         for (Shown card : cards) y += card(graphics, minecraft.font, card.notice, y, card.there(now)) + 4;
     }
 
@@ -142,12 +160,22 @@ public final class NoticeHud implements HudElement {
         graphics.text(font, fits, middle - font.width(fits) / 2, y, color);
     }
 
+    private static int width(GuiGraphicsExtractor graphics) {
+        return Math.min(CARD_WIDTH, graphics.guiWidth() / 2);
+    }
+
+    private static int height(Font font, int width, Notice notice) {
+        int room = width - 2 * CARD_PADDING - 3;
+        int lines = font.split(notice.title(), room).size() + notice.lines().stream().mapToInt(line -> font.split(line, room).size()).sum();
+        return lines * LINE + (notice.lines().isEmpty() ? 0 : 2) + 2 * CARD_PADDING - 4;
+    }
+
     /** Slides in from the edge. Returns how high it is. */
     private static int card(GuiGraphicsExtractor graphics, Font font, Notice notice, int y, float there) {
-        int width = Math.min(CARD_WIDTH, graphics.guiWidth() / 2);
+        int width = width(graphics);
         List<FormattedCharSequence> title = font.split(notice.title(), width - 2 * CARD_PADDING - 3);
         List<FormattedCharSequence> lines = notice.lines().stream().flatMap(line -> font.split(line, width - 2 * CARD_PADDING - 3).stream()).toList();
-        int height = (title.size() + lines.size()) * LINE + (lines.isEmpty() ? 0 : 2) + 2 * CARD_PADDING - 4;
+        int height = height(font, width, notice);
         if (there < 0.05F) return height;
         // Quick at first.
         float still = (1 - there) * (1 - there);

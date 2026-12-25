@@ -144,7 +144,7 @@ public final class BossSites {
         quiet = 0;
         level.addFreshEntity(made);
         if (!known) {
-            for (ServerPlayer player : called) Notices.large(player, Notice.Look.DANGER, 60, made.getDisplayName());
+            for (ServerPlayer player : called) Notices.large(player, Notice.Look.DANGER, 90, made.getDisplayName());
         }
         called.forEach(p -> seen.add(p.getUUID()));
         // Behind whoever came, on both sides of the way in.

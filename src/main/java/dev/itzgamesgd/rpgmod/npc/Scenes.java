@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.npc;
 
 import com.google.gson.JsonElement;
+import dev.itzgamesgd.rpgmod.core.CombatLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RaidLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
@@ -85,18 +86,21 @@ public final class Scenes {
     /** Asked for each time: quests and combat start after the npcs do. */
     private final Supplier<Optional<StoryLookup>> story;
     private final Supplier<Optional<RaidLookup>> raids;
+    private final Supplier<Optional<CombatLookup>> combat;
     private final DataFolder<Scene> scenes = DataFolders.register("scenes", (id, json) -> Scene.parse(json), (files, problem) ->
             files.forEach((file, scene) -> scene.check(text -> problem.accept(file + " " + text))));
     private final Map<UUID, Act> acts = new HashMap<>();
     /** Set up by tests, whatever the player's quest says. */
     private final Map<UUID, Scene> staged = new HashMap<>();
 
-    Scenes(PlaceLookup places, TrailLookup trails, Speech speech, Supplier<Optional<StoryLookup>> story, Supplier<Optional<RaidLookup>> raids) {
+    Scenes(PlaceLookup places, TrailLookup trails, Speech speech, Supplier<Optional<StoryLookup>> story, Supplier<Optional<RaidLookup>> raids,
+           Supplier<Optional<CombatLookup>> combat) {
         this.places = places;
         this.trails = trails;
         this.speech = speech;
         this.story = story;
         this.raids = raids;
+        this.combat = combat;
     }
 
     void tick(MinecraftServer server) {
@@ -128,7 +132,11 @@ public final class Scenes {
     boolean touched(ServerPlayer player, Entity entity) {
         Act act = acts.get(player.getUUID());
         if (act == null || act.figure != entity) return false;
-        act.last.ifPresent(line -> speech.answer(player, act.figure, act.name(), line));
+        act.last.ifPresent(line -> {
+            // A window in the middle of a fight, perhaps from a blow gone astray, would cost health.
+            if (combat.get().filter(fights -> fights.fighting(player)).isPresent()) speech.show(player, act.figure, act.name(), line);
+            else speech.answer(player, act.figure, act.name(), line);
+        });
         return true;
     }
 

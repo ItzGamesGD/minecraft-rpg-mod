@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.npc;
 
 import dev.itzgamesgd.rpgmod.core.NpcLookup;
+import dev.itzgamesgd.rpgmod.core.CombatLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RaidLookup;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
@@ -38,7 +39,8 @@ public final class NpcModule implements RpgModule {
         Townsfolk others = new Townsfolk(places, people, words);
         npcs = people;
         townsfolk = others;
-        Scenes story = new Scenes(places, services.require(TrailLookup.class), words, () -> services.find(StoryLookup.class), () -> services.find(RaidLookup.class));
+        Scenes story = new Scenes(places, services.require(TrailLookup.class), words, () -> services.find(StoryLookup.class), () -> services.find(RaidLookup.class),
+                () -> services.find(CombatLookup.class));
         scenes = story;
         services.register(NpcLookup.class, people);
         ServerTickEvents.END_SERVER_TICK.register(server -> {

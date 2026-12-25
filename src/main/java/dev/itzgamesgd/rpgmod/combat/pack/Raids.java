@@ -100,7 +100,7 @@ final class Raids implements RaidLookup {
             sent.computeIfAbsent(player.getUUID(), id -> new ArrayList<>()).add(mob);
             level.addFreshEntity(mob);
             mob.setTarget(player);
-            if (mob instanceof Boss) Notices.large(player, Notice.Look.DANGER, 50, mob.getDisplayName());
+            if (mob instanceof Boss) Notices.large(player, Notice.Look.DANGER, 80, mob.getDisplayName());
         }
     }
 }

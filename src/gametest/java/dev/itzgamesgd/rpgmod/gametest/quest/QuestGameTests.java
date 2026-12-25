@@ -82,6 +82,11 @@ public final class QuestGameTests {
         return NpcModule.npcs().spawn(ctx.getLevel(), npc, ctx.absolutePos(STAND), 0).orElseThrow();
     }
 
+    /** Takes every material away, so that what comes next can be counted. */
+    static void emptyPouch(ServerPlayer player) {
+        Materials.ids().forEach(id -> Materials.take(player, id, Materials.count(player, id)));
+    }
+
     static int scrap(ServerPlayer player) {
         return Materials.count(player, "iron_scrap");
     }
@@ -140,7 +145,7 @@ public final class QuestGameTests {
         expect(ctx, player, "6:0", "the fifth ends the hunt");
 
         // What the goblins dropped is out of the way, so the numbers are known.
-        player.getInventory().clearContent();
+        emptyPouch(player);
         Materials.add(player, "iron_scrap", 2);
         NpcModule.npcs().talk(player, "village_farmer");
         NpcModule.npcs().answer(player, 0);

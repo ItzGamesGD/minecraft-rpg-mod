@@ -5,6 +5,7 @@ import dev.itzgamesgd.rpgmod.client.npc.DialogueScreen;
 import dev.itzgamesgd.rpgmod.client.npc.SpeechHud;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.level.hunting.KillCount;
 import dev.itzgamesgd.rpgmod.npc.NpcModule;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
@@ -45,6 +46,8 @@ public final class TownsfolkViewClientTest implements FabricClientGameTest {
             PlaceLookup.Anchor town = server.computeOnServer(s -> {
                 RpgWorldView.command(s, "time set 5000");
                 RpgWorldView.command(s, "execute as @a run rpgmod class choose swordsman");
+                // Past the story of the forest, whose people would come along and talk here.
+                QuestSkips.to(RpgWorldView.player(s), "guild_start", 0);
                 RpgWorldView.player(s).setGameMode(GameType.CREATIVE);
                 return new RpgWorld().anchor(s, "plains_town").orElseThrow();
             });

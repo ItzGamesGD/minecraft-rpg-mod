@@ -50,7 +50,7 @@ public final class RequestGameTests {
         for (int i = 0; i < 2; i++) QuestGameTests.kill(ctx, "rpgmod:coinpouch_goblin", player);
         ctx.assertTrue(requests().ready(player) && entry(player, "coin_pouches").ready(), "done, and the window shows it");
 
-        player.getInventory().clearContent();
+        QuestGameTests.emptyPouch(player);
         int before = QuestGameTests.money(ctx, player);
         ctx.assertTrue(requests().report(player), "it is reported");
         ctx.assertTrue(QuestGameTests.money(ctx, player) == before + 350 && QuestGameTests.scrap(player) == 10, "and pays 350 gold and 10 scrap, got "

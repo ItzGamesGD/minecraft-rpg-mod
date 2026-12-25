@@ -36,7 +36,8 @@ public final class RuneGameTests {
         ClassSelection.give(player, ClassSelection.current().choice().choose(server, player.getUUID(), "swordsman").kit());
         // The second tier carries every rune there is.
         GearModule.smithing().set(player, new WeaponState(1, 0, false));
-        BlockPos at = ctx.absolutePos(new BlockPos(3, 100, 3));
+        // Above every arena of the boss tests, whose bosses and walls would be in the way.
+        BlockPos at = ctx.absolutePos(new BlockPos(3, 200, 3));
         player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
         player.setNoGravity(true);
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
@@ -183,7 +184,11 @@ public final class RuneGameTests {
         Skills.current().press(player, 1);
         ctx.runAfterDelay(12, () -> {
             ctx.assertTrue(Math.abs(lost(near) - 10) < 0.01, "the burst itself, lost " + lost(near));
-            for (Mob leapt : new Mob[] {second, third}) ctx.assertTrue(Math.abs(lost(leapt) - 5) < 0.01, "half of it after a leap, lost " + lost(leapt));
+            for (Mob leapt : new Mob[] {second, third}) {
+                ctx.assertTrue(Math.abs(lost(leapt) - 5) < 0.01, "half of it after a leap, lost " + lost(second) + " and " + lost(third) + "; around are "
+                        + ctx.getLevel().getEntitiesOfClass(Mob.class, second.getBoundingBox().inflate(12)).stream()
+                                .map(mob -> mob.getType() + " " + mob.position().subtract(player.position()) + " lost " + lost(mob)).toList());
+            }
             ctx.assertTrue(lost(fourth) == 0, "two leaps and no more");
             leave(ctx, player, near, second, third, fourth);
         });

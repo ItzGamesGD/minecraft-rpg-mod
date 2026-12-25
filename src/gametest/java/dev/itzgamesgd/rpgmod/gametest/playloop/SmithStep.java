@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.gametest.playloop;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.itzgamesgd.rpgmod.client.gear.SmithingScreen;
+import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
@@ -26,7 +27,7 @@ final class SmithStep implements PlayLoopStep {
         smith(loop, "set 0");
         smith(loop, "crack");
         expect(loop, new WeaponState(0, true));
-        loop.command("execute as @a run clear @s minecraft:iron_nugget");
+        loop.server().runOnServer(s -> Materials.ids().forEach(id -> Materials.take(PlayLoop.player(s), id, Materials.count(PlayLoop.player(s), id))));
         smith(loop, "open");
         loop.client().waitForScreen(SmithingScreen.class);
         loop.shot("cracked");
