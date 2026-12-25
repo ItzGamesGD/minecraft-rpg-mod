@@ -353,7 +353,9 @@ public final class Dungeons implements DungeonLookup {
         BlockPos column = anchor.column(wakes.at().x(), wakes.at().z());
         level.getChunk(column);
         BlockPos at = ground(level, column);
-        player.stopRiding();
+        // The connection still belongs to who fell. A client that takes long to load is sent there once more, with the way
+        // the new one looks.
+        player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, anchor.yaw(wakes.yaw()), 0);
         player.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), anchor.yaw(wakes.yaw()), 0, true);
         player.resetFallDistance();
         Fades.show(player, 0, 25, 30);

@@ -420,8 +420,9 @@ public final class Defences {
         BlockPos column = place.anchor.column(place.plan.wakes().at().x(), place.plan.wakes().at().z());
         place.level.getChunk(column);
         BlockPos at = place.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
-        // The connection still belongs to who fell, so the teleport moves the new one only once the client has answered.
-        player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        // The connection still belongs to who fell: the teleport moves the new one only once the client has answered, and
+        // asks a client that takes long to load once more, with the way the new one looks.
+        player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, place.anchor.yaw(place.plan.wakes().yaw()), 0);
         player.teleportTo(place.level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), place.anchor.yaw(place.plan.wakes().yaw()), 0, true);
         player.resetFallDistance();
         Fades.show(player, 0, 20, LIGHTENS);
