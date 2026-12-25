@@ -39,7 +39,6 @@ public final class RequestScreen extends RpgScreen<RequestsView> {
     @Override
     protected void drawContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         int width = panelWidth - 2 * PADDING;
-        // The buttons stand beside the rows: what is drawn here lies over them.
         int row = width - BUTTON - 6;
         int room = row - 14;
         for (int i = 0; i < values().offers().size(); i++) {

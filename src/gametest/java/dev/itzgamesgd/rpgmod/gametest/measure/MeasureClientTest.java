@@ -49,9 +49,10 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * (or only {@code -Drpgmod.measure.level}), trading blows
  * or parrying. {@code -Drpgmod.measure=road}: from the glade to the capital in {@code -Drpgmod.measure.minutes}
  * (default 20; 0 walks straight there), and what it earned on the way. {@code -Drpgmod.measure=boss}: whether it beats
- * the bandit chief (or {@code -Drpgmod.measure.boss=goblin_leader}), once for each {@code <weapon level>:<skill>[:<men>[:<potions>[:<level>]]]} of {@code -Drpgmod.measure.fights}; so many
+ * the bandit chief (or {@code -Drpgmod.measure.boss=goblin_leader}), once for each {@code <weapon level>:<skill>[:<men>[:<potions>[:<level>[:<pace>]]]]} of {@code -Drpgmod.measure.fights}; so many
  * men at the start, and as many as the file says in the second phase. Skill is how many
- * percent of the attacks it answers in time; with 0 it only trades blows, with -1 it stands still (decision 0038).
+ * percent of the attacks it answers in time; with 0 it only trades blows, with -1 it stands still (decision 0038). Pace is how many blows it
+ * strikes for every hundred it could: people strike about half as often as the bot (decision 0064).
  * {@code -Drpgmod.measure=play}: what a player of a certain strength gets out of the goblin hunting ground and how the
  * dungeon goes, with skills and parries, for each {@code hunt/<player>/<minutes>}, {@code dungeon/<player>} and {@code hold/<player>} of
  * {@code -Drpgmod.measure.runs}; a player is {@code <level>:<tier>:<weapon level>:<rune or ->}, tiers counted from 0 (decision 0056).
@@ -190,7 +191,7 @@ public final class MeasureClientTest implements FabricClientGameTest {
                 server.runOnServer(s -> HuntMeasure.spend(RpgWorldView.player(s)));
                 HuntMeasure.noWindow(context);
                 bossFight(Integer.parseInt(fight[0]), Integer.parseInt(fight[1]), fight.length > 2 ? Integer.parseInt(fight[2]) : 0,
-                        fight.length > 3 ? Integer.parseInt(fight[3]) : 0, new Random(i));
+                        fight.length > 3 ? Integer.parseInt(fight[3]) : 0, fight.length > 5 ? Integer.parseInt(fight[5]) : 100, new Random(i));
             }
         });
     }
@@ -199,7 +200,10 @@ public final class MeasureClientTest implements FabricClientGameTest {
     private ItemStack potion = ItemStack.EMPTY;
 
     /** @param potions how many it carries; it drinks once it is down to two fifths and no blow is on its way */
-    private void bossFight(int level, int skill, int men, int potions, Random luck) {
+    private void bossFight(int level, int skill, int men, int potions, int pace, Random luck) {
+        // A sword is ready again after this many ticks.
+        int rest = Math.round(13 * (100F / pace - 1));
+        long mayStrike = 0;
         Boss boss = server.computeOnServer(s -> {
             RpgWorldView.command(s, "kill @e[type=!minecraft:player]");
             ServerPlayer player = RpgWorldView.player(s);
@@ -255,8 +259,10 @@ public final class MeasureClientTest implements FabricClientGameTest {
                 face(near.targetX, near.targetY, near.targetZ, near);
                 walk(near.targetDistance > 2.4);
                 if (near.winding && luck.nextInt(100) < skill / 6) context.getInput().pressKey(InputConstants.KEY_R);
-                if (near.targetDistance < 2.9 && near.charge >= 1) context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
-                else context.waitTick();
+                if (near.targetDistance < 2.9 && near.charge >= 1 && near.time >= mayStrike) {
+                    context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+                    if (pace < 100) mayStrike = near.time + 13 + rest;
+                } else context.waitTick();
                 continue;
             }
             if (left > 0 && health <= most * 0.4 && now.into < 0 && !now.groggy) {
@@ -286,14 +292,18 @@ public final class MeasureClientTest implements FabricClientGameTest {
                 continue;
             }
             walk(distance > 2.4);
-            if (distance < 3 && until > 10 && (now.dash || now.area)) {
+            if (distance < 3 && until > 10 && (now.dash || now.area) && view.time >= mayStrike) {
+                mayStrike = view.time + rest;
                 context.getInput().pressKey(now.dash ? InputConstants.KEY_Z : InputConstants.KEY_X);
                 context.waitTicks(4);
-            } else if (distance < 3 && view.charge >= 1 && (until > 8 || skill == 0)) context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            } else if (distance < 3 && view.charge >= 1 && (until > 8 || skill == 0) && view.time >= mayStrike) {
+                context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+                if (pace < 100) mayStrike = view.time + 13 + rest;
+            }
             else context.waitTick();
         }
         walk(false);
-        System.out.printf("RPG_MEASURE boss +%d skill %d: %s after %.1f s, %.0f of %.0f health left to it, %.1f damage taken, down %d times, %d of %d potions drunk%n", level, skill,
+        System.out.printf("RPG_MEASURE boss +%d skill %d pace %d: %s after %.1f s, %.0f of %.0f health left to it, %.1f damage taken, down %d times, %d of %d potions drunk%n", level, skill, pace,
                 !now.alive ? "won" : health <= 0 ? "lost" : "undecided", (view.time - from) / 20.0, now.health, Bosses.plan(Bosses.type(BOSS)).health(), hurt, downs, potions - left, potions);
         if (health > 0) return;
         context.waitFor(c -> c.gui.screen() != null);

@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.zone;
 
 import dev.itzgamesgd.rpgmod.core.CombatLookup;
+import dev.itzgamesgd.rpgmod.core.DungeonLookup;
 import dev.itzgamesgd.rpgmod.core.NpcLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RegionLookup;
@@ -124,6 +125,7 @@ public final class ZoneModule implements RpgModule {
         // Combat starts later than this.
         Dungeons all = new Dungeons(world, () -> services.find(CombatLookup.class));
         dungeons = all;
+        services.register(DungeonLookup.class, all);
         ServerTickEvents.END_SERVER_TICK.register(all::tick);
         ServerEntityEvents.ENTITY_LOAD.register(all::loaded);
         ServerPlayConnectionEvents.JOIN.register((listener, sender, server) -> all.joined(listener.getPlayer()));
