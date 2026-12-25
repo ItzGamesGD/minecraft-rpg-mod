@@ -14,6 +14,7 @@ import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.npc.RpgWorldView;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
@@ -82,7 +83,11 @@ final class HuntMeasure {
             command("execute as @a run rpgmod class choose swordsman");
             command("rpgmod moves unlock @a[limit=1]");
             command("gamerule keep_inventory true");
-            server.runOnServer(s -> RpgWorldView.player(s).setGameMode(GameType.SURVIVAL));
+            // Past the first quest, or its goblins would come after the bot.
+            server.runOnServer(s -> {
+                QuestSkips.to(RpgWorldView.player(s), "guild_start", 3);
+                RpgWorldView.player(s).setGameMode(GameType.SURVIVAL);
+            });
             PlaceLookup.Anchor ground = server.computeOnServer(s -> new RpgWorld().anchor(s, "forest_hunting").orElseThrow());
             to(ground.column(8, 38));
             context.waitTicks(200);

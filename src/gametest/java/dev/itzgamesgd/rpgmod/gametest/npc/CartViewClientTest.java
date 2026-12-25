@@ -67,7 +67,7 @@ public final class CartViewClientTest implements FabricClientGameTest {
             server.runOnServer(s -> {
                 for (String command : new String[] {"time set 6000", "weather clear", "execute as @a run rpgmod class choose swordsman", "rpgmod level set @a " + (part.equals("hideout") ? 8 : 7)}) RpgWorldView.command(s, command);
                 QuestSkips.to(player(s), "merchant_road", part.equals("hideout") ? 4 : 0);
-                GearModule.smithing().set(player(s), new WeaponState(5, false));
+                GearModule.smithing().set(player(s), new WeaponState(6, false));
                 player(s).setGameMode(GameType.SURVIVAL);
             });
             // The news of all that was skipped, one after the other.
@@ -265,7 +265,7 @@ public final class CartViewClientTest implements FabricClientGameTest {
     // ---- the hideout
 
     private void hideout() {
-        server.runOnServer(s -> GearModule.smithing().set(player(s), new WeaponState(6, false)));
+        server.runOnServer(s -> GearModule.smithing().set(player(s), new WeaponState(7, false)));
         until("the splinters are next", 100, () -> stage().equals("merchant_road 5"));
         BlockPos begins = road(616);
         PlaceLookup.Anchor place = anchor("forest_hideout");
