@@ -453,10 +453,9 @@ def field(c, x, y, w, h):
     c.put(e >= 1, "wood", 0, np.where(dark, 0, 0.9 + (noise(c.w, c.h, 41, 3) > 0.7) * 0.5))
 
 
-def inventory():
-    """The window of one's own belongings: a sheet of 256 with the window in its corner and every slot where the game has it."""
+def window(w, h):
+    """A sheet of 256 with an empty window in its corner, as the game keeps them."""
     c = Canvas(256, 256)
-    w, h = 176, 166
     e = np.floor(np.minimum.reduce([c.x, c.y, w - c.x, h - c.y]))
     lit = c.x * h + c.y * w < w * h
     cloth(c, e >= 0)
@@ -471,21 +470,55 @@ def inventory():
             d = disc(c, x, y, 3.7)
             c.put(d <= 1, "metal", dome(d, 1.5), 3)
             gem(c, x, y, 1.9)
-    for i in range(4):
-        field(c, 7, 7 + 18 * i, 18, 18)
+    return c
+
+
+def slots(c, x, y, columns, rows):
+    for row in range(rows):
+        for i in range(columns):
+            field(c, x + 18 * i, y + 18 * row, 18, 18)
+
+
+def belongings(c, y):
+    """The player's own slots, which every window has at its bottom."""
+    slots(c, 7, y, 9, 3)
+    slots(c, 7, y + 58, 9, 1)
+
+
+def makes(c, x, y):
+    """An arrow from the parts to what they make."""
+    x, y = c.x - x, np.abs(c.y - y)
+    c.put((x > -1) & (x < 17.4) & (y < np.where(x < 8, 2.6, 17.4 - x)), "metal", 0, 0)
+    return (x > 0) & (x < 16) & (y < np.where(x < 9, 1.6, 16 - x))
+
+
+def inventory():
+    """The window of one's own belongings, with every slot where the game has it."""
+    c = window(176, 166)
+    slots(c, 7, 7, 1, 4)
     field(c, 25, 7, 51, 72)
     field(c, 76, 61, 18, 18)
-    for i in range(4):
-        field(c, 97 + 18 * (i % 2), 17 + 18 * (i // 2), 18, 18)
+    slots(c, 97, 17, 2, 2)
     field(c, 153, 27, 18, 18)
-    # From the parts to what they make.
-    x, y = c.x - 134, np.abs(c.y - 36)
-    inside = (x > 0) & (x < 16) & (y < np.where(x < 9, 1.6, 16 - x))
-    c.put((x > -1) & (x < 17.4) & (y < np.where(x < 8, 2.6, 17.4 - x)), "metal", 0, 0)
-    c.put(inside, "metal", 0, np.where(c.y < 36, 4, 2.6))
-    for row in range(4):
-        for i in range(9):
-            field(c, 7 + 18 * i, 141 if row == 3 else 83 + 18 * row, 18, 18)
+    c.put(makes(c, 134, 36), "metal", 0, np.where(c.y < 36, 4, 2.6))
+    belongings(c, 83)
+    return c
+
+
+def chest():
+    """Six rows. For fewer the game leaves out some between the upper part and the lower one, which begins at 126."""
+    c = window(176, 222)
+    slots(c, 7, 17, 9, 6)
+    belongings(c, 138)
+    return c
+
+
+def crafting_table():
+    c = window(176, 166)
+    slots(c, 29, 16, 3, 3)
+    field(c, 119, 30, 26, 26)
+    c.put(makes(c, 94, 43), "metal", 0, np.where(c.y < 43, 4, 2.6))
+    belongings(c, 83)
     return c
 
 
@@ -526,6 +559,8 @@ GAME_PIECES = {
     "sprites/hud/hotbar_offhand_left": lambda: hotbar_offhand(True),
     "sprites/hud/hotbar_offhand_right": lambda: hotbar_offhand(False),
     "container/inventory": inventory,
+    "container/generic_54": chest,
+    "container/crafting_table": crafting_table,
 }
 
 

@@ -70,6 +70,7 @@
       "dev.itzgamesgd.rpgmod.gametest.npc.TierViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.SkillViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.TechniqueViewClientTest",
+      "dev.itzgamesgd.rpgmod.gametest.npc.ContainerViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.StatusViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.measure.MeasureClientTest",
       "dev.itzgamesgd.rpgmod.gametest.world.RoomViewClientTest"
