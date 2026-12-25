@@ -397,7 +397,7 @@
   "weapon.rpgmod.crude": "조잡한 %s",
   "weapon.rpgmod.plain": "평범한 %s",
   "message.rpgmod.smith.locked": "아직 돌파할 수 없습니다.",
-  "message.rpgmod.smith.chief_first": "산적 두목을 쓰러뜨려야 돌파할 수 있습니다.",
+  "message.rpgmod.smith.ruins_first": "지하 유적을 조사한 뒤에 돌파할 수 있습니다.",
   "screen.rpgmod.smithing.break_through": "돌파",
   "screen.rpgmod.smithing.runes": "돌파하면 %s등급 룬까지 쓸 수 있습니다.",
   "message.rpgmod.rune.too_high": "무기를 돌파해야 쓸 수 있는 등급입니다.",

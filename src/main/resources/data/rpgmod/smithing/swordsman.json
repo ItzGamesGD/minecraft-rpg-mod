@@ -19,8 +19,8 @@
         { "attack": 14, "money": { "gold": 1200 }, "materials": { "iron_scrap": 120, "steel": 30 } }
       ],
       "breakthrough": {
-        "when": { "type": "rpgmod:unlocked", "unlock": "bandit_chief_down" },
-        "message": "message.rpgmod.smith.chief_first",
+        "when": { "type": "rpgmod:quest_finished", "quest": "undercroft" },
+        "message": "message.rpgmod.smith.ruins_first",
         "money": { "gold": 1500 },
         "materials": { "steel": 50 }
       }

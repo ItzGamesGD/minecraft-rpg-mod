@@ -397,7 +397,7 @@
   "weapon.rpgmod.crude": "Crude %s",
   "weapon.rpgmod.plain": "Plain %s",
   "message.rpgmod.smith.locked": "The breakthrough is not open yet.",
-  "message.rpgmod.smith.chief_first": "Beat the bandit chief first to break through.",
+  "message.rpgmod.smith.ruins_first": "Look into the ruins first to break through.",
   "screen.rpgmod.smithing.break_through": "Break through",
   "screen.rpgmod.smithing.runes": "Then it carries runes up to grade %s.",
   "message.rpgmod.rune.too_high": "The weapon has to break through first.",
