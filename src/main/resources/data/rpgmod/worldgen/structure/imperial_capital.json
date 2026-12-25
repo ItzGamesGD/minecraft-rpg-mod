@@ -9,12 +9,12 @@
   ],
   "min": [
     -93,
-    -3,
+    -4,
     -93
   ],
   "size": [
     187,
-    55,
+    56,
     187
   ],
   "parts": [
@@ -22,7 +22,7 @@
       "template": "rpgmod:site/imperial_capital/0_0",
       "offset": [
         -93,
-        -3,
+        -4,
         -93
       ]
     },
@@ -30,7 +30,7 @@
       "template": "rpgmod:site/imperial_capital/0_1",
       "offset": [
         -93,
-        -3,
+        -4,
         -45
       ]
     },
@@ -38,7 +38,7 @@
       "template": "rpgmod:site/imperial_capital/0_2",
       "offset": [
         -93,
-        -3,
+        -4,
         3
       ]
     },
@@ -46,7 +46,7 @@
       "template": "rpgmod:site/imperial_capital/0_3",
       "offset": [
         -93,
-        -3,
+        -4,
         51
       ]
     },
@@ -54,7 +54,7 @@
       "template": "rpgmod:site/imperial_capital/1_0",
       "offset": [
         -45,
-        -3,
+        -4,
         -93
       ]
     },
@@ -62,7 +62,7 @@
       "template": "rpgmod:site/imperial_capital/1_1",
       "offset": [
         -45,
-        -3,
+        -4,
         -45
       ]
     },
@@ -70,7 +70,7 @@
       "template": "rpgmod:site/imperial_capital/1_2",
       "offset": [
         -45,
-        -3,
+        -4,
         3
       ]
     },
@@ -78,7 +78,7 @@
       "template": "rpgmod:site/imperial_capital/1_3",
       "offset": [
         -45,
-        -3,
+        -4,
         51
       ]
     },
@@ -86,7 +86,7 @@
       "template": "rpgmod:site/imperial_capital/2_0",
       "offset": [
         3,
-        -3,
+        -4,
         -93
       ]
     },
@@ -94,7 +94,7 @@
       "template": "rpgmod:site/imperial_capital/2_1",
       "offset": [
         3,
-        -3,
+        -4,
         -45
       ]
     },
@@ -102,7 +102,7 @@
       "template": "rpgmod:site/imperial_capital/2_2",
       "offset": [
         3,
-        -3,
+        -4,
         3
       ]
     },
@@ -110,7 +110,7 @@
       "template": "rpgmod:site/imperial_capital/2_3",
       "offset": [
         3,
-        -3,
+        -4,
         51
       ]
     },
@@ -118,7 +118,7 @@
       "template": "rpgmod:site/imperial_capital/3_0",
       "offset": [
         51,
-        -3,
+        -4,
         -93
       ]
     },
@@ -126,7 +126,7 @@
       "template": "rpgmod:site/imperial_capital/3_1",
       "offset": [
         51,
-        -3,
+        -4,
         -45
       ]
     },
@@ -134,7 +134,7 @@
       "template": "rpgmod:site/imperial_capital/3_2",
       "offset": [
         51,
-        -3,
+        -4,
         3
       ]
     },
@@ -142,7 +142,7 @@
       "template": "rpgmod:site/imperial_capital/3_3",
       "offset": [
         51,
-        -3,
+        -4,
         51
       ]
     }
@@ -151,7 +151,7 @@
     "template": "rpgmod:site/imperial_capital/foundation",
     "offset": [
       -93,
-      -4,
+      -5,
       -93
     ],
     "block": "minecraft:cobblestone"
