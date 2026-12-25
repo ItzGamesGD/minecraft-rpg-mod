@@ -171,7 +171,8 @@ public final class Scenes {
         private int partAt;
         private int goesAt;
         private List<String> lines = List.of();
-        private boolean over;
+        /** Whether all of them are said, as if there are none. */
+        private boolean over = true;
         private int next;
         private int speakAt;
         private Optional<Component> last = Optional.empty();
@@ -381,7 +382,7 @@ public final class Scenes {
                 figure.setYHeadRot(figure.getYRot());
             } else {
                 stand(player, false);
-                if (there && !over && lines != scene.there()) say(scene.there(), false, now);
+                if (there && over && lines != scene.there()) say(scene.there(), false, now);
             }
         }
 
