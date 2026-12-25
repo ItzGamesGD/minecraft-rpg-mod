@@ -168,7 +168,7 @@ public final class Scenes {
         private Figure figure;
         private String person = "";
         /** Where the figure is about to step, and how far along the road it is if it leads. */
-        private final List<Vec3> way = new ArrayList<>();
+        private final Walker way = new Walker();
         private boolean there;
         private boolean waits;
         /** Where they turned up, or empty once their pursuers have come from there. */
@@ -187,7 +187,7 @@ public final class Scenes {
         private void vanish() {
             if (figure != null) figure.discard();
             figure = null;
-            way.clear();
+            way.stop();
             there = false;
             waits = false;
             looked = 0;
@@ -198,7 +198,7 @@ public final class Scenes {
             boolean same = scene != null && person.equals(scene.person());
             this.id = id;
             this.scene = scene;
-            way.clear();
+            way.stop();
             waits = false;
             cameFrom = Optional.empty();
             partAt = now + 200;
@@ -329,13 +329,13 @@ public final class Scenes {
             double away = figure.distanceTo(player);
             if (!there && away < 4) {
                 there = true;
-                way.clear();
+                way.stop();
                 say(scene.there(), false, now);
                 hide(player);
             }
             if (plans && !there) plan(player.position());
-            if (plans && there && way.isEmpty() && away > 12) hide(player);
-            if (!walk(there && away >= 16 ? HURRY : RUN)) stand(player, there && !pursuers(player).isEmpty());
+            if (plans && there && way.idle() && away > 12) hide(player);
+            if (!way.walk(figure, there && away >= 16 ? HURRY : RUN)) stand(player, there && !pursuers(player).isEmpty());
         }
 
         /** Behind the player, seen from whoever is after them. */
@@ -355,7 +355,7 @@ public final class Scenes {
                 boolean danger = behind > -3 && !level.getEntitiesOfClass(LivingEntity.class, figure.getBoundingBox().inflate(DANGER, 6, DANGER),
                         e -> e instanceof Enemy && e.isAlive()).isEmpty();
                 waits = danger || behind > 0 && away > (waits ? CLOSE : BEHIND);
-                if (waits) way.clear();
+                if (waits) way.stop();
                 if (danger) say(scene.danger(), false, now);
                 // What they have to say comes before calling the player.
                 else if (waits && (over || lines != scene.moving())) say(scene.waiting(), true, now);
@@ -363,8 +363,8 @@ public final class Scenes {
                     if (at + 2 >= lead.to()) {
                         there = true;
                         say(scene.there(), false, now);
-                    } else if (way.size() < 3) {
-                        way.clear();
+                    } else if (way.left() < 3) {
+                        way.stop();
                         List<Vec3> road = new ArrayList<>();
                         for (int step = at + 3; step <= Math.min(at + 9, lead.to()); step += 2) {
                             trails.column(level.getServer(), lead.trail(), step, 0).flatMap(column -> Ground.at(level, column, figure.getY())).ifPresent(road::add);
@@ -374,22 +374,22 @@ public final class Scenes {
                     }
                 }
             }
-            if (!walk(away < BEHIND && !waits ? RUN : HURRY)) stand(player, waits && lines == scene.danger());
+            if (!way.walk(figure, away < BEHIND && !waits ? RUN : HURRY)) stand(player, waits && lines == scene.danger());
         }
 
         private void goTo(ServerPlayer player, Scene.Move.Go go, boolean plans, int now) {
-            if (plans && !there && way.isEmpty()) {
+            if (plans && !there && way.idle()) {
                 Vec3 to = places.anchor(player.level().getServer(), go.place()).flatMap(at -> Ground.at(player.level(), at.column(go.at().x(), go.at().z()), figure.getY())).orElse(null);
                 if (to != null && figure.position().distanceTo(to) < 1.5) {
                     there = true;
                 } else if (to != null) {
                     plan(to);
                     // Nowhere to go from here. They are there the next time the player looks.
-                    if (way.isEmpty() && !Ground.sees(player, figure.position())) vanish();
+                    if (way.idle() && !Ground.sees(player, figure.position())) vanish();
                     if (figure == null) return;
                 }
             }
-            if (walk(HURRY)) return;
+            if (way.walk(figure, HURRY)) return;
             if (there && figure.distanceTo(player) > 6) {
                 figure.setYRot(Mth.approachDegrees(figure.getYRot(), yaw(player, go), 15));
                 figure.setYHeadRot(figure.getYRot());
@@ -404,35 +404,7 @@ public final class Scenes {
         }
 
         private void plan(Vec3 to) {
-            way.clear();
-            way.addAll(Ground.way((ServerLevel) figure.level(), figure.position(), to).steps());
-        }
-
-        /** One tick along the way. False if there is none left. */
-        private boolean walk(double speed) {
-            if (way.isEmpty()) return false;
-            Vec3 at = figure.position();
-            double left = speed;
-            double height = at.y;
-            while (!way.isEmpty() && left > 0) {
-                Vec3 to = way.getFirst();
-                double flat = Math.hypot(to.x - at.x, to.z - at.z);
-                height = to.y;
-                if (flat <= left) {
-                    way.removeFirst();
-                    at = to;
-                    left -= Math.max(flat, 0.001);
-                } else {
-                    at = at.add((to.x - at.x) / flat * left, 0, (to.z - at.z) / flat * left);
-                    left = 0;
-                }
-            }
-            double y = height > figure.getY() ? Math.min(height, figure.getY() + 0.35) : Math.max(height, figure.getY() - 0.45);
-            float facing = Mth.approachDegrees(figure.getYRot(), Figures.toward(figure, at.x, at.z), 25);
-            figure.setPose(Pose.STANDING);
-            figure.snapTo(at.x, y, at.z, facing, 0);
-            figure.setYHeadRot(facing);
-            return true;
+            way.go(figure, to);
         }
 
         private void stand(ServerPlayer player, boolean cowers) {

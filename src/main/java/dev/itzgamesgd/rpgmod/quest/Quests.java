@@ -14,7 +14,9 @@ import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.event.Ambushed;
 import dev.itzgamesgd.rpgmod.core.event.BossFightLost;
+import dev.itzgamesgd.rpgmod.core.event.Defended;
 import dev.itzgamesgd.rpgmod.core.event.DungeonCleared;
+import dev.itzgamesgd.rpgmod.core.event.DungeonLost;
 import dev.itzgamesgd.rpgmod.core.event.MobKilled;
 import dev.itzgamesgd.rpgmod.core.event.PlaceEntered;
 import dev.itzgamesgd.rpgmod.core.event.RegionEntered;
@@ -110,8 +112,13 @@ public final class Quests implements StoryLookup {
         RpgEvents.listen(DungeonCleared.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.DUNGEON_CLEARED, "dungeon", e.dungeon())));
         RpgEvents.listen(SceneBegun.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.SCENE_BEGUN, "scene", e.scene())));
         RpgEvents.listen(Ambushed.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.AMBUSHED, "ambush", e.ambush())));
+        RpgEvents.listen(DungeonLost.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.DUNGEON_LOST, "dungeon", e.dungeon())));
+        RpgEvents.listen(Defended.class, e -> {
+            if (e.held()) happened(e.player(), stage -> isWatch(stage, e));
+            else lost(e.player(), stage -> isWatch(stage, e));
+        });
         RpgEvents.listen(MobKilled.class, e -> happened(e.player(), stage -> stage.event().equals(Quest.MOB_KILLED) && is(e.mob(), stage.match().get("mob"))));
-        RpgEvents.listen(BossFightLost.class, e -> lost(e.player(), e.boss()));
+        RpgEvents.listen(BossFightLost.class, e -> lost(e.player(), stage -> stage.event().equals(Quest.MOB_KILLED) && is(e.boss(), stage.match().get("mob"))));
         Talks.register(new QuestTalk());
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTickCount() % SHOW_EVERY_TICKS == 0) server.getPlayerList().getPlayers().forEach(player -> {
@@ -154,6 +161,8 @@ public final class Quests implements StoryLookup {
         String dungeon = stage.match().get("dungeon");
         if (dungeon != null && !DataFolders.has("dungeons", RpgIds.id(dungeon))) problem.accept("waits for unknown dungeon " + dungeon);
         stage.scene().filter(scene -> !DataFolders.has("scenes", RpgIds.id(scene))).ifPresent(scene -> problem.accept("names unknown scene " + scene));
+        String defence = stage.match().get("defence");
+        if (defence != null && !DataFolders.has("defences", RpgIds.id(defence))) problem.accept("waits for unknown defence " + defence);
         String ambush = stage.match().get("ambush");
         if (ambush != null && !DataFolders.has("ambushes", RpgIds.id(ambush))) problem.accept("waits for unknown ambush " + ambush);
         if (stage.target() instanceof Quest.Target.Find(String at) && !DataFolders.has("finds", RpgIds.id(at))) problem.accept("points to unknown find " + at);
@@ -223,12 +232,11 @@ public final class Quests implements StoryLookup {
         }
     }
 
-    /** Ends a stage whose condition holds, or that sends the player into a dungeon they have been through before. */
+    /** Ends a stage whose condition holds. */
     private void conditionMet(ServerPlayer player) {
         Current now = current(player).orElse(null);
         if (now == null || profiles(player).get(player.getUUID()).classId().isEmpty()) return;
-        String dungeon = now.stage().event().equals(Quest.DUNGEON_CLEARED) ? now.stage().match().get("dungeon") : null;
-        if (now.stage().when().filter(when -> when.test(player)).isPresent() || dungeon != null && dungeons.cleared(player, dungeon) >= now.stage().count()) complete(player, now);
+        if (now.stage().when().filter(when -> when.test(player)).isPresent()) complete(player, now);
     }
 
     /** Someone who has more to say goes on by themselves, once the player has closed what they were at. */
@@ -253,11 +261,18 @@ public final class Quests implements StoryLookup {
         return true;
     }
 
+    private static boolean isWatch(Quest.Stage stage, Defended e) {
+        return stage.waitsFor(Quest.DEFENDED, "defence", e.defence()) && night(stage) == e.night();
+    }
+
+    private static int night(Quest.Stage stage) {
+        return Integer.parseInt(stage.match().get("night"));
+    }
+
     /** A fight the stage waits for was lost: from now on it asks to try again. */
-    private void lost(ServerPlayer player, Mob boss) {
+    private void lost(ServerPlayer player, Predicate<Quest.Stage> waited) {
         Current now = current(player).orElse(null);
-        if (now == null || now.tried() || now.stage().again().isEmpty() || !now.stage().event().equals(Quest.MOB_KILLED)
-                || !is(boss, now.stage().match().get("mob"))) return;
+        if (now == null || now.tried() || now.stage().again().isEmpty() || !waited.test(now.stage())) return;
         profiles(player).update(player.getUUID(), p -> with(p, now.quest(), new Progress(now.index(), now.count(), false, true)));
         show(player);
     }
@@ -337,6 +352,26 @@ public final class Quests implements StoryLookup {
         return begun(player) ? current(player).map(now -> now.stage().match().get("ambush")) : Optional.empty();
     }
 
+    @Override
+    public Optional<String> losesIn(ServerPlayer player) {
+        // Asked for while they are in there.
+        return current(player).map(Current::stage).filter(stage -> stage.event().equals(Quest.DUNGEON_LOST)).map(stage -> stage.match().get("dungeon"));
+    }
+
+    @Override
+    public Optional<Watch> watch(ServerPlayer player) {
+        Current now = begun(player) ? current(player).orElse(null) : null;
+        if (now == null) return Optional.empty();
+        List<Quest.Stage> stages = quests.get(now.quest()).orElseThrow().stages();
+        Quest.Stage found = null;
+        for (int i = 0; i < stages.size(); i++) {
+            if (!stages.get(i).event().equals(Quest.DEFENDED)) continue;
+            found = stages.get(i);
+            if (i >= now.index()) break;
+        }
+        return Optional.ofNullable(found).map(stage -> new Watch(stage.match().get("defence"), night(stage), stage == now.stage()));
+    }
+
     /** Brings the screen up to date. */
     private void show(ServerPlayer player) {
         MinecraftServer server = player.level().getServer();
@@ -359,6 +394,8 @@ public final class Quests implements StoryLookup {
 
     /** Where what the stage wants killed is, rather than a spot on the road near it (decision 0043). */
     private Optional<BlockPos> hunted(ServerPlayer player, Quest.Stage stage, BlockPos spot) {
+        // Of those who come in the night, whoever they are, the nearest.
+        if (stage.event().equals(Quest.DEFENDED)) return hunts.get().flatMap(lookup -> lookup.nearest(player, type -> true, spot, 0));
         if (!stage.event().equals(Quest.MOB_KILLED)) return Optional.empty();
         return hunts.get().flatMap(lookup -> lookup.nearest(player, type -> is(type, stage.match().get("mob")), spot, HUNT_AROUND));
     }

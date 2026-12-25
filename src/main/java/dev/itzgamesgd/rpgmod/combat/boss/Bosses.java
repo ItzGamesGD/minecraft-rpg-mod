@@ -49,7 +49,7 @@ public final class Bosses {
     }
 
     /** A blow no guard can turn aside; the tag {@code bypasses_shield} says so. */
-    static final ResourceKey<DamageType> HEAVY_BLOW = ResourceKey.create(Registries.DAMAGE_TYPE, RpgIds.id("heavy_blow"));
+    public static final ResourceKey<DamageType> HEAVY_BLOW = ResourceKey.create(Registries.DAMAGE_TYPE, RpgIds.id("heavy_blow"));
 
     private static final Map<Kind, EntityType<Boss>> TYPES = new EnumMap<>(Kind.class);
     private static DataFolder<BossPlan> plans;

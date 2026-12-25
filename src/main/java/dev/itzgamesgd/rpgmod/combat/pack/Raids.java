@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -41,6 +42,8 @@ final class Raids implements RaidLookup {
     private static final int EVERY_TICKS = 20;
     private static final int STROLL = 6;
     private static final double HORN = 12;
+    /** Those who storm a place may be at its other end. */
+    private static final int STORMS = 160;
 
     private final Map<UUID, List<Mob>> sent = new HashMap<>();
     private final List<Entity> strays = new ArrayList<>();
@@ -65,7 +68,7 @@ final class Raids implements RaidLookup {
         sent.entrySet().removeIf(entry -> {
             ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
             entry.getValue().removeIf(mob -> {
-                boolean left = player == null || player.level() != mob.level() || player.distanceTo(mob) > PackKeeper.LEAVES;
+                boolean left = player == null || player.level() != mob.level() || player.distanceTo(mob) > (mob instanceof Goblin goblin && goblin.storms() ? STORMS : PackKeeper.LEAVES);
                 if (left && mob instanceof Boss boss) boss.leave();
                 else if (left) mob.discard();
                 // Someone who ran from it is followed: a boss fights around its home.
@@ -97,6 +100,16 @@ final class Raids implements RaidLookup {
         // Heard from that side, however far off it is.
         Vec3 horn = player.getEyePosition().add(from.subtract(player.position()).normalize().scale(HORN));
         player.connection.send(new ClientboundSoundPacket(SoundEvents.RAID_HORN, SoundSource.HOSTILE, horn.x, horn.y, horn.z, 2, 1, player.getRandom().nextLong()));
+    }
+
+    @Override
+    public List<Mob> join(ServerPlayer player, List<Identifier> mobs, Vec3 from, Vec3 to) {
+        return come(player, mobs, from, to, true);
+    }
+
+    @Override
+    public void callOff(ServerPlayer player) {
+        Optional.ofNullable(sent.remove(player.getUUID())).ifPresent(mobs -> mobs.forEach(Entity::discard));
     }
 
     /** Puts them into the world on their way there, to stay around it. */

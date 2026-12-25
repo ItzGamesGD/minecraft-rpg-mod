@@ -67,6 +67,12 @@ class TownsfolkFilesTest {
         for (Scene scene : SceneFilesTest.scenes().values()) {
             Stream.of(scene.moving(), scene.waiting(), scene.danger(), scene.there()).flatMap(List::stream).forEach(line -> lines.put(line, ""));
         }
+        try (Stream<Path> defences = Files.list(DATA.resolve("defences"))) {
+            for (Path defence : defences.toList()) {
+                read(defence).getAsJsonObject().getAsJsonObject("people").entrySet().forEach(person -> collect(person.getValue().getAsJsonObject(), lines));
+            }
+        }
+        for (Defence defence : DefenceFilesTest.defences().values()) DefenceFilesTest.calls(defence).forEach(line -> lines.put(line, ""));
         return lines;
     }
 

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /** Decisions 0021 and 0051: what a smithing file says, and what is refused. */
@@ -20,6 +22,15 @@ class SmithingTrackTest {
     private static final Path RESOURCES = Path.of("src/main/resources");
     private static final String COST = "\"money\": {\"gold\": 5}, \"materials\": {\"iron_scrap\": 2}";
     private static final String WAY = ", \"breakthrough\": {" + COST + "}";
+
+    /** The quests bring it along in the game. */
+    @BeforeAll
+    static void conditions() {
+        Rules.condition("rpgmod:quest_finished", fields -> {
+            fields.text("quest");
+            return player -> false;
+        });
+    }
 
     private static SmithingTrack parse(String json) {
         return SmithingTrack.parse(JsonParser.parseString(json));

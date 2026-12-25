@@ -5,12 +5,16 @@ import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
 import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
+import dev.itzgamesgd.rpgmod.gear.GearModule;
+import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 
 /** Decision 0028: goblins on a real server. A cow stands in for the player, who cannot be hurt in a game test. */
 public final class GoblinGameTests {
@@ -56,6 +60,28 @@ public final class GoblinGameTests {
         });
     }
 
+    /** Decision 0070: only a weapon that has broken through its limit gets through, and until then every blow pushes back who strikes it. */
+    @GameTest(maxTicks = 60)
+    public void theStoneHoldsUntilTheWeaponHasBrokenThrough(GameTestHelper ctx) {
+        floor(ctx);
+        ServerPlayer player = SurvivalPlayer.join(ctx);
+        PlayerProfiles.of(ctx.getLevel().getServer()).reset(player.getUUID());
+        BlockPos at = ctx.absolutePos(new BlockPos(1, 2, 1));
+        player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        Goblin goblin = ctx.spawnWithNoFreeWill(Goblins.type(Goblin.Kind.STONECLAD), 1, 2, 3);
+        for (WeaponState weapon : new WeaponState[] {new WeaponState(0, false), new WeaponState(10, false)}) {
+            GearModule.smithing().set(player, weapon);
+            player.setDeltaMovement(Vec3.ZERO);
+            ctx.assertTrue(!goblin.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(player), 1000) && goblin.getHealth() == goblin.getMaxHealth(),
+                    "nothing gets through with " + weapon);
+            ctx.assertTrue(player.getDeltaMovement().z < -0.3, "who strikes it is pushed back, not by " + player.getDeltaMovement());
+        }
+        GearModule.smithing().set(player, new WeaponState(1, 0, false));
+        ctx.assertTrue(goblin.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(player), 10) && goblin.getHealth() < goblin.getMaxHealth(), "now it is hurt");
+        ctx.getLevel().getServer().getPlayerList().remove(player);
+        ctx.succeed();
+    }
+
     @GameTest
     public void everyKindPaysTheOneWhoKillsIt(GameTestHelper ctx) {
         ServerPlayer player = ctx.makeMockServerPlayerInLevel();
@@ -65,6 +91,8 @@ public final class GoblinGameTests {
         BlockPos at = ctx.absolutePos(new BlockPos(1, 2, 1));
         player.snapTo(at.getX(), at.getY(), at.getZ());
         for (Goblin.Kind kind : Goblin.Kind.values()) {
+            // Nobody can kill it yet.
+            if (kind == Goblin.Kind.STONECLAD) continue;
             int before = profiles.get(player.getUUID()).money(Currencies.GOLD);
             Goblin goblin = ctx.spawnWithNoFreeWill(Goblins.type(kind), 2, 2, 2);
             goblin.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(player), 1000);

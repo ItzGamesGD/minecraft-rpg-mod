@@ -63,6 +63,8 @@ public final class DungeonRun {
     private final List<Mob> mobs = new ArrayList<>();
     private int inWave;
     private boolean begun;
+    /** Whether the last room holds what the story put there: decided as the first of them walks in. */
+    private boolean story;
     private boolean won;
     private int wonFor;
     private int goneFor;
@@ -95,6 +97,11 @@ public final class DungeonRun {
 
     public boolean won() {
         return won;
+    }
+
+    /** Whether they are at what the story put into the last room. */
+    boolean story() {
+        return story && room == dungeon.rooms().size() - 1 && !won;
     }
 
     /** The room that is to be won next, counted from 0. */
@@ -176,9 +183,11 @@ public final class DungeonRun {
         if (!mobs.isEmpty() || built <= room) return;
         BlockPos middle = middle(now);
         if (wave < 0 && alive.stream().noneMatch(p -> Math.abs(p.getX() - middle.getX() - 0.5) <= now.reach() && Math.abs(p.getZ() - middle.getZ() - 0.5) <= now.reach())) return;
-        if (++wave < now.waves().size()) {
+        if (wave < 0 && room == dungeon.rooms().size() - 1) story = dungeon.story().isPresent() && alive.stream().anyMatch(player -> dungeons.losesHere(player, id));
+        List<List<Dungeon.Enemy>> waves = story() ? List.of(dungeon.story().orElseThrow().wave()) : now.waves();
+        if (++wave < waves.size()) {
             begun = true;
-            call(level, now, alive);
+            call(level, now, waves.get(wave), alive);
             return;
         }
         wave = -1;
@@ -197,9 +206,9 @@ public final class DungeonRun {
         alive.forEach(p -> p.sendOverlayMessage(Component.translatable("message.rpgmod.dungeon.door")));
     }
 
-    private void call(ServerLevel level, Dungeon.Room now, List<ServerPlayer> alive) {
+    private void call(ServerLevel level, Dungeon.Room now, List<Dungeon.Enemy> enemies, List<ServerPlayer> alive) {
         BlockPos middle = middle(now);
-        for (Dungeon.Enemy enemy : now.waves().get(wave)) {
+        for (Dungeon.Enemy enemy : enemies) {
             EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(enemy.mob()).orElse(null);
             BlockPos at = middle.offset(enemy.at().x(), 0, enemy.at().z());
             if (type == null || !(type.create(level, null, at, EntitySpawnReason.EVENT, false, false) instanceof Mob mob)) continue;
@@ -216,7 +225,7 @@ public final class DungeonRun {
         inWave = mobs.size();
         sound(level, middle, SoundEvents.EVOKER_PREPARE_SUMMON, 1.2F);
         if (wave == 0 && room == dungeon.rooms().size() - 1) {
-            alive.forEach(p -> Notices.large(p, Notice.Look.DANGER, 45, Component.translatable("message.rpgmod.dungeon.last")));
+            alive.forEach(p -> Notices.large(p, Notice.Look.DANGER, 45, story() && !mobs.isEmpty() ? mobs.getFirst().getDisplayName() : Component.translatable("message.rpgmod.dungeon.last")));
         }
     }
 

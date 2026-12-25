@@ -1,14 +1,19 @@
 package dev.itzgamesgd.rpgmod.combat.mob;
 
+import dev.itzgamesgd.rpgmod.combat.boss.Bosses;
 import dev.itzgamesgd.rpgmod.combat.moves.CombatMoves;
 import dev.itzgamesgd.rpgmod.combat.moves.MoveCues;
 import dev.itzgamesgd.rpgmod.combat.moves.Staggers;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
@@ -43,6 +48,8 @@ public final class Goblin extends Monster implements Staggers {
         COINPOUCH("coinpouch_goblin", 20, 3.5, 0.25, 1.7F),
         /** The elite at the far end of a hunting ground (decision 0053). Drawn as a big oliveear until it has a model of its own. */
         CAPTAIN("goblin_captain", 70, 6, 0.25, 1.5F),
+        /** Grown over with violet stone that a usual sword does not get through (decision 0070). */
+        STONECLAD("stoneclad_goblin", 130, 7, 0.24, 1.5F),
         /** The bandit chief's men. A person, not a goblin: no hop, and no place is closed to them. */
         BANDIT("bandit", 16, 2.5, 0.27, 1.95F);
 
@@ -76,7 +83,11 @@ public final class Goblin extends Monster implements Staggers {
         AttributeSupplier.Builder attributes() {
             AttributeSupplier.Builder all = Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, health).add(Attributes.ATTACK_DAMAGE, damage)
                     .add(Attributes.MOVEMENT_SPEED, speed).add(Attributes.FOLLOW_RANGE, 20);
-            return this == CAPTAIN ? all.add(Attributes.SCALE, 1.45).add(Attributes.KNOCKBACK_RESISTANCE, 0.7) : all;
+            return switch (this) {
+                case CAPTAIN -> all.add(Attributes.SCALE, 1.45).add(Attributes.KNOCKBACK_RESISTANCE, 0.7);
+                case STONECLAD -> all.add(Attributes.SCALE, 1.6).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ATTACK_KNOCKBACK, 1.6);
+                default -> all;
+            };
         }
     }
 
@@ -90,6 +101,9 @@ public final class Goblin extends Monster implements Staggers {
     private static final byte STAGGER_EVENT = 72;
     /** How long it hops when it spots someone, before it runs at them. */
     public static final int HOP_TICKS = 8;
+    /** Whoever strikes its armor from this near is thrown back so fast. */
+    private static final double PUSHES = 4.5;
+    private static final double PUSH = 0.55;
     /** How far from its pack's spot (decision 0035) it goes after someone, in blocks. */
     public static final int CHASE = 40;
 
@@ -107,6 +121,8 @@ public final class Goblin extends Monster implements Staggers {
     private int swung;
     private int staggerLeft;
     private double damageTaken = 1;
+    /** How long it has been fighting, for one whose blows become heavier (see {@link AttackPattern.Armor}). */
+    private int fought;
 
     Goblin(EntityType<? extends Goblin> type, Level level, Kind kind) {
         super(type, level);
@@ -148,8 +164,20 @@ public final class Goblin extends Monster implements Staggers {
         return entityData.get(STAGGERED);
     }
 
+    /** Whether its armor holds against this player. */
+    public boolean armoredAgainst(ServerPlayer player) {
+        return pattern().armor().filter(armor -> !armor.opensTo().test(player)).isPresent();
+    }
+
+    /** Whether its blows can no longer be parried. */
+    private boolean heavy() {
+        return pattern().armor().filter(armor -> fought > armor.heavyAfter() * 20).isPresent();
+    }
+
     @Override
     public void stagger(Cause cause, int ticks, double damageTaken) {
+        // Whoever cannot scratch it does not make it waver either.
+        if (getTarget() instanceof ServerPlayer player && armoredAgainst(player)) return;
         // A counter on one that a parry already opened does not close it again.
         staggerLeft = Math.max(staggerLeft, ticks);
         this.damageTaken = Math.max(this.damageTaken, damageTaken);
@@ -211,6 +239,7 @@ public final class Goblin extends Monster implements Staggers {
         super.customServerAiStep(level);
         if (hopLeft > 0) hopLeft--;
         entityData.set(STRIKE, pattern().strike());
+        if (getTarget() != null) fought++;
         if (tickCount % 10 != 0) return;
         // Whoever reaches a safe place is left alone, and a goblin that ran in after them turns around.
         LivingEntity target = getTarget();
@@ -226,7 +255,37 @@ public final class Goblin extends Monster implements Staggers {
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         // Someone who is hit stops dancing.
         hopLeft = 0;
+        if (source.getEntity() instanceof ServerPlayer player && armoredAgainst(player)) {
+            glanceOff(player);
+            return false;
+        }
         return super.hurtServer(level, source, staggerLeft > 0 ? (float) (amount * damageTaken) : amount);
+    }
+
+    /** The blow does nothing, and whoever struck it is pushed back by it. */
+    private void glanceOff(ServerPlayer player) {
+        if (getTarget() == null) setTarget(player);
+        Vec3 off = player.position().subtract(position()).multiply(1, 0, 1);
+        off = off.lengthSqr() < 0.01 ? getForward().multiply(1, 0, 1).normalize() : off.normalize();
+        MoveCues.BLOCKED.play(this, player.getEyePosition().subtract(off.scale(0.8)).add(0, -0.3, 0));
+        player.sendOverlayMessage(Component.translatable("message.rpgmod.armor.holds"));
+        if (distanceTo(player) > PUSHES) return;
+        player.setDeltaMovement(off.scale(PUSH).add(0, 0.12, 0));
+        player.connection.send(new ClientboundSetEntityMotionPacket(player));
+    }
+
+    /** Its blow, as {@link #doHurtTarget} has it or, once it is heavy, as nothing but a dodge avoids it. */
+    private void strike(ServerLevel level, LivingEntity target) {
+        if (!heavy()) {
+            doHurtTarget(level, target);
+            return;
+        }
+        double seconds = fought / 20.0 - pattern().armor().orElseThrow().heavyAfter();
+        DamageSource source = new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(Bosses.HEAVY_BLOW), this);
+        float damage = (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * (1 + seconds / 20));
+        if (target.hurtServer(level, source, damage)) {
+            target.knockback(getAttributeValue(Attributes.ATTACK_KNOCKBACK) * 0.5, getX() - target.getX(), getZ() - target.getZ(), source, damage);
+        }
     }
 
     @Override
@@ -255,6 +314,11 @@ public final class Goblin extends Monster implements Staggers {
         setHomeTo(home, CHASE);
         strollRadius = stroll;
         this.storms = storms;
+    }
+
+    /** Whether it has been sent into a place that keeps others out. */
+    public boolean storms() {
+        return storms;
     }
 
     private int strollRadius() {
@@ -363,7 +427,7 @@ public final class Goblin extends Monster implements Staggers {
             swung++;
             if (swung == pattern().strike()) {
                 playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.6F, 1.3F);
-                if (reaches(target) && getSensing().hasLineOfSight(target)) doHurtTarget((ServerLevel) level(), target);
+                if (reaches(target) && getSensing().hasLineOfSight(target)) strike((ServerLevel) level(), target);
                 else CombatMoves.current().whiffed(Goblin.this, target, pattern().reach());
             }
             // A parry has already ended it.

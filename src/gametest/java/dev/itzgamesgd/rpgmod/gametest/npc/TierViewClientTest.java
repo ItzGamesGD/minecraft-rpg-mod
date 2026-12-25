@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.itzgamesgd.rpgmod.client.combat.status.StatusScreen;
 import dev.itzgamesgd.rpgmod.client.gear.ExchangeScreen;
 import dev.itzgamesgd.rpgmod.client.gear.SmithingScreen;
+import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
@@ -29,7 +30,8 @@ public final class TierViewClientTest implements FabricClientGameTest {
             window(context, "tierview-01-two-materials");
             run(server, "execute as @a run rpgmod smith set 10", "execute as @a run rpgmod smith open");
             window(context, "tierview-02-locked");
-            run(server, "execute as @a run rpgmod smith supply", "rpgmod unlock give @a bandit_chief_down", "execute as @a run rpgmod smith open");
+            server.runOnServer(s -> QuestSkips.to(RpgWorldView.player(s), "village_nights", 0));
+            run(server, "execute as @a run rpgmod smith set 10", "execute as @a run rpgmod smith supply", "execute as @a run rpgmod smith open");
             window(context, "tierview-03-ready");
             ScreenClicks.click(context, "돌파");
             window(context, "tierview-04-next-tier");

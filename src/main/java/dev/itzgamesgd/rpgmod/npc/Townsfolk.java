@@ -7,9 +7,11 @@ import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -123,6 +125,7 @@ public final class Townsfolk {
             double wanted = figure == null ? COME : GO;
             boolean near = home.level.isPositionEntityTicking(BlockPos.containing(at))
                     && home.level.players().stream().anyMatch(player -> player.distanceToSqr(at) < wanted * wanted);
+            near &= !deserted.contains(home.town.place());
             if (figure != null && (figure.isRemoved() || !near)) leave();
             if (figure == null && near && hasRoom()) come();
         }
@@ -262,6 +265,8 @@ public final class Townsfolk {
             files.forEach((file, town) -> town.people().forEach((name, person) ->
                     person.says().forEach(line -> line.check(text -> problem.accept(file + " " + name + " " + text))))));
     private final Map<Identifier, Settlement> settled = new HashMap<>();
+    /** Places whose people are inside. */
+    private final Set<String> deserted = new HashSet<>();
     /** Set up by tests, away from any place. */
     private final List<Settlement> camps = new ArrayList<>();
 
@@ -297,6 +302,13 @@ public final class Townsfolk {
         });
     }
 
+    /** Everyone goes inside, or comes out again: when the place is fought for (decision 0070). */
+    void empty(String place, boolean empty) {
+        if (empty) deserted.add(place);
+        else deserted.remove(place);
+        residents().filter(resident -> resident.home.town.place().equals(place)).forEach(Resident::check);
+    }
+
     private Stream<Speech.Voice> voices(ServerPlayer player) {
         return residents().filter(resident -> resident.figure != null && !resident.figure.isRemoved() && resident.figure.distanceTo(player) <= Speech.HEAR)
                 .map(Resident::voice);
@@ -315,6 +327,7 @@ public final class Townsfolk {
     void clear() {
         settled.clear();
         camps.clear();
+        deserted.clear();
     }
 
     /** What this player hears someone say now. */

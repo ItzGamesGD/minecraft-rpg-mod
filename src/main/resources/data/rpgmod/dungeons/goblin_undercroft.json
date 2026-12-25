@@ -194,5 +194,24 @@
       "type": "rpgmod:give_money",
       "amount": 300
     }
-  ]
+  ],
+  "story": {
+    "wave": [
+      {
+        "mob": "rpgmod:stoneclad_goblin",
+        "at": [
+          0,
+          -8
+        ]
+      }
+    ],
+    "wakes": {
+      "place": "plains_town",
+      "offset": [
+        -23,
+        24
+      ],
+      "yaw": 90
+    }
+  }
 }
