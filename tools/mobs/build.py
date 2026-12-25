@@ -38,7 +38,7 @@ RIGS = {
 # Dark to light: the violet stone of the forest story (decision 0058).
 STONE = [(0x2A, 0x0F, 0x45), (0x5B, 0x23, 0x96), (0x8F, 0x45, 0xD8), (0xC0, 0x7C, 0xF5), (0xEC, 0xC8, 0xFF)]
 STONE_AT = (0, 96, 16)  # a corner of the oliveear's picture that is empty: x, y, size
-# Dark to light: the gray rock of the armor that stone has made (decision 0069), and where its picture goes.
+# Dark to light: the gray rock of the armor that stone has made (decision 0070), and where its picture goes.
 ROCK = [(0x2E, 0x2C, 0x36), (0x45, 0x43, 0x4F), (0x5C, 0x5A, 0x68), (0x74, 0x72, 0x80), (0x8E, 0x8C, 0x99)]
 ROCK_AT = (16, 96, 16)
 

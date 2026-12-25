@@ -48,7 +48,7 @@ public final class Goblin extends Monster implements Staggers {
         COINPOUCH("coinpouch_goblin", 20, 3.5, 0.25, 1.7F),
         /** The elite at the far end of a hunting ground (decision 0053). Drawn as a big oliveear until it has a model of its own. */
         CAPTAIN("goblin_captain", 70, 6, 0.25, 1.5F),
-        /** Grown over with violet stone that a usual sword does not get through (decision 0069). */
+        /** Grown over with violet stone that a usual sword does not get through (decision 0070). */
         STONECLAD("stoneclad_goblin", 130, 7, 0.24, 1.5F),
         /** The bandit chief's men. A person, not a goblin: no hop, and no place is closed to them. */
         BANDIT("bandit", 16, 2.5, 0.27, 1.95F);

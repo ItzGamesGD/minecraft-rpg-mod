@@ -33,7 +33,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Decision 0069 in a real new 'RPG' world: the goblin in the ruins that no blow gets through to, waking up at the guild,
+ * Decision 0070 in a real new 'RPG' world: the goblin in the ruins that no blow gets through to, waking up at the guild,
  * and both nights in the forest village beside its people. Opt-in with {@code -Drpgmod.nightview=true}; with
  * {@code -Drpgmod.nightview.part=ruins} or {@code village} only that half.
  */

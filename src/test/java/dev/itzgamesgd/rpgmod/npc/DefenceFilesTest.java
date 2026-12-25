@@ -17,7 +17,7 @@ import java.util.TreeSet;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/** Decision 0069: whoever defends a place has room there, and so do those who come for it. */
+/** Decision 0070: whoever defends a place has room there, and so do those who come for it. */
 class DefenceFilesTest {
     private static final Path RESOURCES = Path.of("src/main/resources");
     private static final Path DATA = RESOURCES.resolve("data/rpgmod");

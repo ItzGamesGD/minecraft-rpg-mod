@@ -302,7 +302,7 @@ public final class Townsfolk {
         });
     }
 
-    /** Everyone goes inside, or comes out again: when the place is fought for (decision 0069). */
+    /** Everyone goes inside, or comes out again: when the place is fought for (decision 0070). */
     void empty(String place, boolean empty) {
         if (empty) deserted.add(place);
         else deserted.remove(place);

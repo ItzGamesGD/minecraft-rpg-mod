@@ -60,7 +60,7 @@ public final class GoblinGameTests {
         });
     }
 
-    /** Decision 0069: only a weapon that has broken through its limit gets through, and until then every blow pushes back who strikes it. */
+    /** Decision 0070: only a weapon that has broken through its limit gets through, and until then every blow pushes back who strikes it. */
     @GameTest(maxTicks = 60)
     public void theStoneHoldsUntilTheWeaponHasBrokenThrough(GameTestHelper ctx) {
         floor(ctx);

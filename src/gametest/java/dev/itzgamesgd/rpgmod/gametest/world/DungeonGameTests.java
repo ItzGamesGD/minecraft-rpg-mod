@@ -172,7 +172,7 @@ public final class DungeonGameTests {
         });
     }
 
-    /** Decision 0069: the last room holds the one nobody can beat, and falling to it is what the quest waits for. Others who fall there are not in the story. */
+    /** Decision 0070: the last room holds the one nobody can beat, and falling to it is what the quest waits for. Others who fall there are not in the story. */
     @GameTest(maxTicks = 200)
     public void theStoryIsLostInTheLastRoom(GameTestHelper ctx) {
         ServerPlayer player = join(ctx);

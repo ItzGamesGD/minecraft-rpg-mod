@@ -23,7 +23,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Someone who fights beside the player (decision 0069): runs at the nearest enemy, strikes with what they hold, takes
+ * Someone who fights beside the player (decision 0070): runs at the nearest enemy, strikes with what they hold, takes
  * cover behind their shield in between and staggers when hit. Nothing really hurts them, and they wear enemies down
  * rather than take them from the player.
  */

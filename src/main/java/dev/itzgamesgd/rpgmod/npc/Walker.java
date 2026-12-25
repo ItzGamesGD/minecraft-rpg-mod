@@ -8,7 +8,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.phys.Vec3;
 
-/** Takes a figure along a way, a step each tick: figures have no legs of their own (decisions 0057 and 0069). */
+/** Takes a figure along a way, a step each tick: figures have no legs of their own (decisions 0057 and 0070). */
 final class Walker {
     private final List<Vec3> way = new ArrayList<>();
 

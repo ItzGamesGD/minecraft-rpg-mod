@@ -3,7 +3,7 @@ package dev.itzgamesgd.rpgmod.core.event;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * A night in which a player stood by the people of a place is over for them (decision 0069).
+ * A night in which a player stood by the people of a place is over for them (decision 0070).
  *
  * @param defence a file of {@code defences}
  * @param night   which of its nights, counted from 1

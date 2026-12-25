@@ -15,7 +15,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 
 /**
- * Nights in which a player stands by the people of a place (decision 0069), read from {@code data/rpgmod/defences/<id>.json}.
+ * Nights in which a player stands by the people of a place (decision 0070), read from {@code data/rpgmod/defences/<id>.json}.
  * They are there from the first stage to the last of the quest that has a stage waiting for one of its nights.
  *
  * <pre>{@code

@@ -19,7 +19,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.level.block.Blocks;
 
-/** Decision 0069: a night beside the people of a place, on a real server. */
+/** Decision 0070: a night beside the people of a place, on a real server. */
 public final class DefenceGameTests {
     private static final String ID = "forest_village";
     /** Two nights as the quest has them, on a small floor. */

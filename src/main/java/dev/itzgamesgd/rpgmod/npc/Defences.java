@@ -44,7 +44,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Plays the nights of the {@link Defence}s (decision 0069): the screen goes dark and it is night, enemies come in waves,
+ * Plays the nights of the {@link Defence}s (decision 0070): the screen goes dark and it is night, enemies come in waves,
  * and the people of the place fight them beside the player. Only those in it see the night; the world keeps its day.
  * Whoever falls wakes in the middle of the place, and the night begins once more.
  */

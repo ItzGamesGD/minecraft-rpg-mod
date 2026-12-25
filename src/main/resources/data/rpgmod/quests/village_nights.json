@@ -49,12 +49,12 @@
       "effects": [
         {
           "type": "rpgmod:give_money",
-          "amount": 450
+          "amount": 700
         },
         {
           "type": "rpgmod:give_material",
           "material": "iron_scrap",
-          "amount": 25
+          "amount": 70
         }
       ]
     },
@@ -124,17 +124,17 @@
     },
     {
       "type": "rpgmod:give_money",
-      "amount": 600
+      "amount": 1000
     },
     {
       "type": "rpgmod:give_material",
       "material": "iron_scrap",
-      "amount": 30
+      "amount": 80
     },
     {
       "type": "rpgmod:give_material",
       "material": "steel",
-      "amount": 10
+      "amount": 30
     }
   ]
 }

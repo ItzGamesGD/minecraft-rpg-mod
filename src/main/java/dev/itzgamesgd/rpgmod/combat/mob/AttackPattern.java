@@ -9,7 +9,7 @@ import java.util.Optional;
 /**
  * How a mob strikes, read from {@code data/rpgmod/mobs/<mob>.json} (decision 0034):
  * {@code {"strike_ticks": 9, "swing_ticks": 22, "reach": 1.7}}. One in armor that not every weapon gets through
- * (decision 0069) also has {@code "armor": {"opens_to": <condition>, "heavy_after": 30}}.
+ * (decision 0070) also has {@code "armor": {"opens_to": <condition>, "heavy_after": 30}}.
  *
  * @param strike ticks from the warning until the blow
  * @param swing  ticks until the swing is over; what is left after the blow is the opening to hit back

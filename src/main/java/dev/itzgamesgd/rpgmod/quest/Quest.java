@@ -51,7 +51,7 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
     static final String SCENE_BEGUN = "rpgmod:scene_begun";
     /** Someone lay in wait, and the player has lost to them: a file of {@code ambushes}. */
     static final String AMBUSHED = "rpgmod:ambushed";
-    /** The player has fallen to what the story keeps in a dungeon (decision 0069). */
+    /** The player has fallen to what the story keeps in a dungeon (decision 0070). */
     static final String DUNGEON_LOST = "rpgmod:dungeon_lost";
     /** The player has stood by the people of a place through one of its nights: a file of {@code defences}, and which night. */
     static final String DEFENDED = "rpgmod:defended";
