@@ -31,7 +31,7 @@ import net.minecraft.resources.Identifier;
  *           "money": { "gold": 50 }, "materials": { "iron_scrap": 5 } }
  *       ],
  *       "breakthrough": {              // to the next tier; none for the last
- *         "when": { "type": "rpgmod:quest_finished", "quest": "undercroft" }, // may be left out
+ *         "when": { "type": "rpgmod:quest_finished", "quest": "stone_buyer" }, // may be left out
  *         "message": "message.rpgmod.smith.crystal_first",                     // told while it is not so
  *         "money": { "gold": 2000 }, "materials": { "steel": 20 } }
  *     }

@@ -75,7 +75,7 @@ public final class StoneViewClientTest implements FabricClientGameTest {
 
     private void trade() {
         PlaceLookup.Anchor market = anchor("plains_town");
-        RpgWorldView.go(server, connection, market.column(3, 63), 0, market.yaw(-90), 4);
+        RpgWorldView.go(server, connection, market.column(5, 65), 0, market.yaw(-90), 4);
         context.waitTicks(100);
         context.getInput().pressKey(options -> options.keyUse);
         dialogue("merchant", 4);
@@ -261,8 +261,14 @@ public final class StoneViewClientTest implements FabricClientGameTest {
             blows++;
             context.waitTicks(3);
             boolean broken = server.computeOnServer(s -> run(s).mobs().stream().anyMatch(mob -> mob instanceof Goblin goblin && goblin.broken()));
-            if (broken && broke == 0) broke = blows;
-            if (blows % 6 == 2 || broken && blows - broke < 3) picture(broken ? "stoneclad-broken" : "stoneclad-fight");
+            if (broken && broke == 0) {
+                broke = blows;
+                picture("stoneclad-breaks");
+                context.waitTicks(10);
+                stand(5);
+                picture("stoneclad-broken");
+            }
+            if (blows % 6 == 2) picture("stoneclad-fight");
             context.waitTicks(11);
             if (server.computeOnServer(s -> player(s).getHealth() < player(s).getMaxHealth() * 0.4F)) {
                 server.runOnServer(s -> {
