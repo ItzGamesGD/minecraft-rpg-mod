@@ -401,7 +401,7 @@
   "message.rpgmod.dungeon.fell": "You fell and were brought out of the dungeon.",
   "message.rpgmod.dungeon.unknown": "This dungeon cannot be entered now.",
   "message.rpgmod.dungeon.too_far": "You are too far from the gate.",
-  "message.rpgmod.dungeon.fighting": "You cannot go in during a fight.",
+  "message.rpgmod.dungeon.fighting": "You can go in once the fight is over.",
   "message.rpgmod.dungeon.locked": "You cannot go in yet.",
   "message.rpgmod.dungeon.peaceful": "You cannot go in on peaceful difficulty.",
   "message.rpgmod.dungeon.begun": "Those inside have begun to fight.",

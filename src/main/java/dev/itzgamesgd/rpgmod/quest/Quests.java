@@ -3,6 +3,7 @@ package dev.itzgamesgd.rpgmod.quest;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.itzgamesgd.rpgmod.core.DungeonLookup;
 import dev.itzgamesgd.rpgmod.core.HuntLookup;
 import dev.itzgamesgd.rpgmod.core.NpcLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
@@ -73,6 +74,7 @@ public final class Quests implements StoryLookup {
     private final PlaceLookup places;
     private final TrailLookup trails;
     private final NpcLookup npcs;
+    private final DungeonLookup dungeons;
     /** Asked for each time: combat starts after quests do. */
     private final Supplier<Optional<HuntLookup>> hunts;
     private final DataFolder<Quest> quests = DataFolders.register("quests", (id, json) -> Quest.parse(json), Quests::check);
@@ -81,10 +83,11 @@ public final class Quests implements StoryLookup {
     /** What each player's screen shows now. */
     private final Map<UUID, Optional<ObjectiveView>> shown = new HashMap<>();
 
-    Quests(PlaceLookup places, TrailLookup trails, NpcLookup npcs, Supplier<Optional<HuntLookup>> hunts) {
+    Quests(PlaceLookup places, TrailLookup trails, NpcLookup npcs, DungeonLookup dungeons, Supplier<Optional<HuntLookup>> hunts) {
         this.places = places;
         this.trails = trails;
         this.npcs = npcs;
+        this.dungeons = dungeons;
         this.hunts = hunts;
     }
 
@@ -123,6 +126,7 @@ public final class Quests implements StoryLookup {
         String npc = stage.match().get("npc");
         if (npc != null && !DataFolders.has("npcs", RpgIds.id(npc))) problem.accept("waits for unknown npc " + npc);
         if (stage.target() instanceof Quest.Target.Npc(String at) && !DataFolders.has("npcs", RpgIds.id(at))) problem.accept("points to unknown npc " + at);
+        if (stage.target() instanceof Quest.Target.Dungeon(String at) && !DataFolders.has("dungeons", RpgIds.id(at))) problem.accept("points to unknown dungeon " + at);
         String material = stage.match().get("material");
         if (material != null && !Materials.exists(material)) problem.accept("asks for unknown material " + material);
         stage.when().ifPresent(when -> when.check(problem));
@@ -194,11 +198,12 @@ public final class Quests implements StoryLookup {
         }
     }
 
-    /** Ends a stage whose condition holds. */
+    /** Ends a stage whose condition holds, or that sends the player into a dungeon they have been through before. */
     private void conditionMet(ServerPlayer player) {
         Current now = current(player).orElse(null);
         if (now == null || profiles(player).get(player.getUUID()).classId().isEmpty()) return;
-        if (now.stage().when().filter(when -> when.test(player)).isPresent()) complete(player, now);
+        String dungeon = now.stage().event().equals(Quest.DUNGEON_CLEARED) ? now.stage().match().get("dungeon") : null;
+        if (now.stage().when().filter(when -> when.test(player)).isPresent() || dungeon != null && dungeons.cleared(player, dungeon) >= now.stage().count()) complete(player, now);
     }
 
     /** A fight the stage waits for was lost: from now on it asks to try again. */
@@ -311,6 +316,7 @@ public final class Quests implements StoryLookup {
         return switch (target) {
             case Quest.Target.Place(String id) -> places.anchor(server, id).map(at -> at.column(0, 0));
             case Quest.Target.Npc(String id) -> npcs.column(server, id);
+            case Quest.Target.Dungeon(String id) -> dungeons.gate(server, id);
             case Quest.Target.Trail(String id, int at) -> trails.column(server, id, at, 0);
         };
     }
