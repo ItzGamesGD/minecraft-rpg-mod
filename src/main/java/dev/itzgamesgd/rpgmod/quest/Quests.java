@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.itzgamesgd.rpgmod.core.DungeonLookup;
+import dev.itzgamesgd.rpgmod.core.EscortLookup;
 import dev.itzgamesgd.rpgmod.core.HuntLookup;
 import dev.itzgamesgd.rpgmod.core.NpcLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
@@ -17,6 +18,7 @@ import dev.itzgamesgd.rpgmod.core.event.BossFightLost;
 import dev.itzgamesgd.rpgmod.core.event.Defended;
 import dev.itzgamesgd.rpgmod.core.event.DungeonCleared;
 import dev.itzgamesgd.rpgmod.core.event.DungeonLost;
+import dev.itzgamesgd.rpgmod.core.event.Escorted;
 import dev.itzgamesgd.rpgmod.core.event.MobKilled;
 import dev.itzgamesgd.rpgmod.core.event.PlaceEntered;
 import dev.itzgamesgd.rpgmod.core.event.RegionEntered;
@@ -85,6 +87,7 @@ public final class Quests implements StoryLookup {
     private final TrailLookup trails;
     private final NpcLookup npcs;
     private final DungeonLookup dungeons;
+    private final EscortLookup escorts;
     /** Asked for each time: combat starts after quests do. */
     private final Supplier<Optional<HuntLookup>> hunts;
     private final DataFolder<Quest> quests = DataFolders.register("quests", (id, json) -> Quest.parse(json), Quests::check);
@@ -96,11 +99,12 @@ public final class Quests implements StoryLookup {
     /** The stage at which someone speaks up by themselves, once: whoever walks out on them has to ask. */
     private final Map<UUID, Word> words = new HashMap<>();
 
-    Quests(PlaceLookup places, TrailLookup trails, NpcLookup npcs, DungeonLookup dungeons, Supplier<Optional<HuntLookup>> hunts) {
+    Quests(PlaceLookup places, TrailLookup trails, NpcLookup npcs, DungeonLookup dungeons, EscortLookup escorts, Supplier<Optional<HuntLookup>> hunts) {
         this.places = places;
         this.trails = trails;
         this.npcs = npcs;
         this.dungeons = dungeons;
+        this.escorts = escorts;
         this.hunts = hunts;
         finds = new Finds(places, this::searched);
     }
@@ -117,10 +121,15 @@ public final class Quests implements StoryLookup {
             if (e.held()) happened(e.player(), stage -> isWatch(stage, e));
             else lost(e.player(), stage -> isWatch(stage, e));
         });
+        RpgEvents.listen(Escorted.class, e -> {
+            if (e.arrived()) happened(e.player(), stage -> stage.waitsFor(Quest.ESCORTED, "escort", e.escort()));
+            else lost(e.player(), stage -> stage.waitsFor(Quest.ESCORTED, "escort", e.escort()));
+        });
         RpgEvents.listen(MobKilled.class, e -> happened(e.player(), stage -> stage.event().equals(Quest.MOB_KILLED) && is(e.mob(), stage.match().get("mob"))));
         RpgEvents.listen(BossFightLost.class, e -> lost(e.player(), stage -> stage.event().equals(Quest.MOB_KILLED) && is(e.boss(), stage.match().get("mob"))));
         Talks.register(new QuestTalk());
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (server.getTickCount() % Traces.EVERY_TICKS == 0) server.getPlayerList().getPlayers().forEach(this::trace);
             if (server.getTickCount() % SHOW_EVERY_TICKS == 0) server.getPlayerList().getPlayers().forEach(player -> {
                 conditionMet(player);
                 speakUp(player);
@@ -163,6 +172,9 @@ public final class Quests implements StoryLookup {
         stage.scene().filter(scene -> !DataFolders.has("scenes", RpgIds.id(scene))).ifPresent(scene -> problem.accept("names unknown scene " + scene));
         String defence = stage.match().get("defence");
         if (defence != null && !DataFolders.has("defences", RpgIds.id(defence))) problem.accept("waits for unknown defence " + defence);
+        String escort = stage.match().get("escort");
+        if (escort != null && !DataFolders.has("escorts", RpgIds.id(escort))) problem.accept("waits for unknown escort " + escort);
+        if (stage.target() instanceof Quest.Target.Escort(String at) && !DataFolders.has("escorts", RpgIds.id(at))) problem.accept("points to unknown escort " + at);
         String ambush = stage.match().get("ambush");
         if (ambush != null && !DataFolders.has("ambushes", RpgIds.id(ambush))) problem.accept("waits for unknown ambush " + ambush);
         if (stage.target() instanceof Quest.Target.Find(String at) && !DataFolders.has("finds", RpgIds.id(at))) problem.accept("points to unknown find " + at);
@@ -353,6 +365,11 @@ public final class Quests implements StoryLookup {
     }
 
     @Override
+    public Optional<String> escort(ServerPlayer player) {
+        return begun(player) ? current(player).map(now -> now.stage().match().get("escort")) : Optional.empty();
+    }
+
+    @Override
     public Optional<String> losesIn(ServerPlayer player) {
         // Asked for while they are in there.
         return current(player).map(Current::stage).filter(stage -> stage.event().equals(Quest.DUNGEON_LOST)).map(stage -> stage.match().get("dungeon"));
@@ -372,6 +389,13 @@ public final class Quests implements StoryLookup {
         return Optional.ofNullable(found).map(stage -> new Watch(stage.match().get("defence"), night(stage), stage == now.stage()));
     }
 
+    /** Lights up what was dropped on the way to where the player is to go. */
+    private void trace(ServerPlayer player) {
+        Quest.Stage stage = begun(player) ? current(player).map(Current::stage).orElse(null) : null;
+        if (stage == null || stage.traces().isEmpty()) return;
+        column(player, stage.traces().get()).ifPresent(from -> column(player, stage.target()).ifPresent(to -> Traces.show(player, from, to)));
+    }
+
     /** Brings the screen up to date. */
     private void show(ServerPlayer player) {
         MinecraftServer server = player.level().getServer();
@@ -389,7 +413,7 @@ public final class Quests implements StoryLookup {
     }
 
     private Optional<BlockPos> spot(ServerPlayer player, Quest.Target target, Optional<Quest.Stage> stage) {
-        return column(player.level().getServer(), target).map(at -> stage.flatMap(goal -> hunted(player, goal, at)).orElse(at));
+        return column(player, target).map(at -> stage.flatMap(goal -> hunted(player, goal, at)).orElse(at));
     }
 
     /** Where what the stage wants killed is, rather than a spot on the road near it (decision 0043). */
@@ -400,12 +424,14 @@ public final class Quests implements StoryLookup {
         return hunts.get().flatMap(lookup -> lookup.nearest(player, type -> is(type, stage.match().get("mob")), spot, HUNT_AROUND));
     }
 
-    private Optional<BlockPos> column(MinecraftServer server, Quest.Target target) {
+    private Optional<BlockPos> column(ServerPlayer player, Quest.Target target) {
+        MinecraftServer server = player.level().getServer();
         return switch (target) {
             case Quest.Target.Place(String id) -> places.anchor(server, id).map(at -> at.column(0, 0));
             case Quest.Target.Npc(String id) -> npcs.column(server, id);
             case Quest.Target.Dungeon(String id) -> dungeons.gate(server, id);
             case Quest.Target.Find(String id) -> finds.column(server, id);
+            case Quest.Target.Escort(String id) -> escorts.where(player, id);
             case Quest.Target.Trail(String id, int at) -> trails.column(server, id, at, 0);
         };
     }

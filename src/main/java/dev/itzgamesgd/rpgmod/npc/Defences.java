@@ -68,34 +68,22 @@ public final class Defences {
 
     private enum Phase { BEGINS, FALLS, WAITS, FIGHT, WON, DAWNS }
 
-    /** One of a wave: who takes the place of another who was lost on the way comes from the same side. */
-    private static final class Comer {
-        private final Defence.Party party;
-        private final int number;
-        private Mob mob;
-        private boolean down;
-
-        private Comer(Defence.Party party, int number) {
-            this.party = party;
-            this.number = number;
-        }
-    }
-
     /** A night that is on. */
-    private static final class Running {
+    private final class Running {
         private final int number;
         private final Defence.Night plan;
         private final List<ServerPlayer> players = new ArrayList<>();
         private final ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);
-        private final List<Comer> comers = new ArrayList<>();
+        private final Comers comers;
         private Phase phase = Phase.BEGINS;
         private int into;
         private int wave;
         private boolean dark;
 
-        private Running(int number, Defence.Night plan) {
+        private Running(int number, Defence.Night plan, ServerLevel level) {
             this.number = number;
             this.plan = plan;
+            comers = new Comers(level, raids);
         }
 
         private void turn(Phase next) {
@@ -135,7 +123,7 @@ public final class Defences {
             people.values().removeIf(fighter -> fighter.figure().isRemoved());
             plan.people().forEach((name, who) -> {
                 if (!people.containsKey(name)) ground(who.post().at()).ifPresent(at ->
-                        people.put(name, Fighter.come(level, at, anchor.yaw(who.post().yaw()), who, Component.translatable(who.name()))));
+                        people.put(name, Fighter.come(level, at, anchor.yaw(who.post().yaw()), new Fighter.Looks(who.name(), who.skin(), who.hand(), who.shield()))));
             });
         }
 
@@ -162,7 +150,7 @@ public final class Defences {
                 if (people.size() < plan.people().size()) gather();
             }
             if (night != null) step();
-            List<Mob> foes = night == null ? List.of() : night.comers.stream().filter(comer -> !comer.down && comer.mob != null).map(comer -> comer.mob).toList();
+            List<Mob> foes = night == null ? List.of() : night.comers.standing();
             List<Fighter> friends = List.copyOf(people.values());
             people.forEach((name, fighter) -> fighter.tick(now, foes, friends, night != null && plan.people().get(name).follows()
                     ? night.players.stream().min((a, b) -> Double.compare(a.distanceToSqr(fighter.figure()), b.distanceToSqr(fighter.figure()))) : Optional.empty()));
@@ -186,7 +174,7 @@ public final class Defences {
                 }
                 if (now < breath.computeIfAbsent(player.getUUID(), id -> now + BREATH)) continue;
                 breath.clear();
-                night = new Running(watch.night(), plan.nights().get(watch.night() - 1));
+                night = new Running(watch.night(), plan.nights().get(watch.night() - 1), level);
                 enter(player);
                 say(night.plan.begins());
             }
@@ -226,22 +214,18 @@ public final class Defences {
                     if (night.into < SPOKEN) return;
                     Defence.Wave wave = night.plan.waves().get(night.wave);
                     say(wave.says());
-                    night.comers.clear();
-                    wave.parties().forEach(party -> {
-                        for (int i = 0; i < party.mobs().size(); i++) night.comers.add(new Comer(party, i));
-                        ground(party.from()).ifPresent(this::horn);
-                    });
-                    send();
+                    night.comers.plan(wave.parties().stream().map(party -> new Comers.Party(() -> ground(party.from()), () -> ground(party.to()), party.mobs())).toList());
+                    wave.parties().forEach(party -> ground(party.from()).ifPresent(this::horn));
+                    night.comers.send(night.players.getFirst());
                     night.players.forEach(night.bar::addPlayer);
                     night.turn(Phase.FIGHT);
                 }
                 case FIGHT -> {
-                    night.comers.forEach(comer -> comer.down |= comer.mob != null && comer.mob.isDeadOrDying());
-                    long left = night.comers.stream().filter(comer -> !comer.down).count();
+                    int left = night.comers.left();
                     night.bar.setName(Component.translatable("hud.rpgmod.defence", night.wave + 1, night.plan.waves().size(), left));
                     night.bar.setProgress((float) left / night.comers.size());
                     if (left > 0) {
-                        if (night.into % EVERY_TICKS == 0) send();
+                        if (night.into % EVERY_TICKS == 0) night.comers.send(night.players.getFirst());
                         return;
                     }
                     night.bar.removeAllPlayers();
@@ -264,22 +248,6 @@ public final class Defences {
                         RpgEvents.post(new Defended(player, id, over.number, true));
                     }
                 }
-            }
-        }
-
-        /** Sends those of the wave who are not there: all of them at first, later whoever was lost on the way. */
-        private void send() {
-            ServerPlayer first = night.players.getFirst();
-            for (Comer comer : night.comers) {
-                if (comer.down || comer.mob != null && !comer.mob.isRemoved()) continue;
-                Vec3 from = ground(comer.party.from()).or(() -> ground(comer.party.to())).orElse(null);
-                Vec3 to = ground(comer.party.to()).orElse(from);
-                if (from == null) continue;
-                // Beside each other.
-                double turn = 2 * Math.PI * comer.number / comer.party.mobs().size();
-                Vec3 beside = from.add(1.3 * Math.cos(turn), 0, 1.3 * Math.sin(turn));
-                Vec3 at = Ground.at(level, BlockPos.containing(beside), from.y).filter(spot -> Math.abs(spot.y - from.y) < 1.5).orElse(from);
-                raids.get().ifPresent(all -> all.join(first, List.of(comer.party.mobs().get(comer.number)), at, to).forEach(mob -> comer.mob = mob));
             }
         }
 
