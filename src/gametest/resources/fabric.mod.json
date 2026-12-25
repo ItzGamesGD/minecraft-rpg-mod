@@ -55,6 +55,7 @@
       "dev.itzgamesgd.rpgmod.gametest.npc.BanditViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.AmbushViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.CartViewClientTest",
+      "dev.itzgamesgd.rpgmod.gametest.npc.StoneViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.NightViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.TextViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.HubViewClientTest",

@@ -19,7 +19,13 @@
           "quest.rpgmod.stone_buyer.merchant.done.2",
           "quest.rpgmod.stone_buyer.merchant.done.3"
         ]
-      }
+      },
+      "effects": [
+        {
+          "type": "rpgmod:unlock",
+          "unlock": "trade_planned"
+        }
+      ]
     },
     {
       "text": "quest.rpgmod.stone_buyer.trade",
@@ -35,6 +41,10 @@
           "type": "rpgmod:give_material",
           "material": "violet_crystal",
           "amount": 1
+        },
+        {
+          "type": "rpgmod:unlock",
+          "unlock": "trade_over"
         }
       ]
     },

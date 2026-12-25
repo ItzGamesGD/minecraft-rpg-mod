@@ -142,9 +142,11 @@ public final class DefenceGameTests {
                "again": {"begins": "begins again", "lines": [{"who": "mercenary", "says": "again"}]}},
               "won": "won", "waves": [{"says": "stop him", "parties": [{"from": [2, 0], "to": [2, 2], "mobs": ["rpgmod:stone_mercenary"]}]}]}]}""";
 
+    /** Who of the trade is there. Another test may have its own people beside it. */
     private static List<String> figures(ServerPlayer player) {
         return player.level().getEntitiesOfClass(Mannequin.class, player.getBoundingBox().inflate(12)).stream().filter(Entity::isAlive)
-                .map(one -> ((TranslatableContents) one.getCustomName().getContents()).getKey()).sorted().toList();
+                .map(one -> ((TranslatableContents) one.getCustomName().getContents()).getKey())
+                .filter(List.of("merchant", "buyer", "mercenary")::contains).sorted().toList();
     }
 
     private static List<Boss> bosses(ServerPlayer player) {
@@ -193,7 +195,7 @@ public final class DefenceGameTests {
                 })
                 .thenWaitUntil(() -> phase(ctx, player[0], "FIGHT"))
                 .thenExecute(() -> {
-                    ctx.assertTrue(heard.equals(List.of("begins again", "again", "stop him")), "they know why they are here, " + heard);
+                    ctx.assertTrue(heard.subList(heard.indexOf("begins again"), heard.size()).equals(List.of("begins again", "again", "stop him")), "they know why they are here, " + heard);
                     player[0].getAbilities().invulnerable = true;
                     Boss boss = bosses(player[0]).getFirst();
                     boss.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(player[0]), 10000);

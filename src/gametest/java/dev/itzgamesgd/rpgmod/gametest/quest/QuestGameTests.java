@@ -399,11 +399,13 @@ public final class QuestGameTests {
         NpcModule.npcs().talk(player, "merchant");
         pages(ctx, player, 4, "0:0");
         expect(ctx, player, "1:0", "the merchant has a plan");
+        ctx.assertTrue(unlocked(ctx, player, "trade_planned") && !unlocked(ctx, player, "trade_over"), "he leaves the market for it");
         RpgEvents.post(new Defended(player, "trading_stones", 1, false));
         expect(ctx, player, "1:0", "a lost fight ends nothing");
         ctx.assertTrue(objective(player).contains("trade.again"), "it asks to try again, says " + objective(player));
         RpgEvents.post(new Defended(player, "trading_stones", 1, true));
         expect(ctx, player, "2:0", "the mercenary is down");
+        ctx.assertTrue(unlocked(ctx, player, "trade_over"), "and the merchant is back at the market");
         ctx.assertTrue(Materials.count(player, "violet_crystal") == 1, "and leaves the crystal");
         int before = money(ctx, player);
         NpcModule.npcs().talk(player, "guild_clerk");
@@ -454,6 +456,10 @@ public final class QuestGameTests {
 
     private static void touch(ServerPlayer player, Entity what) {
         UseEntityCallback.EVENT.invoker().interact(player, player.level(), InteractionHand.MAIN_HAND, what, null);
+    }
+
+    private static boolean unlocked(GameTestHelper ctx, ServerPlayer player, String unlock) {
+        return PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID()).unlocks().contains(unlock);
     }
 
     /** What the quest says on the screen. The test world has no places, so it is read from the quest itself. */

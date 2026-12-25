@@ -9,7 +9,28 @@
   "dialogue": "merchant",
   "skin": "merchant",
   "when": {
-    "type": "rpgmod:unlocked",
-    "unlock": "merchant_arrived"
+    "type": "rpgmod:all_of",
+    "conditions": [
+      {
+        "type": "rpgmod:unlocked",
+        "unlock": "merchant_arrived"
+      },
+      {
+        "type": "rpgmod:any_of",
+        "conditions": [
+          {
+            "type": "rpgmod:not",
+            "condition": {
+              "type": "rpgmod:unlocked",
+              "unlock": "trade_planned"
+            }
+          },
+          {
+            "type": "rpgmod:unlocked",
+            "unlock": "trade_over"
+          }
+        ]
+      }
+    ]
   }
 }
