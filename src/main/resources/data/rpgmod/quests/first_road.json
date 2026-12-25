@@ -62,10 +62,19 @@
       }
     }
   ],
-  "rewards": {
-    "money": 100,
-    "materials": {
-      "iron_scrap": 5
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 60
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 100
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": 5
     }
-  }
+  ]
 }

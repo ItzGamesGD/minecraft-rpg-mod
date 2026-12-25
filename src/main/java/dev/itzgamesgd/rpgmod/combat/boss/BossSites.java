@@ -1,10 +1,11 @@
 package dev.itzgamesgd.rpgmod.combat.boss;
 
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
-import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.core.ui.Titles;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -14,7 +15,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -116,12 +116,11 @@ public final class BossSites {
             return;
         }
         if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return;
-        PlayerProfiles profiles = PlayerProfiles.of(server);
         BlockPos here = middle;
         List<ServerPlayer> called = players.stream().filter(p -> Math.hypot(p.getX() - here.getX() - 0.5, p.getZ() - here.getZ() - 0.5) <= WALKED_IN
-                && Math.abs(p.getY() - here.getY()) <= 8 && profiles.get(p.getUUID()).unlocks().contains(site.callUnlock())).toList();
+                && Math.abs(p.getY() - here.getY()) <= 8 && site.callWhen().test(p)).toList();
         if (called.isEmpty()) return;
-        boolean first = called.stream().anyMatch(p -> !profiles.get(p.getUUID()).unlocks().contains(site.doneUnlock()));
+        boolean first = called.stream().anyMatch(p -> !site.beatenWhen().test(p));
         long since = level.getGameTime() - BossSiteMemory.of(server).fellAt(id);
         if (since < (first ? AGAIN_TICKS : site.respawnSeconds() * 20L)) return;
         comeOut(level, type, plan, site, at, middle, called);
@@ -147,7 +146,7 @@ public final class BossSites {
         level.addFreshEntity(made);
         if (!known) {
             Component name = made.getDisplayName().copy().withStyle(ChatFormatting.RED);
-            for (ServerPlayer player : called) player.connection.send(new ClientboundSetTitleTextPacket(name));
+            for (ServerPlayer player : called) Titles.show(player, name, Optional.empty(), 60);
         }
         called.forEach(p -> seen.add(p.getUUID()));
         // Behind whoever came, on both sides of the way in.

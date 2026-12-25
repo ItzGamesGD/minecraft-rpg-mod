@@ -6,6 +6,7 @@ import dev.itzgamesgd.rpgmod.combat.pack.Pack;
 import dev.itzgamesgd.rpgmod.combat.pack.PackKeeper;
 import dev.itzgamesgd.rpgmod.combat.pack.PackMemory;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.Toughness;
 import java.util.List;
 import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,14 +14,15 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /** Decision 0035: when a pack stands beside its road and when it does not. The players are only distances here. */
 public final class PackGameTests {
-    private static final Pack PACK = new Pack("none", 0, 0, 2, List.of(RpgIds.id("mossear_goblin"), RpgIds.id("mossear_goblin"),
-            RpgIds.id("oliveear_goblin")), 2);
+    private static final Pack PACK = new Pack(new Pack.Roadside("none", 0, 0), 2, List.of(RpgIds.id("mossear_goblin"), RpgIds.id("mossear_goblin"),
+            RpgIds.id("oliveear_goblin")), Toughness.USUAL, 2, java.util.Optional.empty());
 
     /** A pack with a keeper of its own. The real one knows nothing about it, so its deaths are told by hand. */
     private record Scene(GameTestHelper ctx, String id, PackKeeper keeper, BlockPos home) {
@@ -149,6 +151,18 @@ public final class PackGameTests {
         ctx.assertTrue(goblin.canAttack(cow), "still near enough to its home");
         goblin.setHomeTo(cow.blockPosition().east(Goblin.CHASE + 2), 6);
         ctx.assertFalse(goblin.canAttack(cow), "too far from its home");
+        ctx.succeed();
+    }
+
+    /** Decision 0056: the same goblin, but stronger in one place. */
+    @GameTest
+    public void someAreTougherThanUsual(GameTestHelper ctx) {
+        Goblin goblin = ctx.spawnWithNoFreeWill(Goblins.type(Goblin.Kind.MOSSEAR), 1, 2, 1);
+        double health = goblin.getMaxHealth();
+        double damage = goblin.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        new Toughness(2, 1.5).apply(goblin);
+        ctx.assertTrue(goblin.getMaxHealth() == 2 * health && goblin.getHealth() == 2 * health, "twice the health, all of it: " + goblin.getHealth() + " of " + goblin.getMaxHealth());
+        ctx.assertTrue(Math.abs(goblin.getAttributeValue(Attributes.ATTACK_DAMAGE) - 1.5 * damage) < 1e-6, "half as much damage again");
         ctx.succeed();
     }
 }

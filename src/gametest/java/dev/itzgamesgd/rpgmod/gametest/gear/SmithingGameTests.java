@@ -6,8 +6,9 @@ import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
-import dev.itzgamesgd.rpgmod.gear.smithing.Smithing;
+import dev.itzgamesgd.rpgmod.gear.exchange.Exchange;
 import dev.itzgamesgd.rpgmod.gear.smithing.Smithing.Outcome;
+import dev.itzgamesgd.rpgmod.gear.smithing.Smithing;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingTrack;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -19,7 +20,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 
-/** Decision 0021: smithing on a real server with a real inventory and profile. */
+/** Decisions 0021 and 0051: smithing, breaking through and changing currencies on a real server with a real inventory and profile. */
 public final class SmithingGameTests {
     private static final double PLAYER_ATTACK = 1.0;
 
@@ -41,9 +42,9 @@ public final class SmithingGameTests {
         return player;
     }
 
-    private static void supply(ServerPlayer player, SmithingTrack.Step step) {
-        PlayerProfiles.of(player.level().getServer()).update(player.getUUID(), p -> p.withMoney(p.money() + step.money()));
-        step.materials().forEach((id, count) -> player.getInventory().add(Materials.stack(id, count)));
+    private static void supply(ServerPlayer player, SmithingTrack.Cost cost) {
+        cost.money().forEach((id, count) -> PlayerProfiles.of(player.level().getServer()).update(player.getUUID(), p -> p.addMoney(id, count)));
+        cost.materials().forEach((id, count) -> player.getInventory().add(Materials.stack(id, count)));
     }
 
     private static double attack(ItemStack stack) {
@@ -56,44 +57,89 @@ public final class SmithingGameTests {
         ctx.succeed();
     }
 
+    private static void paid(GameTestHelper ctx, ServerPlayer player, SmithingTrack.Cost cost, String what) {
+        cost.money().keySet().forEach(id -> ctx.assertTrue(profile(player).money(id) == 0, what + " should use up the " + id));
+        cost.materials().keySet().forEach(id -> ctx.assertTrue(Materials.count(player.getInventory(), id) == 0, what + " should use up the " + id));
+    }
+
     @GameTest
     public void everyStepPaysExactlyAndRaisesTheSwordToTheMaximum(GameTestHelper ctx) {
         ServerPlayer player = swordsman(ctx);
-        SmithingTrack track = smithing().track("swordsman").orElseThrow();
+        SmithingTrack.Tier track = smithing().track("swordsman").orElseThrow().tiers().getFirst();
         double base = attack(player.getMainHandItem());
         for (int level = 1; level <= track.maxLevel(); level++) {
             SmithingTrack.Step step = track.next(level - 1);
-            supply(player, step);
+            supply(player, step.cost());
             ctx.assertTrue(!profile(player).unlocks().contains(Smithing.MAX_UNLOCK), "the maximum should not be unlocked before +" + level);
             Outcome outcome = smithing().smith(player, level);
             ctx.assertTrue(outcome == Outcome.DONE, "+" + level + " should succeed, got " + outcome);
-            ctx.assertTrue(profile(player).money() == 0, "+" + level + " should cost " + step.money() + ", left " + profile(player).money());
-            for (String id : step.materials().keySet()) {
-                ctx.assertTrue(Materials.count(player.getInventory(), id) == 0, "+" + level + " should use up the " + id);
-            }
+            paid(ctx, player, step.cost(), "+" + level);
             double now = attack(player.getMainHandItem());
             ctx.assertTrue(Math.abs(now - base - step.attack()) < 1.0E-6, "+" + level + " attack should be " + (base + step.attack()) + ", got " + now);
         }
         ctx.assertTrue(profile(player).unlocks().contains(Smithing.MAX_UNLOCK), "the last step should leave the unlock");
-        ctx.assertTrue(smithing().smith(player, track.maxLevel() + 1) == Outcome.MAX_LEVEL, "there should be nothing above the maximum");
+        ctx.assertTrue(smithing().smith(player, track.maxLevel() + 1) == Outcome.MAX_LEVEL, "there should be no step above the maximum");
+        leave(ctx, player);
+    }
+
+    @GameTest
+    public void aBreakthroughStartsTheNextTierNoWeaker(GameTestHelper ctx) {
+        ServerPlayer player = swordsman(ctx);
+        SmithingTrack track = smithing().track("swordsman").orElseThrow();
+        SmithingTrack.Tier first = track.tiers().getFirst();
+        SmithingTrack.Breakthrough way = first.breakthrough().orElseThrow();
+        double base = attack(player.getMainHandItem());
+        smithing().set(player, new WeaponState(first.maxLevel() - 1, false));
+        supply(player, way.cost());
+        ctx.assertTrue(smithing().breakThrough(player, 1) == Outcome.OUT_OF_DATE, "not before the last step");
+        smithing().set(player, new WeaponState(first.maxLevel(), false));
+        double before = attack(player.getMainHandItem());
+        ctx.assertTrue(smithing().breakThrough(player, 1) == Outcome.LOCKED, "not before the chief is down");
+        PlayerProfiles.of(ctx.getLevel().getServer()).update(player.getUUID(), p -> p.withUnlock("bandit_chief_down"));
+        ctx.assertTrue(smithing().breakThrough(player, 1) == Outcome.DONE, "then it is open");
+        paid(ctx, player, way.cost(), "the breakthrough");
+        ctx.assertTrue(smithing().state(player).equals(new WeaponState(1, 0, false)), "it is the next tier at +0, is " + smithing().state(player));
+        ctx.assertTrue(attack(player.getMainHandItem()) >= before, "and no weaker, " + before + " before and " + attack(player.getMainHandItem()) + " after");
+        ctx.assertTrue(smithing().breakThrough(player, 1) == Outcome.OUT_OF_DATE, "a second click does nothing");
+        SmithingTrack.Tier second = track.tiers().get(1);
+        for (int level = 1; level <= second.maxLevel(); level++) {
+            supply(player, second.next(level - 1).cost());
+            ctx.assertTrue(smithing().smith(player, level) == Outcome.DONE, "the next tier's +" + level);
+            paid(ctx, player, second.next(level - 1).cost(), "+" + level);
+        }
+        ctx.assertTrue(attack(player.getMainHandItem()) == base + second.next(second.maxLevel() - 1).attack(), "it ends as strong as the file says");
+        ctx.assertTrue(smithing().smith(player, second.maxLevel() + 1) == Outcome.MAX_LEVEL && smithing().breakThrough(player, 2) == Outcome.MAX_LEVEL, "nothing comes after the last tier");
+        leave(ctx, player);
+    }
+
+    @GameTest
+    public void currenciesChangeBothWaysAtTheSameRate(GameTestHelper ctx) {
+        ServerPlayer player = swordsman(ctx);
+        Exchange exchange = GearModule.exchange();
+        PlayerProfiles.of(ctx.getLevel().getServer()).update(player.getUUID(), p -> p.withMoney("gold", 250));
+        ctx.assertTrue(!exchange.change(player, "sapphire", 3, true) && profile(player).money("gold") == 250, "250 gold are not three sapphires");
+        ctx.assertTrue(exchange.change(player, "sapphire", 2, true), "but two");
+        ctx.assertTrue(profile(player).money("gold") == 50 && profile(player).money("sapphire") == 2, "for 200 gold, has " + profile(player));
+        ctx.assertTrue(!exchange.change(player, "crystal", 1, false) && !exchange.change(player, "gold", 1, true) && !exchange.change(player, "sapphire", 0, false), "no crystal to change, and nothing below gold");
+        ctx.assertTrue(exchange.change(player, "sapphire", 1, false) && profile(player).money("gold") == 150 && profile(player).money("sapphire") == 1, "and back without a loss");
         leave(ctx, player);
     }
 
     @GameTest
     public void withTooLittleNothingIsTaken(GameTestHelper ctx) {
         ServerPlayer player = swordsman(ctx);
-        SmithingTrack.Step step = smithing().track("swordsman").orElseThrow().next(0);
+        SmithingTrack.Cost step = smithing().track("swordsman").orElseThrow().tiers().getFirst().next(0).cost();
         String id = step.materials().keySet().iterator().next();
         int need = step.materials().get(id);
         player.getInventory().add(Materials.stack(id, need));
         ctx.assertTrue(smithing().smith(player, 1) == Outcome.NOT_ENOUGH, "without money it should be refused");
         ctx.assertTrue(Materials.count(player.getInventory(), id) == need, "a refused step must not take materials");
-        PlayerProfiles.of(ctx.getLevel().getServer()).update(player.getUUID(), p -> p.withMoney(step.money()));
+        PlayerProfiles.of(ctx.getLevel().getServer()).update(player.getUUID(), p -> p.withMoney("gold", step.money().get("gold")));
         Materials.take(player.getInventory(), id, 1);
         // The stand-in item without the mark, as mined or crafted, does not count.
         player.getInventory().add(new ItemStack(Materials.stack(id, 1).getItem(), 64));
         ctx.assertTrue(smithing().smith(player, 1) == Outcome.NOT_ENOUGH, "one material short should be refused");
-        ctx.assertTrue(profile(player).money() == step.money(), "a refused step must not take money");
+        ctx.assertTrue(profile(player).money("gold") == step.money().get("gold"), "a refused step must not take money");
         ctx.assertTrue(smithing().state(player).equals(WeaponState.NEW), "a refused step must not raise the weapon");
         leave(ctx, player);
     }
@@ -101,13 +147,13 @@ public final class SmithingGameTests {
     @GameTest
     public void aSecondClickDoesNotPayTwice(GameTestHelper ctx) {
         ServerPlayer player = swordsman(ctx);
-        SmithingTrack track = smithing().track("swordsman").orElseThrow();
-        supply(player, track.next(0));
-        supply(player, track.next(1));
+        SmithingTrack.Tier track = smithing().track("swordsman").orElseThrow().tiers().getFirst();
+        supply(player, track.next(0).cost());
+        supply(player, track.next(1).cost());
         ctx.assertTrue(smithing().smith(player, 1) == Outcome.DONE, "the first click should count");
         ctx.assertTrue(smithing().smith(player, 1) == Outcome.OUT_OF_DATE, "the second click should not");
-        ctx.assertTrue(smithing().state(player).level() == 1 && profile(player).money() == track.next(1).money(),
-                "only one step should be paid, money left " + profile(player).money());
+        ctx.assertTrue(smithing().state(player).level() == 1 && profile(player).money("gold") == track.next(1).cost().money().get("gold"),
+                "only one step should be paid, money left " + profile(player).money("gold"));
         leave(ctx, player);
     }
 
@@ -119,10 +165,10 @@ public final class SmithingGameTests {
         smithing().set(player, new WeaponState(0, true));
         ctx.assertTrue(attack(player.getMainHandItem()) == base + track.crackedAttack(), "a cracked sword should be weaker");
         ctx.assertTrue(attack(player.getMainHandItem()) > PLAYER_ATTACK, "a cracked sword should still beat a bare hand");
-        supply(player, track.next(0));
+        supply(player, track.tiers().getFirst().next(0).cost());
         ctx.assertTrue(smithing().smith(player, 1) == Outcome.DONE, "mending should succeed");
         ctx.assertTrue(smithing().state(player).equals(new WeaponState(1, false)), "the crack should be gone");
-        ctx.assertTrue(attack(player.getMainHandItem()) == base + track.next(0).attack(), "the sword should be +1");
+        ctx.assertTrue(attack(player.getMainHandItem()) == base + track.tiers().getFirst().next(0).attack(), "the sword should be +1");
         leave(ctx, player);
     }
 

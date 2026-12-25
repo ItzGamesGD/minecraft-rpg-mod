@@ -37,10 +37,11 @@ THEMES = {
         "accent": "0f2a20 18432f 246042 348058 4fa273",
     },
 }
-# Red is health (green when poisoned, black when withering) and blue is mana, whatever the windows look like.
+# Red is health (green when poisoned, black when withering), blue is mana and yellow is experience, whatever the windows look like.
 for theme in THEMES.values():
     theme |= {"health": "4a0a12 8c1622 c8303a ef6a62", "mana": "0c1c52 1c3f9c 2f6fd6 7db4f6",
-              "poison": "1c3308 3f6a12 6a9c24 a6d052", "wither": "0c0a0c 221c22 3c343c 6a5f6a"}
+              "poison": "1c3308 3f6a12 6a9c24 a6d052", "wither": "0c0a0c 221c22 3c343c 6a5f6a", "experience": "3c2806 8a6410 d2a024 f8dc6c",
+              "sapphire": "08184e 1846b4 3c82f0 b4dcff", "crystal": "2a4a5c 6aa6b8 b4e6ea ffffff"}
 
 
 class Canvas:
@@ -265,17 +266,6 @@ def arrow():
     return c
 
 
-def coin():
-    c = Canvas(16, 16)
-    d = disc(c, 8, 8, 6.6)
-    c.put(d <= 1.05, "metal", 0, 0)
-    c.put(d <= 0.92, "metal", dome(d, 1.6), 3.2)
-    c.put(d <= 0.62, "metal", 0, 2.2)
-    mark = np.abs(c.x - 8) + np.abs(c.y - 8)
-    c.put(mark <= 2.6, "metal", 0, np.where(c.x + c.y < 16, 5, 3))
-    return c
-
-
 def bar():
     """The empty bar at the bottom of the screen: ten high, eight of them to fill."""
     c = Canvas(16, 10)
@@ -302,6 +292,30 @@ def coin_small():
     return c
 
 
+def sapphire_small():
+    """A cut stone: a flat top, and facets that come together below."""
+    c = Canvas(9, 9)
+    x, y = (c.x - 4.5) / 9 * 16, (c.y - 4.5) / 9 * 16
+    grow = 1.4
+    stone = lambda s: (np.abs(x) <= 6.6 * s) & (y >= -5.4 * s) & (np.abs(x) <= 9.4 * s + y) & (np.abs(x) + y * 0.95 <= 6.2 * s)
+    c.put(stone(grow), "sapphire", 0, 0)
+    c.put(stone(grow * 0.78), "sapphire", 0, np.where(y < -1.4, np.where(x < 0, 3, 2.4), np.where(x < -2, 2, np.where(x < 2, 2.5, 1))))
+    return c
+
+
+def crystal_small():
+    """Two splinters of ice, one behind the other."""
+    c = Canvas(9, 9)
+    x, y = (c.x - 4.5) / 9 * 16, (c.y - 4.5) / 9 * 16
+    grow = 1.3
+    for cx, top, low, wide in ((3, -2.5, 6, 2.6), (-1.6, -6.8, 6.8, 3.4)):
+        d = np.abs(x - cx)
+        splinter = lambda s: (d <= wide * s) & (d * 1.1 <= y - top + s) & (d * 0.8 <= low - y + s)
+        c.put(splinter(grow), "crystal", 0, 0)
+        c.put(splinter(grow * 0.62), "crystal", 0, np.where(x < cx - 0.4, 3, np.where(x < cx + 1, 2, 1.2)))
+    return c
+
+
 # name: (drawing, border that is kept when stretched, or None for a fixed size)
 PIECES = {
     "panel": (panel, 32),
@@ -316,11 +330,13 @@ PIECES = {
     "pip": (lambda: pip(False), None),
     "pip_full": (lambda: pip(True), None),
     "arrow": (arrow, None),
-    "coin": (coin, None),
-    "coin_small": (coin_small, None),
+    "icon/gold_small": (coin_small, None),
+    "icon/sapphire_small": (sapphire_small, None),
+    "icon/crystal_small": (crystal_small, None),
     "bar": (bar, 2),
     "bar_health": (lambda: fill("health"), 1),
     "bar_mana": (lambda: fill("mana"), 1),
+    "bar_experience": (lambda: fill("experience"), 1),
     "bar_poison": (lambda: fill("poison"), 1),
     "bar_wither": (lambda: fill("wither"), 1),
 }
@@ -363,7 +379,6 @@ def preview(themes, path, zoom=3):
             put("pip_full" if n < 4 else "pip", 58 + n * 12, 74)
         for n in range(14):
             put("slot", 34 + n % 7 * 24, 96 + n // 7 * 24)
-        put("coin", 38, 100)
         put("button_main", 26, 154, 90, 24)
         put("button", 120, 154, 42, 24)
         put("button_off", 166, 154, 44, 24)

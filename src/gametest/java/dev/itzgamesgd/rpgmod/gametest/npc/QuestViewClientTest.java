@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.itzgamesgd.rpgmod.client.quest.ObjectiveHud;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
+import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
@@ -112,7 +113,7 @@ public final class QuestViewClientTest implements FabricClientGameTest {
                 if (money(server) != money + 100) throw new AssertionError("paid " + (money(server) - money));
                 context.waitTicks(25);
                 String next = context.computeOnClient(c -> ObjectiveHud.INSTANCE.shown().orElseThrow().text().toString());
-                if (!next.contains("bandit_chief.smith")) throw new AssertionError("the smith should come next, says " + next);
+                if (!next.contains("guild_start.smith")) throw new AssertionError("the smith should come next, says " + next);
                 System.out.println("RPG_QUESTVIEW_COMPLETE");
             }
         }
@@ -148,7 +149,7 @@ public final class QuestViewClientTest implements FabricClientGameTest {
     }
 
     private static int money(TestDedicatedServerContext server) {
-        return server.computeOnServer(s -> PlayerProfiles.of(s).get(RpgWorldView.player(s).getUUID()).money());
+        return server.computeOnServer(s -> PlayerProfiles.of(s).get(RpgWorldView.player(s).getUUID()).money(Currencies.GOLD));
     }
 
     private static void expect(TestDedicatedServerContext server, String where) {

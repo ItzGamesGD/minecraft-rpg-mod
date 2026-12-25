@@ -1,0 +1,7 @@
+{
+  "order": 1,
+  "name": "waypoint.rpgmod.kingdom",
+  "place": "plains_town",
+  "offset": [0, 20],
+  "yaw": 180
+}

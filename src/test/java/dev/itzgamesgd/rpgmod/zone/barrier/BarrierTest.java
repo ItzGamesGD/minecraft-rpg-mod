@@ -28,23 +28,22 @@ class BarrierTest {
     }
 
     @Test
-    void theFirstBarrierClosesRealRegionsAndOpensWithTheChief() throws IOException {
+    void theFirstBarrierClosesRealRegions() throws IOException {
         Barrier barrier = Barrier.parse(file());
         String preset = Files.readString(RESOURCES.resolve("data/rpgmod/worldgen/world_preset/rpg.json"));
         for (String region : barrier.regions()) assertTrue(preset.contains("\"" + region + "\""), region);
         // Where the game is now must stay open.
         assertFalse(barrier.regions().contains("forest"));
         assertFalse(barrier.regions().contains("plains"));
-        assertEquals("rpgmod:bandit_chief", barrier.opensOnKill().orElseThrow().toString());
         for (String lang : List.of("ko_kr", "en_us")) {
             String words = Files.readString(RESOURCES.resolve("assets/rpgmod/lang/" + lang + ".json"));
-            for (String key : List.of(barrier.message(), "message.rpgmod.barrier.opened")) assertTrue(words.contains("\"" + key + "\""), key + " in " + lang);
+            assertTrue(words.contains("\"" + barrier.message() + "\""), barrier.message() + " in " + lang);
         }
     }
 
     @Test
     void brokenFilesAreRefused() {
-        for (String field : List.of("regions", "unlock", "message")) {
+        for (String field : List.of("regions", "open_when", "message")) {
             JsonObject json = file();
             json.remove(field);
             assertThrows(IllegalArgumentException.class, () -> Barrier.parse(json), field);
@@ -53,7 +52,7 @@ class BarrierTest {
         json.add("regions", JsonParser.parseString("[]"));
         assertThrows(IllegalArgumentException.class, () -> Barrier.parse(json));
         JsonObject bad = file();
-        bad.addProperty("opens_on_kill", "Not An Id");
+        bad.addProperty("open_when", "bandit_chief_down");
         assertThrows(IllegalArgumentException.class, () -> Barrier.parse(bad));
     }
 

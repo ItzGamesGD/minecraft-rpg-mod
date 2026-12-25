@@ -1,9 +1,13 @@
 package dev.itzgamesgd.rpgmod.gear.smithing;
 
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
 import dev.itzgamesgd.rpgmod.core.ui.ScreenType;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +16,7 @@ import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
@@ -20,6 +25,8 @@ import net.minecraft.world.item.ItemStack;
 public final class SmithingWindow {
     /** The one button. Its argument is the level the player wants to reach. */
     public static final String SMITH = "smith";
+    /** The same button at the highest level of a tier. Its argument is the tier the player wants to reach, counted from 0. */
+    public static final String BREAK_THROUGH = "break_through";
 
     private final Smithing smithing;
     private final ScreenType<SmithingView> type;
@@ -72,36 +79,65 @@ public final class SmithingWindow {
 
     private SmithingView view(ServerPlayer player, SmithingTrack track, ItemStack weapon) {
         WeaponState state = smithing.state(player);
+        SmithingTrack.Tier tier = track.tier(state);
         double attack = Smithing.attack(weapon);
-        int money = smithing.money(player);
-        Smithing.Outcome outcome = smithing.check(player, state.level() + 1);
-        if (state.level() >= track.maxLevel()) {
-            return new SmithingView(weapon.copy(), state, track.maxLevel(), attack, attack, money, 0, List.of(), outcome.key());
+        double without = attack - track.attack(state);
+        if (state.level() < tier.maxLevel()) {
+            SmithingTrack.Step step = tier.next(state.level());
+            Smithing.Outcome outcome = smithing.check(player, state.level() + 1);
+            return new SmithingView(weapon.copy(), Optional.empty(), state, tier.maxLevel(), attack, without + step.attack(), costs(player, step.cost()),
+                    outcome == Smithing.Outcome.DONE, outcome != Smithing.Outcome.DONE ? outcome.message()
+                            : Component.translatable(state.cracked() ? "screen.rpgmod.smithing.mends" : "screen.rpgmod.smithing.never_fails"));
         }
-        SmithingTrack.Step step = track.next(state.level());
-        List<SmithingView.Cost> costs = step.materials().entrySet().stream().map(m -> new SmithingView.Cost(
-                Materials.stack(m.getKey(), 1), Materials.count(player.getInventory(), m.getKey()), m.getValue())).toList();
-        return new SmithingView(weapon.copy(), state, track.maxLevel(), attack, attack - track.attack(state) + step.attack(),
-                money, step.money(), costs, outcome.key());
+        if (tier.breakthrough().isEmpty()) {
+            return new SmithingView(weapon.copy(), Optional.empty(), state, tier.maxLevel(), attack, attack, List.of(), false, Smithing.Outcome.MAX_LEVEL.message());
+        }
+        SmithingTrack.Breakthrough way = tier.breakthrough().get();
+        WeaponState reached = new WeaponState(state.tier() + 1, 0, false);
+        ItemStack next = weapon.copy();
+        smithing.show(player, next, track, reached);
+        Smithing.Outcome outcome = smithing.checkBreakthrough(player, reached.tier());
+        Component note = switch (outcome) {
+            case DONE -> Component.translatable("screen.rpgmod.smithing.runes", track.tier(reached).runeGrade());
+            case LOCKED -> Component.translatable(way.message().orElseThrow());
+            default -> outcome.message();
+        };
+        return new SmithingView(weapon.copy(), Optional.of(next), state, tier.maxLevel(), attack, without + track.attack(reached), costs(player, way.cost()),
+                outcome == Smithing.Outcome.DONE, note);
+    }
+
+    private static List<SmithingView.Cost> costs(ServerPlayer player, SmithingTrack.Cost cost) {
+        PlayerProfile profile = PlayerProfiles.of(player.level().getServer()).get(player.getUUID());
+        List<SmithingView.Cost> costs = new ArrayList<>();
+        cost.materials().forEach((id, count) -> costs.add(new SmithingView.Cost(Materials.good(player.getInventory(), id), count)));
+        cost.money().forEach((id, count) -> costs.add(new SmithingView.Cost(Currencies.good(id, profile.money(id)), count)));
+        return costs;
     }
 
     private void pressed(ServerPlayer player, String action, String argument) {
-        if (!action.equals(SMITH)) return;
+        if (!action.equals(SMITH) && !action.equals(BREAK_THROUGH)) return;
         if (!places.getOrDefault(player.getUUID(), () -> false).getAsBoolean()) {
             RpgScreens.close(player, type);
             player.sendOverlayMessage(Component.translatable("message.rpgmod.smith.too_far"));
             return;
         }
-        int level;
+        int asked;
         try {
-            level = Integer.parseInt(argument);
+            asked = Integer.parseInt(argument);
         } catch (NumberFormatException e) {
             return;
         }
-        if (smithing.smith(player, level) == Smithing.Outcome.DONE) {
-            player.level().playSound(null, player.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.6f, 1.2f);
+        if (action.equals(SMITH)) {
+            if (smithing.smith(player, asked) == Smithing.Outcome.DONE) sound(player, SoundEvents.ANVIL_USE, 1.2F);
+        } else if (smithing.breakThrough(player, asked) == Smithing.Outcome.DONE) {
+            sound(player, SoundEvents.ANVIL_USE, 0.7F);
+            sound(player, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1);
         }
         // Refused or not, show how things stand now.
         show(player);
+    }
+
+    private static void sound(ServerPlayer player, SoundEvent sound, float pitch) {
+        player.level().playSound(null, player.blockPosition(), sound, SoundSource.PLAYERS, 0.6F, pitch);
     }
 }

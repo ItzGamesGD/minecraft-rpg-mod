@@ -12,7 +12,10 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
-/** The current objective in the top left corner: one line, an arrow and how far it is. New ones are gold for a moment. */
+/**
+ * The current objective in the top left corner: one line, an arrow and how far it is, and the quest that waits while a
+ * request is done. New ones are gold for a moment.
+ */
 public final class ObjectiveHud implements HudElement {
     public static final ObjectiveHud INSTANCE = new ObjectiveHud();
     private static final String ARROWS = "↑↗→↘↓↙←↖";
@@ -56,14 +59,17 @@ public final class ObjectiveHud implements HudElement {
         double dx = view.x() + 0.5 - player.getX();
         double dz = view.z() + 0.5 - player.getZ();
         Font font = minecraft.font;
-        Component label = Component.translatable("hud.rpgmod.objective");
+        Component label = Component.translatable(view.request() ? "hud.rpgmod.objective.request" : "hud.rpgmod.objective");
         Component way = Component.translatable("hud.rpgmod.objective.way", String.valueOf(arrow(dx, dz, player.getYRot())), Math.round(Math.hypot(dx, dz)));
-        int width = Math.max(font.width(label) + 14 + font.width(way), font.width(view.text())) + 2 * PADDING;
-        graphics.fill(LEFT, TOP, LEFT + width, TOP + 2 * font.lineHeight + 2 * PADDING + 2, BACK);
+        Component waiting = view.waiting().map(text -> Component.translatable("hud.rpgmod.objective.waiting", text)).orElse(null);
+        int width = Math.max(Math.max(font.width(label) + 14 + font.width(way), font.width(view.text())), waiting == null ? 0 : font.width(waiting)) + 2 * PADDING;
+        int height = 2 * font.lineHeight + 2 * PADDING + 2 + (waiting == null ? 0 : font.lineHeight + 4);
+        graphics.fill(LEFT, TOP, LEFT + width, TOP + height, BACK);
         boolean fresh = minecraft.level.getGameTime() - since < NEW_TICKS;
-        graphics.fill(LEFT, TOP, LEFT + 2, TOP + 2 * font.lineHeight + 2 * PADDING + 2, RpgStyle.ACCENT);
+        graphics.fill(LEFT, TOP, LEFT + 2, TOP + height, RpgStyle.ACCENT);
         graphics.text(font, label, LEFT + PADDING, TOP + PADDING, RpgStyle.TEXT_QUIET);
         graphics.text(font, way, LEFT + width - PADDING - font.width(way), TOP + PADDING, RpgStyle.ACCENT);
         graphics.text(font, view.text(), LEFT + PADDING, TOP + PADDING + font.lineHeight + 2, fresh ? RpgStyle.ACCENT : RpgStyle.TEXT);
+        if (waiting != null) graphics.text(font, waiting, LEFT + PADDING, TOP + PADDING + 2 * font.lineHeight + 6, RpgStyle.TEXT_QUIET);
     }
 }

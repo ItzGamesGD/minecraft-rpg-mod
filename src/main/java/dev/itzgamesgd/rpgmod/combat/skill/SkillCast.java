@@ -1,0 +1,133 @@
+package dev.itzgamesgd.rpgmod.combat.skill;
+
+import dev.itzgamesgd.rpgmod.core.RpgIds;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.Optional;
+import java.util.Set;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.phys.Vec3;
+
+/** A skill on its way: every tick it does what its parts say for that tick. */
+final class SkillCast {
+    private static final Identifier STRIDE = RpgIds.id("dash");
+
+    private final Skill skill;
+    /** Of the press, so a counter that was open then makes all of it stronger and one that opens later none of it. */
+    private final double attack;
+    private final Burns burns;
+    private final Set<String> struck = new HashSet<>();
+    private int tick;
+
+    SkillCast(Skill skill, double attack, Burns burns) {
+        this.skill = skill;
+        this.attack = attack;
+        this.burns = burns;
+    }
+
+    /** False once it is over. */
+    boolean run(ServerPlayer player) {
+        for (int i = 0; i < skill.parts().size(); i++) {
+            SkillPart part = skill.parts().get(i);
+            int since = tick - part.at();
+            if (since < 0 || since >= part.ticks()) {
+                if (since == part.ticks() && part instanceof SkillPart.Dash) land(player);
+                continue;
+            }
+            switch (part) {
+                case SkillPart.Dash dash -> dash(player, dash);
+                case SkillPart.Strike strike -> strike(player, strike, i);
+                case SkillPart.Look look -> look(player, look);
+                case SkillPart.Sound sound -> sound.event().ifPresent(event -> player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                        event, SoundSource.PLAYERS, (float) sound.volume(), (float) sound.pitch()));
+            }
+        }
+        return ++tick <= skill.ticks();
+    }
+
+    /** The player's own client moves them, so walls stop them as when walking; for as long as it lasts a step can be a block high. */
+    private static void dash(ServerPlayer player, SkillPart.Dash dash) {
+        AttributeInstance step = player.getAttribute(Attributes.STEP_HEIGHT);
+        if (step != null) step.addOrUpdateTransientModifier(new AttributeModifier(STRIDE, 0.5, AttributeModifier.Operation.ADD_VALUE));
+        Vec3 way = Vec3.directionFromRotation(0, player.getYRot()).scale(dash.distance() / dash.ticks());
+        // Down a little, to stay on ground that falls away.
+        push(player, new Vec3(way.x, -0.25, way.z));
+    }
+
+    private static void land(ServerPlayer player) {
+        AttributeInstance step = player.getAttribute(Attributes.STEP_HEIGHT);
+        if (step != null) step.removeModifier(STRIDE);
+        push(player, new Vec3(0, -0.1, 0));
+    }
+
+    private static void push(ServerPlayer player, Vec3 speed) {
+        player.connection.send(new ClientboundSetEntityMotionPacket(player.getId(), speed));
+    }
+
+    private void strike(ServerPlayer player, SkillPart.Strike strike, int part) {
+        ServerLevel level = player.level();
+        DamageSource source = level.damageSources().playerAttack(player);
+        float damage = (float) (attack * strike.damage());
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(strike.area().reach(), 1.5, strike.area().reach()),
+                e -> e instanceof Enemy && e.isAlive())) {
+            double dx = target.getX() - player.getX();
+            double dz = target.getZ() - player.getZ();
+            if (!strike.area().holds(dx, dz, player.getYRot(), target.getBbWidth() / 2) || !player.hasLineOfSight(target)) continue;
+            if (!struck.add(part + "/" + target.getUUID())) continue;
+            if (hurt(level, target, source, damage) && strike.knockback() > 0) target.knockback(strike.knockback(), -dx, -dz, source, damage);
+            for (SkillMark mark : strike.marks()) {
+                switch (mark) {
+                    case SkillMark.Burn burn -> burns.light(player, target, attack * burn.damage(), burn.seconds());
+                    case SkillMark.Chain chain -> chain(level, target, source, chain, part);
+                }
+            }
+        }
+    }
+
+    /** The blow before this one must not take it away. */
+    private static boolean hurt(ServerLevel level, LivingEntity target, DamageSource source, float damage) {
+        target.damageCooldownTime = 0;
+        return target.hurtServer(level, source, damage);
+    }
+
+    /** Everyone it reaches counts as hit, so nobody is hit twice by the same blow. */
+    private void chain(ServerLevel level, LivingEntity from, DamageSource source, SkillMark.Chain chain, int part) {
+        for (int jump = 0; jump < chain.jumps(); jump++) {
+            LivingEntity last = from;
+            Optional<LivingEntity> next = level.getEntitiesOfClass(LivingEntity.class, last.getBoundingBox().inflate(chain.reach()),
+                    e -> e instanceof Enemy && e.isAlive() && !struck.contains(part + "/" + e.getUUID()) && e.distanceTo(last) <= chain.reach() && last.hasLineOfSight(e))
+                    .stream().min(Comparator.comparingDouble(last::distanceToSqr));
+            if (next.isEmpty()) return;
+            LivingEntity target = next.get();
+            struck.add(part + "/" + target.getUUID());
+            Vec3 start = last.getBoundingBox().getCenter();
+            Vec3 way = target.getBoundingBox().getCenter().subtract(start);
+            for (double at = 0; at < way.length(); at += 0.25) {
+                Vec3 spark = start.add(way.scale(at / way.length()));
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, spark.x, spark.y, spark.z, 1, 0.05, 0.05, 0.05, 0);
+            }
+            hurt(level, target, source, (float) (attack * chain.damage()));
+            from = target;
+        }
+    }
+
+    private static void look(ServerPlayer player, SkillPart.Look look) {
+        look.options().ifPresent(particle -> {
+            for (int n = 0; n < look.count(); n++) {
+                Vec3 way = Vec3.directionFromRotation(0, (float) look.area().way(player.getYRot(), n, look.count())).scale(look.area().reach());
+                player.level().sendParticles(particle, player.getX() + way.x, player.getY() + look.height(), player.getZ() + way.z, 1, 0, 0, 0, 0);
+            }
+        });
+    }
+}

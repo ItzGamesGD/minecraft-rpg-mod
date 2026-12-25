@@ -1,0 +1,32 @@
+{
+  "name": "request.rpgmod.inner_goblins",
+  "goal": {
+    "text": "request.rpgmod.inner_goblins.goal",
+    "target": "forest_hunting",
+    "event": "rpgmod:mob_killed",
+    "match": {
+      "mob": "rpgmod:oliveear_goblin"
+    },
+    "count": 10
+  },
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 60
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 250
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": 25
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 4
+    }
+  ]
+}

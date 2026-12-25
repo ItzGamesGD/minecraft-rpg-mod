@@ -68,7 +68,7 @@ public final class BarrierViewClientTest implements FabricClientGameTest {
             double back = x();
             if (back < border) throw new AssertionError("someone past the wall should be put back, is at " + back);
             // Opened, the same walk goes through.
-            server.runOnServer(s -> RpgWorldView.command(s, "rpgmod barrier open @a"));
+            server.runOnServer(s -> RpgWorldView.command(s, "rpgmod unlock give @a bandit_chief_down"));
             stand(border + 6);
             context.waitTicks(20);
             if (context.computeOnClient(c -> BarrierWalls.size()) != 0) throw new AssertionError("an open barrier should not be shown");
@@ -76,7 +76,7 @@ public final class BarrierViewClientTest implements FabricClientGameTest {
             if (x() > border - 3) throw new AssertionError("the walk should go through now, ended at " + x());
             RpgWorldView.shot(context, connection, "barrierview-03-through");
             // And closed again, whoever is inside is put out.
-            server.runOnServer(s -> RpgWorldView.command(s, "rpgmod barrier close @a"));
+            server.runOnServer(s -> RpgWorldView.command(s, "rpgmod unlock take @a bandit_chief_down"));
             context.waitTicks(20);
             if (x() < border) throw new AssertionError("closing should put the player out, is at " + x());
             System.out.println("RPG_BARRIERVIEW_COMPLETE stopped at " + stopped + ", put back to " + back + ", border " + border);

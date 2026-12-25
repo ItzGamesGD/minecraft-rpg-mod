@@ -2,15 +2,41 @@
   "mobs": [
     "rpgmod:oliveear_goblin"
   ],
-  "money": {
-    "min": 9,
-    "max": 14
-  },
-  "materials": {
-    "iron_scrap": {
-      "chance": 0.85,
-      "min": 1,
-      "max": 3
+  "effects": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 6
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": {
+        "min": 9,
+        "max": 14
+      }
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": {
+        "min": 1,
+        "max": 3
+      },
+      "chance": 0.85
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 1,
+      "chance": 0.15
+    },
+    {
+      "type": "rpgmod:find_rune",
+      "from": [
+        "fire_1",
+        "lightning_1"
+      ],
+      "at_first": 0.005,
+      "rise": 0.0005
     }
-  }
+  ]
 }

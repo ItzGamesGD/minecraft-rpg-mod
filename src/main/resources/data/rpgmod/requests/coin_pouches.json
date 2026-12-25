@@ -1,0 +1,27 @@
+{
+  "name": "request.rpgmod.coin_pouches",
+  "goal": {
+    "text": "request.rpgmod.coin_pouches.goal",
+    "target": "forest_hunting",
+    "event": "rpgmod:mob_killed",
+    "match": {
+      "mob": "rpgmod:coinpouch_goblin"
+    },
+    "count": 3
+  },
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 40
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 350
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": 10
+    }
+  ]
+}

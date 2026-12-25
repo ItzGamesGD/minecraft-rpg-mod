@@ -1,0 +1,64 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "forest"
+  ],
+  "min": [
+    -45,
+    -2,
+    -46
+  ],
+  "size": [
+    92,
+    18,
+    94
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/goblin_hunting_ground/0_0",
+      "offset": [
+        -45,
+        -2,
+        -46
+      ]
+    },
+    {
+      "template": "rpgmod:site/goblin_hunting_ground/0_1",
+      "offset": [
+        -45,
+        -2,
+        2
+      ]
+    },
+    {
+      "template": "rpgmod:site/goblin_hunting_ground/1_0",
+      "offset": [
+        3,
+        -2,
+        -46
+      ]
+    },
+    {
+      "template": "rpgmod:site/goblin_hunting_ground/1_1",
+      "offset": [
+        3,
+        -2,
+        2
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/goblin_hunting_ground/foundation",
+    "offset": [
+      -45,
+      -3,
+      -46
+    ],
+    "block": "minecraft:dirt"
+  },
+  "place": "forest_hunting"
+}

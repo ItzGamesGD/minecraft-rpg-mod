@@ -1,11 +1,7 @@
 package dev.itzgamesgd.rpgmod.zone.barrier;
 
-import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
-import dev.itzgamesgd.rpgmod.core.event.MobKilled;
-import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
-import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionHit;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
@@ -22,9 +18,7 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Relative;
@@ -64,37 +58,18 @@ public final class Barriers {
     }
 
     public static void install() {
-        barriers = DataFolders.register("barriers", (id, json) -> Barrier.parse(json), (files, problem) -> files.forEach((id, barrier) ->
-                barrier.opensOnKill().filter(mob -> !BuiltInRegistries.ENTITY_TYPE.containsKey(mob))
-                        .ifPresent(mob -> problem.accept("barriers/" + id + ": no mob is called " + mob))));
+        barriers = DataFolders.register("barriers", (id, json) -> Barrier.parse(json), (files, problem) ->
+                files.forEach((id, barrier) -> barrier.openWhen().check(text -> problem.accept("barriers/" + id + ": " + text))));
         PayloadTypeRegistry.clientboundPlay().register(BarrierWallPayload.TYPE, BarrierWallPayload.CODEC);
-        RpgEvents.listen(MobKilled.class, e -> killed(e.player(), BuiltInRegistries.ENTITY_TYPE.getKey(e.mob().getType())));
         ServerTickEvents.END_SERVER_TICK.register(Barriers::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> STATES.remove(listener.getPlayer().getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> STATES.clear());
     }
 
-    /** Whoever took part in the kill has the barriers it opens opened. */
-    private static void killed(ServerPlayer player, Identifier mob) {
-        barriers.all().values().stream().filter(b -> b.opensOnKill().filter(mob::equals).isPresent()).forEach(b -> open(player, b));
-    }
-
-    static void open(ServerPlayer player, Barrier barrier) {
-        PlayerProfiles profiles = PlayerProfiles.of(player.level().getServer());
-        if (profiles.get(player.getUUID()).unlocks().contains(barrier.unlock())) return;
-        profiles.update(player.getUUID(), p -> p.withUnlock(barrier.unlock()));
-        player.sendSystemMessage(Component.translatable("message.rpgmod.barrier.opened"));
-    }
-
-    static void close(ServerPlayer player, Barrier barrier) {
-        PlayerProfiles.of(player.level().getServer()).update(player.getUUID(), p -> p.withoutUnlock(barrier.unlock()));
-    }
-
     /** The regions this player cannot go into. */
     public static Set<String> closedTo(ServerPlayer player) {
-        Set<String> unlocks = PlayerProfiles.of(player.level().getServer()).get(player.getUUID()).unlocks();
         Set<String> closed = new TreeSet<>();
-        barriers.all().values().stream().filter(b -> !unlocks.contains(b.unlock())).forEach(b -> closed.addAll(b.regions()));
+        barriers.all().values().stream().filter(b -> !b.openWhen().test(player)).forEach(b -> closed.addAll(b.regions()));
         return closed;
     }
 
@@ -199,8 +174,7 @@ public final class Barriers {
     private static void tell(MinecraftServer server, ServerPlayer player, State state, Set<String> closed) {
         if (server.getTickCount() - state.told < TELL_EVERY_TICKS) return;
         state.told = server.getTickCount();
-        Set<String> unlocks = PlayerProfiles.of(server).get(player.getUUID()).unlocks();
-        barriers.all().values().stream().filter(b -> !unlocks.contains(b.unlock()) && b.regions().stream().anyMatch(closed::contains)).findFirst()
+        barriers.all().values().stream().filter(b -> !b.openWhen().test(player) && b.regions().stream().anyMatch(closed::contains)).findFirst()
                 .ifPresent(b -> player.sendOverlayMessage(Component.translatable(b.message())));
     }
 }

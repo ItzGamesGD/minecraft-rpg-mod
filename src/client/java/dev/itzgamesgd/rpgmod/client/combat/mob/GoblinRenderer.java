@@ -17,8 +17,8 @@ public final class GoblinRenderer extends MobRenderer<Goblin, GoblinRenderState,
     private final Identifier texture;
 
     public GoblinRenderer(EntityRendererProvider.Context context, Goblin.Kind kind) {
-        super(context, new GoblinModel(MobModelFile.read(context.getResourceManager(), kind.id())), 0.4F);
-        texture = RpgIds.id("textures/entity/" + kind.id() + ".png");
+        super(context, new GoblinModel(MobModelFile.read(context.getResourceManager(), kind.look())), 0.4F);
+        texture = RpgIds.id("textures/entity/" + kind.look() + ".png");
     }
 
     @Override

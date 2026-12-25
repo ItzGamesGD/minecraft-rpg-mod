@@ -8,6 +8,10 @@
     "health": 1,
     "mana": 4
   },
+  "skills": [
+    { "skill": "rpgmod:dash_slash", "level": 1 },
+    { "skill": "rpgmod:area_slash", "level": 3 }
+  ],
   "stats": {
     "attack": 4,
     "sustain": 5,
@@ -17,6 +21,7 @@
   },
   "preview": {
     "weapon": "minecraft:iron_sword",
+    "weapon_model": "rpgmod:swordsman_sword",
     "outfit": [
       "minecraft:iron_chestplate",
       "minecraft:iron_leggings",
@@ -31,6 +36,7 @@
         "minecraft:item_name": {
           "translate": "item.rpgmod.swordsman_sword"
         },
+        "minecraft:item_model": "rpgmod:swordsman_sword",
         "minecraft:unbreakable": {},
         "minecraft:custom_data": {
           "rpgmod": {

@@ -28,7 +28,7 @@ public final class BarrierGameTests {
         player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 2.5, 180, 0);
         boss.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(player), 100000);
         ctx.assertTrue(!boss.isAlive(), "the boss should die");
-        ctx.assertTrue(profiles.get(player.getUUID()).unlocks().contains(barrier.unlock()), "the kill should open the way");
+        ctx.assertTrue(profiles.get(player.getUUID()).unlocks().contains("bandit_chief_down"), "the kill should open the way");
         ctx.assertTrue(Barriers.closedTo(player).isEmpty(), "nothing should be closed any more, " + Barriers.closedTo(player));
         server.getPlayerList().remove(player);
         ctx.succeed();

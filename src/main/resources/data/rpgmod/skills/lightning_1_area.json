@@ -1,0 +1,13 @@
+{
+  "name": "skill.rpgmod.lightning_1_area",
+  "icon": "rpgmod:icon/area_slash_lightning",
+  "mana": 30,
+  "cooldown": 7,
+  "damage_per_point": 0.1,
+  "parts": [
+    { "type": "sound", "sound": "minecraft:block.beacon.power_select", "volume": 0.5, "pitch": 1.8 },
+    { "type": "strike", "at": 4, "reach": 3, "angle": 360, "damage": 1, "knockback": 0.4, "marks": [{ "type": "chain", "damage": 0.5, "jumps": 2, "reach": 5 }] },
+    { "type": "look", "at": 4, "ticks": 2, "particle": "minecraft:electric_spark", "reach": 2.8, "angle": 360, "count": 40, "height": 0.9 },
+    { "type": "sound", "at": 4, "sound": "minecraft:entity.lightning_bolt.impact", "volume": 0.5, "pitch": 1.5 }
+  ]
+}
