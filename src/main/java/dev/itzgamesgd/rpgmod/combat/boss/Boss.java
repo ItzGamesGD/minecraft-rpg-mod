@@ -69,7 +69,7 @@ public final class Boss extends Monster implements Staggers {
     static final int FINISH_STRIKE = 24;
     private static final int FINISH_LENGTH = 48;
     /** How far it stands from whoever it has beaten. */
-    private static final double ALOOF = 5;
+    private static final double ALOOF = 5.5;
     /** It turns by this many degrees a tick at most while it raises its weapon. */
     private static final float TURN = 14;
 
