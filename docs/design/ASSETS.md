@@ -40,7 +40,7 @@
 | `rpgmod:bandit_deputy` | 몹 | 임시 | 사람 몸을 1.18배로 키움 + `tools/skins/build.py`가 그린 스킨, 철 도끼. 소리는 바닐라 변명자 | 산적 부두목 (결정 0071) |
 | `rpgmod:stone_mercenary` | 보스 | 임시 | 사람 몸을 1.22배로 키움 + `tools/skins/build.py`가 그린 스킨, 네더라이트 검. 돋아난 수정은 바닐라 자수정 군집 블록. 소리는 바닐라 변명자 | 돌에 물든 용병 (결정 0072) |
 | 두건을 쓴 사람 | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 돌을 사는 사람 (결정 0072) |
-| `rpgmod:stonetouched_goblin` | 몹 | 임시 | 현서님이 준 이끼귀 고블린 모델에 `tools/mobs/build.py`가 보랏빛 돌을 돋게 한 것. 소리는 바닐라 피글린 | 돌이 돋은 고블린 (결정 0072) |
+| `rpgmod:stonetouched_goblin` | 몹 | 임시 | 현서님이 준 올리브귀 고블린 모델에 `tools/mobs/build.py`가 보랏빛 돌을 돋게 한 것. 소리는 바닐라 피글린 | 돌이 돋은 고블린 (결정 0072) |
 | 보랏빛 수정 | 재료 | 바닐라 대체 | 바닐라 자수정 조각 | 돌파 재료 (결정 0072) |
 | `trading_stones` | 구조물 | 임시 | `tools/structures/rpg/grounds.py`가 만든 구조물 (바닐라 블록) | 거석의 원 (결정 0072) |
 | `bandit_hideout` | 구조물 | 임시 | `tools/structures/rpg/grounds.py`가 만든 구조물 (바닐라 블록) | 산적의 은신처 (결정 0071) |
