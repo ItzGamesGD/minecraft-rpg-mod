@@ -54,9 +54,9 @@ final class Ground {
     record Way(List<Vec3> steps, boolean whole) {
     }
 
-    /** The way on foot. The game only finds ways for mobs, so one that never joins the world looks for it. */
+    /** The way on foot. The game only finds ways for mobs, so one that never joins the world looks for it: as tall as a person, and there in a peaceful world too. */
     static Way way(ServerLevel level, Vec3 from, Vec3 to) {
-        Mob scout = EntityTypes.HUSK.create(level, EntitySpawnReason.EVENT);
+        Mob scout = EntityTypes.WANDERING_TRADER.create(level, EntitySpawnReason.EVENT);
         scout.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(LONGEST);
         scout.snapTo(from.x, from.y, from.z, 0, 0);
         scout.setOnGround(true);
