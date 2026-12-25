@@ -101,6 +101,11 @@ public final class Requests {
         return board(player).done();
     }
 
+    /** Whether the player is at one or has been paid for one. */
+    static boolean any(ServerPlayer player) {
+        return !board(player).taken().isEmpty() || done(player) > 0;
+    }
+
     private void put(ServerPlayer player, RequestBoard board) {
         profiles(player).update(player.getUUID(), p -> p.withSection(RequestBoard.SECTION, board));
         changed.accept(player);

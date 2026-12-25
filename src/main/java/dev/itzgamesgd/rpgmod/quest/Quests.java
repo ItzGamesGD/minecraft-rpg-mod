@@ -28,6 +28,7 @@ import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import dev.itzgamesgd.rpgmod.core.ui.HudType;
 import dev.itzgamesgd.rpgmod.core.ui.RpgHuds;
+import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
 import dev.itzgamesgd.rpgmod.core.ui.Titles;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -73,6 +74,10 @@ public final class Quests implements StoryLookup {
     public record Current(Identifier quest, int index, Quest.Stage stage, int count, boolean tried) {
     }
 
+    /** @param waited 0 when it has just come up, 1 while they are about to speak, 2 once they have */
+    private record Word(String stage, int waited) {
+    }
+
     private final PlaceLookup places;
     private final TrailLookup trails;
     private final NpcLookup npcs;
@@ -81,9 +86,12 @@ public final class Quests implements StoryLookup {
     private final Supplier<Optional<HuntLookup>> hunts;
     private final DataFolder<Quest> quests = DataFolders.register("quests", (id, json) -> Quest.parse(json), Quests::check);
     private final Requests requests = new Requests(this::show);
+    private final Finds finds;
     private final HudType<ObjectiveView> hud = RpgHuds.register(RpgIds.id("objective"), ObjectiveView.CODEC);
     /** What each player's screen shows now. */
     private final Map<UUID, Optional<ObjectiveView>> shown = new HashMap<>();
+    /** The stage at which someone speaks up by themselves, once: whoever walks out on them has to ask. */
+    private final Map<UUID, Word> words = new HashMap<>();
 
     Quests(PlaceLookup places, TrailLookup trails, NpcLookup npcs, DungeonLookup dungeons, Supplier<Optional<HuntLookup>> hunts) {
         this.places = places;
@@ -91,6 +99,7 @@ public final class Quests implements StoryLookup {
         this.npcs = npcs;
         this.dungeons = dungeons;
         this.hunts = hunts;
+        finds = new Finds(places, this::searched);
     }
 
     void install() {
@@ -106,11 +115,18 @@ public final class Quests implements StoryLookup {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTickCount() % SHOW_EVERY_TICKS == 0) server.getPlayerList().getPlayers().forEach(player -> {
                 conditionMet(player);
+                speakUp(player);
                 show(player);
             });
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> shown.remove(listener.getPlayer().getUUID()));
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> shown.clear());
+        ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> {
+            shown.remove(listener.getPlayer().getUUID());
+            words.remove(listener.getPlayer().getUUID());
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            shown.clear();
+            words.clear();
+        });
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> register(dispatcher));
     }
 
@@ -139,6 +155,9 @@ public final class Quests implements StoryLookup {
         stage.scene().filter(scene -> !DataFolders.has("scenes", RpgIds.id(scene))).ifPresent(scene -> problem.accept("names unknown scene " + scene));
         String ambush = stage.match().get("ambush");
         if (ambush != null && !DataFolders.has("ambushes", RpgIds.id(ambush))) problem.accept("waits for unknown ambush " + ambush);
+        if (stage.target() instanceof Quest.Target.Find(String at) && !DataFolders.has("finds", RpgIds.id(at))) problem.accept("points to unknown find " + at);
+        String find = stage.match().get("find");
+        if (find != null && !DataFolders.has("finds", RpgIds.id(find))) problem.accept("waits for unknown find " + find);
         String mob = stage.match().get("mob");
         if (mob != null && !mob.startsWith("#") && !BuiltInRegistries.ENTITY_TYPE.containsKey(Identifier.parse(mob))) problem.accept("waits for unknown mob " + mob);
     }
@@ -209,6 +228,29 @@ public final class Quests implements StoryLookup {
         if (now == null || profiles(player).get(player.getUUID()).classId().isEmpty()) return;
         String dungeon = now.stage().event().equals(Quest.DUNGEON_CLEARED) ? now.stage().match().get("dungeon") : null;
         if (now.stage().when().filter(when -> when.test(player)).isPresent() || dungeon != null && dungeons.cleared(player, dungeon) >= now.stage().count()) complete(player, now);
+    }
+
+    /** Someone who has more to say goes on by themselves, once the player has closed what they were at. */
+    private void speakUp(ServerPlayer player) {
+        Current now = current(player).orElse(null);
+        if (now == null || !now.stage().speaksFirst() || !begun(player) || !player.isAlive() || player.isSpectator() || RpgScreens.anyOpen(player)) return;
+        String stage = now.quest() + "/" + now.index();
+        Word word = Optional.ofNullable(words.get(player.getUUID())).filter(w -> w.stage().equals(stage)).orElse(new Word(stage, 0));
+        // Not in the same breath in which the window closed.
+        boolean speaks = word.waited() == 1 && npcs.talk(player, now.stage().match().get("npc"));
+        words.put(player.getUUID(), new Word(stage, speaks ? 2 : Math.max(word.waited(), 1)));
+    }
+
+    /** Whether something was in it for the player. */
+    private boolean searched(ServerPlayer player, String find) {
+        Current now = current(player).filter(at -> at.stage().waitsFor(Quest.SEARCHED, "find", find)).orElse(null);
+        if (now == null) return false;
+        List<Component> said = now.stage().said(Quest.DONE);
+        complete(player, now);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 0.8F, 1.0F);
+        Titles.show(player, said.getFirst(), said.stream().skip(1).findFirst(), 60);
+        said.forEach(player::sendSystemMessage);
+        return true;
     }
 
     /** A fight the stage waits for was lost: from now on it asks to try again. */
@@ -327,6 +369,7 @@ public final class Quests implements StoryLookup {
             case Quest.Target.Place(String id) -> places.anchor(server, id).map(at -> at.column(0, 0));
             case Quest.Target.Npc(String id) -> npcs.column(server, id);
             case Quest.Target.Dungeon(String id) -> dungeons.gate(server, id);
+            case Quest.Target.Find(String id) -> finds.column(server, id);
             case Quest.Target.Trail(String id, int at) -> trails.column(server, id, at, 0);
         };
     }
