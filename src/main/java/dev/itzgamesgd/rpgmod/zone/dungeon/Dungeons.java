@@ -121,11 +121,6 @@ public final class Dungeons implements DungeonLookup {
         return dungeon(id).flatMap(dungeon -> places.anchor(server, dungeon.place()).map(anchor -> anchor.column(dungeon.gate().x(), dungeon.gate().z())));
     }
 
-    @Override
-    public int cleared(ServerPlayer player, String id) {
-        return record(player).times(id);
-    }
-
     private static PlayerProfiles profiles(ServerPlayer player) {
         return PlayerProfiles.of(player.level().getServer());
     }
