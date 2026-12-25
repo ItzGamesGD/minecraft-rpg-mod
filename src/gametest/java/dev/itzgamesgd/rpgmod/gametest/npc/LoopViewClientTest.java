@@ -237,7 +237,9 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         asks("breakthrough.through");
         smith("돌파");
         weapon(1, 0);
-        until(s -> QuestModule.quests().objective(RpgWorldView.player(s)).isEmpty(), "that was the last quest, but there is another objective");
+        speaksUp(2, "smith-through");
+        // StoneViewClientTest plays what is before the breakthrough and after it.
+        asks("undercroft_again.fight");
     }
 
     /** The chief's quest and the last one paid the same rune: two of them merge, now that the weapon can bear it. */

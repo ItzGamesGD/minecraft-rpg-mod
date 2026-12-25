@@ -10,6 +10,7 @@ import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -85,6 +86,9 @@ class DefenceFilesTest {
                 for (Defence.Post post : opening.stands().values()) TownsfolkFilesTest.roomAt(defence.place(), post.at().x(), post.at().z(), "whoever plays along");
                 Defence.Post fighter = opening.strangers().get(opening.fighter()).post();
                 assertEquals(fighter.at(), night.waves().getFirst().parties().getFirst().from(), "he does not jump");
+                List<Defence.Post> seen = new ArrayList<>(opening.stands().values());
+                opening.strangers().values().forEach(stranger -> seen.add(stranger.post()));
+                for (Defence.Post post : seen) TownsfolkFilesTest.inSight(defence.place(), opening.hides().at(), post.at());
                 for (Defence.Person stranger : opening.strangers().values()) {
                     double far = Math.hypot(stranger.post().at().x() - opening.hides().at().x(), stranger.post().at().z() - opening.hides().at().z());
                     assertTrue(far > 10 && far < 24, "heard from the hiding place, but not beside it: " + far);

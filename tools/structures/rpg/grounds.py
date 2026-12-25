@@ -357,7 +357,7 @@ def _loot_yard(c: Canvas):
 
 # --- the ring of stones where the violet stones are sold
 
-RING = 18  # from the middle to the stones; the fight stays 14 blocks around the middle
+STONES_AT = 18  # from the middle to the stones; the fight stays 14 blocks around the middle
 HIDES = (-6, 14)  # behind the fallen stone, where the player waits
 THEMES["trading_stones"] = GOBLIN
 
@@ -372,9 +372,14 @@ def trading_stones():
     c.cyl(0, 0, 4, 0, 0, Mix(("mossy_stone_bricks", 3), ("cracked_stone_bricks", 1), ("andesite", 2), seed=154))
     c.cyl(0, 0, 2, 0, 0, "polished_andesite")
     c.path(bend([(0, 27), (1, 20), (0, 12), (0, 4)]), 3, Mix(("dirt_path", 5), ("coarse_dirt", 2), ("moss_block", 1), seed=155))
+    # Something in the ground still glows, in two circles. By night it is all the light there is.
+    for r, n in ((3.2, 4), (8, 12)):
+        for k in range(n):
+            a = 2 * math.pi * (k + .5) / n
+            c.set(round(r * math.sin(a)), 0, round(r * math.cos(a)), "pearlescent_froglight[axis=y]")
     stone = Mix(("stone", 4), ("andesite", 2), ("mossy_cobblestone", 2), ("cobblestone", 1), seed=156)
     # Twelve of them, with the way in between two. Three pairs still carry their beam.
-    feet = [(RING * math.sin(2 * math.pi * (k + .5) / 12), RING * math.cos(2 * math.pi * (k + .5) / 12)) for k in range(12)]
+    feet = [(STONES_AT * math.sin(2 * math.pi * (k + .5) / 12), STONES_AT * math.cos(2 * math.pi * (k + .5) / 12)) for k in range(12)]
     high = [10, 9, 6, 9, 9, 11, 11, 4, 8, 8, 0, 10]
     for k, ((x, z), h) in enumerate(zip(feet, high)):
         if h:
@@ -388,6 +393,10 @@ def trading_stones():
         c.blob(x, 1, z, 1.2, leaves("dark_oak"), seed=x)
     x, z = HIDES
     c.box(x - 1, 1, z - 1, x + 1, 3, z + 1, "air")
+    # It is worn down there to where one can look over it, at the middle and whoever stands beyond that.
+    for k in range(9):
+        for d in range(-2, 3):
+            c.box(round(x + (0 - x) * k / 20) + d, 2, round(z + (-2 - z) * k / 20), round(x + (0 - x) * k / 20) + d, 5, round(z + (-2 - z) * k / 20), "air")
     # The altar, with what grows out of it.
     c.box(-3, 1, -15, 3, 1, -13, Mix(("mossy_stone_bricks", 2), ("stone_bricks", 2), ("cracked_stone_bricks", 1), seed=157))
     c.box(-1, 2, -15, 1, 2, -14, "chiseled_stone_bricks")

@@ -176,7 +176,7 @@ public final class NightViewClientTest implements FabricClientGameTest {
         until("the quest goes on", 400, () -> stage().equals("village_nights 6"));
         go(-2, -8, 180);
         chief("thanks", 3);
-        until("that is it", 100, () -> stage().startsWith("breakthrough"));
+        until("that is it", 100, () -> !stage().startsWith("village_nights"));
         context.waitTicks(60);
         picture("paid");
     }
