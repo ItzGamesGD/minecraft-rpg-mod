@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.zone.dungeon;
 
 import com.google.gson.JsonElement;
+import dev.itzgamesgd.rpgmod.core.Toughness;
 import dev.itzgamesgd.rpgmod.core.data.Fields;
 import dev.itzgamesgd.rpgmod.core.data.Json;
 import dev.itzgamesgd.rpgmod.core.rule.Condition;
@@ -31,13 +32,14 @@ import net.minecraft.resources.Identifier;
  *     "door": [0, -12],                      // from its middle; barred until the room is won. The last room has none
  *     "waves": [[{"mob": "rpgmod:mossear_goblin", "at": [-4, -5]}]]   // each comes when the one before is down
  *   }],
+ *   "tougher": {"health": 2, "damage": 1.3}, // optional: times what its mobs usually have
  *   "rewards": [...],                        // effects, every time
  *   "first": [...]                           // optional: and these too the first time
  * }
  * }</pre>
  */
 public record Dungeon(String name, int level, String place, Spot gate, float yaw, Optional<Condition> when, Spot start, Spot leave, List<Room> rooms,
-                      List<Effect> rewards, List<Effect> first) {
+                      Toughness toughness, List<Effect> rewards, List<Effect> first) {
     /** A column of a plan. */
     public record Spot(int x, int z) {
         static Spot parse(Fields fields, String field) {
@@ -97,7 +99,7 @@ public record Dungeon(String name, int level, String place, Spot gate, float yaw
         }
         Dungeon dungeon = new Dungeon(fields.text("name"), fields.whole("level", 1, 1000), fields.text("place"), Spot.parse(fields, "offset"), (float) fields.number("yaw", -360, 360),
                 fields.has("when") ? Optional.of(Rules.condition(fields.get("when"), fields.at("when"))) : Optional.empty(), start, leave, List.copyOf(rooms),
-                Rules.effects(fields.list("rewards"), fields.at("rewards")), fields.has("first") ? Rules.effects(fields.list("first"), fields.at("first")) : List.of());
+                Toughness.parse(fields), Rules.effects(fields.list("rewards"), fields.at("rewards")), fields.has("first") ? Rules.effects(fields.list("first"), fields.at("first")) : List.of());
         fields.end();
         return dungeon;
     }

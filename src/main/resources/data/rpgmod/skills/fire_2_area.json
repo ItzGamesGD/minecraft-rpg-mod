@@ -1,6 +1,6 @@
 {
   "name": "skill.rpgmod.fire_2_area",
-  "icon": "rpgmod:skill_fire_area",
+  "icon": "rpgmod:icon/area_slash_fire",
   "mana": 45,
   "cooldown": 9,
   "damage_per_point": 0.1,

@@ -113,7 +113,7 @@ public final class QuestViewClientTest implements FabricClientGameTest {
                 if (money(server) != money + 100) throw new AssertionError("paid " + (money(server) - money));
                 context.waitTicks(25);
                 String next = context.computeOnClient(c -> ObjectiveHud.INSTANCE.shown().orElseThrow().text().toString());
-                if (!next.contains("bandit_chief.smith")) throw new AssertionError("the smith should come next, says " + next);
+                if (!next.contains("guild_start.smith")) throw new AssertionError("the smith should come next, says " + next);
                 System.out.println("RPG_QUESTVIEW_COMPLETE");
             }
         }

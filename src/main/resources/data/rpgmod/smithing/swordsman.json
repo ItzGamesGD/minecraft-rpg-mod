@@ -1,4 +1,5 @@
 {
+  "model": "rpgmod:swordsman_sword",
   "cracked_attack": -2.0,
   "tiers": [
     {
@@ -9,19 +10,19 @@
         { "attack": 1, "money": { "gold": 50 }, "materials": { "iron_scrap": 5 } },
         { "attack": 2, "money": { "gold": 150 }, "materials": { "iron_scrap": 15 } },
         { "attack": 4, "money": { "gold": 300 }, "materials": { "iron_scrap": 30 } },
-        { "attack": 5, "money": { "gold": 450 }, "materials": { "iron_scrap": 45 } },
-        { "attack": 6, "money": { "gold": 600 }, "materials": { "iron_scrap": 60 } },
-        { "attack": 8.5, "money": { "gold": 800 }, "materials": { "iron_scrap": 75, "steel": 5 } },
-        { "attack": 9.5, "money": { "gold": 1000 }, "materials": { "iron_scrap": 90, "steel": 8 } },
-        { "attack": 10.5, "money": { "gold": 1200 }, "materials": { "iron_scrap": 105, "steel": 12 } },
-        { "attack": 11.5, "money": { "gold": 1400 }, "materials": { "iron_scrap": 120, "steel": 16 } },
-        { "attack": 14, "money": { "gold": 1700 }, "materials": { "iron_scrap": 150, "steel": 24 } }
+        { "attack": 5, "money": { "gold": 600 }, "materials": { "iron_scrap": 60 } },
+        { "attack": 6, "money": { "gold": 850 }, "materials": { "iron_scrap": 85 } },
+        { "attack": 8.5, "money": { "gold": 1150 }, "materials": { "iron_scrap": 115, "steel": 10 } },
+        { "attack": 9.5, "money": { "gold": 1450 }, "materials": { "iron_scrap": 145, "steel": 20 } },
+        { "attack": 10.5, "money": { "gold": 1750 }, "materials": { "iron_scrap": 175, "steel": 30 } },
+        { "attack": 11.5, "money": { "gold": 2050 }, "materials": { "iron_scrap": 205, "steel": 40 } },
+        { "attack": 14, "money": { "gold": 2500 }, "materials": { "iron_scrap": 250, "steel": 60 } }
       ],
       "breakthrough": {
         "when": { "type": "rpgmod:unlocked", "unlock": "bandit_chief_down" },
         "message": "message.rpgmod.smith.chief_first",
-        "money": { "gold": 2000 },
-        "materials": { "steel": 40 }
+        "money": { "gold": 3000 },
+        "materials": { "steel": 70 }
       }
     },
     {

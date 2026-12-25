@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.resources.Identifier;
 
 /**
  * How one class's weapon grows, read from {@code data/rpgmod/smithing/<class>.json}: tier by tier, each with its steps.
@@ -18,6 +19,7 @@ import java.util.Optional;
  *
  * <pre>{@code
  * {
+ *   "model": "rpgmod:swordsman_sword", // the item model of the weapon while no rune changes it
  *   "cracked_attack": -2.0,            // attack while the weapon is cracked, instead of the level's
  *   "tiers": [
  *     {
@@ -37,7 +39,7 @@ import java.util.Optional;
  * }
  * }</pre>
  */
-public record SmithingTrack(double crackedAttack, List<Tier> tiers) {
+public record SmithingTrack(Identifier model, double crackedAttack, List<Tier> tiers) {
     /** By currency and by material, in the order of the file. */
     public record Cost(Map<String, Integer> money, Map<String, Integer> materials) {
         public Cost {
@@ -111,6 +113,7 @@ public record SmithingTrack(double crackedAttack, List<Tier> tiers) {
     /** Reads a track. Throws {@link IllegalArgumentException} with a readable reason. */
     public static SmithingTrack parse(JsonElement element) {
         Fields fields = Fields.of(element, "track");
+        Identifier model = Identifier.parse(fields.text("model"));
         double cracked = fields.number("cracked_attack", -1000, 1000);
         if (cracked >= 0) throw new IllegalArgumentException("cracked_attack must be below 0");
         List<Tier> tiers = new ArrayList<>();
@@ -126,7 +129,7 @@ public record SmithingTrack(double crackedAttack, List<Tier> tiers) {
             tiers.add(tier);
         }
         fields.end();
-        return new SmithingTrack(cracked, tiers);
+        return new SmithingTrack(model, cracked, tiers);
     }
 
     /** @param least the attack of the tier before, below which a breakthrough must not lead */

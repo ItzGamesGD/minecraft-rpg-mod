@@ -23,6 +23,7 @@ public final class QuestModule implements RpgModule {
                 () -> services.find(HuntLookup.class));
         quests.install();
         Rules.condition("rpgmod:quest_finished", fields -> new QuestFinished(fields.text("quest")));
+        Rules.condition("rpgmod:requests_done", fields -> new RequestsDone(fields.whole("count", 1, 1000)));
     }
 
     /** The installed quests, for the client and tests. */

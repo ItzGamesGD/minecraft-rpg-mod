@@ -1,6 +1,6 @@
 {
   "name": "skill.rpgmod.lightning_1_dash",
-  "icon": "rpgmod:skill_lightning_dash",
+  "icon": "rpgmod:icon/dash_slash_lightning",
   "mana": 20,
   "cooldown": 3,
   "damage_per_point": 0.1,

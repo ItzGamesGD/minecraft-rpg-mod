@@ -1,6 +1,6 @@
 {
   "name": "skill.rpgmod.dash_slash",
-  "icon": "rpgmod:skill_dash_slash",
+  "icon": "rpgmod:icon/dash_slash",
   "mana": 20,
   "cooldown": 4,
   "damage_per_point": 0.1,

@@ -4,20 +4,6 @@
   "name": "quest.rpgmod.bandit_chief",
   "stages": [
     {
-      "text": "quest.rpgmod.bandit_chief.smith",
-      "target": {
-        "npc": "royal_smith"
-      },
-      "event": "rpgmod:condition",
-      "when": {
-        "type": "rpgmod:unlocked",
-        "unlock": "weapon_smithed"
-      },
-      "lines": {
-        "ask": "quest.rpgmod.bandit_chief.smith.ask"
-      }
-    },
-    {
       "text": "quest.rpgmod.bandit_chief.ask",
       "target": {
         "npc": "city_guard"

@@ -52,8 +52,8 @@ public final class BanditViewClientTest implements FabricClientGameTest {
                 command(s, "gamerule spawn_mobs false");
                 command(s, "execute as @a run rpgmod class choose swordsman");
                 command(s, "rpgmod moves unlock @a[limit=1]");
-                // The first quest and the request of the second.
-                for (int i = 0; i < 7; i++) command(s, "rpgmod quest skip @a[limit=1]");
+                // The first two quests and the request of the third.
+                for (int i = 0; i < 10; i++) command(s, "rpgmod quest skip @a[limit=1]");
                 command(s, "effect give @a minecraft:resistance infinite 4 true");
                 RpgWorldView.player(s).setGameMode(GameType.SPECTATOR);
             });

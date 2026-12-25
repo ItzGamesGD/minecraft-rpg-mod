@@ -9,6 +9,7 @@ import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -64,11 +65,12 @@ public final class Smithing implements WeaponLookup {
     private final DataFolder<SmithingTrack> tracks = DataFolders.register("smithing",
             (id, json) -> SmithingTrack.parse(json), Smithing::check);
 
-    /** What changes the look of a player's weapon, if anything does. */
-    private final Function<ServerPlayer, Optional<WeaponLook>> looks;
+    /** The item model something, such as a rune, gives a player's weapon, if anything does. */
+    private final Function<ServerPlayer, Optional<Identifier>> looks;
 
-    public Smithing(Function<ServerPlayer, Optional<WeaponLook>> looks) {
+    public Smithing(Function<ServerPlayer, Optional<Identifier>> looks) {
         this.looks = looks;
+        Rules.condition("rpgmod:weapon_at_least", fields -> new WeaponAtLeast(this, fields.whole("tier", 0, 100), fields.whole("level", 0, 100)));
     }
 
     static void check(SortedMap<Identifier, SmithingTrack> files, Consumer<String> problem) {

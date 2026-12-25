@@ -1,11 +1,11 @@
 {
   "name": "rune.rpgmod.lightning_1",
-  "icon": "rpgmod:rune_lightning_1",
+  "icon": "rpgmod:icon/rune_lightning_1",
   "grade": 1,
   "merges_into": "lightning_2",
   "classes": {
     "swordsman": {
-      "weapon": "minecraft:diamond_sword",
+      "weapon": "rpgmod:swordsman_sword_lightning_1",
       "skills": [
         "rpgmod:lightning_1_dash",
         "rpgmod:lightning_1_area"

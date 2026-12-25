@@ -20,8 +20,7 @@ import net.minecraft.resources.Identifier;
  *   "merges_into": "fire_2",                 // what two of it become; none for the highest
  *   "classes": {
  *     "swordsman": {
- *       "weapon": "minecraft:golden_sword",  // the item model the class weapon takes on
- *       "shines": true,                      // as an enchanted item does; not if left out
+ *       "weapon": "rpgmod:swordsman_sword_fire_1", // the item model the class weapon takes on
  *       "skills": [ "rpgmod:fire_thrust_1", "rpgmod:fire_ring_1" ] // for the slots, in their order
  *     }
  *   }
@@ -29,7 +28,7 @@ import net.minecraft.resources.Identifier;
  * }</pre>
  */
 public record Rune(String name, Identifier icon, int grade, Optional<String> mergesInto, Map<String, ForClass> classes) {
-    public record ForClass(Identifier weapon, boolean shines, List<Identifier> skills) {
+    public record ForClass(Identifier weapon, List<Identifier> skills) {
         public ForClass {
             skills = List.copyOf(skills);
         }
@@ -48,7 +47,7 @@ public record Rune(String name, Identifier icon, int grade, Optional<String> mer
             Fields each = Fields.of(entry.getValue(), fields.at("classes") + "." + entry.getKey());
             List<Identifier> skills = new ArrayList<>();
             each.list("skills").forEach(skill -> skills.add(Identifier.parse(skill.getAsString())));
-            classes.put(entry.getKey(), new ForClass(Identifier.parse(each.text("weapon")), each.has("shines") && each.get("shines").getAsBoolean(), skills));
+            classes.put(entry.getKey(), new ForClass(Identifier.parse(each.text("weapon")), skills));
             each.end();
         });
         Rune rune = new Rune(fields.text("name"), Identifier.parse(fields.text("icon")), fields.whole("grade", 1, 100), fields.optionalText("merges_into"), classes);

@@ -17,7 +17,6 @@ import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -79,18 +78,18 @@ public final class RuneGameTests {
         ServerPlayer player = swordsman(ctx);
         Runes runes = GearModule.runes();
         List<String> own = skills(player);
-        String plain = BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem()).toString();
+        String plain = look(player);
         ctx.assertTrue(runes.wear(player, "fire_1") == Runes.Outcome.NOT_OWNED, "none to wear yet");
         runes.give(player, "fire_1");
         runes.give(player, "fire_2");
         ctx.assertTrue(skills(player).equals(own), "having one changes nothing");
         ctx.assertTrue(runes.wear(player, "fire_1") == Runes.Outcome.DONE, "it can be worn");
         ctx.assertTrue(skills(player).equals(List.of("skill.rpgmod.fire_1_dash", "skill.rpgmod.fire_1_area")), "its skills are in the slots, are " + skills(player));
-        ctx.assertTrue(look(player).equals("minecraft:golden_sword") && !player.getMainHandItem().hasFoil(), "the weapon looks like it, is " + look(player));
+        ctx.assertTrue(look(player).equals("rpgmod:swordsman_sword_fire_1"), "the weapon looks like it, is " + look(player));
         runes.wear(player, "fire_2");
-        ctx.assertTrue(skills(player).getFirst().equals("skill.rpgmod.fire_2_dash") && player.getMainHandItem().hasFoil(), "the other takes its place");
+        ctx.assertTrue(skills(player).getFirst().equals("skill.rpgmod.fire_2_dash") && look(player).equals("rpgmod:swordsman_sword_fire_2"), "the other takes its place");
         runes.wear(player, "fire_2");
-        ctx.assertTrue(skills(player).equals(own) && look(player).equals(plain) && !player.getMainHandItem().hasFoil(), "without one all is as before, looks like " + look(player));
+        ctx.assertTrue(skills(player).equals(own) && look(player).equals(plain), "without one all is as before, looks like " + look(player));
         leave(ctx, player);
     }
 

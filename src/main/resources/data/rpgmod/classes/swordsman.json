@@ -21,6 +21,7 @@
   },
   "preview": {
     "weapon": "minecraft:iron_sword",
+    "weapon_model": "rpgmod:swordsman_sword",
     "outfit": [
       "minecraft:iron_chestplate",
       "minecraft:iron_leggings",
@@ -35,6 +36,7 @@
         "minecraft:item_name": {
           "translate": "item.rpgmod.swordsman_sword"
         },
+        "minecraft:item_model": "rpgmod:swordsman_sword",
         "minecraft:unbreakable": {},
         "minecraft:custom_data": {
           "rpgmod": {

@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.itzgamesgd.rpgmod.core.rule.Condition;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -15,6 +16,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
+import net.minecraft.server.level.ServerPlayer;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -33,6 +35,15 @@ class QuestTest {
             fields.get("rune");
             return ctx -> { };
         });
+        Rules.condition("rpgmod:requests_done", fields -> new Asked("requests", fields.whole("count", 1, 100)));
+        Rules.condition("rpgmod:weapon_at_least", fields -> new Asked("weapon", 100 * fields.whole("tier", 0, 9) + fields.whole("level", 0, 99)));
+    }
+
+    private record Asked(String of, int atLeast) implements Condition {
+        @Override
+        public boolean test(ServerPlayer player) {
+            return false;
+        }
     }
 
     private static JsonElement json(String text) {
@@ -129,11 +140,13 @@ class QuestTest {
         refused("\"event\": \"rpgmod:delivered\", \"match\": {\"npc\": \"a\", \"material\": \"b\"}, \"lines\": {\"ask\": \"a\", \"done\": \"b\"}");
     }
 
-    /** Decision 0037: the arrow is for getting somewhere, not for what is done there. */
+    /** Decisions 0043 and 0056: he is not to be met with a sword that was hardly upgraded. */
     @Test
     void theSmithComesBeforeTheChief() throws IOException {
-        Quest quest = Quest.parse(json(Files.readString(RESOURCES.resolve("data/rpgmod/quests/bandit_chief.json"))));
-        assertTrue(quest.stages().getFirst().when().orElseThrow().toString().contains("weapon_smithed"));
-        assertEquals(new Quest.Target.Npc("royal_smith"), quest.stages().getFirst().target());
+        Quest before = Quest.parse(json(Files.readString(RESOURCES.resolve("data/rpgmod/quests/guild_start.json"))));
+        Quest chief = Quest.parse(json(Files.readString(RESOURCES.resolve("data/rpgmod/quests/bandit_chief.json"))));
+        assertTrue(before.order() < chief.order());
+        assertEquals(new Asked("weapon", 3), before.stages().getLast().when().orElseThrow());
+        assertEquals(new Quest.Target.Npc("royal_smith"), before.stages().getLast().target());
     }
 }

@@ -205,6 +205,7 @@ public final class DungeonRun {
             if (type == null || !(type.create(level, null, at, EntitySpawnReason.EVENT, false, false) instanceof Mob mob)) continue;
             mob.setPersistenceRequired();
             mob.setHomeTo(middle, now.reach() + CHASE);
+            dungeon.toughness().apply(mob);
             mob.addTag(TAG);
             // First, so that it is not taken for a stray as it joins the world.
             mobs.add(mob);

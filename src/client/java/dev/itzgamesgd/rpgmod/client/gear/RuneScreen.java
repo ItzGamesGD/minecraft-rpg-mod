@@ -25,6 +25,8 @@ public final class RuneScreen extends RpgScreen<RunesView> {
 
     /** The rune looked at. Kept while the window is open, whatever the server sends. */
     private String chosen = "";
+    /** The name of what was just merged: that is looked at as soon as the server has made it, even if some of the old are left. */
+    private String made = "";
     /** What was pressed once and cannot be undone: the second press does it. */
     private String asked = "";
 
@@ -34,7 +36,8 @@ public final class RuneScreen extends RpgScreen<RunesView> {
 
     private Optional<RunesView.Entry> entry() {
         var runes = values().runes();
-        return runes.stream().filter(r -> r.id().equals(chosen)).findFirst()
+        return runes.stream().filter(r -> r.name().equals(made)).findFirst()
+                .or(() -> runes.stream().filter(r -> r.id().equals(chosen)).findFirst())
                 .or(() -> runes.stream().filter(RunesView.Entry::worn).findFirst())
                 .or(() -> runes.stream().findFirst());
     }
@@ -75,6 +78,7 @@ public final class RuneScreen extends RpgScreen<RunesView> {
             asked = second ? "" : action;
             // Another rune may be shown once this one is gone.
             chosen = rune.id();
+            made = second && action.equals(RuneWindow.MERGE) ? rune.into().orElse("") : "";
             if (second) press(action, rune.id());
             rebuildWidgets();
         };
@@ -95,6 +99,7 @@ public final class RuneScreen extends RpgScreen<RunesView> {
         for (int i = 0; i < runes.size(); i++) {
             if (!inside(event.x(), event.y(), cellX(i), cellY(i))) continue;
             chosen = runes.get(i).id();
+            made = "";
             asked = "";
             rebuildWidgets();
             return true;

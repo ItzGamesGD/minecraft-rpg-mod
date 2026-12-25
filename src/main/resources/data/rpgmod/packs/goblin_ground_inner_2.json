@@ -9,5 +9,9 @@
     "rpgmod:oliveear_goblin": 3,
     "rpgmod:coinpouch_goblin": 1
   },
+  "tougher": {
+    "health": 1.6,
+    "damage": 1.2
+  },
   "respawn_seconds": 90
 }
