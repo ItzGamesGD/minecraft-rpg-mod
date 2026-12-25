@@ -3,12 +3,14 @@ package dev.itzgamesgd.rpgmod.gametest.npc;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.itzgamesgd.rpgmod.client.combat.status.StatusHud;
 import dev.itzgamesgd.rpgmod.client.combat.status.StatusScreen;
+import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 
 /**
  * Decisions 0046 and 0048 in a real world: the bars, the level, the purse and the status window, where points are spent. Opt-in with {@code -Drpgmod.statusview=true}.
@@ -70,6 +72,18 @@ public final class StatusViewClientTest implements FabricClientGameTest {
             run(server, "rpgmod level give @p 200");
             context.waitTicks(20);
             context.takeScreenshot("statusview-10-hud");
+            // Materials are not items any more: whatever lies in a slot goes into the pouch.
+            server.runOnServer(s -> {
+                Materials.add(RpgWorldView.player(s), "steel", 12340);
+                RpgWorldView.player(s).getInventory().add(Materials.stack("iron_scrap", 40));
+            });
+            context.waitTicks(40);
+            context.getInput().pressKey(InputConstants.KEY_E);
+            context.waitFor(c -> c.gui.screen() instanceof InventoryScreen);
+            context.waitTicks(5);
+            context.takeScreenshot("statusview-10b-inventory");
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            context.waitFor(c -> c.gui.screen() == null);
             run(server, "gamemode creative @p");
             context.waitTicks(10);
             context.takeScreenshot("statusview-11-creative");

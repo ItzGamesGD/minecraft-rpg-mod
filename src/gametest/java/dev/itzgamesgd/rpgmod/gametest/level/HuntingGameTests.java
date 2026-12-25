@@ -45,7 +45,7 @@ public final class HuntingGameTests {
         // An evoker always gives scrap, so this does not depend on luck.
         hit(ctx, spawn(ctx, EntityTypes.EVOKER), player, 1000);
         ctx.assertTrue(money(player) >= 60 && money(player) <= 90, "an evoker should pay 60 to 90, paid " + money(player));
-        int scrap = Materials.count(player.getInventory(), "iron_scrap");
+        int scrap = Materials.count(player, "iron_scrap");
         ctx.assertTrue(scrap >= 12 && scrap <= 16, "an evoker should give 12 to 16 scrap, gave " + scrap);
         leave(ctx, player);
     }
@@ -60,7 +60,7 @@ public final class HuntingGameTests {
         hit(ctx, mob, last, 1000);
         for (ServerPlayer player : new ServerPlayer[] {first, last}) {
             ctx.assertTrue(money(player) >= 60, "both fighters should be paid in full");
-            ctx.assertTrue(Materials.count(player.getInventory(), "iron_scrap") >= 12, "both fighters should get their own scrap");
+            ctx.assertTrue(Materials.count(player, "iron_scrap") >= 12, "both fighters should get their own scrap");
         }
         ctx.assertTrue(money(bystander) == 0, "someone who did nothing should get nothing");
         leave(ctx, first, last, bystander);

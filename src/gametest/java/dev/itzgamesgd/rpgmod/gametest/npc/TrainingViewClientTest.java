@@ -166,10 +166,12 @@ public final class TrainingViewClientTest implements FabricClientGameTest {
     }
 
     private static void window(ClientGameTestContext context) {
-        // Someone who walks by may stand in front of the knight for a moment, and then it is them one talks to.
+        // Someone who walks by may stand in front of the knight for a moment, and would open a window of their own.
         for (int i = 0; i < 20 && context.computeOnClient(c -> !(c.gui.screen() instanceof DialogueScreen)); i++) {
             System.out.println("RPG_TRAININGVIEW looks at " + context.computeOnClient(c -> c.hitResult instanceof EntityHitResult hit ? hit.getEntity() : c.hitResult.getType()));
-            context.getInput().pressKey(options -> options.keyUse);
+            if (context.computeOnClient(c -> c.hitResult instanceof EntityHitResult hit && hit.getEntity().getName().getString().equals("기사"))) {
+                context.getInput().pressKey(options -> options.keyUse);
+            }
             context.waitTicks(20);
         }
         context.waitFor(c -> c.gui.screen() instanceof DialogueScreen);

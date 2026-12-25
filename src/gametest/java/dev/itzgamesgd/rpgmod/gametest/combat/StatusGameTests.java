@@ -121,7 +121,7 @@ public final class StatusGameTests {
         ServerPlayer player = swordsman(ctx);
         PlayerProfiles.of(ctx.getLevel().getServer()).update(player.getUUID(), p -> p.withMoney("gold", 350));
         GearModule.smithing().set(player, new WeaponState(4, false));
-        player.getInventory().add(Materials.stack("iron_scrap", 7));
+        Materials.add(player, "iron_scrap", 7);
         StatusLine line = Status.current().line(player).orElseThrow();
         ctx.assertTrue(line.money().size() == 1 && line.money().getFirst().count() == 350 && line.weaponLevel() == 4 && line.maxMana() == 100 && line.weapon().isPresent(), "the line is " + line);
         StatusView view = Status.current().view(player).orElseThrow();

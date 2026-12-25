@@ -181,7 +181,7 @@ public final class AmbushViewClientTest implements FabricClientGameTest {
     }
 
     private ItemsBefore items() {
-        return server.computeOnServer(s -> new ItemsBefore(player(s).getInventory().getItem(0).toString(), Materials.count(player(s).getInventory(), "iron_scrap")));
+        return server.computeOnServer(s -> new ItemsBefore(player(s).getInventory().getItem(0).toString(), Materials.count(player(s), "iron_scrap")));
     }
 
     private static ServerPlayer player(MinecraftServer s) {

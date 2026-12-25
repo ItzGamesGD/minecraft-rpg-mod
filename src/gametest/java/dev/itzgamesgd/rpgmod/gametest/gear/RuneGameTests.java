@@ -171,7 +171,7 @@ public final class RuneGameTests {
         });
     }
 
-    @GameTest
+    @GameTest(maxTicks = 200)
     public void lightningLeapsOn(GameTestHelper ctx) {
         ServerPlayer player = swordsman(ctx);
         GearModule.runes().give(player, "lightning_1");
@@ -180,12 +180,22 @@ public final class RuneGameTests {
         Mob second = still(ctx, player, EntityTypes.RAVAGER, 0, 6);
         Mob third = still(ctx, player, EntityTypes.RAVAGER, 0, 10);
         Mob fourth = still(ctx, player, EntityTypes.RAVAGER, 0, 14);
-        Skills.current().press(player, 1);
-        ctx.runAfterDelay(12, () -> {
-            ctx.assertTrue(Math.abs(lost(near) - 10) < 0.01, "the burst itself, lost " + lost(near));
-            for (Mob leapt : new Mob[] {second, third}) ctx.assertTrue(Math.abs(lost(leapt) - 5) < 0.01, "half of it after a leap, lost " + lost(leapt));
-            ctx.assertTrue(lost(fourth) == 0, "two leaps and no more");
-            leave(ctx, player, near, second, third, fourth);
+        // The far ones may stand in a chunk that comes a little later, and nothing leaps to who is not there yet.
+        boolean[] pressed = {false};
+        ctx.onEachTick(() -> {
+            if (pressed[0] || !ctx.getLevel().getEntitiesOfClass(Mob.class, near.getBoundingBox().inflate(16)).containsAll(List.of(near, second, third, fourth))) return;
+            pressed[0] = true;
+            Skills.current().press(player, 1);
+            ctx.runAfterDelay(12, () -> {
+                ctx.assertTrue(Math.abs(lost(near) - 10) < 0.01, "the burst itself, lost " + lost(near));
+                for (Mob leapt : new Mob[] {second, third}) {
+                    ctx.assertTrue(Math.abs(lost(leapt) - 5) < 0.01, "half of it after a leap, lost " + lost(second) + " and " + lost(third) + "; around are "
+                            + ctx.getLevel().getEntitiesOfClass(Mob.class, second.getBoundingBox().inflate(12)).stream()
+                                    .map(mob -> mob.getType() + " " + mob.position().subtract(player.position()) + " lost " + lost(mob)).toList());
+                }
+                ctx.assertTrue(lost(fourth) == 0, "two leaps and no more");
+                leave(ctx, player, near, second, third, fourth);
+            });
         });
     }
 }

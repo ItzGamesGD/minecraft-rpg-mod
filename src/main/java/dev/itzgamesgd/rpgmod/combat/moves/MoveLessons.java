@@ -9,7 +9,9 @@ import dev.itzgamesgd.rpgmod.core.interact.Interactions;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
-import dev.itzgamesgd.rpgmod.core.ui.Titles;
+import dev.itzgamesgd.rpgmod.core.ui.Notice;
+import dev.itzgamesgd.rpgmod.core.ui.Notices;
+import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
@@ -52,10 +54,11 @@ public final class MoveLessons {
     public static boolean unlock(ServerPlayer player) {
         if (profile(player).unlocks().contains(MOVES)) return false;
         profiles(player).update(player.getUUID(), p -> p.withUnlock(MOVES));
-        Titles.show(player, Component.translatable("message.rpgmod.moves.unlocked"), Optional.of(Component.translatable("message.rpgmod.moves.unlocked.keys",
-                Component.keybind("key.rpgmod.dodge"), Component.keybind("key.rpgmod.parry"))), 60);
-        player.sendSystemMessage(Component.translatable("message.rpgmod.moves.unlocked.dodge", Component.keybind("key.rpgmod.dodge")));
-        player.sendSystemMessage(Component.translatable("message.rpgmod.moves.unlocked.parry", Component.keybind("key.rpgmod.parry")));
+        for (String move : List.of("dodge", "parry")) {
+            Component key = Component.keybind("key.rpgmod." + move);
+            Notices.card(player, Notice.Look.LESSON, Component.translatable("message.rpgmod.moves.unlocked", Component.translatable("key.rpgmod." + move), key),
+                    Component.translatable("message.rpgmod.moves.unlocked." + move), Component.translatable("message.rpgmod.moves.unlocked." + move + ".then"));
+        }
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.7F, 1.2F);
         return true;
     }

@@ -11,12 +11,13 @@ import dev.itzgamesgd.rpgmod.npc.Townsfolk;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.level.block.Blocks;
@@ -55,11 +56,26 @@ public final class TownsfolkGameTests {
     }
 
     private static String said(ServerPlayer player) {
-        return NpcModule.townsfolk().words(player).map(words -> ((TranslatableContents) words.getText().getContents()).getKey()).orElse("nothing");
+        return NpcModule.townsfolk().words(player).map(words -> ((TranslatableContents) words.getContents()).getKey()).orElse("nothing");
+    }
+
+    /** What a boss says as it falls is there long after the body is gone. */
+    @GameTest(maxTicks = 100)
+    public void lastWordsOutliveTheSpeaker(GameTestHelper ctx) {
+        ServerPlayer player = player(ctx, 6);
+        LivingEntity speaker = ctx.spawn(EntityTypes.HUSK, new BlockPos(1, 2, 3));
+        speaker.kill(ctx.getLevel());
+        NpcModule.voices().speak(player, speaker, Component.translatable("last.words"));
+        ctx.runAfterDelay(50, () -> {
+            ctx.assertTrue(speaker.isRemoved(), "the body should be gone");
+            ctx.assertTrue(said(player).equals("last.words"), "the player still reads the words, not " + said(player));
+            ctx.getLevel().getServer().getPlayerList().remove(player);
+            ctx.succeed();
+        });
     }
 
     private static Object number(ServerPlayer player) {
-        Object[] args = ((TranslatableContents) NpcModule.townsfolk().words(player).orElseThrow().getText().getContents()).getArgs();
+        Object[] args = ((TranslatableContents) NpcModule.townsfolk().words(player).orElseThrow().getContents()).getArgs();
         return args.length == 0 ? "none" : args[0];
     }
 
@@ -73,11 +89,8 @@ public final class TownsfolkGameTests {
         Townsfolk.Settlement camp = camp(ctx, TALKER);
         ctx.runAfterDelay(45, () -> {
             ctx.assertTrue(said(hunter).equals("five"), "seven goblins are worth a remark, heard " + said(hunter));
-            Display.TextDisplay words = NpcModule.townsfolk().words(hunter).orElseThrow();
             ctx.assertTrue(number(hunter).equals(7), "it should say how many, said " + number(hunter));
-            ctx.assertTrue(words.broadcastToPlayer(hunter) && !words.broadcastToPlayer(other), "only the hunter sees it");
             ctx.assertTrue(said(other).equals("there"), "who has hunted nothing hears something else, heard " + said(other));
-            ctx.assertTrue(!words.shouldBeSaved(), "words are not kept with the world");
             ctx.assertTrue(NpcModule.townsfolk().touched(hunter, camp.figure("talker").orElseThrow()), "touching someone makes them speak");
             ctx.assertTrue(said(hunter).equals("there"), "news are told once, heard " + said(hunter));
         });

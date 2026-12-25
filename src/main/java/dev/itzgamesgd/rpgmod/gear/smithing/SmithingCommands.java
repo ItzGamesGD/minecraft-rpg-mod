@@ -14,7 +14,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 
 /**
  * {@code /rpgmod smith} tells anyone their weapon's level and the next cost. The rest is for operators until the smith
@@ -71,7 +70,7 @@ public final class SmithingCommands {
         next(track, weapon).ifPresent(cost -> {
             cost.money().forEach((id, count) -> say(c, Component.translatable("message.rpgmod.smith.material", Currencies.name(id), profile.money(id), count)));
             cost.materials().forEach((id, count) -> say(c, Component.translatable("message.rpgmod.smith.material",
-                    Materials.name(id), Materials.count(player.getInventory(), id), count)));
+                    Materials.name(id), Materials.count(player, id), count)));
         });
         return weapon.level();
     }
@@ -91,7 +90,7 @@ public final class SmithingCommands {
         Optional<SmithingTrack.Cost> cost = next(track.get(), smithing.state(player));
         if (cost.isEmpty()) return fail(c, Smithing.Outcome.MAX_LEVEL);
         cost.get().money().forEach((id, count) -> PlayerProfiles.of(c.getSource().getServer()).update(player.getUUID(), p -> p.addMoney(id, count)));
-        cost.get().materials().forEach((id, count) -> player.getInventory().placeItemBackInInventory(Materials.stack(id, count), Prediction.SERVER_ONLY));
+        cost.get().materials().forEach((id, count) -> Materials.add(player, id, count));
         return status(c, smithing);
     }
 

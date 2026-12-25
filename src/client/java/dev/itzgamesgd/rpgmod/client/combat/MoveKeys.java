@@ -65,6 +65,10 @@ public final class MoveKeys {
         return SKILLS.get(slot).getTranslatedKeyMessage();
     }
 
+    public static Component status() {
+        return STATUS.getTranslatedKeyMessage();
+    }
+
     public static boolean isStatus(KeyEvent event) {
         return STATUS.matches(event);
     }

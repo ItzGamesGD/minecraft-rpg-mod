@@ -12,9 +12,10 @@ import dev.itzgamesgd.rpgmod.core.event.DungeonCleared;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
+import dev.itzgamesgd.rpgmod.core.ui.Notice;
+import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
 import dev.itzgamesgd.rpgmod.core.ui.ScreenType;
-import dev.itzgamesgd.rpgmod.core.ui.Titles;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -258,7 +259,7 @@ public final class Dungeons implements DungeonLookup {
         player.stopRiding();
         player.teleportTo(inside, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), 180, 0, true);
         player.resetFallDistance();
-        Titles.show(player, Component.translatable(dungeon.name()), Optional.empty(), 40);
+        Notices.large(player, Notice.Look.PLACE, 60, Component.translatable(dungeon.name()));
         inside.playSound(null, at, SoundEvents.PORTAL_TRAVEL, SoundSource.PLAYERS, 0.15F, 1.4F);
         return Outcome.DONE;
     }
@@ -282,10 +283,9 @@ public final class Dungeons implements DungeonLookup {
             change(player, before.clearedOnce(run.id));
             Optional<Component> first = before.times(run.id) == 0 ? Rules.apply(run.dungeon.first(), player) : Optional.empty();
             Component gained = Rules.apply(run.dungeon.rewards(), player).orElse(Component.empty());
-            Titles.show(player, Component.translatable("message.rpgmod.dungeon.cleared"), Optional.empty(), 60);
-            player.sendSystemMessage(Component.translatable("message.rpgmod.dungeon.cleared.line", Component.translatable(run.dungeon.name()), gained));
-            first.ifPresent(more -> player.sendSystemMessage(Component.translatable("message.rpgmod.dungeon.first.line", more)));
-            player.sendSystemMessage(Component.translatable("message.rpgmod.dungeon.linger", DungeonRun.LINGER_TICKS / 20));
+            Notices.large(player, Notice.Look.DONE, 100, Component.translatable("message.rpgmod.dungeon.cleared"), gained,
+                    first.map(more -> Component.translatable("message.rpgmod.dungeon.first.line", more)).orElse(Component.empty()));
+            Notices.card(player, Notice.Look.LESSON, Component.translatable("message.rpgmod.dungeon.linger", DungeonRun.LINGER_TICKS / 20), Component.translatable("message.rpgmod.dungeon.linger.gate"));
             player.level().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.6F, 1.0F);
             RpgEvents.post(new DungeonCleared(player, run.id));
         }
@@ -325,7 +325,7 @@ public final class Dungeons implements DungeonLookup {
         if (before.level().dimension() != DIMENSION) return;
         run(player).ifPresent(run -> run.leave(player));
         bringOut(player);
-        player.sendSystemMessage(Component.translatable("message.rpgmod.dungeon.fell"));
+        Notices.card(player, Notice.Look.DANGER, Component.translatable("message.rpgmod.dungeon.fell"), Component.translatable("message.rpgmod.dungeon.fell.again"));
     }
 
     /** Someone is back who was inside when they left, and their group is gone. */

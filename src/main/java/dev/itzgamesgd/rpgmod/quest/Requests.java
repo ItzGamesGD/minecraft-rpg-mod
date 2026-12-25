@@ -8,9 +8,10 @@ import dev.itzgamesgd.rpgmod.core.interact.Interactions;
 import dev.itzgamesgd.rpgmod.core.interact.Talks;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
+import dev.itzgamesgd.rpgmod.core.ui.Notice;
+import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
 import dev.itzgamesgd.rpgmod.core.ui.ScreenType;
-import dev.itzgamesgd.rpgmod.core.ui.Titles;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -168,8 +169,7 @@ public final class Requests {
         // Off the board first, so that nothing the rewards set off can bring them a second time.
         put(player, board(player).finished());
         Component gained = Rules.apply(request.rewards(), player).orElse(Component.empty());
-        Titles.show(player, Component.translatable("message.rpgmod.request.finished"), Optional.empty(), 50);
-        player.sendSystemMessage(Component.translatable("message.rpgmod.request.finished.line", Component.translatable(request.name()), gained));
+        Notices.large(player, Notice.Look.DONE, 80, Component.translatable("message.rpgmod.request.finished"), Component.translatable(request.name()), gained);
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.0F);
         return true;
     }
@@ -181,7 +181,7 @@ public final class Requests {
         if (request == null || board.count() >= request.goal().count() || !waited.test(request.goal())) return;
         put(player, board.counted(board.count() + 1));
         if (!ready(player)) return;
-        player.sendOverlayMessage(Component.translatable("message.rpgmod.request.ready"));
+        Notices.card(player, Notice.Look.DONE, Component.translatable("message.rpgmod.request.ready"), Component.translatable("message.rpgmod.request.ready.report"));
         player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.6F, 0.8F);
     }
 

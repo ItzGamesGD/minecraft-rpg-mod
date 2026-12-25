@@ -1,10 +1,10 @@
 package dev.itzgamesgd.rpgmod.zone.dungeon;
 
-import dev.itzgamesgd.rpgmod.core.ui.Titles;
+import dev.itzgamesgd.rpgmod.core.ui.Notice;
+import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -216,7 +216,7 @@ public final class DungeonRun {
         inWave = mobs.size();
         sound(level, middle, SoundEvents.EVOKER_PREPARE_SUMMON, 1.2F);
         if (wave == 0 && room == dungeon.rooms().size() - 1) {
-            alive.forEach(p -> Titles.show(p, Component.translatable("message.rpgmod.dungeon.last"), Optional.empty(), 30));
+            alive.forEach(p -> Notices.large(p, Notice.Look.DANGER, 45, Component.translatable("message.rpgmod.dungeon.last")));
         }
     }
 

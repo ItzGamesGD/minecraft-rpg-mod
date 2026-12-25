@@ -2,6 +2,8 @@ package dev.itzgamesgd.rpgmod.zone.training;
 
 import dev.itzgamesgd.rpgmod.core.Toughness;
 import dev.itzgamesgd.rpgmod.core.event.KillCredits;
+import dev.itzgamesgd.rpgmod.core.ui.Notice;
+import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import dev.itzgamesgd.rpgmod.core.ui.Titles;
 import dev.itzgamesgd.rpgmod.zone.dungeon.DungeonGate;
 import java.util.ArrayList;
@@ -134,7 +136,7 @@ public final class TrainingRun {
 
     private void ready(ServerLevel level, ServerPlayer who) {
         if (ticks == 1) {
-            Titles.show(who, Component.translatable(training.name()), Optional.of(Component.translatable(training.name() + ".goal", training.numbers())), NAME_TICKS - 15);
+            Notices.large(who, Notice.Look.PLACE, NAME_TICKS, Component.translatable(training.name()), Component.translatable(training.name() + ".goal", training.numbers()));
             // Whoever one is to face is there from the start.
             training.trial().ifPresent(trial -> bring(level, who, trial.mob(), trial.at(), Toughness.USUAL).ifPresent(mob -> mob.setNoAi(true)));
         }

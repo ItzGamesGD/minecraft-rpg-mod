@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.gametest.quest;
 
 import com.google.gson.JsonParser;
+import dev.itzgamesgd.rpgmod.combat.moves.MoveLessons;
 import dev.itzgamesgd.rpgmod.core.event.Ambushed;
 import dev.itzgamesgd.rpgmod.core.event.BossFightLost;
 import dev.itzgamesgd.rpgmod.core.event.PlaceEntered;
@@ -15,7 +16,6 @@ import dev.itzgamesgd.rpgmod.core.rule.Condition;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
-import dev.itzgamesgd.rpgmod.combat.moves.MoveLessons;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.smithing.Smithing;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
@@ -23,9 +23,9 @@ import dev.itzgamesgd.rpgmod.npc.NpcModule;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import dev.itzgamesgd.rpgmod.quest.Requests;
 import dev.itzgamesgd.rpgmod.waypoint.WaypointModule;
+import java.util.Optional;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
-import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -87,8 +87,13 @@ public final class QuestGameTests {
         return NpcModule.npcs().spawn(ctx.getLevel(), npc, ctx.absolutePos(STAND), 0).orElseThrow();
     }
 
+    /** Takes every material away, so that what comes next can be counted. */
+    static void emptyPouch(ServerPlayer player) {
+        Materials.ids().forEach(id -> Materials.take(player, id, Materials.count(player, id)));
+    }
+
     static int scrap(ServerPlayer player) {
-        return Materials.count(player.getInventory(), "iron_scrap");
+        return Materials.count(player, "iron_scrap");
     }
 
     static int money(GameTestHelper ctx, ServerPlayer player) {
@@ -151,19 +156,19 @@ public final class QuestGameTests {
         PlayerProfiles.of(ctx.getLevel().getServer()).reset(player.getUUID());
         PlayerProfiles.of(ctx.getLevel().getServer()).update(player.getUUID(), p -> read);
         expect(ctx, player, "5:2", "stage and count are saved");
-        player.getInventory().clearContent();
+        emptyPouch(player);
         kill(ctx, "rpgmod:coinpouch_goblin", player);
         expect(ctx, player, "6:0", "the third ends the raid");
         ctx.assertTrue(scrap(player) >= 3, "there is always enough for the plough, got " + scrap(player));
 
         // What the goblins dropped is out of the way, so the numbers are known.
-        player.getInventory().clearContent();
-        player.getInventory().add(Materials.stack("iron_scrap", 2));
+        emptyPouch(player);
+        Materials.add(player, "iron_scrap", 2);
         NpcModule.npcs().talk(player, "village_farmer");
         NpcModule.npcs().answer(player, 0);
         expect(ctx, player, "6:0", "two are not enough");
         ctx.assertTrue(scrap(player) == 2, "and stay with the player, who has " + scrap(player));
-        player.getInventory().add(Materials.stack("iron_scrap", 2));
+        Materials.add(player, "iron_scrap", 2);
         NpcModule.npcs().answer(player, 0);
         expect(ctx, player, "7:0", "three are enough");
         NpcModule.npcs().answer(player, 0);
@@ -351,8 +356,8 @@ public final class QuestGameTests {
         ServerPlayer player = join(ctx);
         Entity farmer = stand(ctx, "village_farmer");
         QuestSkips.to(player, "first_road", 6);
-        player.getInventory().clearContent();
-        player.getInventory().add(Materials.stack("iron_scrap", 3));
+        emptyPouch(player);
+        Materials.add(player, "iron_scrap", 3);
         NpcModule.npcs().talk(player, "village_farmer");
         BlockPos at = ctx.absolutePos(STAND);
         player.snapTo(at.getX() + 40, at.getY(), at.getZ());

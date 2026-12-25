@@ -23,6 +23,8 @@ public final class Portrait {
             living.bodyRot = 180 + 18;
             living.yRot = -8;
             living.xRot = 0;
+            living.deathTime = 0;
+            living.hasRedOverlay = false;
         }
         // The middle of the picture is at eye height.
         Vector3f middle = new Vector3f(0, entity.getEyeHeight() - 0.12F, 0);

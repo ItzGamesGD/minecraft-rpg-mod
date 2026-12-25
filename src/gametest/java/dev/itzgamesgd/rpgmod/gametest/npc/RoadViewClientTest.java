@@ -215,7 +215,7 @@ public final class RoadViewClientTest implements FabricClientGameTest {
     }
 
     private String said() {
-        return server.computeOnServer(s -> NpcModule.townsfolk().words(player(s)).map(words -> ((TranslatableContents) words.getText().getContents()).getKey()).orElse(""));
+        return server.computeOnServer(s -> NpcModule.townsfolk().words(player(s)).map(words -> ((TranslatableContents) words.getContents()).getKey()).orElse(""));
     }
 
     private int stage() {

@@ -11,6 +11,8 @@ import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Effect;
 import dev.itzgamesgd.rpgmod.core.rule.RuleContext;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
+import dev.itzgamesgd.rpgmod.core.ui.Notice;
+import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -186,7 +188,7 @@ public final class Runes implements RuneLookup {
     /** Gives one and says so. */
     public void give(ServerPlayer player, String id) {
         change(player, s -> s.add(id, 1));
-        player.sendSystemMessage(Component.translatable("message.rpgmod.rune.found", name(id), Component.keybind("key.rpgmod.status")));
+        Notices.card(player, Notice.Look.DONE, Component.translatable("message.rpgmod.rune.found", name(id)), Component.translatable("message.rpgmod.rune.found.how", Component.keybind("key.rpgmod.status")));
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1, 0.8F);
     }
 

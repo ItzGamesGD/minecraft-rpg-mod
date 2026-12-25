@@ -141,7 +141,8 @@ public final class BossGameTests {
         });
     }
 
-    @GameTest(maxTicks = 600)
+    // Which attack comes is chance, and red ones cannot be parried, so four yellow blows may take long.
+    @GameTest(maxTicks = 1200)
     public void bossYellowBlowsCanBeParriedAndFillTheGauge(GameTestHelper ctx) {
         Fight fight = new Fight(ctx, 60);
         ServerPlayer player = fight.join(2);

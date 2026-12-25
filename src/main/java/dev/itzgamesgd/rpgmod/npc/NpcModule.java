@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.npc;
 
 import dev.itzgamesgd.rpgmod.core.NpcLookup;
+import dev.itzgamesgd.rpgmod.core.CombatLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RaidLookup;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
@@ -8,6 +9,7 @@ import dev.itzgamesgd.rpgmod.core.RpgServices;
 import dev.itzgamesgd.rpgmod.core.StoryLookup;
 import dev.itzgamesgd.rpgmod.core.TrailLookup;
 import dev.itzgamesgd.rpgmod.core.VoiceLookup;
+import dev.itzgamesgd.rpgmod.core.ui.HudType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -22,6 +24,7 @@ public final class NpcModule implements RpgModule {
     private static volatile Npcs npcs;
     private static volatile Townsfolk townsfolk;
     private static volatile Scenes scenes;
+    private static volatile Speech speech;
 
     @Override
     public String id() {
@@ -32,11 +35,13 @@ public final class NpcModule implements RpgModule {
     public void initialize(RpgServices services) {
         PlaceLookup places = services.require(PlaceLookup.class);
         Speech words = new Speech();
+        speech = words;
         Npcs people = new Npcs(places, words);
         Townsfolk others = new Townsfolk(places, people, words);
         npcs = people;
         townsfolk = others;
-        Scenes story = new Scenes(places, services.require(TrailLookup.class), words, () -> services.find(StoryLookup.class), () -> services.find(RaidLookup.class));
+        Scenes story = new Scenes(places, services.require(TrailLookup.class), words, () -> services.find(StoryLookup.class), () -> services.find(RaidLookup.class),
+                () -> services.find(CombatLookup.class));
         scenes = story;
         services.register(NpcLookup.class, people);
         services.register(VoiceLookup.class, words);
@@ -65,6 +70,15 @@ public final class NpcModule implements RpgModule {
     /** The installed npcs, for tests. */
     public static Npcs npcs() {
         return npcs;
+    }
+
+    /** What people say in passing, for the client, to say how it is drawn. */
+    public static HudType<DialogueView> speech() {
+        return speech.hud();
+    }
+
+    public static VoiceLookup voices() {
+        return speech;
     }
 
     /** The people of the story, for tests. */

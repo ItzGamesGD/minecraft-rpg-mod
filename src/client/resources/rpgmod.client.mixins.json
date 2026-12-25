@@ -5,6 +5,7 @@
   "client": [
     "BarrierCollisionMixin",
     "BossHealthOverlayAccessor",
+    "InventoryScreenMixin",
     "RecipeToastMixin"
   ],
   "injectors": {

@@ -27,9 +27,10 @@ import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import dev.itzgamesgd.rpgmod.core.ui.HudType;
+import dev.itzgamesgd.rpgmod.core.ui.Notice;
+import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import dev.itzgamesgd.rpgmod.core.ui.RpgHuds;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
-import dev.itzgamesgd.rpgmod.core.ui.Titles;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -248,8 +249,7 @@ public final class Quests implements StoryLookup {
         List<Component> said = now.stage().said(Quest.DONE);
         complete(player, now);
         player.level().playSound(null, player.blockPosition(), SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 0.8F, 1.0F);
-        Titles.show(player, said.getFirst(), said.stream().skip(1).findFirst(), 60);
-        said.forEach(player::sendSystemMessage);
+        Notices.large(player, Notice.Look.DONE, 120, said.getFirst(), said.stream().skip(1).toArray(Component[]::new));
         return true;
     }
 
@@ -283,8 +283,7 @@ public final class Quests implements StoryLookup {
     private static void finish(ServerPlayer player, Quest quest) {
         Component gained = Rules.apply(quest.rewards(), player).orElse(Component.empty());
         Component name = Component.translatable(quest.name());
-        Titles.show(player, Component.translatable("message.rpgmod.quest.finished"), Optional.empty(), 50);
-        player.sendSystemMessage(Component.translatable("message.rpgmod.quest.finished.line", name, gained));
+        Notices.large(player, Notice.Look.DONE, 90, Component.translatable("message.rpgmod.quest.finished"), name, gained);
         sound(player, SoundEvents.PLAYER_LEVELUP, 1.0F);
     }
 
@@ -316,8 +315,8 @@ public final class Quests implements StoryLookup {
             if (!offered.equals(now)) return Optional.empty();
             Quest.Stage stage = now.stage();
             String material = stage.match().get("material");
-            if (Materials.count(player.getInventory(), material) < stage.count()) return stage.said(Quest.LACKING).stream().findFirst();
-            Materials.take(player.getInventory(), material, stage.count());
+            if (Materials.count(player, material) < stage.count()) return stage.said(Quest.LACKING).stream().findFirst();
+            Materials.take(player, material, stage.count());
             complete(player, now);
             return stage.said(Quest.DONE).stream().findFirst();
         }
@@ -380,7 +379,7 @@ public final class Quests implements StoryLookup {
         Component text = Component.translatable(now.tried() ? stage.again().orElse(stage.text()) : stage.text());
         if (stage.count() == 1) return text;
         int have = stage.event().equals(Quest.DELIVERED)
-                ? Math.min(stage.count(), Materials.count(player.getInventory(), stage.match().get("material"))) : now.count();
+                ? Math.min(stage.count(), Materials.count(player, stage.match().get("material"))) : now.count();
         return Component.translatable("hud.rpgmod.objective.count", text, have, stage.count());
     }
 

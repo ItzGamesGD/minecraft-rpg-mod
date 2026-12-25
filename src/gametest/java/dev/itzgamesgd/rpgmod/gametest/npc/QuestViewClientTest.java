@@ -125,7 +125,7 @@ public final class QuestViewClientTest implements FabricClientGameTest {
     }
 
     private void farmer() {
-        if (server.computeOnServer(s -> Materials.count(player(s).getInventory(), "iron_scrap")) < 3) throw new AssertionError("the goblins left no scrap");
+        if (server.computeOnServer(s -> Materials.count(player(s), "iron_scrap")) < 3) throw new AssertionError("the goblins left no scrap");
         until("he runs to the farmer", 400, () -> manAt(30, 24));
         go(32, 22, -20);
         context.waitTicks(60);
@@ -159,7 +159,8 @@ public final class QuestViewClientTest implements FabricClientGameTest {
             go(0, z, 180);
             context.waitTicks(20);
         }
-        until("he is at the north gate", 300, () -> manAt(0, -54) && said().equals("say.rpgmod.young_man.farewell.1"));
+        // He says goodbye as he gets there, which may be over before this looks.
+        until("he is at the north gate", 300, () -> manAt(0, -56) && server.computeOnServer(s -> NpcModule.scenes().arrived(player(s))));
         picture("gate");
         // Outside he does not show the way back.
         go(0, -100, 180);
@@ -204,7 +205,7 @@ public final class QuestViewClientTest implements FabricClientGameTest {
     }
 
     private String said() {
-        return server.computeOnServer(s -> NpcModule.townsfolk().words(player(s)).map(words -> ((TranslatableContents) words.getText().getContents()).getKey()).orElse(""));
+        return server.computeOnServer(s -> NpcModule.townsfolk().words(player(s)).map(words -> ((TranslatableContents) words.getContents()).getKey()).orElse(""));
     }
 
     private static List<Goblin> goblins(MinecraftServer s) {

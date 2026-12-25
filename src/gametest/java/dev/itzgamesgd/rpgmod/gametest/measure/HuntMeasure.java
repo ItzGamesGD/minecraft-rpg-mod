@@ -301,7 +301,7 @@ final class HuntMeasure {
 
     private static int[] purse(MinecraftServer s) {
         ServerPlayer player = RpgWorldView.player(s);
-        return new int[] {PlayerProfiles.of(s).get(player.getUUID()).money(Currencies.GOLD), Materials.count(player.getInventory(), "iron_scrap"), Materials.count(player.getInventory(), "steel")};
+        return new int[] {PlayerProfiles.of(s).get(player.getUUID()).money(Currencies.GOLD), Materials.count(player, "iron_scrap"), Materials.count(player, "steel")};
     }
 
     private Eyes look() {

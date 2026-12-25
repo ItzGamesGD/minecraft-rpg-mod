@@ -43,7 +43,7 @@ public final class StatusScreen extends RpgScreen<StatusView> {
     private Page page = Page.STATUS;
 
     public StatusScreen(ScreenType<StatusView> type, StatusView view) {
-        super(type, view, Component.translatable("screen.rpgmod.status.title"), 300, HEADER + 125 + goods(view) * GOOD_HEIGHT + PADDING);
+        super(type, view, Component.translatable("screen.rpgmod.status.title"), 300, HEADER + 139 + goods(view) * GOOD_HEIGHT + PADDING);
     }
 
     /** Rows of three. Never less than two rows, so that the other pages have their room. */
@@ -87,8 +87,9 @@ public final class StatusScreen extends RpgScreen<StatusView> {
                 page = each;
                 rebuildWidgets();
             };
-            addRenderableWidget(each == page ? RpgButton.primary(x, y, tab, TAB_HEIGHT, each.title(), open)
-                    : RpgButton.plain(x, y, tab, TAB_HEIGHT, each.title(), open));
+            Component title = points(each) > 0 ? each.title().copy().withColor(RpgStyle.ENOUGH) : each.title();
+            addRenderableWidget(each == page ? RpgButton.primary(x, y, tab, TAB_HEIGHT, title, open)
+                    : RpgButton.plain(x, y, tab, TAB_HEIGHT, title, open));
         }
         int last = Page.values().length;
         addRenderableWidget(RpgButton.plain(tabX(last, tab), tabY(last), tab, TAB_HEIGHT, Component.translatable("screen.rpgmod.status.runes"),
@@ -103,6 +104,15 @@ public final class StatusScreen extends RpgScreen<StatusView> {
                 if (slot.level() == 0) plus(skillTop(i), Status.SPEND_SKILL, Integer.toString(i), skills.points() > 0 && slot.points() < slot.maxPoints());
             }
         }
+    }
+
+    /** What can be spent on that page. */
+    private int points(Page page) {
+        return switch (page) {
+            case STATUS -> 0;
+            case STATS -> values().growth().points();
+            case SKILLS -> values().skills().points();
+        };
     }
 
     private int tabX(int index, int width) {
@@ -148,8 +158,12 @@ public final class StatusScreen extends RpgScreen<StatusView> {
         StatusView.Body body = view.body();
         StatusView.Growth growth = view.growth();
         Component level = Component.translatable("screen.rpgmod.status.at_level", growth.level());
-        graphics.text(font, level, x + width - font.width(level), y + 1, RpgStyle.TEXT);
-        graphics.text(font, RpgStyle.fit(font, Component.translatable(body.className()), width - font.width(level) - GAP), x, y + 1, RpgStyle.ACCENT);
+        int points = points(Page.STATS) + points(Page.SKILLS);
+        String more = points > 0 ? " +" + points : "";
+        int levelX = x + width - font.width(level) - font.width(more);
+        graphics.text(font, level, levelX, y + 1, RpgStyle.TEXT);
+        graphics.text(font, more, levelX + font.width(level), y + 1, RpgStyle.ENOUGH);
+        graphics.text(font, RpgStyle.fit(font, Component.translatable(body.className()), levelX - x - GAP), x, y + 1, RpgStyle.ACCENT);
         y += LINE + 1;
         gauge(graphics, "health", x, y, width, body.health(), body.maxHealth());
         gauge(graphics, "mana", x, y + LINE, width, body.mana(), body.maxMana());
@@ -186,6 +200,10 @@ public final class StatusScreen extends RpgScreen<StatusView> {
             half(graphics, move("key.rpgmod.parry", MoveKeys.parry()), x + (width + GAP) / 2, y + LINE - 1, width);
         } else {
             graphics.text(font, RpgStyle.fit(font, Component.translatable("screen.rpgmod.status.no_moves"), width), x, y + LINE - 1, RpgStyle.TEXT);
+        }
+        y += 2 * LINE + 2;
+        if (points > 0) {
+            graphics.text(font, RpgStyle.fit(font, Component.translatable("screen.rpgmod.status.to_spend", points(Page.STATS), points(Page.SKILLS)), width), x, y, RpgStyle.ENOUGH);
         }
     }
 

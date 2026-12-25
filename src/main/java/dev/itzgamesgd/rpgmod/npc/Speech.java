@@ -1,7 +1,9 @@
 package dev.itzgamesgd.rpgmod.npc;
 
+import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.VoiceLookup;
-import dev.itzgamesgd.rpgmod.core.ui.PrivateText;
+import dev.itzgamesgd.rpgmod.core.ui.HudType;
+import dev.itzgamesgd.rpgmod.core.ui.RpgHuds;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -10,10 +12,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Stream;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,8 +24,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.Mannequin;
 
 /**
- * What people say in passing (decision 0061): whoever comes near one hears a line, as words over that head. It is each
- * player's own. What someone says depends on where the player is in the game, so nobody else sees it.
+ * What people say in passing (decision 0061): whoever comes near one hears a line, at the bottom of the screen and with
+ * their face (decision 0065). It is each player's own. What someone says depends on where the player is in the game, so
+ * nobody else sees it. Whoever is spoken to answers in the window every conversation has.
  */
 final class Speech implements VoiceLookup {
     /** How near, in blocks, a player has to come. */
@@ -35,7 +38,11 @@ final class Speech implements VoiceLookup {
     private static final int HUSH = 20 * 15;
 
     /** @param said told which line it was, to turn that way */
-    record Voice(String id, Mannequin figure, List<Line> lines, Consumer<Line> said) {
+    record Voice(String id, Mannequin figure, Component name, List<Line> lines, Consumer<Line> said) {
+    }
+
+    /** What a player hears, until that tick. */
+    private record Said(Optional<LivingEntity> speaker, Component text, int until) {
     }
 
     private static final class Listener {
@@ -44,30 +51,23 @@ final class Speech implements VoiceLookup {
         private final Map<String, Integer> spoken = new HashMap<>();
         private final Map<String, Line> last = new HashMap<>();
         private int quietUntil = Integer.MIN_VALUE;
-        private Bubble bubble;
-    }
-
-    static final class Bubble extends PrivateText {
-        private final LivingEntity speaker;
-        private final int until;
-
-        private Bubble(ServerPlayer listener, LivingEntity speaker, Component text, int until) {
-            super(listener, text, 2);
-            this.speaker = speaker;
-            this.until = until;
-            setLineWidth(200);
-            follow();
-        }
-
-        private void follow() {
-            // Someone who sits is as tall as someone who stands, for the game. A name keeps its own place under the words.
-            double over = 0.25 + (speaker.hasCustomName() ? 0.45 : 0) - (speaker.isPassenger() ? 0.55 : 0);
-            setPos(speaker.getX(), speaker.getY() + speaker.getBbHeight() + over, speaker.getZ());
-        }
+        private Said now;
     }
 
     private final Map<UUID, Listener> listeners = new HashMap<>();
     private final List<Function<ServerPlayer, Stream<Voice>>> crowds = new ArrayList<>();
+    private final HudType<DialogueView> hud = RpgHuds.register(RpgIds.id("speech"), DialogueView.CODEC);
+    private BiConsumer<ServerPlayer, DialogueView> window = (player, view) -> { };
+
+    /** For the client, to say how it is drawn. */
+    HudType<DialogueView> hud() {
+        return hud;
+    }
+
+    /** Says who opens the window of a conversation. */
+    void answersIn(BiConsumer<ServerPlayer, DialogueView> window) {
+        this.window = window;
+    }
 
     /** Adds people who speak up: whoever of them is around a player. */
     void listenTo(Function<ServerPlayer, Stream<Voice>> crowd) {
@@ -75,15 +75,13 @@ final class Speech implements VoiceLookup {
     }
 
     void forget(UUID player) {
-        Listener listener = listeners.remove(player);
-        if (listener != null && listener.bubble != null) listener.bubble.discard();
+        listeners.remove(player);
     }
 
     /** Someone talks with this player, so whoever passes by keeps quiet for a while. */
     void hush(ServerPlayer player) {
         Listener listener = listener(player);
-        if (listener.bubble != null) listener.bubble.discard();
-        listener.bubble = null;
+        quiet(player, listener);
         listener.quietUntil = player.level().getServer().getTickCount() + HUSH;
     }
 
@@ -93,16 +91,12 @@ final class Speech implements VoiceLookup {
 
     void tick(MinecraftServer server) {
         int now = server.getTickCount();
-        for (Listener listener : listeners.values()) {
-            Bubble bubble = listener.bubble;
-            if (bubble == null) continue;
-            if (now >= bubble.until || bubble.speaker.isRemoved() || bubble.isRemoved()) {
-                bubble.discard();
-                listener.bubble = null;
-            } else {
-                bubble.follow();
-            }
-        }
+        listeners.forEach((id, listener) -> {
+            if (listener.now == null || now < listener.now.until && listener.now.speaker.filter(Speech::left).isEmpty()) return;
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if (player == null) listener.now = null;
+            else quiet(player, listener);
+        });
         if (now % LISTEN_EVERY_TICKS != 0) return;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (player.isSpectator() || now < listener(player).quietUntil) continue;
@@ -111,6 +105,11 @@ final class Speech implements VoiceLookup {
                     .min((a, b) -> Double.compare(a.figure().distanceToSqr(player), b.figure().distanceToSqr(player)))
                     .ifPresent(voice -> say(player, voice));
         }
+    }
+
+    /** Someone's last words stay after the fall. */
+    private static boolean left(LivingEntity speaker) {
+        return speaker.isRemoved() && !speaker.isDeadOrDying();
     }
 
     private Stream<Voice> around(ServerPlayer player) {
@@ -122,36 +121,70 @@ final class Speech implements VoiceLookup {
         return listeners.computeIfAbsent(player.getUUID(), id -> new Listener());
     }
 
-    /** Has someone say the next thing to this player, whether or not they just did. Empty if they have nothing to say. */
+    /** Has someone say the next thing to this player in passing, whether or not they just did. Empty if they have nothing to say. */
     Optional<Component> say(ServerPlayer player, Voice voice) {
+        Optional<Component> text = next(player, voice);
+        text.ifPresent(words -> listener(player).spoken.put(voice.id(), show(player, voice.figure(), voice.name(), words) + SAME_AGAIN));
+        return text;
+    }
+
+    /** The same in the window, for whoever was spoken to. */
+    Optional<Component> answer(ServerPlayer player, Voice voice) {
+        Optional<Component> text = next(player, voice);
+        text.ifPresent(words -> {
+            listener(player).spoken.put(voice.id(), player.level().getServer().getTickCount() + SAME_AGAIN);
+            answer(player, voice.figure(), voice.name(), words);
+        });
+        return text;
+    }
+
+    void answer(ServerPlayer player, Mannequin figure, Component name, Component text) {
+        hush(player);
+        listener(player).now = new Said(Optional.of(figure), text, until(player, text));
+        window.accept(player, new DialogueView(figure.getId(), name, text, List.of()));
+    }
+
+    private Optional<Component> next(ServerPlayer player, Voice voice) {
         Listener listener = listener(player);
         Line line = news(player, voice.lines()).or(() -> smallTalk(player, voice)).orElse(null);
         if (line == null) return Optional.empty();
-        Component text = line.to(player);
         if (line.when().isPresent()) listener.heard.add(line.text());
         listener.last.put(voice.id(), line);
-        int until = show(player, voice.figure(), text);
-        listener.spoken.put(voice.id(), until + SAME_AGAIN);
         voice.said().accept(line);
-        return Optional.of(text);
+        return Optional.of(line.to(player));
     }
 
-    /** Puts words over that head for this player, in place of any other. Returns the tick at which they go. */
-    int show(ServerPlayer player, LivingEntity figure, Component text) {
+    /** Lets this player hear it, in place of anyone else. Returns the tick at which it is over. */
+    int show(ServerPlayer player, LivingEntity figure, Component name, Component text) {
+        return show(player, Optional.of(figure), name, text);
+    }
+
+    private int show(ServerPlayer player, Optional<LivingEntity> figure, Component name, Component text) {
         Listener listener = listener(player);
-        if (listener.bubble != null) listener.bubble.discard();
-        int until = player.level().getServer().getTickCount() + Mth.clamp(40 + 3 * text.getString().length(), 70, 140);
-        listener.bubble = new Bubble(player, figure, text, until);
-        player.level().addFreshEntity(listener.bubble);
-        listener.quietUntil = until + QUIET;
-        return until;
+        listener.now = new Said(figure, text, until(player, text));
+        listener.quietUntil = listener.now.until + QUIET;
+        RpgHuds.show(player, hud, Optional.of(new DialogueView(figure.map(LivingEntity::getId).orElse(DialogueView.UNSEEN), name, text, List.of())));
+        return listener.now.until;
     }
 
-    /** Of the story, so it is in the chat as well: whoever fights does not look up. */
+    /** Long enough to read it. */
+    private static int until(ServerPlayer player, Component text) {
+        return player.level().getServer().getTickCount() + Mth.clamp(50 + 3 * text.getString().length(), 80, 160);
+    }
+
+    private void quiet(ServerPlayer player, Listener listener) {
+        if (listener.now != null) RpgHuds.show(player, hud, Optional.empty());
+        listener.now = null;
+    }
+
     @Override
     public int speak(ServerPlayer player, LivingEntity speaker, Component text) {
-        player.sendSystemMessage(Component.translatable("message.rpgmod.scene.said", speaker.getDisplayName(), text).withStyle(ChatFormatting.GRAY));
-        return show(player, speaker, text) - player.level().getServer().getTickCount();
+        return show(player, speaker, speaker.getDisplayName(), text) - player.level().getServer().getTickCount();
+    }
+
+    @Override
+    public void call(ServerPlayer player, Component name, Component text) {
+        show(player, Optional.empty(), name, text);
     }
 
     /** The first line whose condition holds and that this player has not heard yet. */
@@ -177,8 +210,8 @@ final class Speech implements VoiceLookup {
         return pool.isEmpty() ? Optional.empty() : Optional.of(pool.get(player.getRandom().nextInt(pool.size())));
     }
 
-    /** What this player sees over someone's head now. */
-    Optional<Bubble> bubble(ServerPlayer player) {
-        return Optional.ofNullable(listener(player).bubble);
+    /** What this player hears now. */
+    Optional<Component> heard(ServerPlayer player) {
+        return Optional.ofNullable(listener(player).now).map(Said::text);
     }
 }

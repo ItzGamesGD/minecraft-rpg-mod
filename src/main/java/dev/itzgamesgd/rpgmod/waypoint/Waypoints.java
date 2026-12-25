@@ -10,9 +10,10 @@ import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.profile.ProfileSection;
+import dev.itzgamesgd.rpgmod.core.ui.Notice;
+import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
 import dev.itzgamesgd.rpgmod.core.ui.ScreenType;
-import dev.itzgamesgd.rpgmod.core.ui.Titles;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -132,7 +133,14 @@ public final class Waypoints {
         Set<String> found = new HashSet<>(found(player));
         if (waypoint == null || !found.add(id)) return false;
         change(player, found);
-        Titles.show(player, Component.translatable(waypoint.name()), Optional.of(Component.translatable("message.rpgmod.waypoint.found")), 40);
+        Notices.large(player, Notice.Look.PLACE, 60, Component.translatable(waypoint.name()), Component.translatable("message.rpgmod.waypoint.found"));
+        // What it is for, and once there is somewhere to go, that one can (decision 0065).
+        if (found.size() == 1) {
+            Notices.card(player, Notice.Look.LESSON, Component.translatable("message.rpgmod.waypoint.lesson"), Component.translatable("message.rpgmod.waypoint.lesson.what"),
+                    Component.translatable("message.rpgmod.waypoint.lesson.more"));
+        } else if (found.size() == 2) {
+            Notices.card(player, Notice.Look.LESSON, Component.translatable("message.rpgmod.waypoint.lesson"), Component.translatable("message.rpgmod.waypoint.lesson.use"));
+        }
         player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.7F, 1.4F);
         return true;
     }

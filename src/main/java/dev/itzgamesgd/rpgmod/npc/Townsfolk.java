@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -203,7 +204,7 @@ public final class Townsfolk {
         }
 
         private Speech.Voice voice() {
-            return new Speech.Voice(home.id + "/" + id, figure, who.says(), line -> {
+            return new Speech.Voice(home.id + "/" + id, figure, Component.translatable("townsfolk.rpgmod." + home.id), who.says(), line -> {
                 speaksUntil = home.level.getServer().getTickCount() + 60;
                 points = line.toward().flatMap(home::there);
                 if (points.isPresent()) figure.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
@@ -308,7 +309,7 @@ public final class Townsfolk {
     /** Someone touched it. False if it is none of them, or has nothing to say. */
     public boolean touched(ServerPlayer player, Entity entity) {
         return residents().filter(resident -> resident.figure == entity).findFirst()
-                .flatMap(resident -> speech.say(player, resident.voice())).isPresent();
+                .flatMap(resident -> speech.answer(player, resident.voice())).isPresent();
     }
 
     void clear() {
@@ -316,9 +317,9 @@ public final class Townsfolk {
         camps.clear();
     }
 
-    /** The words over someone's head that only this player sees. */
-    public Optional<Display.TextDisplay> words(ServerPlayer player) {
-        return speech.bubble(player).map(bubble -> bubble);
+    /** What this player hears someone say now. */
+    public Optional<Component> words(ServerPlayer player) {
+        return speech.heard(player);
     }
 
     /** Settles the people of such a file around another spot than their place, for tests. */

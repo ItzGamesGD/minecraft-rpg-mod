@@ -109,7 +109,7 @@ public final class SmithingWindow {
     private static List<SmithingView.Cost> costs(ServerPlayer player, SmithingTrack.Cost cost) {
         PlayerProfile profile = PlayerProfiles.of(player.level().getServer()).get(player.getUUID());
         List<SmithingView.Cost> costs = new ArrayList<>();
-        cost.materials().forEach((id, count) -> costs.add(new SmithingView.Cost(Materials.good(player.getInventory(), id), count)));
+        cost.materials().forEach((id, count) -> costs.add(new SmithingView.Cost(Materials.good(player, id), count)));
         cost.money().forEach((id, count) -> costs.add(new SmithingView.Cost(Currencies.good(id, profile.money(id)), count)));
         return costs;
     }

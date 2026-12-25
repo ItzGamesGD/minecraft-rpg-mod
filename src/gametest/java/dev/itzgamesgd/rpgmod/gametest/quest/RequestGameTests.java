@@ -50,7 +50,7 @@ public final class RequestGameTests {
         for (int i = 0; i < 2; i++) QuestGameTests.kill(ctx, "rpgmod:coinpouch_goblin", player);
         ctx.assertTrue(requests().ready(player) && entry(player, "coin_pouches").ready(), "done, and the window shows it");
 
-        player.getInventory().clearContent();
+        QuestGameTests.emptyPouch(player);
         int before = QuestGameTests.money(ctx, player);
         ctx.assertTrue(requests().report(player), "it is reported");
         ctx.assertTrue(QuestGameTests.money(ctx, player) == before + 550 && QuestGameTests.scrap(player) == 10, "and pays 550 gold and 10 scrap, got "
@@ -93,8 +93,8 @@ public final class RequestGameTests {
         offer(ctx, player, "bandit_chief");
         requests().take(player, "bandit_chief");
         QuestGameTests.command(ctx, "rpgmod request finish " + player.getScoreboardName());
-        int steel = Materials.count(player.getInventory(), "steel");
-        ctx.assertTrue(requests().report(player) && Materials.count(player.getInventory(), "steel") == steel + 15, "the command does what was asked");
+        int steel = Materials.count(player, "steel");
+        ctx.assertTrue(requests().report(player) && Materials.count(player, "steel") == steel + 15, "the command does what was asked");
         leave(ctx, player);
     }
 }

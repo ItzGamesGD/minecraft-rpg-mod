@@ -78,12 +78,17 @@ public final class Npcs implements NpcLookup {
         this.places = places;
         this.speech = speech;
         speech.listenTo(this::voices);
+        speech.answersIn((player, view) -> {
+            // Someone without answers: nothing can be asked in this window.
+            talking.remove(player.getUUID());
+            RpgScreens.open(player, screen, view);
+        });
     }
 
     /** Those around the player who also say something in passing. */
     private Stream<Speech.Voice> voices(ServerPlayer player) {
         return player.level().getEntitiesOfClass(Mannequin.class, player.getBoundingBox().inflate(Speech.HEAR), m -> idOf(m).isPresent()).stream()
-                .flatMap(m -> idOf(m).flatMap(id -> npcs.get(RpgIds.id(id)).map(npc -> new Speech.Voice(id, m, npc.says(), line -> { }))).stream());
+                .flatMap(m -> idOf(m).flatMap(id -> npcs.get(RpgIds.id(id)).map(npc -> new Speech.Voice(id, m, Component.translatable(npc.name()), npc.says(), line -> { }))).stream());
     }
 
     /** For the client, to say how it is drawn. */

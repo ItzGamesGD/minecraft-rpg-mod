@@ -56,7 +56,7 @@ public final class AmbushGameTests {
         player.getInventory().clearContent();
         ctx.getLevel().getServer().getCommands().performPrefixedCommand(ctx.getLevel().getServer().createCommandSourceStack().withSuppressedOutput(),
                 "execute as " + player.getScoreboardName() + " run rpgmod class choose swordsman");
-        player.getInventory().add(Materials.stack("iron_scrap", 4));
+        Materials.add(player, "iron_scrap", 4);
         player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
         player.setHealth(player.getMaxHealth());
         return player;
@@ -75,6 +75,7 @@ public final class AmbushGameTests {
     private static void over(GameTestHelper ctx, ServerPlayer player, BlockPos middle, List<ItemStack> before) {
         ctx.assertTrue(player.isAlive() && player.getHealth() == player.getMaxHealth(), "they wake unhurt, with " + player.getHealth());
         List<ItemStack> now = carried(player);
+        ctx.assertTrue(Materials.count(player, "iron_scrap") == 4, "nothing is lost: of 4 scrap there are " + Materials.count(player, "iron_scrap"));
         for (int i = 0; i < before.size(); i++) {
             // What the smithing writes on the sword comes a moment after the class.
             ctx.assertTrue(ItemStack.isSameItem(before.get(i), now.get(i)) && before.get(i).getCount() == now.get(i).getCount(), "nothing is lost: slot " + i + " had " + before.get(i) + ", has " + now.get(i));
@@ -87,7 +88,9 @@ public final class AmbushGameTests {
     /** They come from beyond a test's own ground, so that has to be there as well. */
     private static void whenTheGroundIsThere(GameTestHelper ctx, BlockPos middle, Runnable then) {
         ServerLevel level = ctx.getLevel();
-        List<BlockPos> around = List.of(middle.offset(-14, 0, -14), middle.offset(14, 0, -14), middle.offset(-14, 0, 14), middle.offset(14, 0, 14), middle);
+        // Every chunk of the floor: seven blocks apart, none is stepped over.
+        List<BlockPos> around = new ArrayList<>();
+        for (int x = -14; x <= 14; x += 7) for (int z = -14; z <= 14; z += 7) around.add(middle.offset(x, 0, z));
         around.forEach(at -> level.setChunkForced(SectionPos.blockToSectionCoord(at.getX()), SectionPos.blockToSectionCoord(at.getZ()), true));
         boolean[] begun = {false};
         ctx.onEachTick(() -> {

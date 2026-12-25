@@ -73,7 +73,7 @@ final class LapStep implements PlayLoopStep {
     private static boolean enough(PlayLoop loop) {
         return loop.server().computeOnServer(s -> {
             ServerPlayer player = PlayLoop.player(s);
-            return PlayerProfiles.of(s).get(player.getUUID()).money(Currencies.GOLD) >= 50 && Materials.count(player.getInventory(), "iron_scrap") >= 5;
+            return PlayerProfiles.of(s).get(player.getUUID()).money(Currencies.GOLD) >= 50 && Materials.count(player, "iron_scrap") >= 5;
         });
     }
 

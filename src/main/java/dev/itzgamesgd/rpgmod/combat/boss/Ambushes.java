@@ -14,7 +14,8 @@ import dev.itzgamesgd.rpgmod.core.event.Ambushed;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
 import dev.itzgamesgd.rpgmod.core.ui.Fades;
-import dev.itzgamesgd.rpgmod.core.ui.Titles;
+import dev.itzgamesgd.rpgmod.core.ui.Notice;
+import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -28,7 +29,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -261,7 +261,7 @@ public final class Ambushes {
         }
         for (ServerPlayer player : players) {
             player.stopRiding();
-            Titles.show(player, boss.getDisplayName().copy().withStyle(ChatFormatting.RED), Optional.empty(), 40);
+            Notices.large(player, Notice.Look.DANGER, 80, boss.getDisplayName());
             speak(player, boss, plan.stops());
         }
         return true;
@@ -465,10 +465,9 @@ public final class Ambushes {
     }
 
     /** Somebody is coming. They are not there yet, so it is only heard. */
-    private static void shout(ServerPlayer player, Ambush.Rescue rescue) {
+    private void shout(ServerPlayer player, Ambush.Rescue rescue) {
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GOAT_HORN_SOUND_VARIANTS.getFirst().value(), SoundSource.NEUTRAL, 0.6F, 1);
-        player.sendSystemMessage(Component.translatable("message.rpgmod.scene.said", Component.translatable("npc.rpgmod." + rescue.npc()), Component.translatable(rescue.shouts()))
-                .withStyle(ChatFormatting.GRAY));
+        voices.get().ifPresent(voice -> voice.call(player, Component.translatable("npc.rpgmod." + rescue.npc()), Component.translatable(rescue.shouts())));
     }
 
     /** Puts them where they wake. In a world without that place they wake where they are. */
