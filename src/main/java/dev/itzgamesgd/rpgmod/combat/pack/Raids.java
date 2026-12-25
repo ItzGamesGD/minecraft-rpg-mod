@@ -17,10 +17,13 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -30,14 +33,15 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Mobs that come after one player because a scene brings them (decision 0057). Unlike a pack they have no spot of their
- * own: they stay around where the player was when they were sent, or fought them last if it is a boss, and are taken away
- * once that player is far off or gone.
+ * own: they stay around where the player was when they were sent, or fought them last if it is a boss, or around the spot
+ * they storm, and are taken away once that player is far off or gone.
  */
 final class Raids implements RaidLookup {
     /** On every one of them, so that one that was saved with its chunk is recognized. */
     private static final String TAG = "rpgmod.raid";
     private static final int EVERY_TICKS = 20;
     private static final int STROLL = 6;
+    private static final double HORN = 12;
 
     private final Map<UUID, List<Mob>> sent = new HashMap<>();
     private final List<Entity> strays = new ArrayList<>();
@@ -80,10 +84,28 @@ final class Raids implements RaidLookup {
 
     @Override
     public void send(ServerPlayer player, List<Identifier> mobs, Vec3 from) {
-        ServerLevel level = player.level();
         // Goblins would only turn around there.
-        if (level.getDifficulty() == Difficulty.PEACEFUL || Goblins.isSafe(level, player.getX(), player.getZ())) return;
-        BlockPos home = player.blockPosition();
+        if (Goblins.isSafe(player.level(), player.getX(), player.getZ())) return;
+        for (Mob mob : come(player, mobs, from, player.position(), false)) {
+            mob.setTarget(player);
+            if (mob instanceof Boss) Titles.show(player, mob.getDisplayName().copy().withStyle(ChatFormatting.RED), Optional.empty(), 40);
+        }
+    }
+
+    @Override
+    public void storm(ServerPlayer player, List<Identifier> mobs, Vec3 from, Vec3 to) {
+        if (come(player, mobs, from, to, true).isEmpty()) return;
+        // Heard from that side, however far off it is.
+        Vec3 horn = player.getEyePosition().add(from.subtract(player.position()).normalize().scale(HORN));
+        player.connection.send(new ClientboundSoundPacket(SoundEvents.RAID_HORN, SoundSource.HOSTILE, horn.x, horn.y, horn.z, 2, 1, player.getRandom().nextLong()));
+    }
+
+    /** Puts them into the world on their way there, to stay around it. */
+    private List<Mob> come(ServerPlayer player, List<Identifier> mobs, Vec3 from, Vec3 to, boolean storms) {
+        ServerLevel level = player.level();
+        List<Mob> come = new ArrayList<>();
+        if (level.getDifficulty() == Difficulty.PEACEFUL) return come;
+        BlockPos home = BlockPos.containing(to);
         for (int i = 0; i < mobs.size(); i++) {
             EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(mobs.get(i)).orElse(null);
             if (type == null || !(type.create(level, EntitySpawnReason.EVENT) instanceof Mob mob)) continue;
@@ -91,17 +113,17 @@ final class Raids implements RaidLookup {
             double turn = 2 * Math.PI * i / mobs.size();
             Vec3 beside = from.add(1.2 * Math.cos(turn), 0, 1.2 * Math.sin(turn));
             Vec3 at = mobs.size() > 1 && level.noCollision(type.getSpawnAABB(beside)) ? beside : from;
-            float facing = (float) Math.toDegrees(Math.atan2(player.getZ() - at.z, player.getX() - at.x)) - 90;
+            float facing = (float) Math.toDegrees(Math.atan2(to.z - at.z, to.x - at.x)) - 90;
             mob.snapTo(at.x, at.y, at.z, facing, 0);
             mob.setYHeadRot(facing);
             mob.setPersistenceRequired();
-            if (mob instanceof Goblin goblin) goblin.belongTo(home, STROLL);
+            if (mob instanceof Goblin goblin) goblin.belongTo(home, STROLL, storms);
             else mob.setHomeTo(home, STROLL);
             mob.addTag(TAG);
             sent.computeIfAbsent(player.getUUID(), id -> new ArrayList<>()).add(mob);
             level.addFreshEntity(mob);
-            mob.setTarget(player);
-            if (mob instanceof Boss) Titles.show(player, mob.getDisplayName().copy().withStyle(ChatFormatting.RED), Optional.empty(), 40);
+            come.add(mob);
         }
+        return come;
     }
 }

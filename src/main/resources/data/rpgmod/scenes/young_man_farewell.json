@@ -1,0 +1,18 @@
+{
+  "person": "young_man",
+  "move": {
+    "type": "lead",
+    "trail": "forest_road",
+    "to": 472
+  },
+  "moving": [
+    "say.rpgmod.young_man.farewell.0"
+  ],
+  "waiting": [
+    "say.rpgmod.young_man.waits.0",
+    "say.rpgmod.young_man.waits.1"
+  ],
+  "there": [
+    "say.rpgmod.young_man.farewell.1"
+  ]
+}

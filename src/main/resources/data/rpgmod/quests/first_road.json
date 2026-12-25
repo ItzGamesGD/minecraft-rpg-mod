@@ -57,31 +57,41 @@
       "scene": "young_man_leads"
     },
     {
-      "text": "quest.rpgmod.first_road.guard",
+      "text": "quest.rpgmod.first_road.chief",
       "target": {
-        "npc": "village_guard"
+        "npc": "village_chief"
       },
       "event": "rpgmod:talked_to",
       "match": {
-        "npc": "village_guard"
+        "npc": "village_chief"
       },
       "lines": {
-        "done": "quest.rpgmod.first_road.guard.done"
+        "done": [
+          "quest.rpgmod.first_road.chief.done.0",
+          "quest.rpgmod.first_road.chief.done.1",
+          "quest.rpgmod.first_road.chief.done.2"
+        ]
       },
       "scene": "young_man_home"
     },
     {
-      "text": "quest.rpgmod.first_road.goblins",
+      "text": "quest.rpgmod.first_road.raid",
       "target": {
-        "trail": "forest_road",
-        "at": 555
+        "npc": "village_farmer"
       },
       "event": "rpgmod:mob_killed",
       "match": {
         "mob": "#rpgmod:goblins"
       },
-      "count": 5,
-      "scene": "young_man_home"
+      "count": 3,
+      "effects": [
+        {
+          "type": "rpgmod:give_material",
+          "material": "iron_scrap",
+          "amount": 3
+        }
+      ],
+      "scene": "young_man_field"
     },
     {
       "text": "quest.rpgmod.first_road.farmer",
@@ -99,7 +109,26 @@
         "lacking": "quest.rpgmod.first_road.farmer.lacking",
         "done": "quest.rpgmod.first_road.farmer.done"
       },
-      "scene": "young_man_home"
+      "scene": "young_man_field_saved"
+    },
+    {
+      "text": "quest.rpgmod.first_road.letter",
+      "target": {
+        "npc": "village_chief"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "village_chief"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.first_road.letter.done.0",
+          "quest.rpgmod.first_road.letter.done.1",
+          "quest.rpgmod.first_road.letter.done.2",
+          "quest.rpgmod.first_road.letter.done.3"
+        ]
+      },
+      "scene": "young_man_tells"
     },
     {
       "text": "quest.rpgmod.first_road.kingdom",
@@ -108,7 +137,7 @@
       "match": {
         "place": "plains_town"
       },
-      "scene": "young_man_home"
+      "scene": "young_man_farewell"
     }
   ],
   "rewards": [
