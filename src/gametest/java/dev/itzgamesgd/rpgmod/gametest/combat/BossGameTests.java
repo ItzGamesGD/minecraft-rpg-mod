@@ -240,7 +240,7 @@ public final class BossGameTests {
     /** Decision 0072: halfway through, stone grows out of him, and shoots out of the ground in a line. Far off is not safe; one step aside is. */
     @GameTest(maxTicks = 1200)
     public void theMercenarysStonesComeInALine(GameTestHelper ctx) {
-        Fight fight = new Fight(ctx, 160, Bosses.Kind.STONE_MERCENARY);
+        Fight fight = new Fight(ctx, 180, Bosses.Kind.STONE_MERCENARY);
         ServerPlayer player = fight.join(7);
         double damage = fight.plan.attacks().get("stones").damage();
         boolean[] hit = {false};

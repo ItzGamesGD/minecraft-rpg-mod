@@ -44,6 +44,7 @@ public final class AmbushGameTests {
                 """.formatted(seconds)));
     }
 
+    /** Above every floor of {@link BossGameTests}, whose chiefs would be counted here otherwise. */
     private static BlockPos floor(GameTestHelper ctx, int floor) {
         BlockPos middle = ctx.absolutePos(new BlockPos(4, floor, 4));
         for (BlockPos at : BlockPos.betweenClosed(middle.offset(-14, -1, -14), middle.offset(14, -1, 14))) ctx.getLevel().setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
@@ -113,7 +114,7 @@ public final class AmbushGameTests {
 
     @GameTest(maxTicks = 1200)
     public void whoeverStrikesHardLosesAsWell(GameTestHelper ctx) {
-        BlockPos middle = floor(ctx, 60);
+        BlockPos middle = floor(ctx, 200);
         ServerPlayer player = join(ctx, middle);
         List<ItemStack> before = carried(player);
         Boss[] boss = {null};
@@ -144,7 +145,7 @@ public final class AmbushGameTests {
 
     @GameTest(maxTicks = 1200)
     public void whoeverFallsWakesUpAsWell(GameTestHelper ctx) {
-        BlockPos middle = floor(ctx, 80);
+        BlockPos middle = floor(ctx, 220);
         ServerPlayer player = join(ctx, middle);
         ServerPlayer friend = join(ctx, middle.east(2));
         List<ItemStack> before = carried(player);
@@ -165,7 +166,7 @@ public final class AmbushGameTests {
 
     @GameTest(maxTicks = 900)
     public void whoeverLeavesMeetsThemAgain(GameTestHelper ctx) {
-        BlockPos middle = floor(ctx, 100);
+        BlockPos middle = floor(ctx, 240);
         ServerPlayer player = join(ctx, middle);
         whenTheGroundIsThere(ctx, middle, () -> {
             begin(ctx, List.of(player), 100, middle);

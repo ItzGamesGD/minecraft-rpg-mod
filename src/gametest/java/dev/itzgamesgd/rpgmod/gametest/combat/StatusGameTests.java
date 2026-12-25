@@ -127,6 +127,10 @@ public final class StatusGameTests {
         StatusView view = Status.current().view(player).orElseThrow();
         ctx.assertTrue(view.weapon().orElseThrow().level() == 4 && view.weapon().get().maxLevel() == 10, "the weapon is " + view.weapon());
         ctx.assertTrue(view.goods().stream().map(Good::count).toList().equals(List.of(350, 7, 0)), "gold, scrap and steel, not " + view.goods());
+        Materials.add(player, "violet_crystal", 1);
+        List<Good> found = Status.current().view(player).orElseThrow().goods();
+        ctx.assertTrue(found.stream().map(Good::count).toList().equals(List.of(350, 7, 0, 1)), "a rare one is listed once there is one, not " + found);
+        Materials.take(player, "violet_crystal", 1);
         ctx.assertTrue(!view.moves(), "no moves learned yet");
         ctx.assertTrue(view.equals(Status.current().view(player).orElseThrow()), "nothing changed, so the window is not sent again");
         player.getInventory().clearContent();
