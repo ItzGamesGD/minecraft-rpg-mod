@@ -74,7 +74,7 @@ public final class LoopViewClientTest implements FabricClientGameTest {
             server.runOnServer(s -> {
                 for (String command : new String[] {"time set 6000", "weather clear", "execute as @a run rpgmod class choose swordsman",
                         "effect give @a minecraft:resistance infinite 4 true"}) RpgWorldView.command(s, command);
-                QuestSkips.to(RpgWorldView.player(s), "first_road", 8);
+                QuestSkips.to(RpgWorldView.player(s), "first_road", 9);
                 RpgWorldView.player(s).setGameMode(GameType.SURVIVAL);
             });
             town = anchor("plains_town");
@@ -90,7 +90,10 @@ public final class LoopViewClientTest implements FabricClientGameTest {
     }
 
     private void kingdom() {
-        go(town, 0, 92, 180);
+        // Where whoever lost to the bandit chief wakes up. The fight is AmbushViewClientTest's.
+        talk(town, 4, 93, 180);
+        next(3);
+        shot("guard-found-them");
         asks("guild_start.smith");
         go(town, 0, 24, 180);
         until(s -> WaypointModule.waypoints().found(RpgWorldView.player(s)).contains("kingdom"), "the waypoint of the kingdom was not found");
@@ -103,6 +106,7 @@ public final class LoopViewClientTest implements FabricClientGameTest {
     private void firstRequest() {
         talk(town, -23, 24, 90);
         shot("clerk");
+        next(1);
         asks("guild_start.request");
         ScreenClicks.click(context, "의뢰를 볼게요");
         window(RequestScreen.class);
@@ -236,8 +240,9 @@ public final class LoopViewClientTest implements FabricClientGameTest {
     /** Up to the smith, his talk, his window, and these buttons one after the other with what each of them costs. */
     private void smith(String... buttons) {
         // Before the window opens, as a player comes with what they found. The very first step is paid by the first quest.
-        if (!buttons[0].startsWith("+1 ")) server.runOnServer(s -> supply(RpgWorldView.player(s), buttons.length));
+        if (!buttons[0].endsWith("+1 강화")) server.runOnServer(s -> supply(RpgWorldView.player(s), buttons.length));
         talk(town, -47, -6, 90);
+        if (buttons[0].endsWith("+1 강화")) next(2);
         ScreenClicks.click(context, "검을 강화할게요");
         window(SmithingScreen.class);
         for (String button : buttons) {
@@ -269,6 +274,14 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         context.waitTicks(80);
         use(DialogueScreen.class);
         context.waitTicks(60);
+    }
+
+    /** Hears so many more pages. */
+    private void next(int pages) {
+        for (int i = 0; i < pages; i++) {
+            ScreenClicks.click(context, "다음");
+            context.waitTicks(60);
+        }
     }
 
     private void use(Class<?> opens) {

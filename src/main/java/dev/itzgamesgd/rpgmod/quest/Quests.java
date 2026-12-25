@@ -12,6 +12,7 @@ import dev.itzgamesgd.rpgmod.core.StoryLookup;
 import dev.itzgamesgd.rpgmod.core.TrailLookup;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
+import dev.itzgamesgd.rpgmod.core.event.Ambushed;
 import dev.itzgamesgd.rpgmod.core.event.BossFightLost;
 import dev.itzgamesgd.rpgmod.core.event.DungeonCleared;
 import dev.itzgamesgd.rpgmod.core.event.MobKilled;
@@ -98,6 +99,7 @@ public final class Quests implements StoryLookup {
         RpgEvents.listen(TalkedTo.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.TALKED_TO, "npc", e.npc())));
         RpgEvents.listen(DungeonCleared.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.DUNGEON_CLEARED, "dungeon", e.dungeon())));
         RpgEvents.listen(SceneBegun.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.SCENE_BEGUN, "scene", e.scene())));
+        RpgEvents.listen(Ambushed.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.AMBUSHED, "ambush", e.ambush())));
         RpgEvents.listen(MobKilled.class, e -> happened(e.player(), stage -> stage.event().equals(Quest.MOB_KILLED) && is(e.mob(), stage.match().get("mob"))));
         RpgEvents.listen(BossFightLost.class, e -> lost(e.player(), e.boss()));
         Talks.register(new QuestTalk());
@@ -135,6 +137,8 @@ public final class Quests implements StoryLookup {
         String dungeon = stage.match().get("dungeon");
         if (dungeon != null && !DataFolders.has("dungeons", RpgIds.id(dungeon))) problem.accept("waits for unknown dungeon " + dungeon);
         stage.scene().filter(scene -> !DataFolders.has("scenes", RpgIds.id(scene))).ifPresent(scene -> problem.accept("names unknown scene " + scene));
+        String ambush = stage.match().get("ambush");
+        if (ambush != null && !DataFolders.has("ambushes", RpgIds.id(ambush))) problem.accept("waits for unknown ambush " + ambush);
         String mob = stage.match().get("mob");
         if (mob != null && !mob.startsWith("#") && !BuiltInRegistries.ENTITY_TYPE.containsKey(Identifier.parse(mob))) problem.accept("waits for unknown mob " + mob);
     }
@@ -285,6 +289,11 @@ public final class Quests implements StoryLookup {
     @Override
     public Optional<String> scene(ServerPlayer player) {
         return begun(player) ? current(player).flatMap(now -> now.stage().scene()) : Optional.empty();
+    }
+
+    @Override
+    public Optional<String> ambush(ServerPlayer player) {
+        return begun(player) ? current(player).map(now -> now.stage().match().get("ambush")) : Optional.empty();
     }
 
     /** Brings the screen up to date. */

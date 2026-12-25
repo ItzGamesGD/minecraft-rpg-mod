@@ -1,0 +1,25 @@
+{
+  "boss": "rpgmod:bandit_chief",
+  "trail": "forest_road",
+  "at": 640,
+  "men": {
+    "mob": "rpgmod:bandit",
+    "count": 2
+  },
+  "seconds": 22,
+  "stops": "ambush.rpgmod.bandit_chief.stops",
+  "wins": [
+    "ambush.rpgmod.bandit_chief.wins.0",
+    "ambush.rpgmod.bandit_chief.wins.1"
+  ],
+  "rescue": {
+    "npc": "city_guard",
+    "shouts": "ambush.rpgmod.bandit_chief.rescue",
+    "place": "plains_town",
+    "offset": [
+      4,
+      93
+    ],
+    "yaw": 180
+  }
+}

@@ -3,12 +3,15 @@ package dev.itzgamesgd.rpgmod.combat.boss;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Optional;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -56,6 +59,11 @@ public final class Bosses {
 
     public static EntityType<Boss> type(Kind kind) {
         return TYPES.get(kind);
+    }
+
+    /** The kind an entity type belongs to, if it is a boss. */
+    static Optional<Kind> kind(Identifier type) {
+        return Arrays.stream(Kind.values()).filter(kind -> RpgIds.id(kind.id).equals(type)).findFirst();
     }
 
     /** How this boss fights. */

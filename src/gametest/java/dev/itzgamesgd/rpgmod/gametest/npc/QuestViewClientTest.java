@@ -5,9 +5,7 @@ import dev.itzgamesgd.rpgmod.client.quest.ObjectiveHud;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
-import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
-import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import dev.itzgamesgd.rpgmod.npc.NpcModule;
@@ -30,8 +28,9 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Decision 0059 in a real new 'RPG' world, with real clicks: the young man is home, goblins raid the field while the chief
- * talks, the plough is mended, and the chief's letter goes to the kingdom. The player leaves and comes back in the middle
- * of the raid. Opt-in with {@code -Drpgmod.questview=true}. The road there is {@link RoadViewClientTest}'s.
+ * talks, the plough is mended, and the chief's letter goes on its way. The player leaves and comes back in the middle
+ * of the raid. Opt-in with {@code -Drpgmod.questview=true}. The road there is {@link RoadViewClientTest}'s, and what
+ * becomes of the letter {@link AmbushViewClientTest}'s.
  */
 public final class QuestViewClientTest implements FabricClientGameTest {
     private ClientGameTestContext context;
@@ -75,7 +74,6 @@ public final class QuestViewClientTest implements FabricClientGameTest {
                 expect("6:0");
                 farmer();
                 letter();
-                kingdom();
                 System.out.println("RPG_QUESTVIEW_COMPLETE");
             }
         }
@@ -171,19 +169,6 @@ public final class QuestViewClientTest implements FabricClientGameTest {
         if (server.computeOnServer(s -> NpcModule.scenes().figure(player(s)).isPresent())) throw new AssertionError("he comes along behind the player");
     }
 
-    private void kingdom() {
-        int money = money();
-        PlaceLookup.Anchor capital = server.computeOnServer(s -> new RpgWorld().anchor(s, "plains_town").orElseThrow());
-        RpgWorldView.go(server, connection, capital.column(0, 92), 0, capital.yaw(180), 0);
-        context.waitTicks(30);
-        picture("finished");
-        expect("0:0");
-        if (money() != money + 100) throw new AssertionError("paid " + (money() - money));
-        context.waitTicks(25);
-        String next = context.computeOnClient(c -> ObjectiveHud.INSTANCE.shown().orElseThrow().text().toString());
-        if (!next.contains("guild_start.smith")) throw new AssertionError("the smith should come next, says " + next);
-    }
-
     private static ServerPlayer player(MinecraftServer s) {
         return RpgWorldView.player(s);
     }
@@ -235,10 +220,6 @@ public final class QuestViewClientTest implements FabricClientGameTest {
             goblins(s).stream().limit(count).forEach(goblin -> goblin.hurtServer(s.overworld(), s.overworld().damageSources().playerAttack(player(s)), 1000));
             player(s).setHealth(player(s).getMaxHealth());
         });
-    }
-
-    private int money() {
-        return server.computeOnServer(s -> PlayerProfiles.of(s).get(player(s).getUUID()).money(Currencies.GOLD));
     }
 
     private void until(String what, int most, BooleanSupplier done) {

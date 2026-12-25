@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.npc;
 
+import dev.itzgamesgd.rpgmod.core.VoiceLookup;
 import dev.itzgamesgd.rpgmod.core.ui.PrivateText;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -12,17 +13,19 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Stream;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.Mannequin;
 
 /**
  * What people say in passing (decision 0061): whoever comes near one hears a line, as words over that head. It is each
  * player's own. What someone says depends on where the player is in the game, so nobody else sees it.
  */
-final class Speech {
+final class Speech implements VoiceLookup {
     /** How near, in blocks, a player has to come. */
     static final double HEAR = 5.5;
     private static final int LISTEN_EVERY_TICKS = 10;
@@ -45,10 +48,10 @@ final class Speech {
     }
 
     static final class Bubble extends PrivateText {
-        private final Mannequin speaker;
+        private final LivingEntity speaker;
         private final int until;
 
-        private Bubble(ServerPlayer listener, Mannequin speaker, Component text, int until) {
+        private Bubble(ServerPlayer listener, LivingEntity speaker, Component text, int until) {
             super(listener, text, 2);
             this.speaker = speaker;
             this.until = until;
@@ -134,7 +137,7 @@ final class Speech {
     }
 
     /** Puts words over that head for this player, in place of any other. Returns the tick at which they go. */
-    int show(ServerPlayer player, Mannequin figure, Component text) {
+    int show(ServerPlayer player, LivingEntity figure, Component text) {
         Listener listener = listener(player);
         if (listener.bubble != null) listener.bubble.discard();
         int until = player.level().getServer().getTickCount() + Mth.clamp(40 + 3 * text.getString().length(), 70, 140);
@@ -142,6 +145,13 @@ final class Speech {
         player.level().addFreshEntity(listener.bubble);
         listener.quietUntil = until + QUIET;
         return until;
+    }
+
+    /** Of the story, so it is in the chat as well: whoever fights does not look up. */
+    @Override
+    public int speak(ServerPlayer player, LivingEntity speaker, Component text) {
+        player.sendSystemMessage(Component.translatable("message.rpgmod.scene.said", speaker.getDisplayName(), text).withStyle(ChatFormatting.GRAY));
+        return show(player, speaker, text) - player.level().getServer().getTickCount();
     }
 
     /** The first line whose condition holds and that this player has not heard yet. */

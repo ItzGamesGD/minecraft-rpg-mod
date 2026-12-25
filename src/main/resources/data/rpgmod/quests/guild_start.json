@@ -14,7 +14,11 @@
         "unlock": "weapon_smithed"
       },
       "lines": {
-        "ask": "quest.rpgmod.guild_start.smith.ask"
+        "ask": [
+          "quest.rpgmod.guild_start.smith.ask.0",
+          "quest.rpgmod.guild_start.smith.ask.1",
+          "quest.rpgmod.guild_start.smith.ask.2"
+        ]
       }
     },
     {
@@ -27,7 +31,10 @@
         "npc": "guild_clerk"
       },
       "lines": {
-        "done": "quest.rpgmod.guild_start.guild.done"
+        "done": [
+          "quest.rpgmod.guild_start.guild.done.0",
+          "quest.rpgmod.guild_start.guild.done.1"
+        ]
       }
     },
     {
