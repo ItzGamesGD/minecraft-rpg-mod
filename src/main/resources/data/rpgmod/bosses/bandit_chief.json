@@ -1,5 +1,5 @@
 {
-  "health": 750,
+  "health": 480,
   "health_per_extra_player": 0.5,
   "second_phase_at": 0.5,
   "arena": 14,
@@ -7,18 +7,18 @@
   "attacks": {
     "sweep": {
       "animation": "sweep", "weight": 3, "phase": 1, "range": 3.4,
-      "strikes": [14], "length": 28, "rest": 18, "damage": 5,
+      "strikes": [14], "length": 28, "rest": 24, "damage": 4,
       "shape": "arc", "reach": 3.8, "degrees": 130, "parryable": true,
       "then": "smash"
     },
     "double": {
       "animation": "double", "weight": 3, "phase": 1, "range": 3.4,
-      "strikes": [14, 24], "length": 40, "rest": 20, "damage": 4,
+      "strikes": [14, 24], "length": 40, "rest": 26, "damage": 3,
       "shape": "arc", "reach": 3.8, "degrees": 130, "parryable": true
     },
     "smash": {
       "animation": "smash", "weight": 2, "phase": 1, "range": 5,
-      "strikes": [24], "length": 48, "rest": 16, "damage": 8,
+      "strikes": [24], "length": 48, "rest": 24, "damage": 6,
       "shape": "circle", "reach": 3, "parryable": false
     }
   },
@@ -28,6 +28,6 @@
     "beaten_when": { "type": "rpgmod:unlocked", "unlock": "bandit_chief_down" },
     "respawn_seconds": 600,
     "entrance": [-13, 0],
-    "minions": { "mob": "rpgmod:bandit", "at_start": 2, "second_phase": 1 }
+    "minions": { "mob": "rpgmod:bandit", "at_start": 1, "second_phase": 1 }
   }
 }

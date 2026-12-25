@@ -2,7 +2,7 @@
   "name": "request.rpgmod.undercroft",
   "goal": {
     "text": "request.rpgmod.undercroft.goal",
-    "target": "forest_hunting",
+    "target": {"dungeon": "goblin_undercroft"},
     "event": "rpgmod:dungeon_cleared",
     "match": {
       "dungeon": "goblin_undercroft"

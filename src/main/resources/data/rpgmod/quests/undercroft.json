@@ -18,7 +18,7 @@
     },
     {
       "text": "quest.rpgmod.undercroft.clear",
-      "target": "forest_hunting",
+      "target": {"dungeon": "goblin_undercroft"},
       "event": "rpgmod:dungeon_cleared",
       "match": {
         "dungeon": "goblin_undercroft"
