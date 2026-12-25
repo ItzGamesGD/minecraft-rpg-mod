@@ -11,12 +11,15 @@ import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ImageButton;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.RecipeBookType;
 
 /**
- * The game's inventory window in the look of the mod's (decision 0066): its picture is replaced, the recipe book is gone,
+ * The game's inventory window in the look of the mod's (decision 0066): its picture is replaced, as are those of chests and
+ * the crafting table (decision 0074), the recipe book is gone,
  * and beside it stands the pouch with money and materials, which take no slots.
  */
 public final class InventoryLook {
@@ -34,14 +37,19 @@ public final class InventoryLook {
     public static void install() {
         ScreenEvents.BEFORE_INIT.register((minecraft, screen, width, height) -> {
             // Open, it would push the window aside, and nothing would close it any more.
-            if (screen instanceof InventoryScreen && minecraft.player != null) minecraft.player.getRecipeBook().setOpen(RecipeBookType.CRAFTING, false);
+            if (withoutRecipes(screen) && minecraft.player != null) minecraft.player.getRecipeBook().setOpen(RecipeBookType.CRAFTING, false);
         });
         ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> {
+            if (withoutRecipes(screen)) Screens.getWidgets(screen).removeIf(ImageButton.class::isInstance);
             if (!(screen instanceof InventoryScreen)) return;
-            Screens.getWidgets(screen).removeIf(ImageButton.class::isInstance);
             ScreenEvents.afterBackground(screen).register((window, graphics, mouseX, mouseY, delta) ->
                     pouch(graphics, minecraft.font, window.width, window.height, mouseX, mouseY));
         });
+    }
+
+    /** The recipe book is as light as the game's own windows, and nobody needs it here. */
+    private static boolean withoutRecipes(Screen screen) {
+        return screen instanceof InventoryScreen || screen instanceof CraftingScreen;
     }
 
     private static void pouch(GuiGraphicsExtractor graphics, Font font, int screenWidth, int screenHeight, int mouseX, int mouseY) {

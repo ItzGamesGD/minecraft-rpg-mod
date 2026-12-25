@@ -3,6 +3,7 @@
   "package": "dev.itzgamesgd.rpgmod.client.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "AbstractContainerScreenMixin",
     "BarrierCollisionMixin",
     "BossHealthOverlayAccessor",
     "InventoryScreenMixin",
