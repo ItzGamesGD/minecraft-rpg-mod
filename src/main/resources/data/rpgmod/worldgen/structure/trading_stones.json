@@ -1,0 +1,56 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "forest"
+  ],
+  "min": [
+    -27,
+    -3,
+    -27
+  ],
+  "size": [
+    56,
+    20,
+    56
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/trading_stones/0_0",
+      "offset": [
+        -27,
+        -3,
+        -27
+      ]
+    },
+    {
+      "template": "rpgmod:site/trading_stones/0_1",
+      "offset": [
+        -27,
+        -3,
+        21
+      ]
+    },
+    {
+      "template": "rpgmod:site/trading_stones/1_0",
+      "offset": [
+        21,
+        -3,
+        -27
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/trading_stones/foundation",
+    "offset": [
+      -27,
+      -4,
+      -27
+    ],
+    "block": "minecraft:dirt"
+  },
+  "place": "forest_stones"
+}

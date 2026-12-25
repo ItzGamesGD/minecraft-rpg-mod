@@ -230,6 +230,15 @@
                 "depth": 0.829737,
                 "radius": 40,
                 "facing": "east"
+              },
+              {
+                "id": "forest_stones",
+                "region": "forest",
+                "kind": "clearing",
+                "along": 0.052,
+                "depth": 0.7,
+                "radius": 30,
+                "facing": "east"
               }
             ],
             "start": {

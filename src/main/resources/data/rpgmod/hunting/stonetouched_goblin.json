@@ -1,0 +1,41 @@
+{
+  "mobs": [
+    "rpgmod:stonetouched_goblin"
+  ],
+  "effects": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 10
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": {
+        "min": 12,
+        "max": 16
+      }
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": {
+        "min": 2,
+        "max": 4
+      }
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 1,
+      "chance": 0.5
+    },
+    {
+      "type": "rpgmod:find_rune",
+      "from": [
+        "fire_1",
+        "lightning_1"
+      ],
+      "at_first": 0.01,
+      "rise": 0.001
+    }
+  ]
+}

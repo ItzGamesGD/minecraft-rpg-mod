@@ -20,9 +20,22 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
     private static final int GAP = 6;
     private static final int PIP = 11;
 
+    /** The most it has had to show since it was opened. */
+    private int rows = 1;
+
     public SmithingScreen(ScreenType<SmithingView> type, SmithingView view) {
-        super(type, view, Component.translatable("screen.rpgmod.smithing.title"), WIDTH,
-                HEADER + WEAPON_HEIGHT + costRows(view) * COST_HEIGHT + BUTTON_HEIGHT + 2 * GAP + 11 + PADDING);
+        super(type, view, Component.translatable("screen.rpgmod.smithing.title"), WIDTH, heightWith(costRows(view)));
+    }
+
+    private static int heightWith(int rows) {
+        return HEADER + WEAPON_HEIGHT + rows * COST_HEIGHT + BUTTON_HEIGHT + 2 * GAP + 11 + PADDING;
+    }
+
+    /** A later step may cost more kinds of things. It grows for that but does not shrink again under the mouse. */
+    @Override
+    protected int neededHeight() {
+        rows = Math.max(rows, costRows(values()));
+        return heightWith(rows);
     }
 
     /** Two in a row. When nothing comes next the row stays, so the window keeps its size. */

@@ -9,4 +9,5 @@ public final class GoblinRenderState extends LivingEntityRenderState {
     final AnimationState hopping = new AnimationState();
     float swingSpeed = 1;
     boolean staggered;
+    boolean broken;
 }

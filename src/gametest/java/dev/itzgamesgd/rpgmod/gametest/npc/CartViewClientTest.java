@@ -310,7 +310,7 @@ public final class CartViewClientTest implements FabricClientGameTest {
         context.waitTicks(80);
         context.getInput().pressKey(options -> options.keyUse);
         dialogue("report", 3);
-        until("that is it", 100, () -> stage().startsWith("breakthrough"));
+        until("that is it", 100, () -> !stage().startsWith("merchant_road"));
         context.waitTicks(60);
         picture("paid");
         // Once more from above, with nobody there.

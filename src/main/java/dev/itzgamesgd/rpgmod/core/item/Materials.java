@@ -25,12 +25,13 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Crafting materials, read from {@code data/rpgmod/materials/<id>.json}: {@code {"item": <stand-in item>, "name":
- * <translation key>, "model": <item model>}}. The model is for a stand-in that should look like another item, since
- * carrying some of the game's own items hands out advancements. Hunting and requests hand them out and the smithy takes
+ * <translation key>, "model": <item model>, "rare": true}}. The model is for a stand-in that should look like another
+ * item, since carrying some of the game's own items hands out advancements. A rare one is not listed for whoever has
+ * none of it, so that nobody wonders about what a story has yet to bring. Hunting and requests hand them out and the smithy takes
  * them. They are numbers in the profile, not items in the inventory (decision 0066); the item only shows what they are.
  */
 public final class Materials {
-    public record Material(Item item, String name, Optional<Identifier> model) {
+    public record Material(Item item, String name, Optional<Identifier> model, boolean rare) {
         static Material parse(JsonElement element) {
             if (!element.isJsonObject()) throw new IllegalArgumentException("not a JSON object");
             JsonObject json = element.getAsJsonObject();
@@ -38,7 +39,8 @@ public final class Materials {
             Identifier item = Identifier.parse(json.get("item").getAsString());
             return new Material(BuiltInRegistries.ITEM.getOptional(item)
                     .orElseThrow(() -> new IllegalArgumentException("there is no item " + item)), json.get("name").getAsString(),
-                    json.has("model") ? Optional.of(Identifier.parse(json.get("model").getAsString())) : Optional.empty());
+                    json.has("model") ? Optional.of(Identifier.parse(json.get("model").getAsString())) : Optional.empty(),
+                    json.has("rare") && json.get("rare").getAsBoolean());
         }
     }
 
@@ -81,6 +83,12 @@ public final class Materials {
         material.model().ifPresent(model -> stack.set(DataComponents.ITEM_MODEL, model));
         ItemMarks.markMaterial(stack, id);
         return stack;
+    }
+
+    /** What this player has of each, to be shown. Those that are not rare are there even with none of them. */
+    public static List<Good> goods(ServerPlayer player) {
+        return folder.all().entrySet().stream().filter(one -> !one.getValue().rare() || count(player, one.getKey().getPath()) > 0)
+                .map(one -> good(player, one.getKey().getPath())).toList();
     }
 
     /** What this player has of it, to be shown. */

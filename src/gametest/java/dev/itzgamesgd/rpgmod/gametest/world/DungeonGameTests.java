@@ -203,11 +203,52 @@ public final class DungeonGameTests {
                 .thenSucceed();
     }
 
+    /** Decision 0072: whoever comes back for it finds it there, may fall to it as often as they like, and has paid it back once it is down. */
+    @GameTest(maxTicks = 300)
+    public void whoComesBackForTheStoneFindsIt(GameTestHelper ctx) {
+        ServerPlayer player = join(ctx);
+        PlayerProfiles.of(ctx.getLevel().getServer()).update(player.getUUID(), p -> p.withClass("swordsman"));
+        QuestSkips.to(player, "undercroft_again", 1);
+        ServerPlayer[] now = {player};
+        dungeons().enter(player, ID, false);
+        int[] ticks = {0};
+        // Through the other rooms, and then only into the last one.
+        ctx.onEachTick(() -> {
+            DungeonRun run = dungeons().run(now[0]).orElse(null);
+            if (run == null || run.won() || ++ticks[0] % 5 != 0 || run.room() == 0 || run.room() == 2 && !run.mobs().isEmpty()) return;
+            stand(now[0], run.room());
+            if (run.room() == 1) run.slay(now[0].level());
+        });
+        Runnable itIsThere = () -> {
+            DungeonRun run = dungeons().run(now[0]).orElseThrow();
+            ctx.assertTrue(run.room() == 2 && run.mobs().size() == 1 && run.mobs().getFirst() instanceof Goblin goblin && goblin.kind() == Goblin.Kind.STONECLAD,
+                    "it is there again, room " + run.room() + " has " + run.mobs());
+        };
+        ctx.startSequence()
+                .thenWaitUntil(itIsThere)
+                .thenExecute(() -> {
+                    now[0] = fall(ctx, now[0]);
+                    ctx.assertTrue(QuestModule.quests().current(now[0]).orElseThrow().index() == 1, "falling changes nothing");
+                    dungeons().enter(now[0], ID, false);
+                })
+                .thenWaitUntil(itIsThere)
+                .thenExecute(() -> dungeons().run(now[0]).orElseThrow().slay(now[0].level()))
+                .thenExecuteAfter(5, () -> {
+                    ctx.assertTrue(dungeons().run(now[0]).orElseThrow().won(), "that was the last of them");
+                    ctx.assertTrue(QuestModule.quests().current(now[0]).orElseThrow().index() == 2, "and it is paid back");
+                    leave(ctx, now[0]);
+                })
+                .thenSucceed();
+    }
+
     /** Dies and gets up again. */
     private static ServerPlayer fall(GameTestHelper ctx, ServerPlayer player) {
         player.getAbilities().invulnerable = false;
         player.kill(player.level());
-        return ctx.getLevel().getServer().getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
+        ServerPlayer again = ctx.getLevel().getServer().getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
+        // As the game does when the client asks to get up; without it the connection moves the one who fell.
+        again.connection.player = again;
+        return again;
     }
 
     /** Decision 0064: the guild's request hears of it, and once the story is over the usual ones are in the last room. */

@@ -53,6 +53,8 @@ public final class Npcs implements NpcLookup {
     private static final int LOOK_EVERY_TICKS = 3;
     /** Someone who is only there for whoever knows them is there while such a player is this near. */
     private static final double KNOWN = 96;
+    /** And this near someone would see them go. */
+    private static final double SEEN = 32;
     /** How close someone has to come to be looked at. */
     private static final double LOOK = 6.0;
     /** The dialogue window's one action. Its argument is the number of the answer. */
@@ -128,7 +130,8 @@ public final class Npcs implements NpcLookup {
             BlockPos at = column.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ()));
             boolean known = npc.when().isEmpty() || level.players().stream().anyMatch(player -> player.distanceToSqr(Vec3.atCenterOf(at)) < KNOWN * KNOWN && npc.when().get().test(player));
             if (known) ensure(level, file.getPath(), at, anchor.yaw(npc.yaw()));
-            else figure(level, file.getPath()).ifPresent(Entity::discard);
+            // Whoever is to be elsewhere does not vanish before anyone's eyes.
+            else if (level.players().stream().noneMatch(player -> player.distanceToSqr(Vec3.atCenterOf(at)) < SEEN * SEEN)) figure(level, file.getPath()).ifPresent(Entity::discard);
         }));
     }
 

@@ -168,7 +168,7 @@ public final class Status implements CombatLookup {
         GrowthLookup.Growth grown = growth.of(player);
         return Optional.of(new StatusLine(vitals.mana(player), vitals.maxMana(player),
                 grown.level(), grown.experience(), grown.needed(), grown.points() + skills.points(player), money(player),
-                Materials.ids().stream().map(id -> Materials.good(player, id)).toList(),
+                Materials.goods(player),
                 weapon.map(w -> w.item().getHoverName()), weapon.map(WeaponLookup.Weapon::level).orElse(0)));
     }
 
@@ -179,7 +179,7 @@ public final class Status implements CombatLookup {
                 growth(player),
                 skills.view(player, value(player, Stat.ATTACK)),
                 weapon(player).map(w -> new StatusView.Weapon(w.item().copy(), w.level(), w.maxLevel())),
-                Stream.concat(money(player).stream(), Materials.ids().stream().map(id -> Materials.good(player, id))).toList(),
+                Stream.concat(money(player).stream(), Materials.goods(player).stream()).toList(),
                 profile(player).unlocks().contains(MoveLessons.MOVES)));
     }
 

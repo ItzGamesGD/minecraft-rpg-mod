@@ -22,7 +22,7 @@ C = {
     "steel": "2e333a 4b525c 6d7682 929ba7 bcc4cc", "gold": "5c3512 8d5a1d c08a30 e6bb55 fff0ae",
     "green": "17261a 233a27 325136 446a47 5a865b", "blue": "131f3d 1d2f5a 2a427a 3a5899 5273b8",
     "crimson": "3c0c12 5c141c 7f1f28 a13038 c14b4d", "slate": "1b1f27 282e39 383f4c 4a5262 5f687a",
-    "olive": "26240f 3a3718 514d23 6a6531 847f43",
+    "olive": "26240f 3a3718 514d23 6a6531 847f43", "violet": "1c1030 2c1a4a 432a6b 6a45a0 a77fe0",
 }
 RAMPS = {k: [tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) for c in v.split()] for k, v in C.items()}
 
@@ -501,12 +501,77 @@ def knight():
     return s
 
 
+def stone_buyer():
+    """Whoever buys the violet stones (decision 0072): a long cloak, a hood with nothing but a shadow in it, and the mark on the back."""
+    s = Skin(72)
+    s.fill("head", "black", shade=.5)
+    s.rows("head", "front", 4, [" v    v "], {"v": ("violet", 4)})
+    s.fill("hat", "violet", None, ("top",), 1.5)
+    for side in ("right", "left", "back"):
+        s.fill("hat", "violet", (0, 7), (side,), 1.2)
+    s.rows("hat", "front", 0, ["vvvvvvvv", "vVVVVVVv", "vd    dv", "v      v", "v      v", "v      v", "vv    vv", "vvvvvvvv"], {"v": ("violet", 1.2), "V": ("violet", 1.9), "d": ("violet", .6)})
+    s.fill("body", "black", shade=1.6)
+    s.ring("body", 8, "dark_leather", 2)
+    for side in ("right", "left", "back"):
+        s.fill("jacket", "violet", (0, 11), (side,), 1.3)
+    s.fill("jacket", "violet", (0, 11), ("front",), 1.3, columns=(0, 1))
+    s.fill("jacket", "violet", (0, 11), ("front",), 1.3, columns=(6, 7))
+    s.rows("jacket", "front", 0, ["vvgGgvvv"], {"v": ("violet", 1.7), "g": ("gold", 2), "G": ("gold", 3.6)})
+    # An eye in a ring of rays, the same as in the ledger.
+    s.rows("jacket", "back", 2, ["g  gg  g", "  gvvg  ", " gvGGvg ", "  gvvg  ", "g  gg  g"], {"g": ("gold", 2.6), "G": ("gold", 4), "v": ("violet", 3.4)})
+    for arm in s.limbs("arm"):
+        s.fill(arm, "black", shade=1.8)
+    for arm in s.limbs("sleeve"):
+        s.fill(arm, "violet", (0, 8), ("top", *SIDES), 1.4)
+        s.ring(arm, 8, "gold", 2.4)
+    for part in ("leg", "pants"):
+        for leg in s.limbs(part):
+            s.fill(leg, "violet", (0, 10), SIDES, 1.2)
+            s.ring(leg, 10, "gold", 2)
+    return s
+
+
+def stone_mercenary():
+    """Whom the buyer paid to come along (decision 0072): dark plate over mail, a cropped head and a scar."""
+    s = Skin(73)
+    s.fill("head", "tan")
+    s.face("tan", "gray", "black", False)
+    for side in ("right", "left", "back"):
+        s.fill("head", "black", (0, 4), (side,), 1.5)
+    s.fill("head", "black", None, ("top",), 1.8)
+    s.rows("head", "front", 0, ["kkkkkkkk", "k      k"], {"k": ("black", 1.6)})
+    s.rows("head", "front", 2, ["     r  ", "     r  ", "        ", "     r  "], {"r": ("red_hair", 3)})
+    s.rows("head", "front", 6, [" kkkkkk ", "kkkkkkkk"], {"k": ("black", 1.9)})
+    s.fill("body", "gray", shade=1.0)
+    s.fill("jacket", "slate", (0, 6), SIDES, 2.4)
+    s.ring("jacket", 0, "steel", 3.0)
+    s.rows("jacket", "front", 1, ["  s  s  ", "   ss   ", "   ss   ", "  s  s  "], {"s": ("steel", 3.2)})
+    s.ring("jacket", 7, "dark_leather", 2.4)
+    s.rows("jacket", "front", 7, ["   gg   "], {"g": ("gold", 2.8)})
+    s.fill("jacket", "crimson", (8, 11), ("front", "back"), 1.4, columns=(2, 5))
+    for arm in s.limbs("arm"):
+        s.fill(arm, "gray", shade=1.1)
+        s.fill(arm, "black", (9, 11), ("bottom", *SIDES), 1.8)
+    for arm in s.limbs("sleeve"):
+        s.fill(arm, "slate", (0, 3), ("top", *SIDES), 2.8)
+        s.ring(arm, 3, "steel", 3.2)
+        s.fill(arm, "slate", (7, 9), SIDES, 2.4)
+    for leg in s.limbs("leg"):
+        s.fill(leg, "gray", shade=1.0)
+    for leg in s.limbs("pants"):
+        s.fill(leg, "slate", (4, 9), SIDES, 2.4)
+        s.ring(leg, 4, "steel", 3.0)
+    s.boots("black", 9)
+    return s
+
+
 PEOPLE = {"royal_smith": smith, "royal_banker": royal_banker, "guild_clerk": guild_clerk, "city_guard": city_guard,
           "village_chief": village_chief, "village_farmer": village_farmer, "knight": knight, "priest": priest}
 # The chief's son (decision 0057), who was out for wood.
 PEOPLE["young_man"] = lambda: citizen(60, "linen", "brown", hair="brown", eye="green", vest="green", belt="leather", sleeves=6)
 # Who brings steel and what the village sends to the kingdom (decision 0071).
 PEOPLE["merchant"] = lambda: citizen(71, "white", "slate", hair="brown", beard="brown", eye="green", vest="blue", hat="crimson", belt="gold", sleeves=9)
+PEOPLE |= {"stone_buyer": stone_buyer, "stone_mercenary": stone_mercenary}
 # Those without a name (decision 0061).
 PEOPLE |= {f"townsfolk_{name}": lambda look=look: citizen(**look) for name, look in {
     "baker": dict(seed=40, top="linen", legs="brown", hair="red_hair", apron="white", hat="white", sleeves=5),

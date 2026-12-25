@@ -153,6 +153,12 @@ final class Fighter {
         marches = false;
     }
 
+    /** The same, and look that way once they are there. */
+    void stand(Vec3 at, float facing) {
+        leave(at);
+        yaw = facing;
+    }
+
     /** How far they are from their post. */
     double astray() {
         return post.map(at -> at.distanceTo(figure.position())).orElse(0.0);

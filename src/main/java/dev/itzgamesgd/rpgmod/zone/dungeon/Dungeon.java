@@ -43,7 +43,8 @@ import net.minecraft.resources.Identifier;
 public record Dungeon(String name, int level, String place, Spot gate, float yaw, Optional<Condition> when, Spot start, Spot leave, List<Room> rooms,
                       Toughness toughness, List<Effect> rewards, List<Effect> first, Optional<Story> story) {
     /**
-     * What the last room holds for someone whose quest has them lose here, in place of its waves: {@code "story":
+     * What the last room holds for someone whose quest has them lose here, in place of its waves, and later has them clear
+     * it (decision 0072): {@code "story":
      * {"wave": [...], "wakes": {"place": "plains_town", "offset": [6, 20], "yaw": 90}}}.
      */
     public record Story(List<Enemy> wave, Wakes wakes) {
