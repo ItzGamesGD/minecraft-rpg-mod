@@ -7,6 +7,7 @@ import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
 import dev.itzgamesgd.rpgmod.core.StoryLookup;
 import dev.itzgamesgd.rpgmod.core.TrailLookup;
+import dev.itzgamesgd.rpgmod.core.VoiceLookup;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -38,6 +39,7 @@ public final class NpcModule implements RpgModule {
         Scenes story = new Scenes(places, services.require(TrailLookup.class), words, () -> services.find(StoryLookup.class), () -> services.find(RaidLookup.class));
         scenes = story;
         services.register(NpcLookup.class, people);
+        services.register(VoiceLookup.class, words);
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             people.tick(server);
             others.tick(server);

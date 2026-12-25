@@ -20,6 +20,7 @@ import dev.itzgamesgd.rpgmod.client.quest.RequestScreen;
 import dev.itzgamesgd.rpgmod.client.quest.TrackerArrow;
 import dev.itzgamesgd.rpgmod.client.ui.ClientHuds;
 import dev.itzgamesgd.rpgmod.client.ui.ClientScreens;
+import dev.itzgamesgd.rpgmod.client.ui.FadeHud;
 import dev.itzgamesgd.rpgmod.client.waypoint.WaypointScreen;
 import dev.itzgamesgd.rpgmod.client.zone.BarrierWalls;
 import dev.itzgamesgd.rpgmod.client.zone.DungeonScreen;
@@ -39,6 +40,7 @@ import dev.itzgamesgd.rpgmod.gear.exchange.ExchangeView;
 import dev.itzgamesgd.rpgmod.gear.rune.RunesView;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingView;
 import dev.itzgamesgd.rpgmod.npc.DialogueView;
+import dev.itzgamesgd.rpgmod.core.ui.Fades;
 import dev.itzgamesgd.rpgmod.npc.NpcModule;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import dev.itzgamesgd.rpgmod.quest.RequestsView;
@@ -97,6 +99,8 @@ public final class RpgModClient implements ClientModInitializer {
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, QuestModule.quests().hud().id(), ObjectiveHud.INSTANCE);
         PictureInPictureRendererRegistry.register(renderer -> new TrackerArrow());
         HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, QuestTracker.ID, QuestTracker.INSTANCE);
+        ClientHuds.register(Fades.HUD, FadeHud.INSTANCE::show);
+        HudElementRegistry.addLast(Fades.HUD.id(), FadeHud.INSTANCE);
         MoveKeys.install();
         RpgMod.LOGGER.info("rpgmod client initialization complete.");
     }

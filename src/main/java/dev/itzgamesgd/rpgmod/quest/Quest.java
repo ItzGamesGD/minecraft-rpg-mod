@@ -48,6 +48,8 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
     static final String DUNGEON_CLEARED = "rpgmod:dungeon_cleared";
     /** The person of that scene has turned up. */
     static final String SCENE_BEGUN = "rpgmod:scene_begun";
+    /** Someone lay in wait, and the player has lost to them: a file of {@code ambushes}. */
+    static final String AMBUSHED = "rpgmod:ambushed";
     /** Not something that happens: the stage's {@code when} holds, however long it has. */
     static final String CONDITION = "rpgmod:condition";
 
@@ -69,6 +71,7 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
             DELIVERED, new Kind(Set.of("npc", "material"), true, Set.of(ASK, LACKING, DONE)),
             DUNGEON_CLEARED, new Kind(Set.of("dungeon"), true, Set.of()),
             SCENE_BEGUN, new Kind(Set.of("scene"), false, Set.of()),
+            AMBUSHED, new Kind(Set.of("ambush"), false, Set.of()),
             // The npc the stage points to says it until then.
             CONDITION, new Kind(Set.of(), false, Set.of(ASK)));
 
