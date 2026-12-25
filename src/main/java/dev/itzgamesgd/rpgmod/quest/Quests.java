@@ -374,7 +374,16 @@ public final class Quests implements StoryLookup {
     @Override
     public Optional<String> losesIn(ServerPlayer player) {
         // Asked for while they are in there.
-        return current(player).map(Current::stage).filter(stage -> stage.event().equals(Quest.DUNGEON_LOST)).map(stage -> stage.match().get("dungeon"));
+        return dungeon(player, Quest.DUNGEON_LOST);
+    }
+
+    @Override
+    public Optional<String> paysBackIn(ServerPlayer player) {
+        return dungeon(player, Quest.DUNGEON_CLEARED);
+    }
+
+    private Optional<String> dungeon(ServerPlayer player, String waitsFor) {
+        return current(player).map(Current::stage).filter(stage -> stage.event().equals(waitsFor)).map(stage -> stage.match().get("dungeon"));
     }
 
     @Override

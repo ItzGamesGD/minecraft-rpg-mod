@@ -78,6 +78,15 @@ public final class GoblinGameTests {
         }
         GearModule.smithing().set(player, new WeaponState(1, 0, false));
         ctx.assertTrue(goblin.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(player), 10) && goblin.getHealth() < goblin.getMaxHealth(), "now it is hurt");
+        ctx.assertTrue(!goblin.broken(), "the first blow does not break it");
+        goblin.damageCooldownTime = 0;
+        goblin.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(player), goblin.getMaxHealth() * 0.5F);
+        ctx.assertTrue(goblin.isAlive() && goblin.broken() && goblin.staggered(), "at half its health the armor bursts and leaves it open");
+        // Decision 0072: then it is a goblin like the others, for everybody.
+        GearModule.smithing().set(player, new WeaponState(10, false));
+        goblin.damageCooldownTime = 0;
+        float before = goblin.getHealth();
+        ctx.assertTrue(goblin.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(player), 1) && goblin.getHealth() < before, "nothing holds any more");
         ctx.getLevel().getServer().getPlayerList().remove(player);
         ctx.succeed();
     }

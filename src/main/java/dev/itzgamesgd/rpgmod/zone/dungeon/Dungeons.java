@@ -143,6 +143,11 @@ public final class Dungeons implements DungeonLookup {
         return stories.get().flatMap(story -> story.losesIn(player)).filter(id::equals).isPresent();
     }
 
+    /** Whether this player is back in there for whom they lost to. */
+    boolean paysBackHere(ServerPlayer player, String id) {
+        return stories.get().flatMap(story -> story.paysBackIn(player)).filter(id::equals).isPresent();
+    }
+
     private Optional<DungeonRun> waiting(String id) {
         return runs.stream().filter(run -> run.id.equals(id) && run.open()).findFirst();
     }

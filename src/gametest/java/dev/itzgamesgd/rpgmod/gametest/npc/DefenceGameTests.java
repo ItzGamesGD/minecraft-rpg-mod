@@ -1,13 +1,16 @@
 package dev.itzgamesgd.rpgmod.gametest.npc;
 
 import com.google.gson.JsonParser;
+import dev.itzgamesgd.rpgmod.combat.boss.Boss;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
+import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
 import dev.itzgamesgd.rpgmod.npc.Defences;
 import dev.itzgamesgd.rpgmod.npc.NpcModule;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
+import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -128,14 +131,96 @@ public final class DefenceGameTests {
                 .thenSucceed();
     }
 
+    /** A trade with a word from everyone, on a small floor. */
+    private static final String TRADE = """
+            {"place": "none", "people": {"merchant": {"name": "merchant", "at": [3, 5], "yaw": 0, "skin": "merchant", "hand": "minecraft:air", "fights": false}},
+             "speaker": "merchant", "wakes": {"at": [0, 5], "yaw": 180}, "meets": true, "within": 12, "nights": [{"name": "trade", "begins": "begins",
+              "opening": {"hides": {"at": [0, 6], "yaw": 180}, "stands": {"merchant": {"at": [2, 2], "yaw": 180}}, "fighter": "mercenary", "strangers": {
+                "buyer": {"name": "buyer", "at": [4, 0], "yaw": 0, "skin": "stone_buyer", "hand": "minecraft:air"},
+                "mercenary": {"name": "mercenary", "at": [2, 0], "yaw": 0, "skin": "stone_mercenary", "hand": "minecraft:air"}},
+               "lines": [{"who": "buyer", "says": "stones"}, {"who": "merchant", "says": "caught"}, {"who": "mercenary", "says": "works"}],
+               "again": {"begins": "begins again", "lines": [{"who": "mercenary", "says": "again"}]}},
+              "won": "won", "waves": [{"says": "stop him", "parties": [{"from": [2, 0], "to": [2, 2], "mobs": ["rpgmod:stone_mercenary"]}]}]}]}""";
+
+    private static List<String> figures(ServerPlayer player) {
+        return player.level().getEntitiesOfClass(Mannequin.class, player.getBoundingBox().inflate(12)).stream().filter(Entity::isAlive)
+                .map(one -> ((TranslatableContents) one.getCustomName().getContents()).getKey()).sorted().toList();
+    }
+
+    private static List<Boss> bosses(ServerPlayer player) {
+        return player.level().getEntitiesOfClass(Boss.class, player.getBoundingBox().inflate(12), LivingEntity::isAlive);
+    }
+
+    /** Decision 0072: the player listens in on a trade, the buyer is gone with the last word, and the other one fights. The second time there is no talk. */
+    @GameTest(maxTicks = 2400, skyAccess = true)
+    public void aTradeTurnsIntoAFight(GameTestHelper ctx) {
+        String id = "trading_stones";
+        for (int x = 0; x < 8; x++) {
+            for (int z = 0; z < 8; z++) ctx.setBlock(x, 1, z, Blocks.STONE);
+        }
+        BlockPos middle = ctx.absolutePos(new BlockPos(1, 2, 1));
+        ServerPlayer[] player = {come(ctx, middle, "stone_buyer")};
+        defences().camp(id, JsonParser.parseString(TRADE), ctx.getLevel(), middle);
+        List<String> heard = new ArrayList<>();
+        ctx.onEachTick(() -> {
+            String words = player[0].isRemoved() ? "nothing" : said(player[0]);
+            if (!words.equals("nothing") && (heard.isEmpty() || !heard.getLast().equals(words))) heard.add(words);
+        });
+        ctx.startSequence()
+                .thenExecute(() -> QuestSkips.to(player[0], "stone_buyer", 1))
+                .thenWaitUntil(() -> phase(ctx, player[0], "BEGINS"))
+                .thenExecute(() -> ctx.assertTrue(figures(player[0]).equals(List.of("merchant")), "only the merchant is there yet, " + figures(player[0])))
+                .thenWaitUntil(() -> phase(ctx, player[0], "TALK"))
+                .thenExecute(() -> {
+                    ctx.assertTrue(figures(player[0]).equals(List.of("buyer", "mercenary", "merchant")), "then all three, " + figures(player[0]));
+                    ctx.assertTrue(player[0].blockPosition().closerThan(middle.offset(0, 0, 6), 1.5), "the player hides, not at " + player[0].blockPosition());
+                    ctx.assertTrue(defences().people(id).get("merchant").blockPosition().closerThan(middle.offset(2, 0, 2), 1.5), "the merchant stands in the middle");
+                    ctx.assertTrue(bosses(player[0]).isEmpty(), "nobody fights yet");
+                })
+                .thenWaitUntil(() -> phase(ctx, player[0], "FIGHT"))
+                .thenExecute(() -> {
+                    ctx.assertTrue(heard.equals(List.of("begins", "stones", "caught", "works", "stop him")), "everyone has had their word, " + heard);
+                    ctx.assertTrue(figures(player[0]).equals(List.of("merchant")), "the buyer is gone, " + figures(player[0]));
+                    ctx.assertTrue(bosses(player[0]).size() == 1 && bosses(player[0]).getFirst().blockPosition().closerThan(middle.offset(2, 0, 0), 1.5), "and the other fights from where he stood");
+                    heard.clear();
+                    player[0].kill(ctx.getLevel());
+                })
+                .thenWaitUntil(() -> ctx.assertTrue(defences().phase(player[0]).isEmpty(), "with nobody left it is over"))
+                .thenExecute(() -> {
+                    ctx.assertTrue(bosses(player[0]).isEmpty(), "and he is gone");
+                    player[0] = ctx.getLevel().getServer().getPlayerList().respawn(player[0], false, Entity.RemovalReason.KILLED);
+                    ctx.assertTrue(quest(player[0]).contains("trade.again"), "the quest asks to try again, says " + quest(player[0]));
+                })
+                .thenWaitUntil(() -> phase(ctx, player[0], "FIGHT"))
+                .thenExecute(() -> {
+                    ctx.assertTrue(heard.equals(List.of("begins again", "again", "stop him")), "they know why they are here, " + heard);
+                    player[0].getAbilities().invulnerable = true;
+                    Boss boss = bosses(player[0]).getFirst();
+                    boss.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(player[0]), 10000);
+                })
+                .thenWaitUntil(() -> phase(ctx, player[0], "WON"))
+                .thenWaitUntil(() -> ctx.assertTrue(QuestModule.quests().current(player[0]).orElseThrow().index() == 2, "the quest goes on"))
+                .thenExecute(() -> {
+                    ctx.assertTrue(Materials.count(player[0], "violet_crystal") == 1, "with the crystal");
+                    defences().breakUp(id);
+                    ctx.assertTrue(figures(player[0]).isEmpty(), "the merchant goes with it");
+                    ctx.getLevel().getServer().getPlayerList().remove(player[0]);
+                })
+                .thenSucceed();
+    }
+
     /** Someone in the middle of it who has yet to speak to the chief. */
     private static ServerPlayer come(GameTestHelper ctx, BlockPos middle) {
+        return come(ctx, middle, "village_nights");
+    }
+
+    private static ServerPlayer come(GameTestHelper ctx, BlockPos middle, String quest) {
         ServerPlayer player = SurvivalPlayer.join(ctx);
         PlayerProfiles profiles = PlayerProfiles.of(ctx.getLevel().getServer());
         profiles.reset(player.getUUID());
         profiles.update(player.getUUID(), p -> p.withClass("swordsman"));
         player.snapTo(middle.getX() + 0.5, middle.getY(), middle.getZ() + 0.5);
-        QuestSkips.to(player, "village_nights", 0);
+        QuestSkips.to(player, quest, 0);
         return player;
     }
 

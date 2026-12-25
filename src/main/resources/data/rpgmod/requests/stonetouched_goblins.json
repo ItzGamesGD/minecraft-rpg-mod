@@ -1,0 +1,36 @@
+{
+  "name": "request.rpgmod.stonetouched_goblins",
+  "goal": {
+    "text": "request.rpgmod.stonetouched_goblins.goal",
+    "target": "forest_hunting",
+    "event": "rpgmod:mob_killed",
+    "match": {
+      "mob": "rpgmod:stonetouched_goblin"
+    },
+    "count": 8
+  },
+  "when": {
+    "type": "rpgmod:quest_finished",
+    "quest": "spreading_stones"
+  },
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 120
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 700
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": 45
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 12
+    }
+  ]
+}

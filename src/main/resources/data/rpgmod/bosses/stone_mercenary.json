@@ -1,0 +1,31 @@
+{
+  "health": 760,
+  "health_per_extra_player": 0.5,
+  "second_phase_at": 0.5,
+  "arena": 16,
+  "weapon": "minecraft:netherite_sword",
+  "groggy": { "full": 100, "parry": 25, "counter": 20, "ticks": 80, "damage_taken": 1.5 },
+  "attacks": {
+    "sweep": {
+      "animation": "sweep", "weight": 3, "phase": 1, "range": 3.6,
+      "strikes": [13], "length": 27, "rest": 22, "damage": 5,
+      "shape": "arc", "reach": 4, "degrees": 130, "parryable": true,
+      "then": "double"
+    },
+    "double": {
+      "animation": "double", "weight": 3, "phase": 1, "range": 3.6,
+      "strikes": [14, 24], "length": 40, "rest": 24, "damage": 4,
+      "shape": "arc", "reach": 4, "degrees": 130, "parryable": true
+    },
+    "smash": {
+      "animation": "smash", "weight": 2, "phase": 1, "range": 5,
+      "strikes": [23], "length": 46, "rest": 22, "damage": 7,
+      "shape": "circle", "reach": 3.2, "parryable": false
+    },
+    "stones": {
+      "animation": "smash", "weight": 5, "phase": 2, "range": 11,
+      "strikes": [24], "length": 46, "rest": 20, "damage": 8,
+      "shape": "line", "reach": 12, "width": 2.6, "parryable": false
+    }
+  }
+}

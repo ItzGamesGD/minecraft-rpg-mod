@@ -1,0 +1,69 @@
+{
+  "category": "main",
+  "order": 39,
+  "name": "quest.rpgmod.spreading_stones",
+  "stages": [
+    {
+      "text": "quest.rpgmod.spreading_stones.ask",
+      "target": {
+        "npc": "guild_clerk"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "guild_clerk"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.spreading_stones.ask.done.0",
+          "quest.rpgmod.spreading_stones.ask.done.1"
+        ]
+      }
+    },
+    {
+      "text": "quest.rpgmod.spreading_stones.hunt",
+      "target": "forest_hunting",
+      "event": "rpgmod:mob_killed",
+      "match": {
+        "mob": "rpgmod:stonetouched_goblin"
+      },
+      "count": 8
+    },
+    {
+      "text": "quest.rpgmod.spreading_stones.report",
+      "target": {
+        "npc": "guild_clerk"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "guild_clerk"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.spreading_stones.report.done.0",
+          "quest.rpgmod.spreading_stones.report.done.1",
+          "quest.rpgmod.spreading_stones.report.done.2"
+        ]
+      }
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 250
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 1800
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": 200
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 40
+    }
+  ]
+}

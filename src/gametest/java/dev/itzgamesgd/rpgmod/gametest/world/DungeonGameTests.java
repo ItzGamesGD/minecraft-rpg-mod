@@ -203,6 +203,44 @@ public final class DungeonGameTests {
                 .thenSucceed();
     }
 
+    /** Decision 0072: whoever comes back for it finds it there, may fall to it as often as they like, and has paid it back once it is down. */
+    @GameTest(maxTicks = 300)
+    public void whoComesBackForTheStoneFindsIt(GameTestHelper ctx) {
+        ServerPlayer player = join(ctx);
+        PlayerProfiles.of(ctx.getLevel().getServer()).update(player.getUUID(), p -> p.withClass("swordsman"));
+        QuestSkips.to(player, "undercroft_again", 1);
+        ServerPlayer[] now = {player};
+        Runnable toTheLastRoom = () -> {
+            dungeons().enter(now[0], ID, false);
+            DungeonRun run = dungeons().run(now[0]).orElseThrow();
+            for (int delay : new int[] {10, 20}) ctx.runAfterDelay(delay, () -> stand(now[0], 1));
+            for (int delay : new int[] {15, 25}) ctx.runAfterDelay(delay, () -> run.slay(now[0].level()));
+            ctx.runAfterDelay(35, () -> stand(now[0], 2));
+        };
+        Runnable itIsThere = () -> {
+            DungeonRun run = dungeons().run(now[0]).orElseThrow();
+            ctx.assertTrue(run.mobs().size() == 1 && run.mobs().getFirst() instanceof Goblin goblin && goblin.kind() == Goblin.Kind.STONECLAD, "it is there again, " + run.mobs());
+        };
+        ctx.startSequence()
+                .thenExecute(toTheLastRoom)
+                .thenExecuteAfter(45, () -> {
+                    itIsThere.run();
+                    now[0] = fall(ctx, now[0]);
+                    ctx.assertTrue(QuestModule.quests().current(now[0]).orElseThrow().index() == 1, "falling changes nothing");
+                    toTheLastRoom.run();
+                })
+                .thenExecuteAfter(45, () -> {
+                    itIsThere.run();
+                    dungeons().run(now[0]).orElseThrow().slay(now[0].level());
+                })
+                .thenExecuteAfter(5, () -> {
+                    ctx.assertTrue(dungeons().run(now[0]).orElseThrow().won(), "that was the last of them");
+                    ctx.assertTrue(QuestModule.quests().current(now[0]).orElseThrow().index() == 2, "and it is paid back");
+                    leave(ctx, now[0]);
+                })
+                .thenSucceed();
+    }
+
     /** Dies and gets up again. */
     private static ServerPlayer fall(GameTestHelper ctx, ServerPlayer player) {
         player.getAbilities().invulnerable = false;

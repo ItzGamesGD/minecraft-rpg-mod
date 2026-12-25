@@ -1,0 +1,62 @@
+{
+  "category": "main",
+  "order": 41,
+  "name": "quest.rpgmod.undercroft_again",
+  "stages": [
+    {
+      "text": "quest.rpgmod.undercroft_again.smith",
+      "target": {
+        "npc": "royal_smith"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "royal_smith"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.undercroft_again.smith.done.0",
+          "quest.rpgmod.undercroft_again.smith.done.1"
+        ]
+      },
+      "speaks_first": true
+    },
+    {
+      "text": "quest.rpgmod.undercroft_again.fight",
+      "target": {
+        "dungeon": "goblin_undercroft"
+      },
+      "event": "rpgmod:dungeon_cleared",
+      "match": {
+        "dungeon": "goblin_undercroft"
+      }
+    },
+    {
+      "text": "quest.rpgmod.undercroft_again.report",
+      "target": {
+        "npc": "guild_clerk"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "guild_clerk"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.undercroft_again.report.done.0",
+          "quest.rpgmod.undercroft_again.report.done.1",
+          "quest.rpgmod.undercroft_again.report.done.2",
+          "quest.rpgmod.undercroft_again.report.done.3"
+        ]
+      }
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 500
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 1500
+    }
+  ]
+}

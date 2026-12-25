@@ -32,7 +32,7 @@ import net.minecraft.resources.Identifier;
  *       ],
  *       "breakthrough": {              // to the next tier; none for the last
  *         "when": { "type": "rpgmod:quest_finished", "quest": "undercroft" }, // may be left out
- *         "message": "message.rpgmod.smith.ruins_first",                       // told while it is not so
+ *         "message": "message.rpgmod.smith.crystal_first",                     // told while it is not so
  *         "money": { "gold": 2000 }, "materials": { "steel": 20 } }
  *     }
  *   ]

@@ -1,0 +1,99 @@
+{
+  "category": "main",
+  "order": 38,
+  "name": "quest.rpgmod.stone_buyer",
+  "stages": [
+    {
+      "text": "quest.rpgmod.stone_buyer.merchant",
+      "target": {
+        "npc": "merchant"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "merchant"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.stone_buyer.merchant.done.0",
+          "quest.rpgmod.stone_buyer.merchant.done.1",
+          "quest.rpgmod.stone_buyer.merchant.done.2",
+          "quest.rpgmod.stone_buyer.merchant.done.3"
+        ]
+      }
+    },
+    {
+      "text": "quest.rpgmod.stone_buyer.trade",
+      "target": "forest_stones",
+      "event": "rpgmod:defended",
+      "match": {
+        "defence": "trading_stones",
+        "night": "1"
+      },
+      "again": "quest.rpgmod.stone_buyer.trade.again",
+      "effects": [
+        {
+          "type": "rpgmod:give_material",
+          "material": "violet_crystal",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "text": "quest.rpgmod.stone_buyer.report",
+      "target": {
+        "npc": "guild_clerk"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "guild_clerk"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.stone_buyer.report.done.0",
+          "quest.rpgmod.stone_buyer.report.done.1",
+          "quest.rpgmod.stone_buyer.report.done.2"
+        ]
+      },
+      "effects": [
+        {
+          "type": "rpgmod:give_money",
+          "amount": 2200
+        },
+        {
+          "type": "rpgmod:give_material",
+          "material": "iron_scrap",
+          "amount": 200
+        },
+        {
+          "type": "rpgmod:give_material",
+          "material": "steel",
+          "amount": 40
+        }
+      ]
+    },
+    {
+      "text": "quest.rpgmod.stone_buyer.smith",
+      "target": {
+        "npc": "royal_smith"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "royal_smith"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.stone_buyer.smith.done.0",
+          "quest.rpgmod.stone_buyer.smith.done.1",
+          "quest.rpgmod.stone_buyer.smith.done.2",
+          "quest.rpgmod.stone_buyer.smith.done.3"
+        ]
+      }
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 350
+    }
+  ]
+}
