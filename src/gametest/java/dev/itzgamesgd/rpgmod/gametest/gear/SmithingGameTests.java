@@ -3,11 +3,13 @@ package dev.itzgamesgd.rpgmod.gametest.gear;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassChoice;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassSelection;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
+import dev.itzgamesgd.rpgmod.core.item.Supplies;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.exchange.Exchange;
+import dev.itzgamesgd.rpgmod.gear.shop.Shops;
 import dev.itzgamesgd.rpgmod.gear.smithing.Smithing.Outcome;
 import dev.itzgamesgd.rpgmod.gear.smithing.Smithing;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingTrack;
@@ -126,6 +128,23 @@ public final class SmithingGameTests {
         ctx.assertTrue(profile(player).money("gold") == 50 && profile(player).money("sapphire") == 2, "for 200 gold, has " + profile(player));
         ctx.assertTrue(!exchange.change(player, "crystal", 1, false) && !exchange.change(player, "gold", 1, true) && !exchange.change(player, "sapphire", 0, false), "no crystal to change, and nothing below gold");
         ctx.assertTrue(exchange.change(player, "sapphire", 1, false) && profile(player).money("gold") == 150 && profile(player).money("sapphire") == 1, "and back without a loss");
+        leave(ctx, player);
+    }
+
+    @GameTest
+    public void potionsAreBoughtForGold(GameTestHelper ctx) {
+        ServerPlayer player = swordsman(ctx);
+        Shops shops = GearModule.shops();
+        int before = Supplies.good(player, "health_potion").count();
+        int stacks = player.getInventory().getNonEquipmentItems().stream().mapToInt(stack -> stack.isEmpty() ? 0 : 1).sum();
+        PlayerProfiles.of(ctx.getLevel().getServer()).update(player.getUUID(), p -> p.withMoney("gold", 110));
+        ctx.assertTrue(!shops.buy(player, "potion_seller", "health_potion", 10) && profile(player).money("gold") == 110, "110 gold are not ten potions");
+        ctx.assertTrue(shops.buy(player, "potion_seller", "health_potion", 5) && profile(player).money("gold") == 10, "but five, has " + profile(player).money("gold"));
+        ctx.assertTrue(Supplies.good(player, "health_potion").count() == before + 5, "they are in the bag, " + before + " before and " + Supplies.good(player, "health_potion").count() + " after");
+        ctx.assertTrue(before > 0 && player.getInventory().getNonEquipmentItems().stream().mapToInt(stack -> stack.isEmpty() ? 0 : 1).sum() == stacks, "with those from the start in one slot");
+        ctx.assertTrue(!shops.buy(player, "potion_seller", "health_potion", 1) && !shops.buy(player, "potion_seller", "health_potion", 0) && !shops.buy(player, "potion_seller", "health_potion", -5)
+                && !shops.buy(player, "potion_seller", "stone", 1) && !shops.buy(player, "nobody", "health_potion", 1), "nothing else is sold");
+        ctx.assertTrue(profile(player).money("gold") == 10, "and nothing taken for it");
         leave(ctx, player);
     }
 

@@ -1,9 +1,11 @@
 package dev.itzgamesgd.rpgmod.gametest.npc;
 
 import dev.itzgamesgd.rpgmod.client.gear.ExchangeScreen;
+import dev.itzgamesgd.rpgmod.client.gear.ShopScreen;
 import dev.itzgamesgd.rpgmod.client.npc.DialogueScreen;
 import dev.itzgamesgd.rpgmod.client.waypoint.WaypointScreen;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import dev.itzgamesgd.rpgmod.waypoint.WaypointModule;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
@@ -82,6 +84,33 @@ public final class HubViewClientTest implements FabricClientGameTest {
             context.takeScreenshot("hubview-08-talk");
             ScreenClicks.click(context, "환전할게요");
             context.waitFor(c -> c.gui.screen() instanceof ExchangeScreen);
+            // The potion seller across from him is there once the sword has been worked on.
+            context.setScreen(() -> null);
+            RpgWorldView.go(context, server, connection, town.column(-2, 21), town.yaw(90));
+            context.waitTicks(50);
+            RpgWorldView.shot(context, connection, "hubview-09-no-seller-yet");
+            server.runOnServer(s -> {
+                RpgWorldView.command(s, "rpgmod unlock give @a weapon_smithed");
+                RpgWorldView.command(s, "rpgmod money give @a gold 150");
+            });
+            context.waitTicks(80);
+            RpgWorldView.shot(context, connection, "hubview-10-seller");
+            use(context);
+            context.waitFor(c -> c.gui.screen() instanceof DialogueScreen);
+            context.waitTicks(10);
+            context.takeScreenshot("hubview-11-seller-talk");
+            ScreenClicks.click(context, "물약은 언제 마시면 좋나요?");
+            context.waitTicks(10);
+            context.takeScreenshot("hubview-12-seller-answer");
+            ScreenClicks.click(context, "물약을 살게요");
+            context.waitFor(c -> c.gui.screen() instanceof ShopScreen);
+            context.waitTicks(10);
+            context.takeScreenshot("hubview-13-shop");
+            ScreenClicks.click(context, "5개");
+            context.waitTicks(10);
+            context.takeScreenshot("hubview-14-bought");
+            int left = server.computeOnServer(s -> PlayerProfiles.of(s).get(RpgWorldView.player(s).getUUID()).money("gold"));
+            if (left != 50) throw new AssertionError("five potions leave 50 gold, not " + left);
             System.out.println("RPG_HUBVIEW_COMPLETE");
         }
     }
@@ -90,13 +119,13 @@ public final class HubViewClientTest implements FabricClientGameTest {
         context.getInput().pressKey(options -> options.keyUse);
     }
 
-    /** Waits until the crystal is there, and that there is only one. */
+    /** Waits until the crystal is there, and that there is only one. What the townsfolk sit on is a display as well. */
     private static void stone(ClientGameTestContext context, TestDedicatedServerContext server) {
         for (int i = 0; i < CHUNK_TIMEOUT / 20; i++) {
             context.waitTicks(20);
             int parts = server.computeOnServer(s -> {
                 int count = 0;
-                for (Entity entity : RpgWorldView.player(s).level().getAllEntities()) if (entity instanceof Display.BlockDisplay && entity.distanceTo(RpgWorldView.player(s)) < 40) count++;
+                for (Entity entity : RpgWorldView.player(s).level().getAllEntities()) if (entity instanceof Display.BlockDisplay && !entity.isVehicle() && entity.distanceTo(RpgWorldView.player(s)) < 40) count++;
                 return count;
             });
             if (parts == 5) {

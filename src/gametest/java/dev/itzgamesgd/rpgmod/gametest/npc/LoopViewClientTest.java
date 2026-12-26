@@ -159,7 +159,7 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         if (gold < 450) throw new AssertionError("one request should pay for +3, there are " + gold + " gold");
         smith("+2 강화", "+3 강화");
         weapon(0, 3);
-        speaksUp(2, "smith-says-go");
+        speaksUp(3, "smith-says-go");
         asks("bandit_chief.go");
     }
 

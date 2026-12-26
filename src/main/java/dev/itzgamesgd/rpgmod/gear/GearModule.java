@@ -10,6 +10,7 @@ import dev.itzgamesgd.rpgmod.core.interact.Interactions;
 import dev.itzgamesgd.rpgmod.gear.bound.BoundItems;
 import dev.itzgamesgd.rpgmod.gear.exchange.Exchange;
 import dev.itzgamesgd.rpgmod.gear.rune.Runes;
+import dev.itzgamesgd.rpgmod.gear.shop.Shops;
 import dev.itzgamesgd.rpgmod.gear.smithing.Smithing;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingCommands;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingWindow;
@@ -17,13 +18,14 @@ import dev.itzgamesgd.rpgmod.gear.rune.Rune;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
-/** Gear: the class weapon, how it grows and stays with its owner, the runes that change it, and changing the currencies that pay for it (decision 0045). */
+/** Gear: the class weapon, how it grows and stays with its owner, the runes that change it, changing the currencies that pay for it (decision 0045), and buying supplies. */
 public final class GearModule implements RpgModule {
     private static final int SHOW_EVERY_TICKS = 20;
     private static volatile Smithing smithing;
     private static volatile SmithingWindow window;
     private static volatile Runes runes;
     private static volatile Exchange exchange;
+    private static volatile Shops shops;
 
     @Override
     public String id() {
@@ -46,6 +48,9 @@ public final class GearModule implements RpgModule {
         Exchange changer = new Exchange();
         Interactions.register(RpgIds.id("exchange"), changer::openFromTalk);
         exchange = changer;
+        Shops sellers = new Shops();
+        sellers.offer("potions", "potion_seller");
+        shops = sellers;
         window = opened;
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> SmithingCommands.register(dispatcher, rules, opened));
         // A weapon taken from a chest, handed over or copied shows its holder's level within a second.
@@ -67,6 +72,11 @@ public final class GearModule implements RpgModule {
     /** Changing currencies, for tests and for the client that draws its window. */
     public static Exchange exchange() {
         return exchange;
+    }
+
+    /** Buying supplies, for tests and for the client that draws its window. */
+    public static Shops shops() {
+        return shops;
     }
 
     /** The smithing window, for whoever opens it and for the client that draws it. */

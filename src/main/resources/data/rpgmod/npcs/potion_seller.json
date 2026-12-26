@@ -1,0 +1,16 @@
+{
+  "name": "npc.rpgmod.potion_seller",
+  "place": "plains_town",
+  "offset": [
+    -6,
+    21
+  ],
+  "yaw": -90,
+  "dialogue": "potion_seller",
+  "skin": "potion_seller",
+  "hand": "minecraft:dragon_breath",
+  "when": {
+    "type": "rpgmod:unlocked",
+    "unlock": "weapon_smithed"
+  }
+}
