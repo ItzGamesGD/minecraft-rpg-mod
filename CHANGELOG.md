@@ -78,3 +78,4 @@
 - Decision 0078: the desert, the winter land and the volcano stay closed after the bandit chief is beaten, until there is a story in them.
 - Decision 0076: weapons and runes show their grade as a letter in the game (E and D for now), and the mark on the worn rune is a tick instead of the letter E.
 - Decision 0076: a rune is put on the weapon in a window of its own, opened with G while the weapon is in the hand; the rune storage in the status window only merges and throws away.
+- Fixed: a knight or goblin of the training yard could vanish when a room was entered again right after it was left, which ended the trial at once (0063).
