@@ -181,7 +181,8 @@
       "walk": [[-4, 28], [-4, 76], [4, 76], [4, 28], [-4, 28]], "speed": 0.085, "skin": "townsfolk_woman_blue", "hand": "minecraft:bundle",
       "says": [
         {"text": "say.rpgmod.imperial_capital.walker_2.0", "toward": "royal_banker"},
-        {"text": "say.rpgmod.imperial_capital.walker_2.1", "toward": [0, 6]}
+        {"text": "say.rpgmod.imperial_capital.walker_2.1", "toward": [0, 6]},
+        {"text": "say.rpgmod.imperial_capital.walker_2.2", "when": {"type": "rpgmod:unlocked", "unlock": "weapon_smithed"}, "toward": "potion_seller"}
       ]
     },
     "walker_3": {

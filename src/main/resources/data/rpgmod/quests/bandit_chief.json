@@ -15,7 +15,8 @@
       "lines": {
         "done": [
           "quest.rpgmod.bandit_chief.ask.done.0",
-          "quest.rpgmod.bandit_chief.ask.done.1"
+          "quest.rpgmod.bandit_chief.ask.done.1",
+          "quest.rpgmod.bandit_chief.ask.done.2"
         ]
       },
       "speaks_first": true,

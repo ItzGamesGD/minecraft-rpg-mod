@@ -1,0 +1,9 @@
+{
+  "currency": "gold",
+  "goods": [
+    {
+      "supply": "health_potion",
+      "price": 20
+    }
+  ]
+}

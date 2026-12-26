@@ -272,7 +272,7 @@ public final class QuestGameTests {
         ctx.runAfterDelay(240, () -> {
             expect(ctx, player, "0:0", "+3 ends the quest");
             ctx.assertTrue(objective(player).contains("bandit_chief.ask"), "the bandits come next, says " + objective(player));
-            pages(ctx, player, 2, "0:0");
+            pages(ctx, player, 3, "0:0");
             expect(ctx, player, "1:0", "the smith says by himself that it is time to pay him back");
             ctx.assertTrue(PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID()).unlocks().contains("bandit_request"), "that opens the chief's place");
             smith.discard();

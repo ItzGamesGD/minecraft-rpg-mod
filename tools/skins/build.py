@@ -572,6 +572,8 @@ PEOPLE["young_man"] = lambda: citizen(60, "linen", "brown", hair="brown", eye="g
 # Who brings steel and what the village sends to the kingdom (decision 0071).
 PEOPLE["merchant"] = lambda: citizen(71, "white", "slate", hair="brown", beard="brown", eye="green", vest="blue", hat="crimson", belt="gold", sleeves=9)
 PEOPLE |= {"stone_buyer": stone_buyer, "stone_mercenary": stone_mercenary}
+# Who sells potions on the kingdom's plaza (decision 0077).
+PEOPLE["potion_seller"] = lambda: citizen(77, "green", "linen", hair="black", style="long", eye="olive", hat="crimson", apron="linen", belt="gold", dress=True, sleeves=7)
 # Those without a name (decision 0061).
 PEOPLE |= {f"townsfolk_{name}": lambda look=look: citizen(**look) for name, look in {
     "baker": dict(seed=40, top="linen", legs="brown", hair="red_hair", apron="white", hat="white", sleeves=5),
