@@ -74,3 +74,4 @@
 - Decision 0074: the windows of chests and the crafting table have the look of the others, and the crafting table has no recipe book.
 - Decision 0075: the numbers of the whole forest. The stone mercenary has 900 health instead of 760, the smith now asks for +6 before the second night and +7 before the hideout, and the first night pays 800 gold and 140 scrap so that this is within reach.
 - Decision 0077: a potion seller next to the fountain in the kingdom, once the sword has been upgraded for the first time. A health potion costs 20 gold. What a shop sells and for how much is in `data/rpgmod/shops/`.
+- Decision 0078: the desert, the winter land and the volcano stay closed after the bandit chief is beaten, until there is a story in them.

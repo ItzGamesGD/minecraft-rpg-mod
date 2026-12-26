@@ -6,7 +6,7 @@
   ],
   "open_when": {
     "type": "rpgmod:unlocked",
-    "unlock": "bandit_chief_down"
+    "unlock": "outer_regions_open"
   },
-  "message": "message.rpgmod.barrier.bandit_chief"
+  "message": "message.rpgmod.barrier.not_yet"
 }

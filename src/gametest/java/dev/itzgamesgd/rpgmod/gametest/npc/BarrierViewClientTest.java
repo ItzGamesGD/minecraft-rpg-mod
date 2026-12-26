@@ -46,6 +46,8 @@ public final class BarrierViewClientTest implements FabricClientGameTest {
                 RpgWorldView.command(s, "time set 6000");
                 RpgWorldView.command(s, "weather clear");
                 RpgWorldView.command(s, "gamerule advance_time false");
+                // Not even whoever has beaten the bandit chief gets there (decision 0078).
+                RpgWorldView.command(s, "rpgmod unlock give @a bandit_chief_down");
                 RpgWorldView.player(s).setGameMode(GameType.SURVIVAL);
                 for (BlockPos at : BlockPos.betweenClosed(border - 14, HEIGHT - 1, -6, border + 14, HEIGHT - 1, 6)) s.overworld().setBlockAndUpdate(at, Blocks.SMOOTH_STONE.defaultBlockState());
             });
@@ -60,7 +62,8 @@ public final class BarrierViewClientTest implements FabricClientGameTest {
             walkWest(80);
             double stopped = x();
             if (stopped < border - 0.2 || stopped > border + 2) throw new AssertionError("the walk should end at the wall near " + border + ", ended at " + stopped);
-            context.waitTicks(10);
+            // The words come every three seconds and fade in between.
+            context.waitTicks(30);
             context.takeScreenshot("barrierview-02-at-the-wall");
             // Past it, as with a boat or a pearl: put back.
             stand(border - 8);
@@ -68,7 +71,7 @@ public final class BarrierViewClientTest implements FabricClientGameTest {
             double back = x();
             if (back < border) throw new AssertionError("someone past the wall should be put back, is at " + back);
             // Opened, the same walk goes through.
-            server.runOnServer(s -> RpgWorldView.command(s, "rpgmod unlock give @a bandit_chief_down"));
+            server.runOnServer(s -> RpgWorldView.command(s, "rpgmod unlock give @a outer_regions_open"));
             stand(border + 6);
             context.waitTicks(20);
             if (context.computeOnClient(c -> BarrierWalls.size()) != 0) throw new AssertionError("an open barrier should not be shown");
@@ -76,7 +79,7 @@ public final class BarrierViewClientTest implements FabricClientGameTest {
             if (x() > border - 3) throw new AssertionError("the walk should go through now, ended at " + x());
             RpgWorldView.shot(context, connection, "barrierview-03-through");
             // And closed again, whoever is inside is put out.
-            server.runOnServer(s -> RpgWorldView.command(s, "rpgmod unlock take @a bandit_chief_down"));
+            server.runOnServer(s -> RpgWorldView.command(s, "rpgmod unlock take @a outer_regions_open"));
             context.waitTicks(20);
             if (x() < border) throw new AssertionError("closing should put the player out, is at " + x());
             System.out.println("RPG_BARRIERVIEW_COMPLETE stopped at " + stopped + ", put back to " + back + ", border " + border);

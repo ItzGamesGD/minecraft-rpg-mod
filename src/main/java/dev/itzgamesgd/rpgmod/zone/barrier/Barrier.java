@@ -12,8 +12,8 @@ import java.util.List;
  * <pre>{@code
  * {
  *   "regions": ["desert", "winter"],      // what it keeps a player out of
- *   "open_when": {"type": "rpgmod:unlocked", "unlock": "bandit_chief_down"}, // see Rules
- *   "message": "message.rpgmod.barrier.bandit_chief" // what a player at the barrier is told
+ *   "open_when": {"type": "rpgmod:unlocked", "unlock": "outer_regions_open"}, // see Rules
+ *   "message": "message.rpgmod.barrier.not_yet" // what a player at the barrier is told
  * }
  * }</pre>
  */
