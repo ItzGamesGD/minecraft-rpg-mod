@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.gametest.npc;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.itzgamesgd.rpgmod.client.combat.status.StatusScreen;
+import dev.itzgamesgd.rpgmod.client.gear.RuneEquipScreen;
 import dev.itzgamesgd.rpgmod.client.gear.RuneScreen;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -33,10 +34,28 @@ public final class RuneViewClientTest implements FabricClientGameTest {
             context.getInput().pressKey(InputConstants.KEY_ESCAPE);
             context.waitTicks(10);
             RpgWorldView.shot(context, connection, "runeview-02-found");
-            runes(context);
+            // Only with the weapon in the hand (decision 0076).
+            context.getInput().pressKey(InputConstants.KEY_2);
+            context.waitTicks(5);
+            context.getInput().pressKey(InputConstants.KEY_G);
+            context.waitTicks(10);
+            if (context.computeOnClient(c -> c.gui.screen() != null)) throw new AssertionError("without the weapon in the hand no window should open");
+            context.takeScreenshot("runeview-02-not-held");
+            context.getInput().pressKey(InputConstants.KEY_1);
+            context.waitTicks(5);
+            equipping(context);
+            ScreenClicks.rune(context, "fire_1");
+            context.waitTicks(5);
+            context.takeScreenshot("runeview-03-before");
             ScreenClicks.click(context, "장착");
             context.waitTicks(10);
             context.takeScreenshot("runeview-03-worn");
+            // The key that opened it closes it.
+            context.getInput().pressKey(InputConstants.KEY_G);
+            context.waitTicks(5);
+            if (context.computeOnClient(c -> c.gui.screen() != null)) throw new AssertionError("the key should close the window again");
+            runes(context);
+            context.takeScreenshot("runeview-04-storage");
             ScreenClicks.click(context, "합성");
             context.waitTicks(5);
             context.takeScreenshot("runeview-04-sure");
@@ -50,7 +69,7 @@ public final class RuneViewClientTest implements FabricClientGameTest {
                 }
                 // Long enough for the fight before to be over.
                 context.waitTicks(110);
-                runes(context);
+                equipping(context);
                 ScreenClicks.click(context, "장착");
                 context.waitTicks(5);
                 context.getInput().pressKey(InputConstants.KEY_ESCAPE);
@@ -67,6 +86,12 @@ public final class RuneViewClientTest implements FabricClientGameTest {
             }
             System.out.println("RPG_RUNEVIEW_COMPLETE");
         }
+    }
+
+    private static void equipping(ClientGameTestContext context) {
+        context.getInput().pressKey(InputConstants.KEY_G);
+        context.waitFor(c -> c.gui.screen() instanceof RuneEquipScreen);
+        context.waitTicks(5);
     }
 
     /** By the way a player goes: the status window, then its last button. */

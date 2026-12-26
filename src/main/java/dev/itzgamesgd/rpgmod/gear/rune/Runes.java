@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.SortedMap;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.ToIntFunction;
 import java.util.function.UnaryOperator;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -27,6 +28,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * The runes players own (decision 0050): getting, wearing, merging and throwing them away. The worn one says which
@@ -43,7 +45,9 @@ public final class Runes implements RuneLookup {
         /** It takes two, or it is the highest grade. */
         NOT_ENOUGH, HIGHEST,
         /** The worn one stays until it is taken off. */
-        WORN;
+        WORN,
+        /** A rune goes on the weapon in the hand. */
+        NOT_HELD;
 
         /** Translation key of what the player reads. */
         public String key() {
@@ -58,11 +62,14 @@ public final class Runes implements RuneLookup {
     /** Told whenever what a player wears may have changed, so that their weapon shows it. */
     private Consumer<ServerPlayer> changed = player -> { };
 
-    /** @param grades the highest grade a player's weapon can carry */
-    public Runes(CombatLookup combat, ToIntFunction<ServerPlayer> grades) {
+    /**
+     * @param grades the highest grade a player's weapon can carry
+     * @param held   the class weapon in a player's hand
+     */
+    public Runes(CombatLookup combat, ToIntFunction<ServerPlayer> grades, Function<ServerPlayer, Optional<ItemStack>> held) {
         this.combat = combat;
         this.grades = grades;
-        window = new RuneWindow(this, combat);
+        window = new RuneWindow(this, combat, held);
         Rules.effect("rpgmod:give_rune", fields -> new Give(this, fields.text("rune")));
         Rules.effect("rpgmod:find_rune", fields -> new Find(this, fields.list("from").stream().map(JsonElement::getAsString).toList(),
                 fields.number("at_first", 0, 1), fields.number("rise", 0, 1)));
@@ -188,7 +195,7 @@ public final class Runes implements RuneLookup {
     /** Gives one and says so. */
     public void give(ServerPlayer player, String id) {
         change(player, s -> s.add(id, 1));
-        Notices.card(player, Notice.Look.DONE, Component.translatable("message.rpgmod.rune.found", name(id)), Component.translatable("message.rpgmod.rune.found.how", Component.keybind("key.rpgmod.status")));
+        Notices.card(player, Notice.Look.DONE, Component.translatable("message.rpgmod.rune.found", name(id)), Component.translatable("message.rpgmod.rune.found.how", Component.keybind("key.rpgmod.runes")));
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1, 0.8F);
     }
 

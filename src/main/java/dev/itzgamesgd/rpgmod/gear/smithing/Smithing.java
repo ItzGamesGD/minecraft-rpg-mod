@@ -115,6 +115,12 @@ public final class Smithing implements WeaponLookup {
         return profile(player).classId().flatMap(classId -> weapon(player.getInventory(), classId));
     }
 
+    /** The same, if it is in their main hand. */
+    public Optional<ItemStack> held(ServerPlayer player) {
+        ItemStack hand = player.getMainHandItem();
+        return profile(player).classId().filter(classId -> ItemMarks.classWeapon(hand).filter(classId::equals).isPresent()).map(classId -> hand);
+    }
+
     /** With the player's own 1, as the item's tooltip counts it. */
     static double attack(ItemStack weapon) {
         return weapon.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY)

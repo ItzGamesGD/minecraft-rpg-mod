@@ -77,3 +77,4 @@
 - Decision 0077: a potion seller next to the fountain in the kingdom, once the sword has been upgraded for the first time. A health potion costs 20 gold. What a shop sells and for how much is in `data/rpgmod/shops/`.
 - Decision 0078: the desert, the winter land and the volcano stay closed after the bandit chief is beaten, until there is a story in them.
 - Decision 0076: weapons and runes show their grade as a letter in the game (E and D for now), and the mark on the worn rune is a tick instead of the letter E.
+- Decision 0076: a rune is put on the weapon in a window of its own, opened with G while the weapon is in the hand; the rune storage in the status window only merges and throws away.

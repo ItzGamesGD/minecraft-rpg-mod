@@ -12,6 +12,8 @@ import dev.itzgamesgd.rpgmod.client.combat.status.StatusHud;
 import dev.itzgamesgd.rpgmod.client.combat.status.StatusScreen;
 import dev.itzgamesgd.rpgmod.client.gear.ExchangeScreen;
 import dev.itzgamesgd.rpgmod.client.gear.InventoryLook;
+import dev.itzgamesgd.rpgmod.client.gear.RuneEquipScreen;
+import dev.itzgamesgd.rpgmod.client.gear.RuneKey;
 import dev.itzgamesgd.rpgmod.client.gear.RuneScreen;
 import dev.itzgamesgd.rpgmod.client.gear.ShopScreen;
 import dev.itzgamesgd.rpgmod.client.gear.SmithingScreen;
@@ -76,6 +78,8 @@ public final class RpgModClient implements ClientModInitializer {
         ClientScreens.register(waypoints, view -> new WaypointScreen(waypoints, view));
         ScreenType<RunesView> runes = GearModule.runes().window().type();
         ClientScreens.register(runes, view -> new RuneScreen(runes, view));
+        ScreenType<RunesView> equipping = GearModule.runes().window().equipping();
+        ClientScreens.register(equipping, view -> new RuneEquipScreen(equipping, view));
         ScreenType<DungeonView> dungeons = ZoneModule.dungeons().window();
         ClientScreens.register(dungeons, view -> new DungeonScreen(dungeons, view));
         ScreenType<TrainingView> trainings = ZoneModule.trainings().window();
@@ -115,6 +119,7 @@ public final class RpgModClient implements ClientModInitializer {
         ClientHuds.register(Fades.HUD, FadeHud.INSTANCE::show);
         HudElementRegistry.addLast(Fades.HUD.id(), FadeHud.INSTANCE);
         MoveKeys.install();
+        RuneKey.install(MoveKeys.CATEGORY);
         InventoryLook.install();
         RpgMod.LOGGER.info("rpgmod client initialization complete.");
     }
