@@ -5,7 +5,7 @@
       "name": "npc.rpgmod.patrol_captain",
       "at": [
         0,
-        22
+        10
       ],
       "yaw": 0,
       "skin": "knight",
@@ -20,7 +20,7 @@
       "name": "npc.rpgmod.patrolman",
       "at": [
         4,
-        25
+        11
       ],
       "yaw": 0,
       "skin": "city_guard",
@@ -34,7 +34,7 @@
       "name": "npc.rpgmod.patrolman",
       "at": [
         -4,
-        25
+        11
       ],
       "yaw": 0,
       "skin": "city_guard",
@@ -48,7 +48,7 @@
       "name": "npc.rpgmod.patrolman",
       "at": [
         3,
-        -22
+        -8
       ],
       "yaw": 180,
       "skin": "city_guard",
@@ -62,7 +62,7 @@
       "name": "npc.rpgmod.patrolman",
       "at": [
         -3,
-        -22
+        -8
       ],
       "yaw": 180,
       "skin": "city_guard",
@@ -75,8 +75,8 @@
     "young_man": {
       "name": "npc.rpgmod.young_man",
       "at": [
-        3,
-        -10
+        2,
+        -4
       ],
       "yaw": 0,
       "skin": "young_man",
@@ -116,7 +116,7 @@
               ],
               "to": [
                 0,
-                30
+                13
               ],
               "mobs": [
                 "rpgmod:mossear_goblin",
@@ -137,7 +137,7 @@
               ],
               "to": [
                 0,
-                -28
+                -13
               ],
               "mobs": [
                 "rpgmod:mossear_goblin",
@@ -158,7 +158,7 @@
               ],
               "to": [
                 0,
-                30
+                13
               ],
               "mobs": [
                 "rpgmod:mossear_goblin",
@@ -173,7 +173,7 @@
               ],
               "to": [
                 0,
-                -28
+                -13
               ],
               "mobs": [
                 "rpgmod:mossear_goblin",
@@ -200,7 +200,7 @@
               ],
               "to": [
                 0,
-                30
+                13
               ],
               "mobs": [
                 "rpgmod:mossear_goblin",
@@ -213,16 +213,16 @@
           ]
         },
         {
-          "says": "say.rpgmod.patrol_captain.second.field",
+          "says": "say.rpgmod.patrol_captain.second.sides",
           "parties": [
             {
               "from": [
-                47,
-                26
+                48,
+                0
               ],
               "to": [
-                37,
-                25
+                14,
+                0
               ],
               "mobs": [
                 "rpgmod:oliveear_goblin",
@@ -237,7 +237,7 @@
               ],
               "to": [
                 0,
-                -28
+                -13
               ],
               "mobs": [
                 "rpgmod:mossear_goblin",
@@ -257,7 +257,7 @@
               ],
               "to": [
                 0,
-                30
+                13
               ],
               "mobs": [
                 "rpgmod:goblin_captain",

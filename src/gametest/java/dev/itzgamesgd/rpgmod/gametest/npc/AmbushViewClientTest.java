@@ -4,6 +4,7 @@ import dev.itzgamesgd.rpgmod.client.npc.DialogueScreen;
 import dev.itzgamesgd.rpgmod.combat.boss.Ambushes;
 import dev.itzgamesgd.rpgmod.combat.boss.Boss;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
+import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
@@ -51,7 +52,7 @@ public final class AmbushViewClientTest implements FabricClientGameTest {
                 context.runOnClient(c -> c.options.renderDistance().set(8));
                 server.runOnServer(s -> {
                     for (String command : new String[] {"time set 6000", "weather clear", "execute as @a run rpgmod class choose swordsman"}) RpgWorldView.command(s, command);
-                    QuestSkips.to(player(s), "first_road", 8);
+                    QuestSkips.to(player(s), "first_road", 6);
                     player(s).setGameMode(GameType.SURVIVAL);
                 });
                 road(620, 0);
@@ -66,7 +67,7 @@ public final class AmbushViewClientTest implements FabricClientGameTest {
             try (TestDedicatedServerConnection joined = started.connect()) {
                 connection = joined;
                 context.waitFor(c -> c.player != null && c.level != null);
-                if (stage() != 8) throw new AssertionError("whoever left has not lost the letter, at " + stage());
+                if (stage() != 6) throw new AssertionError("whoever left has not lost the letter, at " + stage());
                 server.runOnServer(s -> player(s).setHealth(player(s).getMaxHealth()));
                 road(655, 0);
                 until("they are there again", 60, () -> phase().isPresent());
@@ -104,6 +105,7 @@ public final class AmbushViewClientTest implements FabricClientGameTest {
 
     private void fight() {
         ItemsBefore before = items();
+        if (!letter()) throw new AssertionError("there is no letter to take");
         until("he begins", 120, () -> boss(boss -> boss.fighting() && !boss.entering()));
         int began = tick();
         context.runOnClient(c -> c.player.setYRot(c.player.getYRot() + 180));
@@ -132,12 +134,13 @@ public final class AmbushViewClientTest implements FabricClientGameTest {
         until("it gets dark", 200, () -> phase().equals(Optional.of("DARK")));
         context.waitTicks(26);
         picture("darkens");
-        until("they wake", 200, () -> stage() == 9);
+        until("they wake", 200, () -> stage() == 7);
         context.waitTicks(10);
         picture("dark");
         PlaceLookup.Anchor town = server.computeOnServer(s -> new RpgWorld().anchor(s, "plains_town").orElseThrow());
         BlockPos spot = town.column(4, 93);
         if (server.computeOnServer(s -> Math.hypot(player(s).getX() - spot.getX() - 0.5, player(s).getZ() - spot.getZ() - 0.5)) > 2) throw new AssertionError("they wake somewhere else");
+        if (letter()) throw new AssertionError("they still have the letter");
         if (!items().equals(before)) throw new AssertionError("something is lost: " + before + ", now " + items());
     }
 
@@ -182,6 +185,10 @@ public final class AmbushViewClientTest implements FabricClientGameTest {
 
     private ItemsBefore items() {
         return server.computeOnServer(s -> new ItemsBefore(player(s).getInventory().getItem(0).toString(), Materials.count(player(s), "iron_scrap")));
+    }
+
+    private boolean letter() {
+        return server.computeOnServer(s -> player(s).getInventory().getNonEquipmentItems().stream().anyMatch(stack -> ItemMarks.keepsake(stack).isPresent()));
     }
 
     private static ServerPlayer player(MinecraftServer s) {

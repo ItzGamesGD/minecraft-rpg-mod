@@ -73,6 +73,7 @@ public final class Runes implements RuneLookup {
         Rules.effect("rpgmod:give_rune", fields -> new Give(this, fields.text("rune")));
         Rules.effect("rpgmod:find_rune", fields -> new Find(this, fields.list("from").stream().map(JsonElement::getAsString).toList(),
                 fields.number("at_first", 0, 1), fields.number("rise", 0, 1)));
+        Rules.effect("rpgmod:teach_merging", fields -> ctx -> teachMerging(ctx.player()));
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> RuneCommands.register(dispatcher, this));
     }
 
@@ -197,6 +198,12 @@ public final class Runes implements RuneLookup {
         change(player, s -> s.add(id, 1));
         Notices.card(player, Notice.Look.DONE, Component.translatable("message.rpgmod.rune.found", name(id)), Component.translatable("message.rpgmod.rune.found.how", Component.keybind("key.rpgmod.runes")));
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1, 0.8F);
+    }
+
+    /** Said once the weapon can carry what two of them become (decision 0079). */
+    private static void teachMerging(ServerPlayer player) {
+        Notices.card(player, Notice.Look.LESSON, Component.translatable("message.rpgmod.rune.merge_open"), Component.translatable("message.rpgmod.rune.merge_open.how"),
+                Component.translatable("message.rpgmod.rune.merge_open.where", Component.keybind("key.rpgmod.status")));
     }
 
     private Component name(String id) {

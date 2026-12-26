@@ -22,7 +22,9 @@ public final class QuestModule implements RpgModule {
 
     @Override
     public void initialize(RpgServices services) {
-        quests = new Quests(services.require(PlaceLookup.class), services.require(TrailLookup.class), services.require(NpcLookup.class), services.require(DungeonLookup.class),
+        PlaceLookup places = services.require(PlaceLookup.class);
+        Rules.effect("rpgmod:travel", fields -> Trip.parse(places, fields));
+        quests = new Quests(places, services.require(TrailLookup.class), services.require(NpcLookup.class), services.require(DungeonLookup.class),
                 services.require(EscortLookup.class), () -> services.find(HuntLookup.class));
         quests.install();
         services.register(StoryLookup.class, quests);

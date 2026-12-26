@@ -69,7 +69,7 @@ public final class StoneViewClientTest implements FabricClientGameTest {
             server.runOnServer(s -> {
                 for (String command : new String[] {"time set 6000", "weather clear", "execute as @a run rpgmod class choose swordsman", "rpgmod level set @a 9"}) RpgWorldView.command(s, command);
                 if (part.equals("back")) QuestSkips.to(player(s), "spreading_stones", 0);
-                else QuestSkips.to(player(s), "stone_buyer", part.equals("fight") ? 1 : 0);
+                else QuestSkips.to(player(s), "stone_buyer", part.equals("fight") ? 2 : 0);
                 GearModule.smithing().set(player(s), new WeaponState(7, false));
                 player(s).setGameMode(GameType.SURVIVAL);
             });
@@ -89,10 +89,21 @@ public final class StoneViewClientTest implements FabricClientGameTest {
             RpgWorldView.go(server, connection, market.column(5, 65), 0, market.yaw(-90), 4);
             talk("merchant");
             dialogue("merchant", 4);
+            until("the merchant asks them along", 100, () -> stage().equals("stone_buyer 1"));
+            talk("merchant");
+            context.waitFor(c -> c.gui.screen() instanceof DialogueScreen, 400);
+            context.waitTicks(60);
+            picture("sets-out");
+            ScreenClicks.click(context, "지금 출발할게요");
         }
-        until("the trade is next", 100, () -> stage().equals("stone_buyer 1"));
+        until("the trade is next", 100, () -> stage().equals("stone_buyer 2"));
         PlaceLookup.Anchor stones = anchor("forest_stones");
         middle = Vec3.atCenterOf(stones.column(0, 0));
+        if (!fightOnly) {
+            until("they are at the stones", 100, () -> server.computeOnServer(s -> player(s).position().subtract(middle).horizontalDistance()) < 32);
+            context.waitTicks(60);
+            picture("arrives");
+        }
         RpgWorldView.go(server, connection, stones.column(1, 40), 0, stones.yaw(180), 4);
         context.waitTicks(60);
         picture("from-the-path");
@@ -129,15 +140,18 @@ public final class StoneViewClientTest implements FabricClientGameTest {
             until("he fights again", 900, () -> phase().equals("FIGHT"));
         }
         mercenary();
-        until("the quest goes on", 400, () -> stage().equals("stone_buyer 2"));
+        until("the quest goes on", 400, () -> stage().equals("stone_buyer 3"));
         // Cards go by the real time and the dark by ticks, so where this runs slowly the card may be gone before it is light.
         until("they are told of the crystal", 20, () -> context.computeOnClient(c -> NoticeHud.INSTANCE.shown().toString()).contains("violet_crystal"));
         for (int i = 0; i < 3; i++) {
             context.waitTicks(15);
             picture("crystal");
         }
-        if (fightOnly) return;
         PlaceLookup.Anchor town = anchor("plains_town");
+        until("they are back in the kingdom", 200, () -> server.computeOnServer(s -> player(s).position().subtract(Vec3.atCenterOf(town.column(-12, 24))).horizontalDistance()) < 3);
+        context.waitTicks(40);
+        picture("back-in-town");
+        if (fightOnly) return;
         RpgWorldView.go(server, connection, town.column(-23, 24), 0, town.yaw(90), 2);
         talk("guild_clerk");
         dialogue("clerk", 3);

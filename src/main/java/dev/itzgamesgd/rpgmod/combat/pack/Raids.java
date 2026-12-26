@@ -92,11 +92,7 @@ final class Raids implements RaidLookup {
             mob.setTarget(player);
             if (mob instanceof Boss) Notices.large(player, Notice.Look.DANGER, 80, mob.getDisplayName());
         }
-    }
-
-    @Override
-    public void storm(ServerPlayer player, List<Identifier> mobs, Vec3 from, Vec3 to) {
-        if (come(player, mobs, from, to, true).isEmpty()) return;
+        if (standing(player).isEmpty()) return;
         // Heard from that side, however far off it is.
         Vec3 horn = player.getEyePosition().add(from.subtract(player.position()).normalize().scale(HORN));
         player.connection.send(new ClientboundSoundPacket(SoundEvents.RAID_HORN, SoundSource.HOSTILE, horn.x, horn.y, horn.z, 2, 1, player.getRandom().nextLong()));

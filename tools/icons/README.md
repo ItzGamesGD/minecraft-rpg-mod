@@ -1,6 +1,6 @@
 # 아이콘과 검 그림 만들기
 
-스킬, 룬, 화폐, 스탯 아이콘(16×16)과 기사의 검 여섯 자루(32×32)를 코드로 그립니다(결정 0045). 결과는 손으로 고치지 않습니다.
+스킬, 룬, 화폐, 스탯 아이콘(16×16)과 기사의 검 여섯 자루(32×32), 이야기에 필요한 물건(16×16)을 코드로 그립니다(결정 0045). 결과는 손으로 고치지 않습니다.
 
 ```
 pip install numpy pillow
@@ -12,6 +12,7 @@ python tools/icons/build.py --preview out.png  # 모두 늘어놓은 그림만
 |---|---|---|
 | 아이콘 19개 | `assets/rpgmod/textures/gui/sprites/icon/` | `rpgmod:icon/gold`처럼 |
 | 검 6개 | `assets/rpgmod/textures/item/` | `rpgmod:item/swordsman_sword_fire_1`처럼 |
+| 이야기에 필요한 물건 4개 | `assets/rpgmod/textures/item/` | `rpgmod:item/chief_letter`처럼 |
 
 ![모든 아이콘과 검](../../docs/자료/디자인-작업/아이콘과-검.jpg)
 

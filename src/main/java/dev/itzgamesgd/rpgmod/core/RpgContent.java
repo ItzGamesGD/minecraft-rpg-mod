@@ -19,7 +19,7 @@ public final class RpgContent {
             "dialogues",
             "quests", "requests", "finds", "dungeons", "training", "dummies",
             "currencies",
-            "materials", "supplies", "shops",
+            "materials", "supplies", "keepsakes", "shops",
             "smithing",
             "classes",
             "skills", "techniques",

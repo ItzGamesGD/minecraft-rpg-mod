@@ -10,6 +10,9 @@ import dev.itzgamesgd.rpgmod.core.event.Escorted;
 import dev.itzgamesgd.rpgmod.core.event.PlaceEntered;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.event.SceneBegun;
+import dev.itzgamesgd.rpgmod.core.event.SceneTold;
+import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
+import dev.itzgamesgd.rpgmod.core.item.Keepsakes;
 import dev.itzgamesgd.rpgmod.core.interact.Fixture;
 import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
@@ -18,6 +21,7 @@ import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Condition;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
+import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
 import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
@@ -116,7 +120,6 @@ public final class QuestGameTests {
         ServerPlayer player = join(ctx);
         PlayerProfiles.of(ctx.getLevel().getServer()).update(player.getUUID(), p -> p.withClass("swordsman"));
         Entity chief = stand(ctx, "village_chief");
-        Entity farmer = stand(ctx, "village_farmer");
         expect(ctx, player, "0:0", "the road comes first");
         enter(player, "forest_village");
         NpcModule.npcs().talk(player, "village_chief");
@@ -142,86 +145,64 @@ public final class QuestGameTests {
         enter(player, "forest_village");
         expect(ctx, player, "4:0", "he leads to the village");
 
-        // Decision 0059: his father says thanks until a horn sounds from the field.
-        NpcModule.npcs().talk(player, "village_farmer");
-        expect(ctx, player, "4:0", "the farmer is not the chief");
-        NpcModule.npcs().talk(player, "village_chief");
+        // Decision 0079: he gives what he promises as he says it, and his father hears the rest.
+        ctx.assertTrue(potions(player) == 0, "nothing before he has spoken, got " + potions(player));
+        RpgEvents.post(new SceneBegun(player, "young_man_gift"));
         expect(ctx, player, "4:0", "he has only begun");
+        RpgEvents.post(new SceneTold(player, "young_man_leads"));
+        expect(ctx, player, "4:0", "that was about something else");
+        RpgEvents.post(new SceneTold(player, "young_man_gift"));
+        expect(ctx, player, "5:0", "he has said all");
+        ctx.assertTrue(potions(player) == 2, "his potions, got " + potions(player));
+        NpcModule.npcs().talk(player, "village_guard");
+        expect(ctx, player, "5:0", "the guard is not the chief");
+        NpcModule.npcs().talk(player, "village_chief");
+        expect(ctx, player, "5:0", "he has only begun");
         NpcModule.npcs().answer(player, 1);
         NpcModule.npcs().answer(player, 0);
-        expect(ctx, player, "4:0", "there is one more to hear");
         NpcModule.npcs().talk(player, "village_chief");
-        NpcModule.npcs().answer(player, 0);
-        expect(ctx, player, "4:0", "whoever asks again hears it from the start");
-        NpcModule.npcs().answer(player, 0);
-        expect(ctx, player, "5:0", "he is through");
-        ctx.assertTrue(QuestModule.quests().current(player).orElseThrow().stage().scene().equals(Optional.of("young_man_field")), "the goblins are in the field");
-
-        kill(ctx, "minecraft:zombie", player);
-        expect(ctx, player, "5:0", "a zombie is no goblin");
-        for (String goblin : new String[] {"mossear", "oliveear"}) kill(ctx, "rpgmod:" + goblin + "_goblin", player);
-        expect(ctx, player, "5:2", "every kind of goblin counts");
+        for (int page = 1; page < 4; page++) {
+            NpcModule.npcs().answer(player, 0);
+            expect(ctx, player, "5:0", "whoever asks again hears it from the start");
+        }
         PlayerProfile kept = PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID());
         PlayerProfile read = PlayerProfile.CODEC.encodeStart(NbtOps.INSTANCE, kept)
                 .flatMap(saved -> PlayerProfile.CODEC.parse(NbtOps.INSTANCE, saved)).getOrThrow();
         PlayerProfiles.of(ctx.getLevel().getServer()).reset(player.getUUID());
         PlayerProfiles.of(ctx.getLevel().getServer()).update(player.getUUID(), p -> read);
-        expect(ctx, player, "5:2", "stage and count are saved");
-        emptyPouch(player);
-        kill(ctx, "rpgmod:coinpouch_goblin", player);
-        expect(ctx, player, "6:0", "the third ends the raid");
-        ctx.assertTrue(scrap(player) >= 3, "there is always enough for the plough, got " + scrap(player));
-
-        // What the goblins dropped is out of the way, so the numbers are known.
-        emptyPouch(player);
-        Materials.add(player, "iron_scrap", 2);
-        NpcModule.npcs().talk(player, "village_farmer");
+        expect(ctx, player, "5:0", "the stage is saved");
         NpcModule.npcs().answer(player, 0);
-        expect(ctx, player, "6:0", "two are not enough");
-        ctx.assertTrue(scrap(player) == 2, "and stay with the player, who has " + scrap(player));
-        Materials.add(player, "iron_scrap", 2);
-        NpcModule.npcs().answer(player, 0);
-        expect(ctx, player, "7:0", "three are enough");
-        NpcModule.npcs().answer(player, 0);
-        ctx.assertTrue(scrap(player) == 1, "three were taken once, left are " + scrap(player));
-
-        enter(player, "plains_town");
-        NpcModule.npcs().talk(player, "village_chief");
-        for (int page = 1; page < 4; page++) {
-            expect(ctx, player, "7:0", "the letter is not handed over yet");
-            NpcModule.npcs().answer(player, 0);
-        }
-        expect(ctx, player, "8:0", "the letter is on its way");
-        // Decision 0069: the young man and the chief each gave some, and no gold.
+        expect(ctx, player, "6:0", "the letter is on its way");
         ctx.assertTrue(potions(player) == 5, "two potions and three, got " + potions(player));
+        ctx.assertTrue(Keepsakes.has(player, "chief_letter"), "the letter is theirs");
 
         // Decision 0053: with this the goblins stay away from the road once the quest is done.
         Condition finished = Rules.condition(JsonParser.parseString("{\"type\": \"rpgmod:quest_finished\", \"quest\": \"first_road\"}"), "test");
         ctx.assertFalse(finished.test(player), "not finished yet");
         // Decision 0067: nobody gets there with it. The guard who found them says what to do next.
-        int before = money(ctx, player);
+        int before = money(ctx, player), metal = scrap(player);
         enter(player, "plains_town");
-        expect(ctx, player, "8:0", "whoever slipped past them is still waited for");
+        expect(ctx, player, "6:0", "whoever slipped past them is still waited for");
         ctx.assertTrue(QuestModule.quests().ambush(player).equals(Optional.of("bandit_chief")), "someone lies in wait");
         RpgEvents.post(new Ambushed(player, "bandit_chief"));
-        expect(ctx, player, "9:0", "the letter is gone");
+        expect(ctx, player, "7:0", "the letter is gone");
+        ctx.assertFalse(Keepsakes.has(player, "chief_letter"), "really gone");
         ctx.assertTrue(QuestModule.quests().ambush(player).isEmpty(), "and only once");
         Entity guard = stand(ctx, "city_guard");
         NpcModule.npcs().talk(player, "city_guard");
         for (int page = 1; page < 4; page++) {
-            expect(ctx, player, "9:0", "the guard is not through yet");
+            expect(ctx, player, "7:0", "the guard is not through yet");
             NpcModule.npcs().answer(player, 0);
         }
         guard.discard();
         ctx.assertTrue(finished.test(player), "finished");
         expect(ctx, player, "0:0", "the guard ends the quest, and the next one begins");
-        ctx.assertTrue(money(ctx, player) == before + 100 && scrap(player) == 6, "it pays 100 and 5 scrap, got "
-                + (money(ctx, player) - before) + " and " + (scrap(player) - 1));
+        ctx.assertTrue(money(ctx, player) == before + 100 && scrap(player) == metal + 5, "it pays 100 and 5 scrap, got "
+                + (money(ctx, player) - before) + " and " + (scrap(player) - metal));
         RpgEvents.post(new Ambushed(player, "bandit_chief"));
-        ctx.assertTrue(money(ctx, player) == before + 100 && scrap(player) == 6, "it pays only once");
+        ctx.assertTrue(money(ctx, player) == before + 100 && scrap(player) == metal + 5, "it pays only once");
 
         chief.discard();
-        farmer.discard();
         ctx.getLevel().getServer().getPlayerList().remove(player);
         ctx.succeed();
     }
@@ -428,25 +409,39 @@ public final class QuestGameTests {
         QuestSkips.to(player, "stone_buyer", 0);
         command(ctx, "execute as " + player.getScoreboardName() + " run rpgmod class choose swordsman");
         ctx.assertTrue(QuestModule.quests().watch(player).filter(watch -> watch.defence().equals("trading_stones") && !watch.now()).isPresent(), "the trade is not on yet");
+        ctx.assertTrue(Keepsakes.has(player, "bandit_ledger"), "the ledger comes along");
         NpcModule.npcs().talk(player, "merchant");
         pages(ctx, player, 4, "0:0");
         expect(ctx, player, "1:0", "the merchant has a plan");
-        ctx.assertTrue(unlocked(ctx, player, "trade_planned") && !unlocked(ctx, player, "trade_over"), "he leaves the market for it");
+        ctx.assertFalse(Keepsakes.has(player, "bandit_ledger") || unlocked(ctx, player, "trade_planned"), "he keeps the ledger and waits for the player");
+        // Decision 0079: nobody walks there. The answer below what he says takes them along.
+        NpcModule.npcs().talk(player, "merchant");
+        NpcModule.npcs().answer(player, 0);
+        ctx.assertFalse(RpgScreens.anyOpen(player), "the window is gone");
+        expect(ctx, player, "1:0", "it gets dark first");
+        ctx.runAfterDelay(40, () -> theTradeAndWhatFollows(ctx, player, merchant, clerk, smith));
+    }
+
+    private void theTradeAndWhatFollows(GameTestHelper ctx, ServerPlayer player, Entity merchant, Entity clerk, Entity smith) {
+        expect(ctx, player, "2:0", "they are there");
+        BlockPos at = ctx.absolutePos(STAND);
+        player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 1.5);
+        ctx.assertTrue(unlocked(ctx, player, "trade_planned") && !unlocked(ctx, player, "trade_over"), "he has left the market for it");
         RpgEvents.post(new Defended(player, "trading_stones", 1, false));
-        expect(ctx, player, "1:0", "a lost fight ends nothing");
+        expect(ctx, player, "2:0", "a lost fight ends nothing");
         ctx.assertTrue(objective(player).contains("trade.again"), "it asks to try again, says " + objective(player));
         RpgEvents.post(new Defended(player, "trading_stones", 1, true));
-        expect(ctx, player, "2:0", "the mercenary is down");
+        expect(ctx, player, "3:0", "the mercenary is down");
         ctx.assertTrue(unlocked(ctx, player, "trade_over"), "and the merchant is back at the market");
         ctx.assertTrue(Materials.count(player, "violet_crystal") == 1, "and leaves the crystal");
         int before = money(ctx, player);
         NpcModule.npcs().talk(player, "guild_clerk");
-        pages(ctx, player, 3, "2:0");
-        expect(ctx, player, "3:0", "the clerk sends them to the smith");
+        pages(ctx, player, 3, "3:0");
+        expect(ctx, player, "4:0", "the clerk sends them to the smith");
         ctx.assertTrue(money(ctx, player) - before == 2200, "and pays, " + (money(ctx, player) - before));
         ctx.assertTrue(!QuestModule.quests().finished(player, "stone_buyer"), "nothing spreads before the smith has seen it");
         NpcModule.npcs().talk(player, "royal_smith");
-        pages(ctx, player, 4, "3:0");
+        pages(ctx, player, 4, "4:0");
         ctx.assertTrue(QuestModule.quests().finished(player, "stone_buyer") && objective(player).contains("spreading_stones.ask"), "the clerk is looking for them, says " + objective(player));
         ctx.assertTrue(QuestModule.quests().requests().offers(player).stream().noneMatch("stonetouched_goblins"::equals), "nobody posts a request for it yet");
         NpcModule.npcs().talk(player, "guild_clerk");
@@ -505,34 +500,59 @@ public final class QuestGameTests {
         ServerPlayer helper = join(ctx);
         ServerPlayer onlooker = join(ctx);
         for (ServerPlayer player : new ServerPlayer[] {killer, helper, onlooker}) {
-            QuestSkips.to(player, "first_road", 5);
-            expect(ctx, player, "5:0", "the command skips stages");
+            QuestSkips.to(player, "first_road", 1);
+            expect(ctx, player, "1:0", "the command skips stages");
         }
         kill(ctx, "rpgmod:mossear_goblin", killer, helper);
-        expect(ctx, killer, "5:1", "the one who killed it");
-        expect(ctx, helper, "5:1", "the one who helped");
-        expect(ctx, onlooker, "5:0", "the one who watched");
+        expect(ctx, killer, "1:1", "the one who killed it");
+        expect(ctx, helper, "1:1", "the one who helped");
+        expect(ctx, onlooker, "1:0", "the one who watched");
         command(ctx, "rpgmod quest reset " + killer.getScoreboardName());
         expect(ctx, killer, "0:0", "the command starts over");
         for (ServerPlayer player : new ServerPlayer[] {killer, helper, onlooker}) ctx.getLevel().getServer().getPlayerList().remove(player);
         ctx.succeed();
     }
 
-    @GameTest
-    public void nothingIsHandedOverFromAfar(GameTestHelper ctx) {
+    /** What the story hands out is seen, is there once, and comes back to whoever has lost it (decision 0079). */
+    @GameTest(maxTicks = 200)
+    public void whatTheStoryHandsOutIsInTheInventory(GameTestHelper ctx) {
         ServerPlayer player = join(ctx);
-        Entity farmer = stand(ctx, "village_farmer");
-        QuestSkips.to(player, "first_road", 6);
-        emptyPouch(player);
-        Materials.add(player, "iron_scrap", 3);
-        NpcModule.npcs().talk(player, "village_farmer");
+        for (int i = 0; i < 2; i++) Keepsakes.give(player, "chief_letter");
+        ctx.runAfterDelay(25, () -> {
+            ctx.assertTrue(letters(player) == 1, "it is in the inventory, there are " + letters(player));
+            player.getInventory().clearContent();
+        });
+        ctx.runAfterDelay(50, () -> {
+            ctx.assertTrue(letters(player) == 1, "it cannot be lost, there are " + letters(player));
+            ctx.assertTrue(Keepsakes.take(player, "chief_letter") && !Keepsakes.has(player, "chief_letter"), "the story takes it back");
+        });
+        ctx.runAfterDelay(75, () -> {
+            ctx.assertTrue(letters(player) == 0, "and it is gone, there are " + letters(player));
+            ctx.getLevel().getServer().getPlayerList().remove(player);
+            ctx.succeed();
+        });
+    }
+
+    private static int letters(ServerPlayer player) {
+        int found = 0;
+        for (ItemStack stack : player.getInventory()) if (ItemMarks.keepsake(stack).filter("chief_letter"::equals).isPresent()) found += stack.getCount();
+        return found;
+    }
+
+    @GameTest(maxTicks = 100)
+    public void nobodyGoesAlongFromAfar(GameTestHelper ctx) {
+        ServerPlayer player = join(ctx);
+        Entity merchant = stand(ctx, "merchant");
+        QuestSkips.to(player, "stone_buyer", 1);
+        NpcModule.npcs().talk(player, "merchant");
         BlockPos at = ctx.absolutePos(STAND);
         player.snapTo(at.getX() + 40, at.getY(), at.getZ());
         NpcModule.npcs().answer(player, 0);
-        expect(ctx, player, "6:0", "the farmer is far away");
-        ctx.assertTrue(scrap(player) == 3, "nothing was taken, left are " + scrap(player));
-        farmer.discard();
-        ctx.getLevel().getServer().getPlayerList().remove(player);
-        ctx.succeed();
+        ctx.runAfterDelay(40, () -> {
+            expect(ctx, player, "1:0", "the merchant is far away");
+            merchant.discard();
+            ctx.getLevel().getServer().getPlayerList().remove(player);
+            ctx.succeed();
+        });
     }
 }

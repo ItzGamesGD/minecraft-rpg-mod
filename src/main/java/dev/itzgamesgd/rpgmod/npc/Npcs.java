@@ -24,7 +24,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
-import java.util.stream.Stream;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -83,18 +82,11 @@ public final class Npcs implements NpcLookup {
     Npcs(PlaceLookup places, Speech speech) {
         this.places = places;
         this.speech = speech;
-        speech.listenTo(this::voices);
         speech.answersIn((player, view) -> {
             // Someone without answers: nothing can be asked in this window.
             talking.remove(player.getUUID());
             RpgScreens.open(player, screen, view);
         });
-    }
-
-    /** Those around the player who also say something in passing. */
-    private Stream<Speech.Voice> voices(ServerPlayer player) {
-        return player.level().getEntitiesOfClass(Mannequin.class, player.getBoundingBox().inflate(Speech.HEAR), m -> idOf(m).isPresent()).stream()
-                .flatMap(m -> idOf(m).flatMap(id -> npcs.get(RpgIds.id(id)).map(npc -> new Speech.Voice(id, m, Component.translatable(npc.name()), npc.says(), line -> { }))).stream());
     }
 
     /** For the client, to say how it is drawn. */
@@ -200,7 +192,7 @@ public final class Npcs implements NpcLookup {
 
     private void show(ServerPlayer player, String id, Mannequin figure, Component text, List<Talks.Offer> offers, List<Dialogue.Option> options) {
         talking.put(player.getUUID(), new Talk(id, offers, options));
-        speech.hush(player);
+        speech.quiet(player);
         List<Component> answers = new ArrayList<>();
         offers.forEach(offer -> answers.add(offer.label()));
         options.forEach(option -> answers.add(Component.translatable(option.label())));

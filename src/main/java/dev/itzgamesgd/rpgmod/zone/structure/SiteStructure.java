@@ -37,7 +37,7 @@ import org.slf4j.LoggerFactory;
  * A structure of the RPG world (decision 0015), written as data: which templates it is made of and where it may stand.
  * With a {@code place} it is built once, on that place slot of the region layout, turned the way the slot
  * faces. Without one it is scattered over its {@code regions} by a structure set, on ground that is flat enough and
- * clear of borders, places with their levelled ground, and landmarks. It never generates in a world without a region layout.
+ * clear of borders, places with their levelled ground, landmarks and the sight of a quiet trail (decision 0079). It never generates in a world without a region layout.
  */
 public final class SiteStructure extends Structure {
     /** A template and the position of its low corner, seen from the middle of the structure's ground layer. */
@@ -186,7 +186,7 @@ public final class SiteStructure extends Structure {
     /** The middle of the structure's ground if it can stand at this column: its own region, clear, level and dry. */
     private Optional<BlockPos> levelSpot(GenerationContext context, RegionLayout layout, int x, int z) {
         RegionHit hit = layout.at(x, z);
-        if (!hit.inside() || !regions.contains(hit.region()) || layout.clearAt(x, z) < reach() + CLEARANCE) return Optional.empty();
+        if (!hit.inside() || !regions.contains(hit.region()) || layout.clearAt(x, z) < reach() + CLEARANCE || layout.quietAt(x, z, reach())) return Optional.empty();
         // The middle, and eight points on each of two circles.
         int[] heights = new int[17];
         int low = Integer.MAX_VALUE;

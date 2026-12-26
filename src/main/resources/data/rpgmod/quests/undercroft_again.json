@@ -28,7 +28,13 @@
       "event": "rpgmod:dungeon_cleared",
       "match": {
         "dungeon": "goblin_undercroft"
-      }
+      },
+      "effects": [
+        {
+          "type": "rpgmod:give_keepsake",
+          "keepsake": "armor_shard"
+        }
+      ]
     },
     {
       "text": "quest.rpgmod.undercroft_again.report",
@@ -46,7 +52,13 @@
           "quest.rpgmod.undercroft_again.report.done.2",
           "quest.rpgmod.undercroft_again.report.done.3"
         ]
-      }
+      },
+      "effects": [
+        {
+          "type": "rpgmod:take_keepsake",
+          "keepsake": "armor_shard"
+        }
+      ]
     }
   ],
   "rewards": [

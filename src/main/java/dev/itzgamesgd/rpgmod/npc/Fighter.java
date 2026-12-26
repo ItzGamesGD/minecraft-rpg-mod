@@ -92,6 +92,8 @@ final class Fighter {
     private float yaw;
     /** Whether their post is going along with something, and they beside it. */
     private boolean marches;
+    /** How far from their post, or from whom they stay with, someone may be for them to go there. */
+    private double holds = Double.MAX_VALUE;
     private final Walker way = new Walker();
     private LivingEntity foe;
     private int into;
@@ -159,6 +161,12 @@ final class Fighter {
         yaw = facing;
     }
 
+    /** They stay about their post: only whoever comes this near it is fought (decision 0079). */
+    Fighter hold(double within) {
+        holds = within;
+        return this;
+    }
+
     /** How far they are from their post. */
     double astray() {
         return post.map(at -> at.distanceTo(figure.position())).orElse(0.0);
@@ -186,8 +194,10 @@ final class Fighter {
             one.pushed = one.pushed.scale(0.7);
             return;
         }
-        if (foe != null && (!foe.isAlive() || foe.isRemoved() || foe.distanceTo(figure) > SEES + 6)) rest();
-        if (now % 10 == Math.floorMod(figure.getId(), 10) && into == 0) choose(foes, friends);
+        Vec3 middle = with.map(Entity::position).or(() -> post).orElse(figure.position());
+        // Not back and forth with someone at the very edge.
+        if (foe != null && (!foe.isAlive() || foe.isRemoved() || foe.distanceTo(figure) > SEES + 6 || foe.position().distanceTo(middle) > holds + 4)) rest();
+        if (now % 10 == Math.floorMod(figure.getId(), 10) && into == 0) choose(foes.stream().filter(one -> one.position().distanceTo(middle) <= holds).toList(), friends);
         if (foe == null) goBack(now, with);
         else fight(now, friends);
     }

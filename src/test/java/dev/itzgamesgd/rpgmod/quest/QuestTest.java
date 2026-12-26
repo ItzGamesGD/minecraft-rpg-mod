@@ -31,11 +31,12 @@ class QuestTest {
             fields.get("amount");
             return ctx -> { };
         });
-        for (String plain : List.of("rpgmod:teach_moves", "rpgmod:crack_weapon")) Rules.effect(plain, fields -> ctx -> { });
+        for (String plain : List.of("rpgmod:teach_moves", "rpgmod:crack_weapon", "rpgmod:teach_merging")) Rules.effect(plain, fields -> ctx -> { });
         Rules.effect("rpgmod:give_rune", fields -> {
             fields.get("rune");
             return ctx -> { };
         });
+        Rules.effect("rpgmod:travel", fields -> Trip.parse(null, fields));
         Rules.condition("rpgmod:requests_done", fields -> new Asked("requests", fields.whole("count", 1, 100)));
         Rules.condition("rpgmod:request_taken", fields -> new Asked("taken", 1));
         Rules.condition("rpgmod:waypoint_found", fields -> new Asked("waypoint " + fields.text("waypoint"), 1));
@@ -91,7 +92,7 @@ class QuestTest {
                     case Quest.Target.Escort(String id) -> assertTrue(Files.exists(RESOURCES.resolve("data/rpgmod/escorts/" + id + ".json")), file + " points to unknown escort " + id);
                     case Quest.Target.Npc npc -> { }
                 }
-                stage.traces().ifPresent(from -> assertTrue(layout.contains("\"id\": \"" + from.id() + "\""), file + " has traces beside unknown road " + from.id()));
+                stage.traces().ifPresent(from -> assertTrue(layout.contains("\"id\": \"" + from.turns().id() + "\""), file + " has traces beside unknown road " + from.turns().id()));
                 for (String field : List.of("place", "region")) {
                     String value = stage.match().get(field);
                     if (value != null) assertTrue(layout.contains("\"" + value + "\""), file + " waits for unknown " + value);
@@ -114,9 +115,9 @@ class QuestTest {
         Quest.Stage stage = quest("\"event\": \"rpgmod:mob_killed\", \"match\": {\"mob\": \"a\"}, \"again\": \"x\", "
                 + "\"effects\": [{\"type\": \"rpgmod:unlock\", \"unlock\": \"u\"}]").stages().getFirst();
         assertEquals("x", stage.again().orElseThrow());
-        String ride = "\"event\": \"rpgmod:escorted\", \"match\": {\"escort\": \"a\"}, \"again\": \"x\", \"traces\": {\"trail\": \"b\", \"at\": 7}";
+        String ride = "\"event\": \"rpgmod:escorted\", \"match\": {\"escort\": \"a\"}, \"again\": \"x\", \"traces\": {\"trail\": \"b\", \"from\": 9, \"at\": 7}";
         assertEquals("x", quest(ride).stages().getFirst().again().orElseThrow());
-        assertEquals(new Quest.Target.Trail("b", 7), quest(ride).stages().getFirst().traces().orElseThrow());
+        assertEquals(new Quest.Traces(new Quest.Target.Trail("b", 9), new Quest.Target.Trail("b", 7)), quest(ride).stages().getFirst().traces().orElseThrow());
         assertEquals(1, stage.effects().size());
     }
 

@@ -21,8 +21,12 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -30,7 +34,9 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The smithing rules (decision 0021), server only. The window, the smith and the commands all go through
@@ -66,6 +72,9 @@ public final class Smithing implements WeaponLookup {
             return Component.translatable("message.rpgmod.smith." + key());
         }
     }
+
+    /** The color of the stone that cracks it. */
+    private static final DustParticleOptions VIOLET = new DustParticleOptions(0xB05CFF, 1.4F);
 
     private final DataFolder<SmithingTrack> tracks = DataFolders.register("smithing",
             (id, json) -> SmithingTrack.parse(json), Smithing::check);
@@ -217,7 +226,17 @@ public final class Smithing implements WeaponLookup {
         if (weapon.cracked() || trackOf(player).isEmpty()) return;
         set(player, new WeaponState(weapon.tier(), weapon.level(), true));
         Notices.large(player, Notice.Look.DANGER, 80, Component.translatable("message.rpgmod.smith.cracks"), Component.translatable("message.rpgmod.smith.cracks.below"));
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ITEM_BREAK.value(), SoundSource.PLAYERS, 1, 0.6F);
+        ServerLevel level = player.level();
+        // Loud enough to be told from the fight it happens in (decision 0079).
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.7F, 1.5F);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.4F, 0.6F);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.6F, 0.7F);
+        // Where the blade is held up in front of them.
+        Vec3 blade = player.getEyePosition().add(player.getLookAngle().scale(1.3)).add(Vec3.directionFromRotation(0, player.getYRot() + 90).scale(0.45)).add(0, -0.25, 0);
+        weapon(player).ifPresent(item -> level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, ItemStackTemplate.fromNonEmptyStack(item)),
+                blade.x, blade.y, blade.z, 24, 0.12, 0.25, 0.12, 0.12));
+        level.sendParticles(VIOLET, blade.x, blade.y, blade.z, 40, 0.25, 0.4, 0.25, 0);
+        level.sendParticles(ParticleTypes.CRIT, blade.x, blade.y, blade.z, 24, 0.1, 0.2, 0.1, 0.5);
     }
 
     /** Sets what the weapon has come to without paying. */

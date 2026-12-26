@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.resources.Identifier;
@@ -42,6 +43,9 @@ final class SkillCast {
     private final Set<String> struck = new HashSet<>();
     /** Whether all parts together are one blow, which hits nobody twice. */
     private final boolean single;
+    /** The parts from this one on need somebody to be hit by the time they begin, and whether nobody was. */
+    private final int needHit;
+    private boolean missed;
     private final Map<Integer, Flight> flights = new HashMap<>();
     private int tick;
 
@@ -50,19 +54,20 @@ final class SkillCast {
     }
 
     SkillCast(Skill skill, double attack, Burns burns) {
-        this(skill.parts(), attack, burns, false);
+        this(skill.parts(), skill.parts().size(), attack, burns, false);
     }
 
-    private SkillCast(List<SkillPart> parts, double attack, Burns burns, boolean single) {
+    private SkillCast(List<SkillPart> parts, int needHit, double attack, Burns burns, boolean single) {
         this.parts = List.copyOf(parts);
+        this.needHit = needHit;
         this.attack = attack;
         this.burns = burns;
         this.single = single;
     }
 
-    /** All of it is one blow with the sword, which has already hit these. */
-    static SkillCast blow(List<SkillPart> parts, double attack, Burns burns, Collection<UUID> hit) {
-        SkillCast cast = new SkillCast(parts, attack, burns, true);
+    /** All of it is one blow with the sword, which has already hit these. {@code onceHit} only happens if it hits anybody. */
+    static SkillCast blow(List<SkillPart> always, List<SkillPart> onceHit, double attack, Burns burns, Collection<UUID> hit) {
+        SkillCast cast = new SkillCast(Stream.concat(always.stream(), onceHit.stream()).toList(), always.size(), attack, burns, true);
         hit.forEach(id -> cast.strikes(0, id));
         return cast;
     }
@@ -85,6 +90,8 @@ final class SkillCast {
                 if (since == part.ticks() && part instanceof SkillPart.Dash) land(player);
                 continue;
             }
+            if (i >= needHit && since == 0) missed = struck.isEmpty();
+            if (i >= needHit && missed) continue;
             switch (part) {
                 case SkillPart.Dash dash -> dash(player, dash);
                 case SkillPart.Strike strike -> strike(player, strike, i);

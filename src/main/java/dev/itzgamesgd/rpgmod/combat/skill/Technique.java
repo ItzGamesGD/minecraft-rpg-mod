@@ -12,11 +12,13 @@ import java.util.List;
  *
  * <pre>{@code
  * { "on": "third_strike", "parts": [ ... ] }              // the parts of a skill, with every third strike
+ * { "on": "third_hit", "parts": [ ... ] }                 // the same, but only if that strike has hit somebody (decision 0079)
  * { "on": "nearly_dead", "below": 0.1, "damage": 3 }      // a blow at an enemy with so little health left
  * }</pre>
  */
 sealed interface Technique {
-    record ThirdStrike(List<SkillPart> parts) implements Technique {
+    /** @param hits whether it needs somebody to be hit */
+    record ThirdStrike(List<SkillPart> parts, boolean hits) implements Technique {
         public ThirdStrike {
             parts = List.copyOf(parts);
         }
@@ -33,14 +35,14 @@ sealed interface Technique {
         Fields fields = Fields.of(json, "technique");
         String on = fields.text("on");
         Technique technique = switch (on) {
-            case "third_strike" -> {
+            case "third_strike", "third_hit" -> {
                 List<SkillPart> parts = new ArrayList<>();
                 for (JsonElement part : fields.list("parts")) parts.add(SkillPart.parse(Fields.of(part, fields.at("parts") + "[" + parts.size() + "]")));
                 if (parts.stream().anyMatch(SkillPart.Dash.class::isInstance)) throw new IllegalArgumentException(fields.at("parts") + " must not move the player");
-                yield new ThirdStrike(parts);
+                yield new ThirdStrike(parts, on.equals("third_hit"));
             }
             case "nearly_dead" -> new NearlyDead(fields.number("below", 0.01, 1), fields.number("damage", 1, 100));
-            default -> throw new IllegalArgumentException(fields.at("on") + " must be third_strike or nearly_dead, not " + on);
+            default -> throw new IllegalArgumentException(fields.at("on") + " must be third_strike, third_hit or nearly_dead, not " + on);
         };
         fields.end();
         return technique;
