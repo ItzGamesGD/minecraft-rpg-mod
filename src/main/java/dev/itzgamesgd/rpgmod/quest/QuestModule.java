@@ -7,6 +7,7 @@ import dev.itzgamesgd.rpgmod.core.NpcLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
+import dev.itzgamesgd.rpgmod.core.StartLookup;
 import dev.itzgamesgd.rpgmod.core.StoryLookup;
 import dev.itzgamesgd.rpgmod.core.TrailLookup;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
@@ -25,7 +26,7 @@ public final class QuestModule implements RpgModule {
         PlaceLookup places = services.require(PlaceLookup.class);
         Rules.effect("rpgmod:travel", fields -> Trip.parse(places, fields));
         quests = new Quests(places, services.require(TrailLookup.class), services.require(NpcLookup.class), services.require(DungeonLookup.class),
-                services.require(EscortLookup.class), () -> services.find(HuntLookup.class));
+                services.require(EscortLookup.class), () -> services.find(HuntLookup.class), () -> services.find(StartLookup.class));
         quests.install();
         services.register(StoryLookup.class, quests);
         Rules.condition("rpgmod:quest_finished", fields -> new QuestFinished(fields.text("quest")));

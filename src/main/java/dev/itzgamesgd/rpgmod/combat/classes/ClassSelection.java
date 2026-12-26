@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.combat.classes;
 
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
+import dev.itzgamesgd.rpgmod.core.StartLookup;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
@@ -32,7 +33,7 @@ import org.slf4j.LoggerFactory;
  * joining, picks, and gets the class kit. The screen (decision 0027) only asks; the server decides. It comes back until
  * a class is picked.
  */
-public final class ClassSelection {
+public final class ClassSelection implements StartLookup {
     /** The screen's one action. Its argument is the class id. */
     public static final String CHOOSE = "choose";
     /** Ticks after the player appears before the screen opens, so it does not open over the loading screen. */
@@ -142,6 +143,15 @@ public final class ClassSelection {
                     Component.translatable("message.rpgmod.status.hint", Component.keybind("key.rpgmod.status")));
         }
         return result;
+    }
+
+    @Override
+    public void startOver(ServerPlayer player) {
+        MinecraftServer server = player.level().getServer();
+        String classId = choice.classOf(server, player.getUUID()).orElseGet(() -> choice.roster().classes().stream().filter(ClassDefinition::selectable).findFirst().orElseThrow().id());
+        PlayerProfiles.of(server).reset(player.getUUID());
+        player.getInventory().clearContent();
+        give(player, choice.choose(server, player.getUUID(), classId).kit());
     }
 
     Component name(String classId) {

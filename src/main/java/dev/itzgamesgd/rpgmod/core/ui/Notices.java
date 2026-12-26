@@ -1,8 +1,11 @@
 package dev.itzgamesgd.rpgmod.core.ui;
 
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -14,7 +17,25 @@ import net.minecraft.util.Mth;
 public final class Notices {
     private static final HudType<Notice> TYPE = RpgHuds.register(RpgIds.id("notice"), Notice.CODEC);
 
+    /** Whom nothing is told now. */
+    private static final Set<UUID> QUIET = new HashSet<>();
+
     private Notices() {
+    }
+
+    /** Does this without telling the player of any of it, for what they skip (decision 0080). Server thread only. */
+    public static void quietly(ServerPlayer player, Runnable what) {
+        boolean outer = QUIET.add(player.getUUID());
+        try {
+            what.run();
+        } finally {
+            if (outer) QUIET.remove(player.getUUID());
+        }
+    }
+
+    /** Whether the player is not to be told of anything now. What sounds with a notice is left out as well. */
+    public static boolean quiet(ServerPlayer player) {
+        return QUIET.contains(player.getUUID());
     }
 
     /** For the client, to say how it is drawn. */
@@ -35,6 +56,6 @@ public final class Notices {
     }
 
     private static void send(ServerPlayer player, Notice notice) {
-        RpgHuds.show(player, TYPE, Optional.of(notice));
+        if (!quiet(player)) RpgHuds.show(player, TYPE, Optional.of(notice));
     }
 }

@@ -141,7 +141,7 @@ public final class Waypoints {
         } else if (found.size() == 2) {
             Notices.card(player, Notice.Look.LESSON, Component.translatable("message.rpgmod.waypoint.lesson"), Component.translatable("message.rpgmod.waypoint.lesson.use"));
         }
-        player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.7F, 1.4F);
+        if (!Notices.quiet(player)) player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.7F, 1.4F);
         return true;
     }
 

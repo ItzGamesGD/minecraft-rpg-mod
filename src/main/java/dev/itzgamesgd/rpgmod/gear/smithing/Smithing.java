@@ -12,6 +12,7 @@ import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -85,6 +86,10 @@ public final class Smithing implements WeaponLookup {
     public Smithing(Function<ServerPlayer, Optional<Identifier>> looks) {
         this.looks = looks;
         Rules.effect("rpgmod:crack_weapon", fields -> ctx -> crack(ctx.player()));
+        Rules.effect("rpgmod:reach_weapon", fields -> {
+            int tier = fields.whole("tier", 0, 100), level = fields.whole("level", 0, 100);
+            return ctx -> reach(ctx.player(), tier, level);
+        });
         Rules.condition("rpgmod:weapon_at_least", fields -> new WeaponAtLeast(this, fields.whole("tier", 0, 100), fields.whole("level", 0, 100)));
     }
 
@@ -220,11 +225,39 @@ public final class Smithing implements WeaponLookup {
         });
     }
 
+    /** Smiths the weapon up to there step by step, for whatever of the price the player has: who skips a part of the story has not hunted for it (decision 0080). */
+    void reach(ServerPlayer player, int tier, int level) {
+        SmithingTrack track = trackOf(player).orElse(null);
+        while (track != null) {
+            WeaponState weapon = state(player);
+            SmithingTrack.Tier at = track.tier(weapon);
+            boolean through = weapon.tier() < tier;
+            if (!through && (weapon.tier() > tier || weapon.level() >= level)) return;
+            if (weapon.level() < at.maxLevel()) {
+                payWhatThereIs(player, at.next(weapon.level()).cost(), new WeaponState(weapon.tier(), weapon.level() + 1, false),
+                        weapon.level() + 1 == at.maxLevel() ? Optional.of(MAX_UNLOCK) : Optional.empty());
+            } else if (through && at.breakthrough().isPresent()) {
+                payWhatThereIs(player, at.breakthrough().get().cost(), new WeaponState(weapon.tier() + 1, 0, false), Optional.empty());
+            } else {
+                return;
+            }
+        }
+    }
+
+    private void payWhatThereIs(ServerPlayer player, SmithingTrack.Cost cost, WeaponState raised, Optional<String> unlock) {
+        PlayerProfile profile = profile(player);
+        Map<String, Integer> money = new HashMap<>(), materials = new HashMap<>();
+        cost.money().forEach((id, amount) -> money.put(id, Math.min(amount, profile.money(id))));
+        cost.materials().forEach((id, count) -> materials.put(id, Math.min(count, Materials.count(player, id))));
+        pay(player, new SmithingTrack.Cost(money, materials), raised, unlock);
+    }
+
     /** What the forest story does to the weapon, seen and heard (decision 0058). The next smithing mends it. */
     private void crack(ServerPlayer player) {
         WeaponState weapon = state(player);
         if (weapon.cracked() || trackOf(player).isEmpty()) return;
         set(player, new WeaponState(weapon.tier(), weapon.level(), true));
+        if (Notices.quiet(player)) return;
         Notices.large(player, Notice.Look.DANGER, 80, Component.translatable("message.rpgmod.smith.cracks"), Component.translatable("message.rpgmod.smith.cracks.below"));
         ServerLevel level = player.level();
         // Loud enough to be told from the fight it happens in (decision 0079).

@@ -9,6 +9,7 @@ import dev.itzgamesgd.rpgmod.core.HuntLookup;
 import dev.itzgamesgd.rpgmod.core.NpcLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.StartLookup;
 import dev.itzgamesgd.rpgmod.core.StoryLookup;
 import dev.itzgamesgd.rpgmod.core.TrailLookup;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
@@ -30,6 +31,7 @@ import dev.itzgamesgd.rpgmod.core.interact.Talks;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.core.rule.Effect;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import dev.itzgamesgd.rpgmod.core.ui.HudType;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
@@ -102,6 +104,7 @@ public final class Quests implements StoryLookup {
     private final Requests requests = new Requests(this::show);
     private final Finds finds;
     private final Traces traces = new Traces();
+    private final StoryMenu menu;
     private final HudType<ObjectiveView> hud = RpgHuds.register(RpgIds.id("objective"), ObjectiveView.CODEC);
     /** What each player's screen shows now. */
     private final Map<UUID, Optional<ObjectiveView>> shown = new HashMap<>();
@@ -112,7 +115,7 @@ public final class Quests implements StoryLookup {
     /** Who is about to leave with somebody, and at which tick it is dark. */
     private final Map<UUID, Integer> leaving = new HashMap<>();
 
-    Quests(PlaceLookup places, TrailLookup trails, NpcLookup npcs, DungeonLookup dungeons, EscortLookup escorts, Supplier<Optional<HuntLookup>> hunts) {
+    Quests(PlaceLookup places, TrailLookup trails, NpcLookup npcs, DungeonLookup dungeons, EscortLookup escorts, Supplier<Optional<HuntLookup>> hunts, Supplier<Optional<StartLookup>> start) {
         this.places = places;
         this.trails = trails;
         this.npcs = npcs;
@@ -120,6 +123,7 @@ public final class Quests implements StoryLookup {
         this.escorts = escorts;
         this.hunts = hunts;
         finds = new Finds(places, this::searched);
+        menu = new StoryMenu(this, places, start);
     }
 
     void install() {
@@ -165,7 +169,10 @@ public final class Quests implements StoryLookup {
             coming.clear();
             traces.clear();
         });
-        CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> register(dispatcher));
+        CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> {
+            register(dispatcher);
+            menu.register(dispatcher);
+        });
     }
 
     private static void check(SortedMap<Identifier, Quest> files, Consumer<String> problem) {
@@ -235,7 +242,11 @@ public final class Quests implements StoryLookup {
 
     /** The first quest the player has not finished and their stage of it, or empty when all are finished. */
     public Optional<Current> current(ServerPlayer player) {
-        Map<String, Progress> all = profiles(player).get(player.getUUID()).section(Progress.SECTION);
+        return current(profiles(player).get(player.getUUID()));
+    }
+
+    Optional<Current> current(PlayerProfile profile) {
+        Map<String, Progress> all = profile.section(Progress.SECTION);
         return quests.all().entrySet().stream()
                 .filter(e -> !all.getOrDefault(e.getKey().getPath(), Progress.NONE).finished())
                 .min(Comparator.comparingInt(e -> e.getValue().order()))
@@ -245,6 +256,24 @@ public final class Quests implements StoryLookup {
                     int index = Math.min(at.stage(), e.getValue().stages().size() - 1);
                     return new Current(e.getKey(), index, e.getValue().stages().get(index), at.count(), at.tried());
                 });
+    }
+
+    /** Every quest file by its id. */
+    Map<Identifier, Quest> files() {
+        return quests.all();
+    }
+
+    /** The same in the order they are played. */
+    List<Map.Entry<Identifier, Quest>> inOrder() {
+        return quests.all().entrySet().stream().sorted(Comparator.comparingInt(file -> file.getValue().order())).toList();
+    }
+
+    Finds finds() {
+        return finds;
+    }
+
+    public StoryMenu menu() {
+        return menu;
     }
 
     /** The line the player's screen shows for their stage, without the way there. */
@@ -316,14 +345,18 @@ public final class Quests implements StoryLookup {
         return profile.withSection(Progress.SECTION, Map.copyOf(all));
     }
 
-    /** Ends the stage, and with the last one the quest. */
     private void complete(ServerPlayer player, Current now) {
+        end(player, now, effect -> true);
+    }
+
+    /** Ends the stage, and with the last one the quest. Of its effects only these happen. */
+    void end(ServerPlayer player, Current now, Predicate<Effect> happens) {
         Quest quest = quests.get(now.quest()).orElseThrow();
         boolean last = now.index() + 1 >= quest.stages().size();
         // Marked first, so that whatever the effects set off cannot give them a second time.
         profiles(player).update(player.getUUID(), p -> with(p, now.quest(), new Progress(now.index() + 1, 0, last, false)));
         // A card waits until the conversation is closed, in which most of it is handed over.
-        Rules.apply(now.stage().effects(), player).ifPresent(gained -> Notices.card(player, Notice.Look.DONE, Component.translatable("message.rpgmod.quest.gained"), gained));
+        Rules.apply(now.stage().effects().stream().filter(happens).toList(), player).ifPresent(gained -> Notices.card(player, Notice.Look.DONE, Component.translatable("message.rpgmod.quest.gained"), gained));
         if (last) finish(player, quest);
         else sound(player, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8F);
         show(player);
@@ -337,6 +370,7 @@ public final class Quests implements StoryLookup {
     }
 
     private static void sound(ServerPlayer player, SoundEvent sound, float pitch) {
+        if (Notices.quiet(player)) return;
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, 0.6F, pitch);
     }
 
@@ -514,7 +548,7 @@ public final class Quests implements StoryLookup {
         return Math.hypot(a.getX() - b.getX(), a.getZ() - b.getZ());
     }
 
-    private Optional<BlockPos> column(ServerPlayer player, Quest.Target target) {
+    Optional<BlockPos> column(ServerPlayer player, Quest.Target target) {
         MinecraftServer server = player.level().getServer();
         return switch (target) {
             case Quest.Target.Place(String id) -> places.anchor(server, id).map(at -> at.column(0, 0));

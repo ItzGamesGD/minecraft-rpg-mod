@@ -81,6 +81,12 @@ public final class RpgWorld implements RegionLookup, PlaceLookup, TrailLookup {
     }
 
     @Override
+    public Optional<BlockPos> entrance(MinecraftServer server, String placeId) {
+        return layout(server).flatMap(layout -> layout.places().stream().filter(p -> p.id().equals(placeId)).findFirst())
+                .flatMap(slot -> anchor(server, placeId).map(at -> at.column(0, (int) (0.9 * slot.radius()))));
+    }
+
+    @Override
     public Optional<BlockPos> column(MinecraftServer server, String trailId, int at, int side) {
         return layout(server).flatMap(layout -> column(layout, trailId, at, side));
     }

@@ -51,6 +51,11 @@ final class CoreRules {
         }
 
         @Override
+        public void fulfil(ServerPlayer player) {
+            conditions.forEach(c -> c.fulfil(player));
+        }
+
+        @Override
         public void check(Consumer<String> problem) {
             conditions.forEach(c -> c.check(problem));
         }
@@ -84,6 +89,11 @@ final class CoreRules {
         @Override
         public boolean test(ServerPlayer player) {
             return profiles(player).get(player.getUUID()).unlocks().contains(unlock);
+        }
+
+        @Override
+        public void fulfil(ServerPlayer player) {
+            profiles(player).update(player.getUUID(), p -> p.withUnlock(unlock));
         }
     }
 

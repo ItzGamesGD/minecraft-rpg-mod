@@ -28,6 +28,7 @@ public final class WaypointModule implements RpgModule {
         // Combat starts later than this.
         Waypoints network = new Waypoints(services.require(PlaceLookup.class), () -> services.find(CombatLookup.class));
         waypoints = network;
+        Rules.effect("rpgmod:find_waypoint", fields -> FindWaypoint.parse(network, fields));
         Rules.condition("rpgmod:waypoint_found", fields -> new WaypointFound(network, fields.text("waypoint")));
         ServerTickEvents.END_SERVER_TICK.register(network::tick);
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> network.register(dispatcher));
