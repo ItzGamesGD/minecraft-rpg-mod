@@ -4,7 +4,7 @@
 - 상태: 확정
 
 ## 결정
-현서님 요청(2026-12-22, "기존 repo에서 끌어올 수 있으면 그게 좋을 것 같은데")에 따라 MoreMinecrafts-Beta(main @ 953d85a)에서 다음을 가져와 이 프로젝트에 맞게 고친다.
+제작자 요청(2026-12-22, "기존 repo에서 끌어올 수 있으면 그게 좋을 것 같은데")에 따라 MoreMinecrafts-Beta(main @ 953d85a)에서 다음을 가져와 이 프로젝트에 맞게 고친다.
 
 - `LICENSE`: MoreMinecrafts와 같은 MIT (Copyright (c) 2026 ItzGamesGD). `fabric.mod.json`의 `license`도 `MIT`.
 - `AGENTS.md`: MoreMinecrafts의 에이전트 규칙(WHAT=사람, HOW=에이전트, STOP & ASK, 수리 3회 제한, 완료 보고 형식)을 그대로 쓰고, 권한 문서 경로와 이 repo 전용 규칙(§10)만 바꾼다.
