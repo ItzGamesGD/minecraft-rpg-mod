@@ -127,7 +127,7 @@ public final class RuneScreen extends RpgScreen<RunesView> {
         RpgStyle.slot(graphics, x, y, ItemStack.EMPTY);
         RpgStyle.sprite(graphics, rune.icon(), x + 4, y + 4, 16, 16);
         if (rune == shown || inside(mouseX, mouseY, x, y)) graphics.outline(x, y, RpgStyle.SLOT, RpgStyle.SLOT, rune == shown ? RpgStyle.ACCENT : RpgStyle.TEXT_QUIET);
-        if (rune.worn()) graphics.text(font, "E", x + 3, y + 3, RpgStyle.ENOUGH);
+        if (rune.worn()) graphics.text(font, "✔", x + 3, y + 3, RpgStyle.ENOUGH);
         String count = rune.count() > 1 ? Integer.toString(rune.count()) : "";
         graphics.text(font, count, x + RpgStyle.SLOT - 2 - font.width(count), y + RpgStyle.SLOT - 9, RpgStyle.TEXT);
     }

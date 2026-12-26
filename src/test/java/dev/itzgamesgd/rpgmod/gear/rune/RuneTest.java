@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -34,6 +35,32 @@ class RuneTest {
             }
             rune.classes().forEach((classId, each) -> assertFalse(each.skills().isEmpty(), file + " gives " + classId + " no skill"));
         }
+    }
+
+    /** The letters of decision 0076. The number in the data and the letter in the name are written apart, so they are held together here. */
+    @Test
+    void namesEndWithTheLetterOfTheirGrade() throws IOException {
+        for (String lang : List.of("ko_kr", "en_us")) {
+            JsonObject words = JsonParser.parseString(Files.readString(RESOURCES.resolve("assets/rpgmod/lang/" + lang + ".json"))).getAsJsonObject();
+            for (int grade = 1; grade <= 6; grade++) assertEquals("EDCBAS".substring(grade - 1, grade), words.get("grade.rpgmod." + grade).getAsString());
+            try (Stream<Path> runes = Files.list(RESOURCES.resolve("data/rpgmod/runes"))) {
+                for (Path file : runes.toList()) {
+                    JsonObject rune = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+                    endsWithGrade(words, rune.get("name").getAsString(), rune.get("grade").getAsInt());
+                }
+            }
+            try (Stream<Path> tracks = Files.list(RESOURCES.resolve("data/rpgmod/smithing"))) {
+                for (Path file : tracks.toList()) {
+                    var tiers = JsonParser.parseString(Files.readString(file)).getAsJsonObject().getAsJsonArray("tiers");
+                    for (int i = 0; i < tiers.size(); i++) endsWithGrade(words, tiers.get(i).getAsJsonObject().get("name").getAsString(), i + 1);
+                }
+            }
+        }
+    }
+
+    private static void endsWithGrade(JsonObject words, String name, int grade) {
+        String shown = words.get(name).getAsString();
+        assertTrue(shown.endsWith(" " + words.get("grade.rpgmod." + grade).getAsString()), name + " is grade " + grade + " but reads " + shown);
     }
 
     @Test
