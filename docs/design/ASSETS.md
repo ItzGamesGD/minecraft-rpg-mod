@@ -25,22 +25,22 @@
 | `rpgmod:icon/stat_*` | 스탯 아이콘 (`textures/gui/sprites/icon`) | 임시 | `tools/icons/build.py`가 그린 그림 | 체력, 공격, 방어, 마나, 체력과 마나 회복 (결정 0045) |
 | `rpgmod:royal_smith`, `city_guard`(마을 경비병도), `village_chief`, `village_farmer` | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 대장장이 (결정 0026), 수도 (결정 0029), 마을 (결정 0032) |
 | `rpgmod:young_man` | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 이장의 아들, 숲길의 청년 (결정 0057) |
-| `rpgmod:mossear_goblin`, `oliveear_goblin`, `coinpouch_goblin` | 몹 | 완성 | 현서님이 준 Blockbench 모델 (`tools/mobs/source`). 소리는 바닐라 피글린 | 숲, 고블린의 소굴 (결정 0028) |
+| `rpgmod:mossear_goblin`, `oliveear_goblin`, `coinpouch_goblin` | 몹 | 완성 | 제작자가 준 Blockbench 모델 (`tools/mobs/source`). 소리는 바닐라 피글린 | 숲, 고블린의 소굴 (결정 0028) |
 | `rpgmod:bandit` | 몹 | 임시 | 사람 몸 + `tools/skins/build.py`가 그린 스킨. 소리는 바닐라 변명자 | 산적 두목의 부하 (결정 0040) |
-| `rpgmod:goblin_leader` | 보스 | 임시 | 현서님이 준 올리브귀 고블린 모델에 `tools/mobs/build.py`가 색을 어둡게 하고 보랏빛 돌을 박은 것. 소리는 바닐라 피글린 | 숲길의 첫 보스 (결정 0058) |
-| `rpgmod:bandit_chief` | 보스 | 임시 | 사람 몸을 키운 모습 + `tools/skins/build.py`가 그린 스킨, 철 도끼. 소리는 바닐라 변명자. 3D 모델은 현서님이 맡기는 중 | 산적 두목 (결정 0038) |
+| `rpgmod:goblin_leader` | 보스 | 임시 | 제작자가 준 올리브귀 고블린 모델에 `tools/mobs/build.py`가 색을 어둡게 하고 보랏빛 돌을 박은 것. 소리는 바닐라 피글린 | 숲길의 첫 보스 (결정 0058) |
+| `rpgmod:bandit_chief` | 보스 | 임시 | 사람 몸을 키운 모습 + `tools/skins/build.py`가 그린 스킨, 철 도끼. 소리는 바닐라 변명자. 3D 모델은 제작자가 맡기는 중 | 산적 두목 (결정 0038) |
 | `rpgmod:health_potion` | 아이템 | 바닐라 대체 | 바닐라 물약 + 이름과 색 | 시작 장비, 상자, 이야기의 답례 (결정 0046, 0069) |
 | 단단한 강철 | 재료 아이템 | 임시 | 앵무조개 껍데기에 철 주괴 모델을 씌움(철 주괴를 그대로 쓰면 바닐라 도전 과제가 뜬다) | 강화 재료 (결정 0051) |
 | 웨이포인트 | 표시용 엔티티 | 임시 | 바닐라 블록(심층암, 석영, 금, 하늘색 유리, 바다 랜턴)을 줄이고 돌려서 씀 | 웨이포인트 (결정 0052) |
 | 환전상 | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 왕국의 환전상 (결정 0052) |
-| `rpgmod:stoneclad_goblin` | 몹 | 임시 | 현서님이 준 올리브귀 고블린 모델에 `tools/mobs/build.py`가 회색 돌판과 보랏빛 줄을 입힌 것. 소리는 바닐라 피글린 | 지하 유적의 돌 갑옷 고블린 (결정 0070) |
+| `rpgmod:stoneclad_goblin` | 몹 | 임시 | 제작자가 준 올리브귀 고블린 모델에 `tools/mobs/build.py`가 회색 돌판과 보랏빛 줄을 입힌 것. 소리는 바닐라 피글린 | 지하 유적의 돌 갑옷 고블린 (결정 0070) |
 | 순찰대장, 순찰대원 | 이야기의 사람 | 임시 | 기사와 수도 경비병의 스킨에 바닐라 무기와 방패 | 마을의 밤 (결정 0070) |
 | 상인 | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 수레를 모는 상인 (결정 0071) |
 | 상인의 수레 | 표시용 엔티티 | 임시 | 바닐라 블록(가문비나무, 통, 철, 자수정)을 줄이고 돌려서 쓰고, 바닐라 말이 끈다 | 끊긴 상인 길 (결정 0071) |
 | `rpgmod:bandit_deputy` | 몹 | 임시 | 사람 몸을 1.18배로 키움 + `tools/skins/build.py`가 그린 스킨, 철 도끼. 소리는 바닐라 변명자 | 산적 부두목 (결정 0071) |
 | `rpgmod:stone_mercenary` | 보스 | 임시 | 사람 몸을 1.22배로 키움 + `tools/skins/build.py`가 그린 스킨, 네더라이트 검. 돋아난 수정은 바닐라 자수정 군집 블록. 소리는 바닐라 변명자 | 돌에 물든 용병 (결정 0072) |
 | 두건을 쓴 사람 | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 돌을 사는 사람 (결정 0072) |
-| `rpgmod:stonetouched_goblin` | 몹 | 임시 | 현서님이 준 올리브귀 고블린 모델에 `tools/mobs/build.py`가 보랏빛 돌을 돋게 한 것. 소리는 바닐라 피글린 | 돌이 돋은 고블린 (결정 0072) |
+| `rpgmod:stonetouched_goblin` | 몹 | 임시 | 제작자가 준 올리브귀 고블린 모델에 `tools/mobs/build.py`가 보랏빛 돌을 돋게 한 것. 소리는 바닐라 피글린 | 돌이 돋은 고블린 (결정 0072) |
 | 보랏빛 수정 | 재료 | 바닐라 대체 | 바닐라 자수정 조각 | 돌파 재료 (결정 0072) |
 | `trading_stones` | 구조물 | 임시 | `tools/structures/rpg/grounds.py`가 만든 구조물 (바닐라 블록) | 거석의 원 (결정 0072) |
 | `bandit_hideout` | 구조물 | 임시 | `tools/structures/rpg/grounds.py`가 만든 구조물 (바닐라 블록) | 산적의 은신처 (결정 0071) |
