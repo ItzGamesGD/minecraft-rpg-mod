@@ -25,6 +25,8 @@ class RulesTest {
     private static final String NO = "{\"type\": \"test:no\"}";
     /** Given by code and not by a file: the smithy's two. */
     private static final Set<String> GIVEN_BY_CODE = Set.of("shared_moves", "weapon_smithed", "weapon_max");
+    /** What waits for a story that is not written: the regions of decision 0078. */
+    private static final Set<String> NOT_GIVEN_YET = Set.of("outer_regions_open");
 
     @BeforeAll
     static void parts() {
@@ -88,6 +90,10 @@ class RulesTest {
             for (Path file : files.filter(f -> f.toString().endsWith(".json")).toList()) collect(json(Files.readString(file)), asked, given, messages);
         }
         assertFalse(asked.isEmpty());
+        for (String later : NOT_GIVEN_YET) {
+            assertFalse(given.contains(later), later + " is given now, so it no longer belongs in this list");
+            assertTrue(asked.remove(later), later + " is not asked for any more");
+        }
         assertTrue(given.containsAll(asked), asked + " are asked for, only " + given + " are given");
         for (String lang : List.of("ko_kr", "en_us")) {
             String words = Files.readString(Path.of("src/main/resources/assets/rpgmod/lang/" + lang + ".json"));

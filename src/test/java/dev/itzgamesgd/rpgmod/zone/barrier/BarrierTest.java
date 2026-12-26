@@ -5,14 +5,17 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /** Decision 0039: where a barrier's wall stands, who it keeps out and where someone past it goes. */
@@ -41,6 +44,33 @@ class BarrierTest {
         }
     }
 
+    /** Nothing the game sends people to may lie behind the wall (decision 0078). Whoever puts a story there opens the region first. */
+    @Test
+    void nothingToDoLiesInAClosedRegion() throws IOException {
+        List<String> closed = Barrier.parse(file()).regions();
+        Path data = RESOURCES.resolve("data/rpgmod");
+        Set<String> places = new HashSet<>();
+        JsonParser.parseString(Files.readString(data.resolve("worldgen/world_preset/rpg.json"))).getAsJsonObject().getAsJsonObject("dimensions").getAsJsonObject("minecraft:overworld")
+                .getAsJsonObject("generator").getAsJsonObject("biome_source").getAsJsonObject("layout").getAsJsonArray("places").forEach(place -> {
+                    if (closed.contains(place.getAsJsonObject().get("region").getAsString())) places.add(place.getAsJsonObject().get("id").getAsString());
+                });
+        assertFalse(places.isEmpty());
+        try (Stream<Path> files = Files.walk(data)) {
+            for (Path file : files.filter(f -> f.toString().endsWith(".json") && !data.relativize(f).startsWith("worldgen")).toList()) {
+                Set<String> named = new HashSet<>();
+                words(JsonParser.parseString(Files.readString(file)), named);
+                named.retainAll(places);
+                assertEquals(Set.of(), named, file.toString());
+            }
+        }
+    }
+
+    private static void words(JsonElement json, Set<String> all) {
+        if (json.isJsonObject()) json.getAsJsonObject().asMap().values().forEach(value -> words(value, all));
+        else if (json.isJsonArray()) json.getAsJsonArray().forEach(value -> words(value, all));
+        else if (json.isJsonPrimitive()) all.add(json.getAsString());
+    }
+
     @Test
     void brokenFilesAreRefused() {
         for (String field : List.of("regions", "open_when", "message")) {
@@ -52,7 +82,7 @@ class BarrierTest {
         json.add("regions", JsonParser.parseString("[]"));
         assertThrows(IllegalArgumentException.class, () -> Barrier.parse(json));
         JsonObject bad = file();
-        bad.addProperty("open_when", "bandit_chief_down");
+        bad.addProperty("open_when", "outer_regions_open");
         assertThrows(IllegalArgumentException.class, () -> Barrier.parse(bad));
     }
 
