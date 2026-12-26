@@ -17,7 +17,8 @@ import net.minecraft.network.chat.Component;
 
 /** The keys of dodge, parry, the skills and the status window. They only tell the server that they were pressed, and which way the player walks. */
 public final class MoveKeys {
-    private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(RpgIds.id("moves"));
+    /** All keys of the mod stand together in the options. */
+    public static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(RpgIds.id("moves"));
     private static final KeyMapping DODGE = new KeyMapping("key.rpgmod.dodge", InputConstants.KEY_LALT, CATEGORY);
     private static final KeyMapping PARRY = new KeyMapping("key.rpgmod.parry", InputConstants.KEY_R, CATEGORY);
     private static final KeyMapping STATUS = new KeyMapping("key.rpgmod.status", InputConstants.KEY_K, CATEGORY);

@@ -1,6 +1,8 @@
 package dev.itzgamesgd.rpgmod.gametest.ui;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.itzgamesgd.rpgmod.client.gear.RuneEquipScreen;
+import dev.itzgamesgd.rpgmod.client.gear.RuneScreen;
 import dev.itzgamesgd.rpgmod.client.ui.RpgButton;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
@@ -14,6 +16,15 @@ public final class ScreenClicks {
         context.waitTicks(2);
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
         context.waitTicks(2);
+    }
+
+    /** A place in a rune window. */
+    public static void rune(ClientGameTestContext context, String id) {
+        press(context, context.computeOnClient(c -> {
+            int[] at = c.gui.screen() instanceof RuneEquipScreen equip ? equip.middleOf(id) : ((RuneScreen) c.gui.screen()).middleOf(id);
+            double scale = c.getWindow().getGuiScale();
+            return new double[] {at[0] * scale, at[1] * scale};
+        }));
     }
 
     /** Moves the real cursor onto the button and clicks; the test API's own button click knows only vanilla buttons. */

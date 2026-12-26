@@ -20,11 +20,14 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /** Decision 0050: what wearing, merging and finding a rune does, and what fire and lightning do to enemies. */
 public final class RuneGameTests {
@@ -90,6 +93,23 @@ public final class RuneGameTests {
         ctx.assertTrue(skills(player).getFirst().equals("skill.rpgmod.fire_2_dash") && look(player).equals("rpgmod:swordsman_sword_fire_2"), "the other takes its place");
         runes.wear(player, "fire_2");
         ctx.assertTrue(skills(player).equals(own) && look(player).equals(plain), "without one all is as before, looks like " + look(player));
+        leave(ctx, player);
+    }
+
+    /** Decision 0076: the window that puts a rune on is for the weapon in the hand. */
+    @GameTest
+    public void theEquipWindowShowsTheWeaponInTheHand(GameTestHelper ctx) {
+        ServerPlayer player = swordsman(ctx);
+        Runes runes = GearModule.runes();
+        runes.give(player, "fire_1");
+        RunesView held = runes.window().equippingView(player, Optional.empty());
+        ctx.assertTrue(held.weapon().isPresent() && ItemStack.matches(held.weapon().get(), player.getMainHandItem()), "the weapon in the hand, shows " + held.weapon());
+        ctx.assertTrue(held.runes().size() == 1 && held.runes().getFirst().look().orElseThrow().toString().equals("rpgmod:swordsman_sword_fire_1"), "and what it would look like, shows " + held.runes());
+        ItemStack weapon = player.getMainHandItem();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD));
+        player.getInventory().setItem(20, weapon);
+        ctx.assertTrue(GearModule.smithing().held(player).isEmpty() && GearModule.smithing().weapon(player).isPresent(), "a weapon in the bag is not in the hand");
+        ctx.assertTrue(runes.window().equippingView(player, Optional.empty()).weapon().isEmpty(), "so there is none to put a rune on");
         leave(ctx, player);
     }
 

@@ -5,26 +5,30 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
 
 /**
- * What the rune window shows, filled in by the server.
+ * What the rune windows show, filled in by the server.
  *
  * @param runes every kind the player has, the higher grades of each after the lower
  * @param note  translation key of why the last press did nothing
+ * @param weapon the weapon in the hand as it is now, in the window that puts a rune on it
  */
-public record RunesView(List<Entry> runes, Optional<String> note) {
+public record RunesView(List<Entry> runes, Optional<String> note, Optional<ItemStack> weapon) {
     /**
      * @param name     translation key
+     * @param look     the item model the weapon takes on with it; empty if it is for another class
      * @param count    the worn one counted
      * @param why      translation key of why it cannot be worn; empty if it can
      * @param merges   whether two of it could be merged now, however many there are
      * @param into     translation key of what two of it become; empty for the highest grade
      */
-    public record Entry(String id, String name, Identifier icon, int grade, int count, boolean worn, Optional<String> why, Optional<String> into, boolean merges, List<SkillNow> skills) {
+    public record Entry(String id, String name, Identifier icon, Optional<Identifier> look, int grade, int count, boolean worn, Optional<String> why, Optional<String> into, boolean merges, List<SkillNow> skills) {
         static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("id").forGetter(Entry::id),
                 Codec.STRING.fieldOf("name").forGetter(Entry::name),
                 Identifier.CODEC.fieldOf("icon").forGetter(Entry::icon),
+                Identifier.CODEC.optionalFieldOf("look").forGetter(Entry::look),
                 Codec.INT.fieldOf("grade").forGetter(Entry::grade),
                 Codec.INT.fieldOf("count").forGetter(Entry::count),
                 Codec.BOOL.fieldOf("worn").forGetter(Entry::worn),
@@ -50,7 +54,8 @@ public record RunesView(List<Entry> runes, Optional<String> note) {
 
     public static final Codec<RunesView> CODEC = RecordCodecBuilder.create(i -> i.group(
             Entry.CODEC.listOf().fieldOf("runes").forGetter(RunesView::runes),
-            Codec.STRING.optionalFieldOf("note").forGetter(RunesView::note)).apply(i, RunesView::new));
+            Codec.STRING.optionalFieldOf("note").forGetter(RunesView::note),
+            ItemStack.CODEC.optionalFieldOf("weapon").forGetter(RunesView::weapon)).apply(i, RunesView::new));
 
     public RunesView {
         runes = List.copyOf(runes);

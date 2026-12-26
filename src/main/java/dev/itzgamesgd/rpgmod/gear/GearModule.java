@@ -35,7 +35,7 @@ public final class GearModule implements RpgModule {
     @Override
     public void initialize(RpgServices services) {
         // Each asks the other, and only once a player is there.
-        Runes owned = new Runes(services.require(CombatLookup.class), player -> smithing.runeGrade(player));
+        Runes owned = new Runes(services.require(CombatLookup.class), player -> smithing.runeGrade(player), player -> smithing.held(player));
         services.register(RuneLookup.class, owned);
         Smithing rules = new Smithing(player -> owned.worn(player).map(Rune.ForClass::weapon));
         owned.whenChanged(rules::showOnItems);

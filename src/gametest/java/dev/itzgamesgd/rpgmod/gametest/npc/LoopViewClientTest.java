@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.gametest.npc;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.itzgamesgd.rpgmod.client.combat.status.StatusScreen;
+import dev.itzgamesgd.rpgmod.client.gear.RuneEquipScreen;
 import dev.itzgamesgd.rpgmod.client.gear.RuneScreen;
 import dev.itzgamesgd.rpgmod.client.gear.SmithingScreen;
 import dev.itzgamesgd.rpgmod.client.npc.DialogueScreen;
@@ -259,6 +260,12 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         context.waitTicks(10);
         shot("merged");
         run("rpgmod skills reset @a");
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(5);
+        context.getInput().pressKey(InputConstants.KEY_1);
+        context.waitTicks(5);
+        context.getInput().pressKey(InputConstants.KEY_G);
+        window(RuneEquipScreen.class);
         ScreenClicks.click(context, "장착");
         context.waitTicks(10);
         context.setScreen(() -> null);
