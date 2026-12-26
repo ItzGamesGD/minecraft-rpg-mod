@@ -99,7 +99,7 @@ public final class SmithingWindow {
         smithing.show(player, next, track, reached);
         Smithing.Outcome outcome = smithing.checkBreakthrough(player, reached.tier());
         Component note = switch (outcome) {
-            case DONE -> Component.translatable("screen.rpgmod.smithing.runes", track.tier(reached).runeGrade());
+            case DONE -> Component.translatable("screen.rpgmod.smithing.runes", Component.translatable("grade.rpgmod." + track.tier(reached).runeGrade()));
             case LOCKED -> Component.translatable(way.message().orElseThrow());
             default -> outcome.message();
         };
