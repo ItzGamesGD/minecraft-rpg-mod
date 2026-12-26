@@ -177,11 +177,14 @@ STORY = [
 ]
 
 
-def story(share):
-    """How strong the weapon is before each fight, for someone who puts every coin into it and strikes down this share of who comes."""
+def story(share, potions=0):
+    """How strong the weapon is before each fight, for someone who puts every coin into it and strikes down this share of who comes.
+
+    With potions, so many are bought before each fight from the bandit chief on, and only the rest goes into the weapon."""
+    price = read("shops/potion_seller.json")["goods"][0]["price"]
     steps, mobs, have, level = read("smithing/swordsman.json")["tiers"][0]["steps"], mob_gains(), {}, 0
     nights = read("defences/forest_village.json")["nights"]
-    print(f"with {share:.0%} of the enemies struck down, the weapon before each fight:")
+    print(f"with {share:.0%} of the enemies struck down{f' and {potions} potions bought for each fight' if potions else ''}, the weapon before each fight:")
     for name, enemies, paying in STORY:
         if enemies == "request":
             # The one request that the story asks for, and of those the one that pays the least.
@@ -194,6 +197,8 @@ def story(share):
                 add(enemies, {mob: 1})
         for mob, n in enemies.items():
             add(have, mobs.get(f"rpgmod:{mob}", {}), n if n == 1 else n * share)
+        if name != "the kingdom":
+            have["gold"] -= min(potions, have["gold"] // price) * price
         asks = None
         for quest, first, last, ends in paying:
             file = read(f"quests/{quest}.json")
@@ -212,5 +217,6 @@ def story(share):
 if __name__ == "__main__":
     main()
     for share in (1, 0.5):
-        print()
-        story(share)
+        for potions in (0, 5, 10):
+            print()
+            story(share, potions)

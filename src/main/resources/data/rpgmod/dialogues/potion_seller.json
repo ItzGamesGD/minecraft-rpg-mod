@@ -1,0 +1,16 @@
+{
+  "text": [
+    "dialogue.rpgmod.potion_seller.hello.0",
+    "dialogue.rpgmod.potion_seller.hello.1"
+  ],
+  "options": [
+    {
+      "label": "dialogue.rpgmod.potion_seller.buy",
+      "action": "rpgmod:potions"
+    },
+    {
+      "label": "dialogue.rpgmod.potion_seller.when",
+      "say": "dialogue.rpgmod.potion_seller.when.say"
+    }
+  ]
+}

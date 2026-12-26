@@ -6,6 +6,7 @@ import com.mojang.serialization.JsonOps;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
+import java.util.Optional;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.RegistryOps;
@@ -48,6 +49,14 @@ public final class Supplies {
         JsonObject json = folder.get(RpgIds.id(id)).orElseThrow(() -> new IllegalArgumentException("there is no supply " + id));
         return ItemStack.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, registries), json)
                 .getOrThrow(error -> new IllegalArgumentException("supply " + id + ": " + error));
+    }
+
+    /** It, and how many of it the player carries, to be shown. */
+    public static Good good(ServerPlayer player, String id) {
+        ItemStack stack = stack(id, player.registryAccess());
+        int count = 0;
+        for (ItemStack carried : player.getInventory()) if (ItemStack.isSameItemSameComponents(carried, stack)) count += carried.getCount();
+        return new Good(name(id), stack, Optional.empty(), count);
     }
 
     /** Puts this many into the player's inventory, and at their feet what does not fit. */
