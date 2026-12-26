@@ -18,6 +18,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -44,6 +45,8 @@ public final class TrainingRun {
     static final int LINGER_TICKS = 100;
     /** Between two enemies who come out. */
     private static final int NEXT_TICKS = 24;
+    /** The chunks next to the middle one move as well: that is the whole room. */
+    private static final int KEPT_CHUNKS = 3;
     /** Nobody comes out this close to the player, if there is another place. */
     private static final double NEAR = 6;
 
@@ -79,9 +82,19 @@ public final class TrainingRun {
     boolean build(ServerLevel level) {
         StructureTemplate template = level.getServer().getStructureTemplateManager().get(training.room()).orElse(null);
         if (template == null) return false;
+        keep(level);
         BlockPos corner = middle.offset(-template.getSize().getX() / 2, -2, -template.getSize().getZ() / 2);
         template.placeInWorld(level, corner, corner, new StructurePlaceSettings(), level.getRandom(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         return true;
+    }
+
+    /**
+     * Holds the room in the world while the exercise lasts. The player's own hold on it comes a moment after they do, and
+     * what is left of the last one in this slot may end in between: the room would go and take the knight with it. This one
+     * runs out by itself soon after the last call.
+     */
+    private void keep(ServerLevel level) {
+        level.getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL, ChunkPos.containing(middle), KEPT_CHUNKS);
     }
 
     public boolean running() {
@@ -112,12 +125,15 @@ public final class TrainingRun {
 
     /** False once it is over and the player is to be brought back. */
     boolean tick(ServerLevel level, ServerPlayer who, Trainings trainings) {
+        keep(level);
         if (who.getY() < FLOOR - 16) who.teleportTo(at(training.start()).getX() + 0.5, FLOOR + 1, at(training.start()).getZ() + 0.5);
         BlockPos leave = at(training.leave());
         if (level.getGameTime() % 20 == 0 && level.areEntitiesLoaded(ChunkPos.pack(leave)) && level.isPositionEntityTicking(leave)) {
             DungeonGate.ensure(level, Trainings.LEAVE, "training.rpgmod.leave", leave, 180);
         }
         if (over >= 0) return ++over < LINGER_TICKS;
+        // Nobody is put there before the room is in the world.
+        if (ticks == 0 && !(level.areEntitiesLoaded(ChunkPos.pack(middle)) && level.isPositionEntityTicking(middle))) return true;
         ticks++;
         if (ticks < READY_TICKS) {
             ready(level, who);

@@ -146,6 +146,41 @@ public final class TrainingGameTests {
         });
     }
 
+    /** The room of the last one is taken out of the world a moment after, and once took the next knight with it. */
+    @GameTest(maxTicks = 9000)
+    public void theKnightIsThereHoweverSoonOneComesBack(GameTestHelper ctx) {
+        ServerPlayer player = join(ctx);
+        TrainingRun[] run = {null};
+        int[] rounds = {0};
+        int[] pause = {0};
+        int[] there = {0};
+        int[] waited = {0};
+        ctx.onEachTick(() -> {
+            if (rounds[0] < 0 || pause[0]-- > 0) return;
+            if (run[0] == null) {
+                run[0] = begin(ctx, player, TRIAL);
+                there[0] = 0;
+                waited[0] = 0;
+                return;
+            }
+            String after = " after a pause of " + rounds[0] % 45 + " ticks";
+            if (run[0].mobs().isEmpty()) {
+                // He comes once the room is there, and that is soon.
+                ctx.assertTrue(there[0] == 0 && ++waited[0] < 100, "no knight came" + after);
+                return;
+            }
+            ctx.assertTrue(run[0].mobs().getFirst().isAlive(), "the knight is gone" + after + ": " + run[0].mobs().getFirst().getRemovalReason());
+            if (++there[0] < 30) return;
+            trainings().leave(player);
+            run[0] = null;
+            pause[0] = ++rounds[0] % 45;
+            if (rounds[0] < 90) return;
+            rounds[0] = -1;
+            leave(ctx, player);
+            ctx.succeed();
+        });
+    }
+
     @GameTest(maxTicks = 700)
     public void threeHitsEndTheTrialWithoutAReward(GameTestHelper ctx) {
         ServerPlayer player = join(ctx);
