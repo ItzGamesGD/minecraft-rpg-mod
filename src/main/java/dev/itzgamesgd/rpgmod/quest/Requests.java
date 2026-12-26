@@ -174,6 +174,11 @@ public final class Requests {
         return true;
     }
 
+    /** As if the player had been paid for so many. */
+    void have(ServerPlayer player, int count) {
+        put(player, board(player).having(count));
+    }
+
     /** Counts it for the request the player is at, if that waits for this. */
     void happened(ServerPlayer player, Predicate<Quest.Stage> waited) {
         Request request = taken(player).orElse(null);

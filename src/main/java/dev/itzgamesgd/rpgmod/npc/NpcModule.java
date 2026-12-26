@@ -94,7 +94,7 @@ public final class NpcModule implements RpgModule {
         return npcs;
     }
 
-    /** What people say in passing, for the client, to say how it is drawn. */
+    /** What the story has people say, for the client, to say how it is drawn. */
     public static HudType<DialogueView> speech() {
         return speech.hud();
     }

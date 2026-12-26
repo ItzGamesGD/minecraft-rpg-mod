@@ -29,4 +29,9 @@ public interface PlaceLookup {
     }
 
     Optional<Anchor> anchor(MinecraftServer server, String placeId);
+
+    /** The column at its front where whoever comes along the road gets there. */
+    default Optional<BlockPos> entrance(MinecraftServer server, String placeId) {
+        return Optional.empty();
+    }
 }

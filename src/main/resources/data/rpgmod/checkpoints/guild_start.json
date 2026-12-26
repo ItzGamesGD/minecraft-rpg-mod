@@ -1,0 +1,6 @@
+{
+  "effects": [
+    {"type": "rpgmod:reach_level", "level": 2},
+    {"type": "rpgmod:find_waypoint", "waypoint": "forest_village"}
+  ]
+}

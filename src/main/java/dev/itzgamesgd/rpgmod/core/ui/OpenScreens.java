@@ -37,6 +37,12 @@ final class OpenScreens {
         return now != null && now.screen().equals(screen) ? OptionalInt.of(now.visit()) : OptionalInt.empty();
     }
 
+    /** The visit of whichever is open. */
+    OptionalInt visit(UUID player) {
+        Open now = open.get(player);
+        return now == null ? OptionalInt.empty() : OptionalInt.of(now.visit());
+    }
+
     boolean any(UUID player) {
         return open.containsKey(player);
     }

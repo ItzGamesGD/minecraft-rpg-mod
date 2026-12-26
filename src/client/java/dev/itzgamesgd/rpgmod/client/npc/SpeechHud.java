@@ -16,7 +16,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.LivingEntity;
 
-/** What someone says in passing (decision 0065): their face, name and words above the hotbar, while the game goes on. */
+/** What the story has someone say (decision 0065): their face, name and words above the hotbar, while the game goes on. */
 public final class SpeechHud implements HudElement {
     public static final SpeechHud INSTANCE = new SpeechHud();
     private static final int WIDTH = 286;

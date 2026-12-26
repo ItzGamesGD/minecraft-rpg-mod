@@ -67,6 +67,10 @@ public final class PlayerGrowth implements GrowthLookup {
             Amount amount = Amount.parse(fields.get("amount"), fields.at("amount"));
             return new GiveExperience(growth, amount);
         });
+        Rules.effect("rpgmod:reach_level", fields -> {
+            int level = fields.whole("level", 1, 1000);
+            return ctx -> growth.reach(ctx.player(), level);
+        });
         Rules.condition("rpgmod:level_at_least", fields -> {
             int level = fields.whole("level", 1, 1000);
             return player -> growth.state(player).level() >= level;
@@ -137,7 +141,13 @@ public final class PlayerGrowth implements GrowthLookup {
         change(player, state -> new GrowthState(Math.clamp(level, 1, table().maxLevel()), 0, Map.of()));
     }
 
+    /** Gives what is missing to this level, as if it had been gathered. */
+    private void reach(ServerPlayer player, int level) {
+        while (state(player).level() < level && give(player, table().needed(state(player).level()) - state(player).experience()));
+    }
+
     private void announce(ServerPlayer player, int level) {
+        if (Notices.quiet(player)) return;
         Component points = Component.translatable("message.rpgmod.growth.points", of(player).points(), Component.keybind("key.rpgmod.status"));
         // Most levels are gained between two blows, so it is short.
         Notices.large(player, Notice.Look.LEVEL, 45, Component.translatable("message.rpgmod.growth.level_up", level), points);

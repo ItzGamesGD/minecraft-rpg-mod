@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.core.rule;
 
 import dev.itzgamesgd.rpgmod.core.data.Fields;
 import dev.itzgamesgd.rpgmod.core.item.Currencies;
+import dev.itzgamesgd.rpgmod.core.item.Keepsakes;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.item.Supplies;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
@@ -28,6 +29,8 @@ final class CoreRules {
         Rules.effect("rpgmod:give_money", fields -> new GiveMoney(fields.optionalText("currency").orElse(Currencies.GOLD), Amount.parse(fields.get("amount"), fields.at("amount"))));
         Rules.effect("rpgmod:give_material", fields -> new GiveMaterial(fields.text("material"), Amount.parse(fields.get("amount"), fields.at("amount"))));
         Rules.effect("rpgmod:give_supply", fields -> new GiveSupply(fields.text("supply"), Amount.parse(fields.get("amount"), fields.at("amount"))));
+        Rules.effect("rpgmod:give_keepsake", fields -> new GiveKeepsake(fields.text("keepsake")));
+        Rules.effect("rpgmod:take_keepsake", fields -> new TakeKeepsake(fields.text("keepsake"), fields.optionalText("message").orElse("message.rpgmod.keepsake.given")));
         Rules.effect("rpgmod:unlock", fields -> new Unlock(fields.text("unlock"), fields.optionalText("message")));
     }
 
@@ -45,6 +48,11 @@ final class CoreRules {
         @Override
         public boolean test(ServerPlayer player) {
             return conditions.stream().allMatch(c -> c.test(player));
+        }
+
+        @Override
+        public void fulfil(ServerPlayer player) {
+            conditions.forEach(c -> c.fulfil(player));
         }
 
         @Override
@@ -81,6 +89,11 @@ final class CoreRules {
         @Override
         public boolean test(ServerPlayer player) {
             return profiles(player).get(player.getUUID()).unlocks().contains(unlock);
+        }
+
+        @Override
+        public void fulfil(ServerPlayer player) {
+            profiles(player).update(player.getUUID(), p -> p.withUnlock(unlock));
         }
     }
 
@@ -154,6 +167,38 @@ final class CoreRules {
         @Override
         public void check(Consumer<String> problem) {
             if (!Supplies.exists(supply)) problem.accept("gives unknown supply " + supply);
+        }
+    }
+
+    /** Something of the story to carry. */
+    record GiveKeepsake(String keepsake) implements Effect {
+        @Override
+        public void apply(RuleContext ctx) {
+            Keepsakes.give(ctx.player(), keepsake);
+            ctx.gained(Keepsakes.name(keepsake));
+        }
+
+        @Override
+        public Optional<Component> describe() {
+            return Optional.of(Keepsakes.name(keepsake));
+        }
+
+        @Override
+        public void check(Consumer<String> problem) {
+            if (!Keepsakes.exists(keepsake)) problem.accept("gives unknown keepsake " + keepsake);
+        }
+    }
+
+    /** @param message what the card that names it says above */
+    record TakeKeepsake(String keepsake, String message) implements Effect {
+        @Override
+        public void apply(RuleContext ctx) {
+            if (Keepsakes.take(ctx.player(), keepsake)) Notices.card(ctx.player(), Notice.Look.PLACE, Component.translatable(message), Keepsakes.name(keepsake));
+        }
+
+        @Override
+        public void check(Consumer<String> problem) {
+            if (!Keepsakes.exists(keepsake)) problem.accept("takes unknown keepsake " + keepsake);
         }
     }
 

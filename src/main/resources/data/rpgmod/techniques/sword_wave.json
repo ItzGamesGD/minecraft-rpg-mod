@@ -1,5 +1,5 @@
 {
-  "on": "third_strike",
+  "on": "third_hit",
   "parts": [
     { "type": "wave", "at": 2, "ticks": 8, "distance": 10, "width": 2.4, "damage": 0.8, "knockback": 0.2, "particle": "minecraft:enchanted_hit" },
     { "type": "sound", "at": 2, "sound": "minecraft:entity.breeze.shoot", "volume": 0.6, "pitch": 1.4 }

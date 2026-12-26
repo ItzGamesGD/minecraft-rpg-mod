@@ -14,6 +14,7 @@ public final class ItemMarks {
     private static final String ROOT = "rpgmod";
     private static final String CLASS_WEAPON = "class_weapon";
     private static final String MATERIAL = "material";
+    private static final String KEEPSAKE = "keepsake";
 
     private ItemMarks() {
     }
@@ -28,9 +29,22 @@ public final class ItemMarks {
         return read(stack, MATERIAL);
     }
 
+    /** The thing of the story an item is, a file name under {@code data/rpgmod/keepsakes/}. */
+    public static Optional<String> keepsake(ItemStack stack) {
+        return read(stack, KEEPSAKE);
+    }
+
     static void markMaterial(ItemStack stack, String id) {
+        mark(stack, MATERIAL, id);
+    }
+
+    static void markKeepsake(ItemStack stack, String id) {
+        mark(stack, KEEPSAKE, id);
+    }
+
+    private static void mark(ItemStack stack, String as, String id) {
         CompoundTag mark = new CompoundTag();
-        mark.putString(MATERIAL, id);
+        mark.putString(as, id);
         CompoundTag root = new CompoundTag();
         root.put(ROOT, mark);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));

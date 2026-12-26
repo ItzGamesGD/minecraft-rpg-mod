@@ -40,6 +40,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.EntityHitResult;
 
 /**
  * The whole loop of decision 0044 in one go, in the order its quests lead: the smith, the guild and its first request,
@@ -75,14 +76,23 @@ public final class LoopViewClientTest implements FabricClientGameTest {
             server.runOnServer(s -> {
                 for (String command : new String[] {"time set 6000", "weather clear", "execute as @a run rpgmod class choose swordsman",
                         "effect give @a minecraft:resistance infinite 4 true"}) RpgWorldView.command(s, command);
-                QuestSkips.to(RpgWorldView.player(s), "first_road", 9);
+                QuestSkips.to(RpgWorldView.player(s), "first_road", 7);
                 RpgWorldView.player(s).setGameMode(GameType.SURVIVAL);
             });
             town = anchor("plains_town");
             ground = anchor("forest_hunting");
-            kingdom();
-            firstRequest();
-            chief();
+            // -Drpgmod.loopview.part=dungeon begins with what the clerk says of the violet stone.
+            if (System.getProperty("rpgmod.loopview.part", "").equals("dungeon")) {
+                server.runOnServer(s -> {
+                    QuestSkips.to(RpgWorldView.player(s), "undercroft", 0);
+                    GearModule.smithing().set(RpgWorldView.player(s), new WeaponState(3, false));
+                });
+                go(town, -23, 24, 90);
+            } else {
+                kingdom();
+                firstRequest();
+                chief();
+            }
             dungeon();
             breakthrough();
             rune();
@@ -193,9 +203,11 @@ public final class LoopViewClientTest implements FabricClientGameTest {
 
     private void dungeon() {
         // She has just heard of the violet stone.
-        speaksUp(2, "clerk-ruins");
+        speaksUp(3, "clerk-ruins");
         asks("undercroft.search");
         go(ground, 14, 39, -90);
+        // It is put up once somebody is near.
+        context.waitFor(c -> c.hitResult instanceof EntityHitResult, RpgWorldView.CHUNK_TIMEOUT);
         use(DungeonScreen.class);
         shot("dungeon-gate");
         ScreenClicks.click(context, "들어가기");

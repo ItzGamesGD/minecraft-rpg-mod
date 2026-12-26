@@ -30,6 +30,16 @@ final class Walker {
         way.addAll(Ground.way((ServerLevel) figure.level(), figure.position(), to).steps());
     }
 
+    /** The same by way of all of these, without those nobody can walk to. */
+    void go(Mannequin figure, List<Vec3> through) {
+        way.clear();
+        for (Vec3 to : through) {
+            Ground.Way leg = Ground.way((ServerLevel) figure.level(), way.isEmpty() ? figure.position() : way.getLast(), to);
+            if (leg.whole()) way.addAll(leg.steps());
+        }
+        if (way.isEmpty() && !through.isEmpty()) go(figure, through.getLast());
+    }
+
     /** One tick along the way, so many blocks. False if there is none left. */
     boolean walk(Mannequin figure, double speed) {
         if (way.isEmpty()) return false;

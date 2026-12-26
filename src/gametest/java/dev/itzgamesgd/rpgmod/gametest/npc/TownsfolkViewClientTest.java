@@ -11,11 +11,11 @@ import dev.itzgamesgd.rpgmod.npc.NpcModule;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Set;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.level.GameType;
@@ -53,8 +53,13 @@ public final class TownsfolkViewClientTest implements FabricClientGameTest {
             });
             RpgWorldView.go(context, server, connection, town.column(-33, 0), town.yaw(180));
             RpgWorldView.shot(context, connection, "townsfolk-01-arrived");
-            hear(context, server, "say.rpgmod.royal_knight.4");
+            // He only says what he has to say to whoever speaks to him.
+            context.getInput().pressKey(options -> options.keyUse);
+            context.waitFor(c -> c.gui.screen() instanceof DialogueScreen);
+            context.waitTicks(60);
             context.takeScreenshot("townsfolk-02-knight-before");
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            context.waitFor(c -> c.gui.screen() == null);
             // Away, five goblins, and back.
             RpgWorldView.go(context, server, connection, town.column(0, 60), town.yaw(180));
             context.waitTicks(200);
@@ -71,24 +76,30 @@ public final class TownsfolkViewClientTest implements FabricClientGameTest {
             long[] times = server.computeOnServer(s -> s.getTickTimesNanos().clone());
             Arrays.sort(times);
             System.out.printf("RPG_TOWNSFOLKVIEW_TICK median %.2f ms, slowest %.2f ms%n", times[times.length / 2] / 1e6, times[times.length - 1] / 1e6);
-            // The first passer-by who knows the way.
+            // Nobody talks to someone who only passes by.
             RpgWorldView.go(context, server, connection, town.column(3, 50), town.yaw(180));
-            hear(context, server, "say.rpgmod.imperial_capital.walker_1.0");
-            context.waitTicks(8);
-            context.takeScreenshot("townsfolk-20-the-way");
-            if (context.computeOnClient(c -> SpeechHud.INSTANCE.shown().isEmpty())) throw new AssertionError("the words are not on the screen");
-            // Whoever is touched answers in the window.
+            for (int i = 0; i < 400; i += 5) {
+                context.waitTicks(5);
+                if (context.computeOnClient(c -> SpeechHud.INSTANCE.shown().isPresent())) throw new AssertionError("somebody spoke without being asked");
+            }
+            // Whoever is touched answers with one line.
             server.runOnServer(s -> {
                 ServerPlayer player = RpgWorldView.player(s);
-                Mannequin near = player.level().getEntitiesOfClass(Mannequin.class, player.getBoundingBox().inflate(5.5)).stream()
+                Mannequin near = player.level().getEntitiesOfClass(Mannequin.class, player.getBoundingBox().inflate(9)).stream()
                         .min(Comparator.comparingDouble(player::distanceToSqr)).orElseThrow();
                 if (!NpcModule.townsfolk().touched(player, near)) throw new AssertionError("nobody answers");
+                double x = near.getX() - player.getX(), z = near.getZ() - player.getZ();
+                player.teleportTo(player.level(), player.getX(), player.getY(), player.getZ(), Set.of(), (float) Math.toDegrees(Math.atan2(-x, z)), 4, true);
             });
             context.waitFor(c -> c.gui.screen() instanceof DialogueScreen);
-            context.waitTicks(50);
+            context.waitTicks(80);
             context.takeScreenshot("townsfolk-21-asked");
-            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
-            context.waitFor(c -> c.gui.screen() == null);
+            if (context.computeOnClient(c -> SpeechHud.INSTANCE.shown().isPresent())) throw new AssertionError("the answer is there twice");
+            // Once it is read a click anywhere is enough.
+            context.getInput().setCursorPos(20, 20);
+            context.getInput().pressMouse(0);
+            context.waitTicks(5);
+            if (context.computeOnClient(c -> c.gui.screen() != null)) throw new AssertionError("there is more than one line");
             PlaceLookup.Anchor village = server.computeOnServer(s -> new RpgWorld().anchor(s, "forest_village").orElseThrow());
             for (View view : VILLAGE) look(context, server, connection, village, view);
             System.out.println("RPG_TOWNSFOLKVIEW_COMPLETE");
@@ -104,16 +115,5 @@ public final class TownsfolkViewClientTest implements FabricClientGameTest {
         RpgWorldView.go(server, connection, place.column(view.x(), view.z()), view.above(), place.yaw(view.yaw()), view.pitch());
         context.waitTicks(30);
         RpgWorldView.shot(context, connection, "townsfolk-1-" + view.name());
-    }
-
-    /** Waits until someone says this. */
-    private static void hear(ClientGameTestContext context, TestDedicatedServerContext server, String key) {
-        String wanted = context.computeOnClient(c -> Component.translatable(key).getString());
-        for (int i = 0; i < 1800; i += 5) {
-            context.waitTicks(5);
-            String said = server.computeOnServer(s -> NpcModule.townsfolk().words(RpgWorldView.player(s)).map(words -> words.toString()).orElse(""));
-            if (said.contains(key)) return;
-        }
-        throw new AssertionError("nobody said " + wanted);
     }
 }

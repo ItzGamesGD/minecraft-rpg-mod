@@ -9,6 +9,7 @@ import dev.itzgamesgd.rpgmod.core.HuntLookup;
 import dev.itzgamesgd.rpgmod.core.NpcLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.StartLookup;
 import dev.itzgamesgd.rpgmod.core.StoryLookup;
 import dev.itzgamesgd.rpgmod.core.TrailLookup;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
@@ -24,17 +25,20 @@ import dev.itzgamesgd.rpgmod.core.event.PlaceEntered;
 import dev.itzgamesgd.rpgmod.core.event.RegionEntered;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.event.SceneBegun;
+import dev.itzgamesgd.rpgmod.core.event.SceneTold;
 import dev.itzgamesgd.rpgmod.core.event.TalkedTo;
 import dev.itzgamesgd.rpgmod.core.interact.Talks;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.core.rule.Effect;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import dev.itzgamesgd.rpgmod.core.ui.HudType;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import dev.itzgamesgd.rpgmod.core.ui.RpgHuds;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -45,6 +49,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -72,6 +77,9 @@ import net.minecraft.world.entity.Mob;
  */
 public final class Quests implements StoryLookup {
     private static final int SHOW_EVERY_TICKS = 20;
+    /** Raiders this near the middle of what they storm are shown, and any that have been on their way for so many ticks. */
+    private static final int RAIDERS_NEAR = 26;
+    private static final int RAIDERS_COME = 500;
     /** Blocks around the spot a hunting stage names in which what it asks for is looked for. */
     private static final int HUNT_AROUND = 60;
     /** This near the traces, the arrow shows where they lead. */
@@ -95,13 +103,19 @@ public final class Quests implements StoryLookup {
     private final DataFolder<Quest> quests = DataFolders.register("quests", (id, json) -> Quest.parse(json), Quests::check);
     private final Requests requests = new Requests(this::show);
     private final Finds finds;
+    private final Traces traces = new Traces();
+    private final StoryMenu menu;
     private final HudType<ObjectiveView> hud = RpgHuds.register(RpgIds.id("objective"), ObjectiveView.CODEC);
     /** What each player's screen shows now. */
     private final Map<UUID, Optional<ObjectiveView>> shown = new HashMap<>();
     /** The stage at which someone speaks up by themselves, once: whoever walks out on them has to ask. */
     private final Map<UUID, Word> words = new HashMap<>();
+    /** Whose raiders are all still on their way in, and since which tick. */
+    private final Map<UUID, Integer> coming = new HashMap<>();
+    /** Who is about to leave with somebody, and at which tick it is dark. */
+    private final Map<UUID, Integer> leaving = new HashMap<>();
 
-    Quests(PlaceLookup places, TrailLookup trails, NpcLookup npcs, DungeonLookup dungeons, EscortLookup escorts, Supplier<Optional<HuntLookup>> hunts) {
+    Quests(PlaceLookup places, TrailLookup trails, NpcLookup npcs, DungeonLookup dungeons, EscortLookup escorts, Supplier<Optional<HuntLookup>> hunts, Supplier<Optional<StartLookup>> start) {
         this.places = places;
         this.trails = trails;
         this.npcs = npcs;
@@ -109,6 +123,7 @@ public final class Quests implements StoryLookup {
         this.escorts = escorts;
         this.hunts = hunts;
         finds = new Finds(places, this::searched);
+        menu = new StoryMenu(this, places, start);
     }
 
     void install() {
@@ -117,6 +132,7 @@ public final class Quests implements StoryLookup {
         RpgEvents.listen(TalkedTo.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.TALKED_TO, "npc", e.npc())));
         RpgEvents.listen(DungeonCleared.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.DUNGEON_CLEARED, "dungeon", e.dungeon())));
         RpgEvents.listen(SceneBegun.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.SCENE_BEGUN, "scene", e.scene())));
+        RpgEvents.listen(SceneTold.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.SCENE_TOLD, "scene", e.scene())));
         RpgEvents.listen(Ambushed.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.AMBUSHED, "ambush", e.ambush())));
         RpgEvents.listen(DungeonLost.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.DUNGEON_LOST, "dungeon", e.dungeon())));
         RpgEvents.listen(Defended.class, e -> {
@@ -131,6 +147,7 @@ public final class Quests implements StoryLookup {
         RpgEvents.listen(BossFightLost.class, e -> lost(e.player(), stage -> stage.event().equals(Quest.MOB_KILLED) && is(e.boss(), stage.match().get("mob"))));
         Talks.register(new QuestTalk());
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            leaving.entrySet().removeIf(entry -> leaves(server, entry.getKey(), entry.getValue()));
             if (server.getTickCount() % Traces.EVERY_TICKS == 0) server.getPlayerList().getPlayers().forEach(this::trace);
             if (server.getTickCount() % SHOW_EVERY_TICKS == 0) server.getPlayerList().getPlayers().forEach(player -> {
                 conditionMet(player);
@@ -141,12 +158,21 @@ public final class Quests implements StoryLookup {
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> {
             shown.remove(listener.getPlayer().getUUID());
             words.remove(listener.getPlayer().getUUID());
+            leaving.remove(listener.getPlayer().getUUID());
+            coming.remove(listener.getPlayer().getUUID());
+            traces.forget(listener.getPlayer().getUUID());
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             shown.clear();
             words.clear();
+            leaving.clear();
+            coming.clear();
+            traces.clear();
         });
-        CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> register(dispatcher));
+        CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> {
+            register(dispatcher);
+            menu.register(dispatcher);
+        });
     }
 
     private static void check(SortedMap<Identifier, Quest> files, Consumer<String> problem) {
@@ -216,7 +242,11 @@ public final class Quests implements StoryLookup {
 
     /** The first quest the player has not finished and their stage of it, or empty when all are finished. */
     public Optional<Current> current(ServerPlayer player) {
-        Map<String, Progress> all = profiles(player).get(player.getUUID()).section(Progress.SECTION);
+        return current(profiles(player).get(player.getUUID()));
+    }
+
+    Optional<Current> current(PlayerProfile profile) {
+        Map<String, Progress> all = profile.section(Progress.SECTION);
         return quests.all().entrySet().stream()
                 .filter(e -> !all.getOrDefault(e.getKey().getPath(), Progress.NONE).finished())
                 .min(Comparator.comparingInt(e -> e.getValue().order()))
@@ -226,6 +256,24 @@ public final class Quests implements StoryLookup {
                     int index = Math.min(at.stage(), e.getValue().stages().size() - 1);
                     return new Current(e.getKey(), index, e.getValue().stages().get(index), at.count(), at.tried());
                 });
+    }
+
+    /** Every quest file by its id. */
+    Map<Identifier, Quest> files() {
+        return quests.all();
+    }
+
+    /** The same in the order they are played. */
+    List<Map.Entry<Identifier, Quest>> inOrder() {
+        return quests.all().entrySet().stream().sorted(Comparator.comparingInt(file -> file.getValue().order())).toList();
+    }
+
+    Finds finds() {
+        return finds;
+    }
+
+    public StoryMenu menu() {
+        return menu;
     }
 
     /** The line the player's screen shows for their stage, without the way there. */
@@ -297,14 +345,18 @@ public final class Quests implements StoryLookup {
         return profile.withSection(Progress.SECTION, Map.copyOf(all));
     }
 
-    /** Ends the stage, and with the last one the quest. */
     private void complete(ServerPlayer player, Current now) {
+        end(player, now, effect -> true);
+    }
+
+    /** Ends the stage, and with the last one the quest. Of its effects only these happen. */
+    void end(ServerPlayer player, Current now, Predicate<Effect> happens) {
         Quest quest = quests.get(now.quest()).orElseThrow();
         boolean last = now.index() + 1 >= quest.stages().size();
         // Marked first, so that whatever the effects set off cannot give them a second time.
         profiles(player).update(player.getUUID(), p -> with(p, now.quest(), new Progress(now.index() + 1, 0, last, false)));
         // A card waits until the conversation is closed, in which most of it is handed over.
-        Rules.apply(now.stage().effects(), player).ifPresent(gained -> Notices.card(player, Notice.Look.DONE, Component.translatable("message.rpgmod.quest.gained"), gained));
+        Rules.apply(now.stage().effects().stream().filter(happens).toList(), player).ifPresent(gained -> Notices.card(player, Notice.Look.DONE, Component.translatable("message.rpgmod.quest.gained"), gained));
         if (last) finish(player, quest);
         else sound(player, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8F);
         show(player);
@@ -318,6 +370,7 @@ public final class Quests implements StoryLookup {
     }
 
     private static void sound(ServerPlayer player, SoundEvent sound, float pitch) {
+        if (Notices.quiet(player)) return;
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, 0.6F, pitch);
     }
 
@@ -328,16 +381,28 @@ public final class Quests implements StoryLookup {
             Quest.Stage stage = current(player).map(Current::stage).orElse(null);
             if (stage == null) return List.of();
             if (stage.waitsFor(Quest.TALKED_TO, "npc", npc)) return stage.said(Quest.DONE);
-            if (stage.waitsFor(Quest.DELIVERED, "npc", npc)) return stage.said(Quest.ASK);
+            if (stage.waitsFor(Quest.DELIVERED, "npc", npc) || stage.waitsFor(Quest.SET_OUT, "npc", npc)) return stage.said(Quest.ASK);
             if (stage.event().equals(Quest.CONDITION) && stage.target().equals(new Quest.Target.Npc(npc))) return stage.said(Quest.ASK);
             return List.of();
         }
 
         @Override
         public Optional<Talks.Offer> offer(ServerPlayer player, String npc) {
-            return current(player).filter(now -> now.stage().waitsFor(Quest.DELIVERED, "npc", npc)).map(now -> new Talks.Offer(
+            Current at = current(player).orElse(null);
+            if (at != null && at.stage().waitsFor(Quest.SET_OUT, "npc", npc)) {
+                return Optional.of(new Talks.Offer(at.stage().said(Quest.OFFER).getFirst(), goer -> setOut(goer, at)));
+            }
+            return Optional.ofNullable(at).filter(now -> now.stage().waitsFor(Quest.DELIVERED, "npc", npc)).map(now -> new Talks.Offer(
                     Component.translatable("dialogue.rpgmod.quest.deliver", Materials.name(now.stage().match().get("material")), now.stage().count()),
                     giver -> deliver(giver, now)));
+        }
+
+        private Optional<Component> setOut(ServerPlayer player, Current offered) {
+            if (!offered.equals(current(player).orElse(null))) return Optional.empty();
+            RpgScreens.close(player);
+            Trip.leave(player);
+            leaving.put(player.getUUID(), player.level().getServer().getTickCount() + Trip.DARKENS + 5);
+            return Optional.empty();
         }
 
         private Optional<Component> deliver(ServerPlayer player, Current offered) {
@@ -350,6 +415,14 @@ public final class Quests implements StoryLookup {
             complete(player, now);
             return stage.said(Quest.DONE).stream().findFirst();
         }
+    }
+
+    /** Ends the stage of someone who has set out, once nobody sees the way. Returns whether that is over. */
+    private boolean leaves(MinecraftServer server, UUID id, int at) {
+        if (server.getTickCount() < at) return false;
+        ServerPlayer player = server.getPlayerList().getPlayer(id);
+        if (player != null && player.isAlive()) current(player).filter(now -> now.stage().event().equals(Quest.SET_OUT)).ifPresent(now -> complete(player, now));
+        return true;
     }
 
     /** Without a class nothing has begun, and nothing goes on outside the RPG overworld. */
@@ -404,8 +477,24 @@ public final class Quests implements StoryLookup {
     /** Lights up what was dropped on the way to where the player is to go. */
     private void trace(ServerPlayer player) {
         Quest.Stage stage = begun(player) ? current(player).map(Current::stage).orElse(null) : null;
-        if (stage == null || stage.traces().isEmpty()) return;
-        column(player, stage.traces().get()).ifPresent(from -> column(player, stage.target()).ifPresent(to -> Traces.show(player, from, to)));
+        List<BlockPos> way = stage == null || player.level() != player.level().getServer().overworld() ? List.of() : traces(player, stage);
+        if (way.isEmpty()) traces.forget(player.getUUID());
+        else if (traces.show(player, way)) {
+            Notices.card(player, Notice.Look.PLACE, Component.translatable("message.rpgmod.traces.found"), Component.translatable("message.rpgmod.traces.found.how"));
+        }
+    }
+
+    /** From where they begin to where they lead, column by column. Empty for a stage without any. */
+    private List<BlockPos> traces(ServerPlayer player, Quest.Stage stage) {
+        if (stage.traces().isEmpty()) return List.of();
+        Quest.Target.Trail from = stage.traces().get().from(), turns = stage.traces().get().turns();
+        List<BlockPos> way = new ArrayList<>();
+        // The road bends.
+        int step = from.at() < turns.at() ? 8 : -8;
+        for (int at = from.at(); step > 0 ? at < turns.at() : at > turns.at(); at += step) column(player, new Quest.Target.Trail(from.id(), at)).ifPresent(way::add);
+        column(player, turns).ifPresent(way::add);
+        column(player, stage.target()).ifPresent(way::add);
+        return way;
     }
 
     /** Brings the screen up to date. */
@@ -430,22 +519,36 @@ public final class Quests implements StoryLookup {
 
     /** Where what the stage wants killed is, rather than a spot on the road near it (decision 0043). */
     private Optional<BlockPos> hunted(ServerPlayer player, Quest.Stage stage, BlockPos spot) {
-        // Of those who come in the night, whoever they are, the nearest.
-        if (stage.event().equals(Quest.DEFENDED)) return hunts.get().flatMap(lookup -> lookup.nearest(player, type -> true, spot, 0));
+        if (stage.event().equals(Quest.DEFENDED)) return raider(player, spot);
         if (!stage.event().equals(Quest.MOB_KILLED)) return Optional.empty();
         return hunts.get().flatMap(lookup -> lookup.nearest(player, type -> is(type, stage.match().get("mob")), spot, HUNT_AROUND));
     }
 
-    /** First to where the traces begin; from there on they lead the way. */
+    /**
+     * Of those who come in the night, whoever they are, the nearest: but nobody is sent out to meet them (decision 0079).
+     * Until they are near the middle it is the middle, unless they take so long that they must be stuck.
+     */
+    private Optional<BlockPos> raider(ServerPlayer player, BlockPos middle) {
+        Optional<BlockPos> nearest = hunts.get().flatMap(lookup -> lookup.nearest(player, type -> true, middle, 0));
+        if (nearest.filter(at -> flat(at, middle) > RAIDERS_NEAR).isEmpty()) {
+            coming.remove(player.getUUID());
+            return nearest;
+        }
+        int now = player.level().getServer().getTickCount();
+        return now - coming.computeIfAbsent(player.getUUID(), id -> now) < RAIDERS_COME ? Optional.empty() : nearest;
+    }
+
+    /** First to where the traces begin, then to where they leave the road; from there on they lead the way. */
     private Optional<BlockPos> traced(ServerPlayer player, Quest.Stage stage, BlockPos spot) {
-        return stage.traces().flatMap(trail -> column(player, trail)).filter(from -> flat(player.blockPosition(), spot) > flat(from, spot) + AT_THE_TRACES);
+        return stage.traces().flatMap(traces -> Stream.of(traces.from(), traces.turns()).flatMap(at -> column(player, at).stream())
+                .filter(at -> flat(player.blockPosition(), spot) > flat(at, spot) + AT_THE_TRACES).findFirst());
     }
 
     private static double flat(BlockPos a, BlockPos b) {
         return Math.hypot(a.getX() - b.getX(), a.getZ() - b.getZ());
     }
 
-    private Optional<BlockPos> column(ServerPlayer player, Quest.Target target) {
+    Optional<BlockPos> column(ServerPlayer player, Quest.Target target) {
         MinecraftServer server = player.level().getServer();
         return switch (target) {
             case Quest.Target.Place(String id) -> places.anchor(server, id).map(at -> at.column(0, 0));

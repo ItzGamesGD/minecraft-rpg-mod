@@ -12,20 +12,17 @@ public interface RaidLookup {
     List<Mob> standing(ServerPlayer player);
 
     /**
-     * Sends these after the player. They are gone once the player has left them far behind.
+     * Sends these after the player, who hears a horn from that side. They are gone once the player has left them far behind.
      *
      * @param from where they come from, ground one can stand on
      */
     void send(ServerPlayer player, List<Identifier> mobs, Vec3 from);
 
     /**
-     * Sends these to make trouble somewhere until the player comes, also where goblins do not go otherwise.
+     * Sends these to make trouble somewhere until the player comes, also where goblins do not go otherwise. Returns who came.
      *
      * @param to where they go, ground one can stand on
      */
-    void storm(ServerPlayer player, List<Identifier> mobs, Vec3 from, Vec3 to);
-
-    /** The same without a horn, for those who come more than once: one is blown for all of them. Returns who came. */
     List<Mob> join(ServerPlayer player, List<Identifier> mobs, Vec3 from, Vec3 to);
 
     /** Takes away all that came for this player. */

@@ -12,6 +12,7 @@ import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -21,8 +22,12 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -30,7 +35,9 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The smithing rules (decision 0021), server only. The window, the smith and the commands all go through
@@ -67,6 +74,9 @@ public final class Smithing implements WeaponLookup {
         }
     }
 
+    /** The color of the stone that cracks it. */
+    private static final DustParticleOptions VIOLET = new DustParticleOptions(0xB05CFF, 1.4F);
+
     private final DataFolder<SmithingTrack> tracks = DataFolders.register("smithing",
             (id, json) -> SmithingTrack.parse(json), Smithing::check);
 
@@ -76,6 +86,10 @@ public final class Smithing implements WeaponLookup {
     public Smithing(Function<ServerPlayer, Optional<Identifier>> looks) {
         this.looks = looks;
         Rules.effect("rpgmod:crack_weapon", fields -> ctx -> crack(ctx.player()));
+        Rules.effect("rpgmod:reach_weapon", fields -> {
+            int tier = fields.whole("tier", 0, 100), level = fields.whole("level", 0, 100);
+            return ctx -> reach(ctx.player(), tier, level);
+        });
         Rules.condition("rpgmod:weapon_at_least", fields -> new WeaponAtLeast(this, fields.whole("tier", 0, 100), fields.whole("level", 0, 100)));
     }
 
@@ -211,13 +225,51 @@ public final class Smithing implements WeaponLookup {
         });
     }
 
+    /** Smiths the weapon up to there step by step, for whatever of the price the player has: who skips a part of the story has not hunted for it (decision 0080). */
+    void reach(ServerPlayer player, int tier, int level) {
+        SmithingTrack track = trackOf(player).orElse(null);
+        while (track != null) {
+            WeaponState weapon = state(player);
+            SmithingTrack.Tier at = track.tier(weapon);
+            boolean through = weapon.tier() < tier;
+            if (!through && (weapon.tier() > tier || weapon.level() >= level)) return;
+            if (weapon.level() < at.maxLevel()) {
+                payWhatThereIs(player, at.next(weapon.level()).cost(), new WeaponState(weapon.tier(), weapon.level() + 1, false),
+                        weapon.level() + 1 == at.maxLevel() ? Optional.of(MAX_UNLOCK) : Optional.empty());
+            } else if (through && at.breakthrough().isPresent()) {
+                payWhatThereIs(player, at.breakthrough().get().cost(), new WeaponState(weapon.tier() + 1, 0, false), Optional.empty());
+            } else {
+                return;
+            }
+        }
+    }
+
+    private void payWhatThereIs(ServerPlayer player, SmithingTrack.Cost cost, WeaponState raised, Optional<String> unlock) {
+        PlayerProfile profile = profile(player);
+        Map<String, Integer> money = new HashMap<>(), materials = new HashMap<>();
+        cost.money().forEach((id, amount) -> money.put(id, Math.min(amount, profile.money(id))));
+        cost.materials().forEach((id, count) -> materials.put(id, Math.min(count, Materials.count(player, id))));
+        pay(player, new SmithingTrack.Cost(money, materials), raised, unlock);
+    }
+
     /** What the forest story does to the weapon, seen and heard (decision 0058). The next smithing mends it. */
     private void crack(ServerPlayer player) {
         WeaponState weapon = state(player);
         if (weapon.cracked() || trackOf(player).isEmpty()) return;
         set(player, new WeaponState(weapon.tier(), weapon.level(), true));
+        if (Notices.quiet(player)) return;
         Notices.large(player, Notice.Look.DANGER, 80, Component.translatable("message.rpgmod.smith.cracks"), Component.translatable("message.rpgmod.smith.cracks.below"));
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ITEM_BREAK.value(), SoundSource.PLAYERS, 1, 0.6F);
+        ServerLevel level = player.level();
+        // Loud enough to be told from the fight it happens in (decision 0079).
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.7F, 1.5F);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.4F, 0.6F);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.6F, 0.7F);
+        // Where the blade is held up in front of them.
+        Vec3 blade = player.getEyePosition().add(player.getLookAngle().scale(1.3)).add(Vec3.directionFromRotation(0, player.getYRot() + 90).scale(0.45)).add(0, -0.25, 0);
+        weapon(player).ifPresent(item -> level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, ItemStackTemplate.fromNonEmptyStack(item)),
+                blade.x, blade.y, blade.z, 24, 0.12, 0.25, 0.12, 0.12));
+        level.sendParticles(VIOLET, blade.x, blade.y, blade.z, 40, 0.25, 0.4, 0.25, 0);
+        level.sendParticles(ParticleTypes.CRIT, blade.x, blade.y, blade.z, 24, 0.1, 0.2, 0.1, 0.5);
     }
 
     /** Sets what the weapon has come to without paying. */

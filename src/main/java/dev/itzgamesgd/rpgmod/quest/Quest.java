@@ -33,7 +33,7 @@ import net.minecraft.network.chat.Component;
  *       "lines": {"ask": "...", "lacking": "...", "done": "..."},   // or a list, said one after the other
  *       "effects": [{"type": "rpgmod:unlock", "unlock": "bandit_request"}], // optional: what happens when the stage ends, see Rules
  *       "again": "quest.rpgmod.bandit_chief.again",      // optional, kills, defences and escorts only: the line after a fight was lost
- *       "traces": {"trail": "forest_road", "at": 620},   // optional: a trail of violet glow from that spot of a road to the target (decision 0071)
+ *       "traces": {"trail": "forest_road", "from": 660, "at": 620},   // optional: splinters of violet stone along a road, and from there to the target (decisions 0071, 0079)
  *       "speaks_first": true,                            // optional, talks only: whoever is still beside them need not ask (decision 0068)
  *       "scene": "chased_man" }                          // optional: who of the story is around meanwhile, a file of scenes (decision 0057)
  *   ],
@@ -50,6 +50,8 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
     static final String DUNGEON_CLEARED = "rpgmod:dungeon_cleared";
     /** The person of that scene has turned up. */
     static final String SCENE_BEGUN = "rpgmod:scene_begun";
+    /** That person has said all they had to say. */
+    static final String SCENE_TOLD = "rpgmod:scene_told";
     /** Someone lay in wait, and the player has lost to them: a file of {@code ambushes}. */
     static final String AMBUSHED = "rpgmod:ambushed";
     /** The player has fallen to what the story keeps in a dungeon (decision 0070). */
@@ -60,6 +62,8 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
     static final String ESCORTED = "rpgmod:escorted";
     /** The player has looked into something: a file of {@code finds}. */
     static final String SEARCHED = "rpgmod:searched";
+    /** The player has gone along with somebody: they say {@code ask}, and {@code offer} is the answer that leaves at once (decision 0079). */
+    static final String SET_OUT = "rpgmod:set_out";
     /** Not something that happens: the stage's {@code when} holds, however long it has. */
     static final String CONDITION = "rpgmod:condition";
 
@@ -67,6 +71,7 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
     static final String ASK = "ask";
     static final String LACKING = "lacking";
     static final String DONE = "done";
+    static final String OFFER = "offer";
 
     /** @param match exactly these fields  @param lines exactly these lines */
     private record Kind(Set<String> match, boolean counted, Set<String> lines) {
@@ -84,7 +89,9 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
             Map.entry(DEFENDED, new Kind(Set.of("defence", "night"), false, Set.of())),
             Map.entry(ESCORTED, new Kind(Set.of("escort"), false, Set.of())),
             Map.entry(SCENE_BEGUN, new Kind(Set.of("scene"), false, Set.of())),
+            Map.entry(SCENE_TOLD, new Kind(Set.of("scene"), false, Set.of())),
             Map.entry(AMBUSHED, new Kind(Set.of("ambush"), false, Set.of())),
+            Map.entry(SET_OUT, new Kind(Set.of("npc"), false, Set.of(ASK, OFFER))),
             // What was in it.
             Map.entry(SEARCHED, new Kind(Set.of("find"), false, Set.of(DONE))),
             // The npc the stage points to says it until then. Without one there is nobody to say it.
@@ -113,8 +120,12 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
         }
     }
 
+    /** What somebody lost on their way: along a road from one spot of it to another, and straight on from there to the target. */
+    record Traces(Target.Trail from, Target.Trail turns) {
+    }
+
     public record Stage(String text, Target target, String event, Map<String, String> match, int count, Map<String, List<String>> lines,
-                        Optional<Condition> when, List<Effect> effects, Optional<String> again, Optional<String> scene, boolean speaksFirst, Optional<Target.Trail> traces) {
+                        Optional<Condition> when, List<Effect> effects, Optional<String> again, Optional<String> scene, boolean speaksFirst, Optional<Traces> traces) {
         public Stage {
             effects = List.copyOf(effects);
             match = Map.copyOf(match);
@@ -163,7 +174,7 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
         if (!kind.counted && json.has("count")) throw new IllegalArgumentException(where + ": " + event + " has no count");
         if (!Set.of(MOB_KILLED, DEFENDED, ESCORTED).contains(event) && json.has("again")) throw new IllegalArgumentException(where + ": " + event + " cannot be lost, so it has no again");
         if (event.equals(CONDITION) != json.has("when")) throw new IllegalArgumentException(where + ": when belongs to " + CONDITION + " and only there");
-        if (event.equals(SCENE_BEGUN) && json.has("scene")) throw new IllegalArgumentException(where + ": the scene it waits for is the one that is on");
+        if (Set.of(SCENE_BEGUN, SCENE_TOLD).contains(event) && json.has("scene")) throw new IllegalArgumentException(where + ": the scene it waits for is the one that is on");
         if (!event.equals(TALKED_TO) && json.has("speaks_first")) throw new IllegalArgumentException(where + ": speaks_first belongs to " + TALKED_TO + " and only there");
         Map<String, String> match = exactly(json, "match", kind.match, where);
         if (event.equals(DEFENDED) && !match.get("night").matches("[1-9]")) throw new IllegalArgumentException(where + ".match.night must be from 1 to 9");
@@ -175,7 +186,7 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
                 json.has("again") ? Optional.of(text(json, "again", where)) : Optional.empty(),
                 json.has("scene") ? Optional.of(text(json, "scene", where)) : Optional.ofNullable(match.get("scene")),
                 json.has("speaks_first") && json.get("speaks_first").getAsBoolean(),
-                json.has("traces") ? Optional.of(trail(object(json.get("traces"), where + ".traces"), where + ".traces")) : Optional.empty());
+                json.has("traces") ? Optional.of(traces(object(json.get("traces"), where + ".traces"), where + ".traces")) : Optional.empty());
     }
 
     private static Target target(JsonObject stage, String where) {
@@ -205,6 +216,13 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
         only(json, Set.of("trail", "at"), where);
         if (!json.has("at")) throw new IllegalArgumentException(where + " needs at");
         return new Target.Trail(text(json, "trail", where), Json.integer(json.get("at"), where + ".at"));
+    }
+
+    private static Traces traces(JsonObject json, String where) {
+        only(json, Set.of("trail", "from", "at"), where);
+        if (!json.has("from") || !json.has("at")) throw new IllegalArgumentException(where + " needs from and at");
+        String trail = text(json, "trail", where);
+        return new Traces(new Target.Trail(trail, Json.integer(json.get("from"), where + ".from")), new Target.Trail(trail, Json.integer(json.get("at"), where + ".at")));
     }
 
     private static List<Effect> effects(JsonObject json, String key, String where) {

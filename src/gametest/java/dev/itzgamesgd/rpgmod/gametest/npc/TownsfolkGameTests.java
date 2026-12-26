@@ -79,20 +79,24 @@ public final class TownsfolkGameTests {
         return args.length == 0 ? "none" : args[0];
     }
 
-    /** Steps are all planned at the start: one planned within another breaks the list the game walks through. */
+    /** Decision 0079: nobody speaks up in passing. Steps are all planned at the start: one planned within another breaks the list the game walks through. */
     @GameTest(maxTicks = 100)
-    public void whoeverComesNearHearsWhatIsMeantForThemAndNobodyElseDoes(GameTestHelper ctx) {
+    public void whoeverIsSpokenToAnswersWithWhatIsMeantForThem(GameTestHelper ctx) {
         ServerPlayer hunter = player(ctx, 3);
         ServerPlayer other = player(ctx, 4);
         KillCount.add(hunter, RpgIds.id("mossear_goblin"), 4);
         KillCount.add(hunter, RpgIds.id("goblin_captain"), 3);
         Townsfolk.Settlement camp = camp(ctx, TALKER);
         ctx.runAfterDelay(45, () -> {
+            ctx.assertTrue(said(hunter).equals("nothing"), "nobody is spoken to by just standing there, heard " + said(hunter));
+            ctx.assertTrue(NpcModule.townsfolk().touched(hunter, camp.figure("talker").orElseThrow()), "touching someone makes them speak");
             ctx.assertTrue(said(hunter).equals("five"), "seven goblins are worth a remark, heard " + said(hunter));
             ctx.assertTrue(number(hunter).equals(7), "it should say how many, said " + number(hunter));
-            ctx.assertTrue(said(other).equals("there"), "who has hunted nothing hears something else, heard " + said(other));
-            ctx.assertTrue(NpcModule.townsfolk().touched(hunter, camp.figure("talker").orElseThrow()), "touching someone makes them speak");
+            ctx.assertTrue(said(other).equals("nothing"), "it is said to nobody else, heard " + said(other));
+            NpcModule.townsfolk().touched(hunter, camp.figure("talker").orElseThrow());
             ctx.assertTrue(said(hunter).equals("there"), "news are told once, heard " + said(hunter));
+            NpcModule.townsfolk().touched(other, camp.figure("talker").orElseThrow());
+            ctx.assertTrue(said(other).equals("there"), "who has hunted nothing hears something else, heard " + said(other));
         });
         ctx.runAfterDelay(65, () -> {
             float yaw = camp.figure("talker").orElseThrow().getYRot();
@@ -103,13 +107,11 @@ public final class TownsfolkGameTests {
 
     @GameTest(maxTicks = 60)
     public void killsAreCountedByKind(GameTestHelper ctx) {
-        // Too far to be spoken to in passing.
         ServerPlayer hunter = player(ctx, 8);
         Townsfolk.Settlement camp = camp(ctx, TALKER);
         for (int i = 0; i < 5; i++) kill(ctx, Goblins.type(Goblin.Kind.MOSSEAR), hunter);
         kill(ctx, EntityTypes.EVOKER, hunter);
         ctx.runAfterDelay(25, () -> {
-            ctx.assertTrue(said(hunter).equals("nothing"), "from eight blocks away nobody is heard");
             NpcModule.townsfolk().touched(hunter, camp.figure("talker").orElseThrow());
             ctx.assertTrue(said(hunter).equals("five"), "five goblins are worth a remark, heard " + said(hunter));
             ctx.assertTrue(number(hunter).equals(5), "five goblins and an evoker are five goblins, not " + number(hunter));
