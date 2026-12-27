@@ -32,7 +32,7 @@ public record Step(int from, int to, Way way, double blocks, double height) {
     static Step parse(JsonElement element, String where) {
         Fields fields = Fields.of(element, where);
         Way way = Way.parse(fields);
-        int from = fields.whole("from", 0, Attack.LONGEST);
+        int from = fields.whole("from", 1, Attack.LONGEST);
         Step step = new Step(from, way == Way.BEHIND ? from : fields.whole("to", from + 1, Attack.LONGEST), way, fields.number("blocks", 0.5, 24),
                 fields.has("height") ? fields.number("height", 0, 4) : 0);
         fields.end();

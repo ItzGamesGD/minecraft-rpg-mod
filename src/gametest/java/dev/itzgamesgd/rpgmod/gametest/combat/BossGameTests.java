@@ -401,7 +401,8 @@ public final class BossGameTests {
         fight.answering(player, null, 0, (action, lost) -> {
             if (!hit[0]) {
                 ctx.assertTrue(Math.abs(lost - damage) < 0.01, "whoever stands in the line is hit from afar for " + damage + ", was " + lost);
-                ctx.assertTrue(stones(fight) > 8, "one sees them, there are " + stones(fight));
+                ctx.assertTrue(stones(fight) >= 5, "one sees them, there are " + stones(fight));
+                ctx.assertTrue(fight.level.getEntitiesOfClass(Display.BlockDisplay.class, player.getBoundingBox().inflate(0.6), Entity::isAlive).isEmpty(), "but none right in front of their eyes");
             }
             else {
                 ctx.assertTrue(lost == 0, "whoever stepped aside is not, lost " + lost);

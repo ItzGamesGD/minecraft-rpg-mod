@@ -31,16 +31,18 @@ public final class GoblinGameTests {
     @GameTest(maxTicks = 200)
     public void everyKindFinallyLandsABlow(GameTestHelper ctx) {
         floor(ctx);
-        var cows = new java.util.ArrayList<net.minecraft.world.entity.LivingEntity>();
+        var cows = new java.util.EnumMap<Goblin.Kind, LivingEntity>(Goblin.Kind.class);
+        // Four from one side, four from the other, all of them on the test's own ground: nothing moves beyond it.
         for (Goblin.Kind kind : Goblin.Kind.values()) {
-            int x = 1 + kind.ordinal() * 3 / 2;
-            var cow = ctx.spawnWithNoFreeWill(EntityTypes.COW, x, 2, 5);
-            Goblin goblin = ctx.spawn(Goblins.type(kind), new BlockPos(x, 2, 1));
+            int x = kind.ordinal() % 4 * 2;
+            boolean south = kind.ordinal() >= 4;
+            var cow = ctx.spawnWithNoFreeWill(EntityTypes.COW, x, 2, south ? 4 : 3);
+            Goblin goblin = ctx.spawn(Goblins.type(kind), new BlockPos(x, 2, south ? 7 : 0));
             goblin.setPersistenceRequired();
             goblin.setTarget(cow);
-            cows.add(cow);
+            cows.put(kind, cow);
         }
-        ctx.succeedWhen(() -> cows.forEach(cow -> ctx.assertTrue(cow.getHealth() < cow.getMaxHealth(), "still waiting for a blow")));
+        ctx.succeedWhen(() -> cows.forEach((kind, cow) -> ctx.assertTrue(cow.getHealth() < cow.getMaxHealth(), "still waiting for a blow of the " + kind.id())));
     }
 
     @GameTest(maxTicks = 200)
