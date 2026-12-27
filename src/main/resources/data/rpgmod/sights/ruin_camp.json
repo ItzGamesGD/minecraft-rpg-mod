@@ -1,0 +1,32 @@
+{
+  "place": "forest_hunting", "ground": [12, 37],
+  "when": {"type": "rpgmod:any_of", "conditions": [{"type": "rpgmod:story", "from": "undercroft.ask", "until": "spreading_stones.ask"}, {"type": "rpgmod:story", "from": "undercroft_again.report"}]},
+  "things": [
+    {"prop": "tent", "at": [7.4, 34.4], "yaw": 20},
+    {"prop": "camp_fire", "at": [10.6, 35.6], "yaw": 0},
+    {"prop": "log_seat", "at": [9.2, 37], "yaw": -50},
+    {"prop": "crates", "at": [15, 34.4], "yaw": 190},
+    {"prop": "lamp", "at": [13.4, 36.2], "yaw": 120}
+  ],
+  "people": {
+    "leader": {
+      "who": "sight.rpgmod.who.surveyor", "at": [13.4, 37.4], "yaw": -60, "skin": "surveyor", "hand": "minecraft:writable_book",
+      "does": [{"look": [16, 39]}, {"wait": 90}, {"swing": 3, "every": 10}, {"wait": 60}, {"go": [14.2, 40.6], "speed": 0.07}, {"look": [16, 39]}, {"wait": 80}, {"swing": 2, "every": 10}, {"go": [13.4, 37.4], "speed": 0.07}],
+      "meets": {"within": 8, "does": [{"look": "player"}, {"swing": 2, "every": 10}, {"wait": 70}]},
+      "says": [
+        {"text": "say.rpgmod.ruin_camp.leader.3", "when": {"type": "rpgmod:story", "from": "undercroft_again.report"}},
+        {"text": "say.rpgmod.ruin_camp.leader.2", "when": {"type": "rpgmod:story", "from": "undercroft.wake", "until": "undercroft_again.report"}},
+        {"text": "say.rpgmod.ruin_camp.leader.0", "when": {"type": "rpgmod:story", "until": "undercroft.wake"}},
+        {"text": "say.rpgmod.ruin_camp.leader.1", "when": {"type": "rpgmod:story", "until": "undercroft.wake"}}
+      ]
+    },
+    "helper": {
+      "who": "sight.rpgmod.who.surveyor", "at": [14.2, 35.7], "yaw": -160, "pose": "crouches", "skin": "townsfolk_traveller", "hand": "minecraft:brush",
+      "does": [{"look": [15, 34.4]}, {"swing": 4, "every": 14}, {"wait": 70}, {"look": [10.6, 35.6]}, {"wait": 60}],
+      "says": [
+        {"text": "say.rpgmod.ruin_camp.helper.1", "when": {"type": "rpgmod:story", "from": "undercroft_again.report"}},
+        {"text": "say.rpgmod.ruin_camp.helper.0", "when": {"type": "rpgmod:story", "until": "undercroft_again.report"}}
+      ]
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "place": "plains_town", "ground": [0, 34],
+  "when": {"type": "rpgmod:story", "from": "undercroft.ask"},
+  "things": [
+    {"prop": "stall", "at": [15, 43], "yaw": 180}
+  ],
+  "people": {
+    "peddler": {
+      "who": "sight.rpgmod.who.peddler", "at": [15, 44.1], "yaw": 180, "skin": "peddler",
+      "does": [{"look": [15, 40]}, {"wait": 120}, {"look": [12, 41]}, {"swing": 2, "every": 14}, {"wait": 60}],
+      "meets": {"within": 10, "does": [{"look": "player"}, {"hop": 1}, {"swing": 4, "every": 8}, {"feels": "happy"}, {"wait": 60}]},
+      "says": [
+        {"text": "say.rpgmod.peddler_market.2", "when": {"type": "rpgmod:story", "from": "stone_buyer.merchant"}},
+        {"text": "say.rpgmod.peddler_market.0", "when": {"type": "rpgmod:story", "until": "stone_buyer.merchant"}},
+        "say.rpgmod.peddler_market.1"
+      ]
+    }
+  }
+}

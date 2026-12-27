@@ -1,0 +1,7 @@
+{
+  "parts": [
+    {"block": "minecraft:stripped_oak_log", "size": [0.12, 1.9, 0.12], "at": [0, 0.95, 0]},
+    {"block": "minecraft:stripped_oak_log[axis=x]", "size": [0.55, 0.09, 0.09], "at": [0.22, 1.8, 0]},
+    {"block": "minecraft:lantern[hanging=true]", "size": [0.95, 0.95, 0.95], "at": [0.4, 1.33, 0], "bright": true}
+  ]
+}

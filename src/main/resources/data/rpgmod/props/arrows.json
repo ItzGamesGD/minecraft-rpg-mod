@@ -1,0 +1,19 @@
+{
+  "parts": [
+    {"block": "minecraft:oak_planks", "size": [0.04, 0.04, 0.69], "at": [-0.106, 0.272, 0.184], "turn": [30, -52, 0]},
+    {"block": "minecraft:white_wool", "size": [0.127, 0.023, 0.161], "at": [-0.195, 0.498, 0.337], "turn": [30, -52, 0]},
+    {"block": "minecraft:white_wool", "size": [0.023, 0.127, 0.161], "at": [-0.195, 0.498, 0.337], "turn": [30, -52, 0]},
+    {"block": "minecraft:oak_planks", "size": [0.04, 0.04, 0.69], "at": [0.576, 0.302, 0.562], "turn": [48, -61, 0]},
+    {"block": "minecraft:white_wool", "size": [0.127, 0.023, 0.161], "at": [0.472, 0.553, 0.655], "turn": [48, -61, 0]},
+    {"block": "minecraft:white_wool", "size": [0.023, 0.127, 0.161], "at": [0.472, 0.553, 0.655], "turn": [48, -61, 0]},
+    {"block": "minecraft:oak_planks", "size": [0.04, 0.04, 0.69], "at": [-0.7, 0.248, 0.784], "turn": [12, -46, 0]},
+    {"block": "minecraft:white_wool", "size": [0.127, 0.023, 0.161], "at": [-0.741, 0.455, 0.98], "turn": [12, -46, 0]},
+    {"block": "minecraft:white_wool", "size": [0.023, 0.127, 0.161], "at": [-0.741, 0.455, 0.98], "turn": [12, -46, 0]},
+    {"block": "minecraft:oak_planks", "size": [0.04, 0.04, 0.69], "at": [0.177, 0.324, -0.657], "turn": [38, -70, 0]},
+    {"block": "minecraft:white_wool", "size": [0.127, 0.023, 0.161], "at": [0.117, 0.594, -0.58], "turn": [38, -70, 0]},
+    {"block": "minecraft:white_wool", "size": [0.023, 0.127, 0.161], "at": [0.117, 0.594, -0.58], "turn": [38, -70, 0]},
+    {"block": "minecraft:oak_planks", "size": [0.04, 0.04, 0.69], "at": [-1.104, 0.289, -0.242], "turn": [55, -57, 0]},
+    {"block": "minecraft:white_wool", "size": [0.127, 0.023, 0.161], "at": [-1.232, 0.53, -0.152], "turn": [55, -57, 0]},
+    {"block": "minecraft:white_wool", "size": [0.023, 0.127, 0.161], "at": [-1.232, 0.53, -0.152], "turn": [55, -57, 0]}
+  ]
+}

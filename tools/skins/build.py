@@ -565,6 +565,58 @@ def stone_mercenary():
     return s
 
 
+def bandage(s, head=True, arm="left"):
+    """White cloth around the head and one arm, not quite clean any more."""
+    if head:
+        for side in SIDES:
+            s.ring("hat", 1, "white", 3.4, (side,))
+            s.ring("hat", 2, "white", 2.6, (side,))
+        s.rows("hat", "front", 1, ["     cc ", "      c "], {"c": ("crimson", 3)})
+    s.fill(f"{arm}_sleeve", "white", (3, 8), SIDES, 3.0)
+    s.ring(f"{arm}_sleeve", 5, "white", 1.4)
+    s.rows(f"{arm}_sleeve", "front", 4, [" c  ", " cc "], {"c": ("crimson", 3)})
+    return s
+
+
+def hunter(hurt=False):
+    """Who hunts in the wood (decision 0081): green and leather, and a quiver on the back."""
+    s = citizen(90 + hurt, "olive", "dark_leather", skin="tan", hair="brown", beard="brown" if hurt else None, eye="green", vest="leather", hat=None if hurt else "green", belt="leather", sleeves=7)
+    s.rows("jacket", "back", 0, ["     wrw", "     lll", "    lll ", "    lll ", "   lll  ", "   lll  ", "  lll   "], {"w": ("white", 3.4), "r": ("crimson", 3), "l": ("dark_leather", 2.4)})
+    s.rows("jacket", "front", 0, ["l       ", " l      ", "  l     ", "   l    ", "    l   ", "     l  ", "      l "], {"l": ("dark_leather", 1.6)})
+    return bandage(s) if hurt else s
+
+
+def patrolman_hurt():
+    """Whose shield the axe has split (decision 0071)."""
+    s = city_guard()
+    for side in ("top", "bottom", *SIDES):
+        u, v, w, h = s.area("hat", side)
+        s.a[v:v + h, u:u + w] = 0
+    return bandage(s)
+
+
+def courier():
+    s = citizen(93, "blue", "linen", hair="gold", eye="blue", hat="blue", belt="gold", sleeves=9)
+    # A bag at the side, on a strap across the chest.
+    s.rows("jacket", "front", 0, ["l       ", " l      ", "  l     ", "   l    ", "    l   ", "     l  ", "      l ", "       l"], {"l": ("leather", 2.8)})
+    s.rows("jacket", "back", 0, ["       l", "      l ", "     l  ", "    l   ", "   l    ", "  l     ", " l      ", "l       "], {"l": ("leather", 2.4)})
+    s.fill("jacket", "leather", (7, 11), ("left",), 2.6)
+    s.rows("jacket", "left", 8, [" gg "], {"g": ("gold", 3.2)})
+    return s
+
+
+def peddler(robbed=False):
+    """Who lost all he had to the bandits, and gets it back (decision 0081)."""
+    s = citizen(94, "linen", "brown", hair="black", beard="black", eye="brown", vest=None if robbed else "olive", hat=None if robbed else "olive", belt="leather" if robbed else "gold", sleeves=8)
+    if robbed:
+        s.rows("body", "front", 4, ["  s     ", " ss     ", "      s ", "        ", "    ss  "], {"s": ("skin", 2.2)})
+        s.rows("head", "front", 5, ["      c "], {"c": ("crimson", 2.4)})
+        s.rows("left_leg", "front", 4, [" ss ", "  s "], {"s": ("skin", 2.2)})
+        for arm in s.limbs("arm"):
+            s.fill(arm, "skin", (6, 8), SIDES, 2.2)
+    return s
+
+
 PEOPLE = {"royal_smith": smith, "royal_banker": royal_banker, "guild_clerk": guild_clerk, "city_guard": city_guard,
           "village_chief": village_chief, "village_farmer": village_farmer, "knight": knight, "priest": priest}
 # The chief's son (decision 0057), who was out for wood.
@@ -574,6 +626,9 @@ PEOPLE["merchant"] = lambda: citizen(71, "white", "slate", hair="brown", beard="
 PEOPLE |= {"stone_buyer": stone_buyer, "stone_mercenary": stone_mercenary}
 # Who sells potions on the kingdom's plaza (decision 0077).
 PEOPLE["potion_seller"] = lambda: citizen(77, "green", "linen", hair="black", style="long", eye="olive", hat="crimson", apron="linen", belt="gold", dress=True, sleeves=7)
+# Whom the story sends into the world (decision 0081).
+PEOPLE |= {"hunter": hunter, "hunter_hurt": lambda: hunter(True), "patrolman_hurt": patrolman_hurt, "courier": courier, "peddler": peddler, "peddler_robbed": lambda: peddler(True)}
+PEOPLE["surveyor"] = lambda: citizen(92, "linen", "dark_leather", skin="pale", hair="black", eye="olive", vest="green", hat="green", belt="gold", sleeves=8)
 # Those without a name (decision 0061).
 PEOPLE |= {f"townsfolk_{name}": lambda look=look: citizen(**look) for name, look in {
     "baker": dict(seed=40, top="linen", legs="brown", hair="red_hair", apron="white", hat="white", sleeves=5),

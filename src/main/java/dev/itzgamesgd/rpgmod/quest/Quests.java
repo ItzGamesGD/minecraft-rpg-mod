@@ -181,6 +181,8 @@ public final class Quests implements StoryLookup {
             Identifier other = byOrder.putIfAbsent(quest.order(), file);
             if (other != null) problem.accept(other + " and " + file + " both have order " + quest.order());
             for (Quest.Stage stage : quest.stages()) checkGoal(stage, text -> problem.accept(file + " " + text));
+            quest.stages().stream().map(Quest.Stage::name).filter(name -> quest.stages().stream().filter(stage -> stage.name().equals(name)).count() > 1).distinct()
+                    .forEach(name -> problem.accept(file + " has two stages called " + name));
             Rules.check(quest.rewards(), text -> problem.accept(file + " " + text));
         });
     }
@@ -238,6 +240,30 @@ public final class Quests implements StoryLookup {
     /** Whether the player has done all of this quest. */
     public boolean finished(ServerPlayer player, String quest) {
         return profiles(player).get(player.getUUID()).section(Progress.SECTION).getOrDefault(quest, Progress.NONE).finished();
+    }
+
+    /** Whether the main path has come to this stage, by its quest and its name: {@code merchant_road.ask} (decision 0081). */
+    public boolean reached(ServerPlayer player, String stage) {
+        PlayerProfile profile = profiles(player).get(player.getUUID());
+        Quest quest = quest(stage).orElse(null);
+        if (quest == null || profile.classId().isEmpty()) return false;
+        Progress at = profile.section(Progress.SECTION).getOrDefault(stage.substring(0, stage.indexOf('.')), Progress.NONE);
+        if (at.finished()) return true;
+        // Nothing of a quest has begun while an earlier one is not over.
+        return current(profile).filter(now -> quests.get(now.quest()).orElseThrow() == quest && now.index() >= quest.before(name(stage)).orElse(Integer.MAX_VALUE)).isPresent();
+    }
+
+    /** Whether there is such a stage. */
+    boolean knows(String stage) {
+        return quest(stage).filter(quest -> quest.before(name(stage)).isPresent()).isPresent();
+    }
+
+    private Optional<Quest> quest(String stage) {
+        return stage.indexOf('.') < 0 ? Optional.empty() : quests.get(RpgIds.id(stage.substring(0, stage.indexOf('.'))));
+    }
+
+    private static String name(String stage) {
+        return stage.substring(stage.indexOf('.') + 1);
     }
 
     /** The first quest the player has not finished and their stage of it, or empty when all are finished. */

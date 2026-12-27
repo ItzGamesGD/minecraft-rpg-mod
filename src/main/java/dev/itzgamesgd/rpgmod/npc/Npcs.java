@@ -68,9 +68,7 @@ public final class Npcs implements NpcLookup {
                 npc.when().ifPresent(when -> when.check(text -> problem.accept(file + " " + text)));
             }));
     private final DataFolder<Dialogue> dialogues = DataFolders.register("dialogues", (id, json) -> Dialogue.parse(json), (files, problem) ->
-            files.forEach((file, dialogue) -> dialogue.options().forEach(option ->
-                option.action().filter(action -> !Interactions.exists(action))
-                        .ifPresent(action -> problem.accept(file + " offers unknown action " + action)))));
+            files.forEach((file, dialogue) -> dialogue.check(text -> problem.accept(file + " " + text))));
 
     private final ScreenType<DialogueView> screen = RpgScreens.register(RpgIds.id("dialogue"), DialogueView.CODEC, this::pressed);
     /** Whom each player last talked to, and what they could pick, from the top. */
@@ -157,11 +155,11 @@ public final class Npcs implements NpcLookup {
         Dialogue dialogue = dialogueOf(id);
         Mannequin figure = dialogue == null ? null : nearby(player, id).orElse(null);
         if (figure == null) return false;
-        List<String> greetings = dialogue.text();
+        List<Line> greetings = dialogue.greetings(player);
         List<Component> opening = Talks.opening(player, id);
         if (opening.isEmpty()) {
             opening = List.of(npcs.get(RpgIds.id(id)).flatMap(npc -> speech.tell(player, npc.says())).orElseGet(() ->
-                    Component.translatable(greetings.get(player.getRandom().nextInt(greetings.size())))));
+                    greetings.get(player.getRandom().nextInt(greetings.size())).to(player)));
         }
         open(player, id, figure, dialogue, opening, false);
         return true;
@@ -179,7 +177,7 @@ public final class Npcs implements NpcLookup {
         // What is said was asked for before the event, which may move the player on to where this npc has nothing to say.
         RpgEvents.post(new TalkedTo(player, id));
         // Small talk does not fit after something longer.
-        show(player, id, figure, lines.getFirst(), Talks.offers(player, id), dialogue.options().stream().filter(option -> !told || option.action().isPresent()).toList());
+        show(player, id, figure, lines.getFirst(), Talks.offers(player, id), dialogue.options(player).stream().filter(option -> !told || option.action().isPresent()).toList());
     }
 
     private Dialogue dialogueOf(String id) {
@@ -187,7 +185,7 @@ public final class Npcs implements NpcLookup {
     }
 
     private void show(ServerPlayer player, String id, Mannequin figure, Dialogue dialogue, Component text) {
-        show(player, id, figure, text, Talks.offers(player, id), dialogue.options());
+        show(player, id, figure, text, Talks.offers(player, id), dialogue.options(player));
     }
 
     private void show(ServerPlayer player, String id, Mannequin figure, Component text, List<Talks.Offer> offers, List<Dialogue.Option> options) {

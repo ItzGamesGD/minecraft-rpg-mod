@@ -1,0 +1,13 @@
+{
+  "place": "forest_village", "ground": [0, 22],
+  "when": {"type": "rpgmod:story", "from": "merchant_road.ride"},
+  "things": [
+    {"prop": "trophy", "at": [-5.6, -11.6], "yaw": -20},
+    {"prop": "mound", "at": [-7.4, -10.6], "yaw": 20, "when": {"type": "rpgmod:story", "until": "undercroft_again.smith"}},
+    {"prop": "mound", "at": [-12, -1.2], "yaw": 70, "when": {"type": "rpgmod:story", "until": "undercroft_again.smith"}},
+    {"prop": "mound", "at": [16.6, -1.4], "yaw": 0, "when": {"type": "rpgmod:story", "until": "undercroft_again.smith"}},
+    {"prop": "mound", "at": [20.6, -3], "yaw": 100, "when": {"type": "rpgmod:story", "until": "undercroft_again.smith"}},
+    {"prop": "mound", "at": [28, -3.4], "yaw": 40, "when": {"type": "rpgmod:story", "until": "undercroft_again.smith"}},
+    {"prop": "garland", "at": [0, -8.8], "yaw": 0, "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}}
+  ]
+}

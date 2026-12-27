@@ -60,7 +60,7 @@ class EscortFilesTest {
     @Test
     void theAttacksAreOnTheWayOneAfterTheOther() {
         String file = """
-                {"trail": "t", "from": 10, "to": 50, "driver": {"name": "n", "skin": "s"}, "holds": 5, "greets": ["g"], "calls": "c", "breaks": "b",
+                {"trail": "t", "from": 10, "to": 50, "cart": ["c"], "driver": {"name": "n", "skin": "s", "horse": "brown"}, "holds": 5, "greets": ["g"], "calls": "c", "breaks": "b",
                  "attacks": [%s], "arrives": {"place": "p", "at": [0, 0], "yaw": 0, "cart": [1, 1], "cart_yaw": 0}}""";
         String attack = "{\"at\": %d, \"begins\": \"b\", \"won\": \"w\", \"parties\": [{\"from\": [9, -4], \"mobs\": [\"a:b\"]}]}";
         Escort two = Escort.parse(JsonParser.parseString(file.formatted(attack.formatted(20) + "," + attack.formatted(30))));

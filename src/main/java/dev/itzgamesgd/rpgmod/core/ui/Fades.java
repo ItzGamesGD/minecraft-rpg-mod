@@ -3,7 +3,9 @@ package dev.itzgamesgd.rpgmod.core.ui;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import java.util.Map;
 import java.util.Optional;
+import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerPlayer;
 
 /** The screen goes black and comes back, for what the player does not see happen (decision 0067). */
@@ -18,10 +20,25 @@ public final class Fades {
 
     public static final HudType<Fade> HUD = RpgHuds.register(RpgIds.id("fade"), Fade.CODEC);
 
+    private record Black(int from, int until) {
+    }
+
+    /** Gone together with the player. */
+    private static final Map<ServerPlayer, Black> BLACK = new WeakHashMap<>();
+
     private Fades() {
     }
 
     public static void show(ServerPlayer player, int in, int black, int out) {
+        int now = player.level().getServer().getTickCount();
+        BLACK.put(player, new Black(now + in, now + in + black));
         RpgHuds.show(player, HUD, Optional.of(new Fade(in, black, out)));
+    }
+
+    /** Whether the player sees nothing at all at the moment, and something may change before their eyes. */
+    public static boolean dark(ServerPlayer player) {
+        Black black = BLACK.get(player);
+        int now = player.level().getServer().getTickCount();
+        return black != null && now >= black.from && now < black.until;
     }
 }

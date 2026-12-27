@@ -26,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
 public final class EscortGameTests {
     private static final String ID = "merchant_cart";
     private static final String RIDE = """
-            {"trail": "none", "from": 0, "to": 26, "driver": {"name": "driver", "skin": "merchant"},
+            {"trail": "none", "from": 0, "to": 26, "cart": ["cart"], "last": "stone_crate", "driver": {"name": "driver", "skin": "merchant", "horse": "brown"},
              "guards": [{"name": "guard", "skin": "city_guard", "hand": "minecraft:iron_spear", "shield": true, "at": [1, 3]}],
              "holds": %d, "greets": ["greets"], "calls": "calls", "breaks": "breaks", "attacks": [
                {"at": 6, "begins": "first", "won": "won", "parties": [{"from": [10, 3], "mobs": ["rpgmod:bandit"]}]},

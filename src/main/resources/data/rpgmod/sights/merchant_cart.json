@@ -1,0 +1,12 @@
+{
+  "place": "plains_town", "ground": [0, 34],
+  "when": {"type": "rpgmod:all_of", "conditions": [
+    {"type": "rpgmod:story", "from": "merchant_road.clerk"},
+    {"type": "rpgmod:any_of", "conditions": [{"type": "rpgmod:not", "condition": {"type": "rpgmod:unlocked", "unlock": "trade_planned"}}, {"type": "rpgmod:unlocked", "unlock": "trade_over"}]}
+  ]},
+  "things": [
+    {"prop": "cart", "at": [12, 63], "yaw": 90},
+    {"prop": "cart_sacks", "at": [12, 63], "yaw": 90, "when": {"type": "rpgmod:quest_finished", "quest": "stone_buyer"}},
+    {"horse": "chestnut", "at": [8.7, 63], "yaw": 90}
+  ]
+}

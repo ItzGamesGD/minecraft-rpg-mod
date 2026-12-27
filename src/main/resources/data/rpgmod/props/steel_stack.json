@@ -1,0 +1,21 @@
+{
+  "parts": [
+    {"block": "minecraft:iron_block", "size": [1.2, 0.16, 0.28], "at": [0, 0.08, -0.48]},
+    {"block": "minecraft:iron_block", "size": [1.2, 0.16, 0.28], "at": [0, 0.08, -0.16]},
+    {"block": "minecraft:iron_block", "size": [1.2, 0.16, 0.28], "at": [0, 0.08, 0.16]},
+    {"block": "minecraft:iron_block", "size": [1.2, 0.16, 0.28], "at": [0, 0.08, 0.48]},
+    {"block": "minecraft:iron_block", "size": [0.28, 0.16, 1.2], "at": [-0.48, 0.25, 0]},
+    {"block": "minecraft:iron_block", "size": [0.28, 0.16, 1.2], "at": [-0.16, 0.25, 0]},
+    {"block": "minecraft:iron_block", "size": [0.28, 0.16, 1.2], "at": [0.16, 0.25, 0]},
+    {"block": "minecraft:iron_block", "size": [0.28, 0.16, 1.2], "at": [0.48, 0.25, 0]},
+    {"block": "minecraft:iron_block", "size": [1.2, 0.16, 0.28], "at": [0, 0.42, -0.32]},
+    {"block": "minecraft:iron_block", "size": [1.2, 0.16, 0.28], "at": [0, 0.42, 0]},
+    {"block": "minecraft:iron_block", "size": [1.2, 0.16, 0.28], "at": [0, 0.42, 0.32]},
+    {"block": "minecraft:iron_block", "size": [0.28, 0.16, 1.2], "at": [-0.32, 0.59, 0]},
+    {"block": "minecraft:iron_block", "size": [0.28, 0.16, 1.2], "at": [0, 0.59, 0]},
+    {"block": "minecraft:iron_block", "size": [0.28, 0.16, 1.2], "at": [0.32, 0.59, 0]}
+  ],
+  "solid": [
+    {"at": [0.0, 0.0, 0.0], "wide": 1.1, "high": 0.7}
+  ]
+}

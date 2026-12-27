@@ -2,10 +2,28 @@
   "trail": "forest_road",
   "from": 492,
   "to": 668,
+  "cart": ["cart", "cart_load"],
+  "last": "stone_crate",
   "driver": {
     "name": "npc.rpgmod.merchant",
-    "skin": "merchant"
+    "skin": "merchant",
+    "horse": "chestnut"
   },
+  "waits": [
+    {"look": [0, -30]},
+    {"wait": 20},
+    {"go": [1.2, -7], "speed": 0.09},
+    {"rustle": [6, -10]},
+    {"feels": "afraid"},
+    {"hop": 1},
+    {"go": [1.9, 1], "speed": 0.24},
+    {"look": [6, -10]},
+    {"pose": "crouches"},
+    {"feels": "afraid"},
+    {"wait": 70},
+    {"pose": "stands"},
+    {"wait": 30}
+  ],
   "guards": [
     {
       "name": "npc.rpgmod.patrolman",
@@ -33,6 +51,10 @@
     {
       "at": 512,
       "says": "say.rpgmod.merchant.word.steel"
+    },
+    {
+      "at": 526,
+      "says": "say.rpgmod.merchant.word.wreck"
     },
     {
       "at": 584,
@@ -94,7 +116,7 @@
     "place": "plains_town",
     "at": [3, 65],
     "yaw": -95,
-    "cart": [12, 62],
+    "cart": [12, 63],
     "cart_yaw": 90
   }
 }

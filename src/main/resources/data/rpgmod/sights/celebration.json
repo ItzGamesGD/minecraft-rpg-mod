@@ -1,0 +1,34 @@
+{
+  "place": "plains_town", "ground": [0, 34],
+  "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"},
+  "things": [
+    {"prop": "garland_wide", "at": [0, 24.6], "yaw": 0},
+    {"prop": "garland_wide", "at": [0, 52.6], "yaw": 0},
+    {"prop": "garland_wide", "at": [0, 60.4], "yaw": 0},
+    {"prop": "feast", "at": [-15, 25.6], "yaw": 0}
+  ],
+  "people": {
+    "woman": {
+      "who": "townsfolk.rpgmod.imperial_capital", "at": [-12.6, 24.4], "yaw": 90, "skin": "townsfolk_woman_red",
+      "does": [{"look": "player"}, {"swing": 4, "every": 8}, {"wait": 50}, {"look": [-15, 25.6]}, {"wait": 90}],
+      "meets": {"within": 18, "does": [{"look": "player"}, {"hop": 3}, {"feels": "happy"}, {"swing": 5, "every": 8}]},
+      "says": ["say.rpgmod.celebration.woman.0"]
+    },
+    "boy": {
+      "who": "townsfolk.rpgmod.imperial_capital", "at": [-11.6, 25.6], "yaw": 90, "skin": "townsfolk_boy", "child": true,
+      "does": [{"look": "player"}, {"hop": 4}, {"wait": 30}, {"go": [-13, 23.6], "speed": 0.16}, {"go": [-11.6, 25.6], "speed": 0.16}, {"wait": 40}],
+      "meets": {"within": 18, "does": [{"look": "player"}, {"hop": 6}, {"feels": "happy"}]},
+      "says": ["say.rpgmod.celebration.boy.0"]
+    },
+    "hunter": {
+      "who": "sight.rpgmod.who.hunter_well", "at": [-16.8, 24], "yaw": 60, "skin": "hunter",
+      "does": [{"look": [-15, 25.6]}, {"wait": 80}, {"look": "player"}, {"swing": 3, "every": 10}, {"wait": 60}],
+      "says": ["say.rpgmod.celebration.hunter.0"]
+    },
+    "old_man": {
+      "who": "townsfolk.rpgmod.imperial_capital", "at": [-18.2, 25.6], "yaw": -90, "skin": "townsfolk_old_man",
+      "does": [{"look": "player"}, {"swing": 2, "every": 16}, {"wait": 140}],
+      "says": ["say.rpgmod.celebration.old_man.0"]
+    }
+  }
+}

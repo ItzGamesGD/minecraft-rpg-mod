@@ -1,5 +1,7 @@
 {
   "text": [
+    {"text": "dialogue.rpgmod.village_guard.hello.saved", "when": {"type": "rpgmod:story", "from": "merchant_road.ask"}},
+    {"text": "dialogue.rpgmod.village_guard.hello.nights", "when": {"type": "rpgmod:story", "from": "undercroft.smith", "until": "village_nights.thanks"}},
     "dialogue.rpgmod.village_guard.hello.0",
     "dialogue.rpgmod.village_guard.hello.1"
   ],

@@ -1,0 +1,12 @@
+{
+  "parts": [
+    {"block": "minecraft:amethyst_cluster[facing=up]", "size": [1.393, 1.602, 1.393], "at": [0, 0.724, 0], "turn": [-15.6, 0, 0], "bright": true},
+    {"block": "minecraft:amethyst_block", "size": [0.496, 0.372, 0.496], "at": [0.1, 0.099, 0], "turn": [3.3, -14.2, 3.5], "bright": true},
+    {"block": "minecraft:amethyst_cluster[facing=up]", "size": [1.061, 1.22, 1.061], "at": [0.306, 0.552, -0.067], "turn": [-77.6, 11.6, 0], "bright": true},
+    {"block": "minecraft:amethyst_cluster[facing=up]", "size": [0.644, 0.74, 0.644], "at": [-0.187, 0.335, 0.401], "turn": [155, 16.4, 0], "bright": true},
+    {"block": "minecraft:amethyst_block", "size": [0.497, 0.372, 0.497], "at": [-0.05, 0.099, 0.321], "turn": [65.7, -3.4, 1.5], "bright": true},
+    {"block": "minecraft:amethyst_cluster[facing=up]", "size": [0.649, 0.746, 0.649], "at": [-0.225, 0.337, -0.494], "turn": [24.5, 20.1, 0], "bright": true},
+    {"block": "minecraft:amethyst_cluster[facing=up]", "size": [0.806, 0.927, 0.806], "at": [-0.591, 0.419, -0.207], "turn": [70.7, 23.3, 0], "bright": true},
+    {"block": "minecraft:amethyst_block", "size": [0.43, 0.322, 0.43], "at": [-0.373, 0.086, -0.166], "turn": [76, -6.6, -16.3], "bright": true}
+  ]
+}

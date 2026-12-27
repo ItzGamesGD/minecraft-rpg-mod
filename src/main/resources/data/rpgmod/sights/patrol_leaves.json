@@ -1,0 +1,29 @@
+{
+  "place": "plains_town", "ground": [0, 34],
+  "when": {"type": "rpgmod:story", "from": "undercroft.ask", "until": "undercroft.wake"},
+  "people": {
+    "captain": {
+      "name": "npc.rpgmod.patrol_captain", "at": [-9.6, 24.6], "yaw": 90, "skin": "knight", "hand": "minecraft:iron_sword", "shield": true,
+      "does": [{"look": [-14, 24.6]}, {"wait": 70}, {"swing": 1}, {"wait": 70}, {"look": [0, 24.6]}, {"wait": 10}, {"go": [-0.6, 25.6], "speed": 0.11}, {"go": [-0.6, 60], "speed": 0.11}, {"go": [0.4, 84], "speed": 0.11}, {"go": [0.4, 110], "speed": 0.11}, {"gone": true}],
+      "says": ["say.rpgmod.patrol_leaves.captain.0"]
+    },
+    "first": {
+      "name": "npc.rpgmod.patrolman", "at": [-12.4, 24], "yaw": -90, "skin": "city_guard", "hand": "minecraft:iron_spear", "shield": true,
+      "does": [{"look": [0, 24]}, {"wait": 164}, {"go": [0, 25], "speed": 0.11}, {"go": [0, 60], "speed": 0.11}, {"go": [1, 84], "speed": 0.11}, {"go": [1, 108], "speed": 0.11}, {"gone": true}],
+      "says": ["say.rpgmod.patrol_leaves.first.0"]
+    },
+    "second": {
+      "name": "npc.rpgmod.patrolman", "at": [-12.4, 25.4], "yaw": -90, "skin": "city_guard", "hand": "minecraft:iron_spear", "shield": true,
+      "does": [{"look": [0, 25.4]}, {"wait": 164}, {"go": [-1.4, 26.4], "speed": 0.11}, {"go": [-1.4, 60], "speed": 0.11}, {"go": [-0.4, 84], "speed": 0.11}, {"go": [-0.4, 108], "speed": 0.11}, {"gone": true}]
+    },
+    "third": {
+      "name": "npc.rpgmod.patrolman", "at": [-14.4, 24], "yaw": -90, "skin": "city_guard", "hand": "minecraft:iron_spear", "shield": true,
+      "does": [{"look": [0, 24]}, {"wait": 164}, {"go": [0, 25], "speed": 0.11}, {"go": [0, 60], "speed": 0.11}, {"go": [1, 84], "speed": 0.11}, {"go": [1, 108], "speed": 0.11}, {"gone": true}]
+    },
+    "fourth": {
+      "name": "npc.rpgmod.patrolman", "at": [-14.4, 25.4], "yaw": -90, "skin": "city_guard", "hand": "minecraft:iron_spear", "shield": true,
+      "does": [{"look": [0, 25.4]}, {"wait": 164}, {"go": [-1.4, 26.4], "speed": 0.11}, {"go": [-1.4, 60], "speed": 0.11}, {"go": [-0.4, 84], "speed": 0.11}, {"go": [-0.4, 108], "speed": 0.11}, {"gone": true}],
+      "says": ["say.rpgmod.patrol_leaves.fourth.0"]
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "place": "forest_village", "ground": [0, 22],
+  "when": {"type": "rpgmod:story", "from": "first_road.road", "until": "first_road.kingdom"},
+  "people": {
+    "woman": {
+      "who": "townsfolk.rpgmod.forest_village", "at": [-2, 60], "yaw": 0, "skin": "townsfolk_woman_blue", "hand": "minecraft:lantern",
+      "does": [{"wait": 70}, {"look": [-6, 90]}, {"wait": 50}, {"look": [6, 90]}, {"wait": 40}, {"go": [-1.4, 62]}, {"look": [0, 90]}, {"wait": 60}, {"feels": "sad"}, {"wait": 30}, {"go": [-2, 60]}, {"look": [0, 90]}],
+      "meets": {"within": 16, "when": {"type": "rpgmod:story", "from": "first_road.follow"}, "does": [{"look": "player"}, {"hop": 2}, {"feels": "happy"}, {"swing": 4, "every": 8}, {"wait": 60}]},
+      "says": [
+        {"text": "say.rpgmod.village_searchers.woman.1", "when": {"type": "rpgmod:story", "from": "first_road.follow"}},
+        {"text": "say.rpgmod.village_searchers.woman.0", "when": {"type": "rpgmod:story", "until": "first_road.follow"}}
+      ]
+    },
+    "man": {
+      "who": "townsfolk.rpgmod.forest_village", "at": [2, 59], "yaw": 0, "skin": "townsfolk_man_green", "hand": "minecraft:lantern",
+      "does": [{"wait": 45}, {"look": [10, 90]}, {"wait": 60}, {"look": [-4, 90]}, {"swing": 2, "every": 14}, {"wait": 80}, {"look": [-2, 60]}, {"wait": 50}],
+      "meets": {"within": 14, "when": {"type": "rpgmod:story", "from": "first_road.follow"}, "does": [{"look": "player"}, {"wait": 12}, {"swing": 5, "every": 8}, {"feels": "happy"}, {"wait": 60}]},
+      "says": [
+        {"text": "say.rpgmod.village_searchers.man.1", "when": {"type": "rpgmod:story", "from": "first_road.follow"}},
+        {"text": "say.rpgmod.village_searchers.man.0", "when": {"type": "rpgmod:story", "until": "first_road.follow"}}
+      ]
+    }
+  }
+}

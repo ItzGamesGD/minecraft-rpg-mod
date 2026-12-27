@@ -1,0 +1,11 @@
+{
+  "parts": [
+    {"block": "minecraft:smooth_basalt", "size": [0.367, 0.367, 0.367], "at": [0.1, 0.073, 0], "turn": [32.5, -13.2, 12.4]},
+    {"block": "minecraft:tuff", "size": [0.554, 0.554, 0.554], "at": [0.22, 0.111, 0.495], "turn": [57.5, 12.1, 14.4]},
+    {"block": "minecraft:smooth_basalt", "size": [0.62, 0.62, 0.62], "at": [0.762, 0.124, -0.283], "turn": [32.8, 17.3, 16.3]},
+    {"block": "minecraft:smooth_basalt", "size": [0.419, 0.419, 0.419], "at": [0.551, 0.084, 0.758], "turn": [29.3, -14.5, 0.4]},
+    {"block": "minecraft:calcite", "size": [0.589, 0.589, 0.589], "at": [0.523, 0.118, 0.926], "turn": [47.3, 16.3, -5.4]},
+    {"block": "minecraft:smooth_basalt", "size": [0.4, 0.8, 0.4], "at": [0, 0.36, 0], "turn": [20, 8, 6]},
+    {"block": "minecraft:tuff", "size": [0.3, 0.5, 0.3], "at": [0.5, 0.2, 0.3], "turn": [50, 22, 0]}
+  ]
+}

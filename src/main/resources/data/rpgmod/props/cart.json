@@ -1,0 +1,31 @@
+{
+  "parts": [
+    {"block": "minecraft:spruce_planks", "size": [0.1, 0.45, 2.6], "at": [-0.75, 1.12, 0]},
+    {"block": "minecraft:stripped_spruce_log", "size": [0.09, 0.09, 2.3], "at": [-0.42, 0.9, 2.35]},
+    {"block": "minecraft:spruce_planks", "size": [0.1, 0.45, 2.6], "at": [0.75, 1.12, 0]},
+    {"block": "minecraft:stripped_spruce_log", "size": [0.09, 0.09, 2.3], "at": [0.42, 0.9, 2.35]},
+    {"block": "minecraft:dark_oak_planks", "size": [0.12, 0.651, 0.651], "at": [0.93, 0.46, -0.85]},
+    {"block": "minecraft:dark_oak_planks", "size": [0.11, 0.651, 0.651], "at": [0.93, 0.46, -0.85], "turn": [0, 45, 0]},
+    {"block": "minecraft:iron_block", "size": [0.16, 0.18, 0.18], "at": [0.93, 0.46, -0.85]},
+    {"block": "minecraft:dark_oak_planks", "size": [0.12, 0.651, 0.651], "at": [0.93, 0.46, 0.85]},
+    {"block": "minecraft:dark_oak_planks", "size": [0.11, 0.651, 0.651], "at": [0.93, 0.46, 0.85], "turn": [0, 45, 0]},
+    {"block": "minecraft:iron_block", "size": [0.16, 0.18, 0.18], "at": [0.93, 0.46, 0.85]},
+    {"block": "minecraft:dark_oak_planks", "size": [0.12, 0.651, 0.651], "at": [-0.93, 0.46, -0.85]},
+    {"block": "minecraft:dark_oak_planks", "size": [0.11, 0.651, 0.651], "at": [-0.93, 0.46, -0.85], "turn": [0, 45, 0]},
+    {"block": "minecraft:iron_block", "size": [0.16, 0.18, 0.18], "at": [-0.93, 0.46, -0.85]},
+    {"block": "minecraft:dark_oak_planks", "size": [0.12, 0.651, 0.651], "at": [-0.93, 0.46, 0.85]},
+    {"block": "minecraft:dark_oak_planks", "size": [0.11, 0.651, 0.651], "at": [-0.93, 0.46, 0.85], "turn": [0, 45, 0]},
+    {"block": "minecraft:iron_block", "size": [0.16, 0.18, 0.18], "at": [-0.93, 0.46, 0.85]},
+    {"block": "minecraft:spruce_planks", "size": [1.6, 0.14, 2.6], "at": [0, 0.83, 0]},
+    {"block": "minecraft:spruce_planks", "size": [1.6, 0.45, 0.1], "at": [0, 1.12, 1.25]},
+    {"block": "minecraft:spruce_planks", "size": [1.6, 0.25, 0.1], "at": [0, 1.02, -1.25]},
+    {"block": "minecraft:stripped_spruce_log[axis=x]", "size": [1.8, 0.12, 0.12], "at": [0, 0.46, -0.85]},
+    {"block": "minecraft:stripped_spruce_log[axis=x]", "size": [1.8, 0.12, 0.12], "at": [0, 0.46, 0.85]},
+    {"block": "minecraft:spruce_planks", "size": [1.5, 0.1, 0.45], "at": [0, 1.4, 0.95]},
+    {"block": "minecraft:lantern", "size": [0.7, 0.7, 0.7], "at": [0.72, 1.7, 1.25]}
+  ],
+  "solid": [
+    {"at": [0.0, 0.0, 0.6], "wide": 1.7, "high": 1.45},
+    {"at": [0.0, 0.0, -0.6], "wide": 1.7, "high": 1.45}
+  ]
+}

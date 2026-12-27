@@ -1,0 +1,8 @@
+{
+  "trail": "forest_road", "at": 531, "side": 6,
+  "when": {"type": "rpgmod:story", "from": "undercroft.ask", "until": "merchant_road.report"},
+  "things": [
+    {"prop": "wreck", "at": [0, 0], "yaw": 214},
+    {"prop": "empty_box", "at": [-1.8, 2.4], "yaw": 60}
+  ]
+}

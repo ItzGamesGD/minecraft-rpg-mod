@@ -1,0 +1,17 @@
+{
+  "trail": "forest_road", "at": 492, "side": 0,
+  "when": {"type": "rpgmod:story", "from": "village_nights.thanks", "until": "merchant_road.ride"},
+  "things": [
+    {"prop": "cart", "at": [0, 0], "yaw": 180},
+    {"prop": "cart_load", "at": [0, 0], "yaw": 180},
+    {"horse": "chestnut", "at": [0, -3.3], "yaw": 180}
+  ],
+  "people": {
+    "merchant": {
+      "name": "npc.rpgmod.merchant", "at": [1.9, 0.6], "yaw": 180, "skin": "merchant",
+      "does": [{"look": [0, -30]}, {"wait": 60}, {"go": [1.6, -6], "speed": 0.08}, {"look": [4, -16]}, {"wait": 30}, {"feels": "afraid"}, {"go": [1.9, 0.6], "speed": 0.2}, {"wait": 60}],
+      "meets": {"within": 10, "does": [{"look": "player"}, {"hop": 1}, {"swing": 3, "every": 9}, {"wait": 80}]},
+      "says": ["say.rpgmod.merchant_waits.0"]
+    }
+  }
+}
