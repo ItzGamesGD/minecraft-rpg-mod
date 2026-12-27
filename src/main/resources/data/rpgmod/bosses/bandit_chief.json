@@ -1,25 +1,36 @@
 {
-  "health": 480,
+  "health": 440,
   "health_per_extra_player": 0.5,
   "second_phase_at": 0.5,
   "arena": 14,
   "groggy": { "full": 100, "parry": 25, "counter": 20, "ticks": 80, "damage_taken": 1.5 },
   "attacks": {
     "sweep": {
-      "animation": "sweep", "weight": 3, "phase": 1, "range": 3.4,
-      "strikes": [14], "length": 28, "rest": 24, "damage": 4,
-      "shape": "arc", "reach": 3.8, "degrees": 130, "parryable": true,
-      "then": "smash"
+      "weight": 3, "phase": 1, "range": 3.4, "rest": 24, "then": "chop",
+      "animation": "sweep", "strikes": [14], "length": 28,
+      "shape": "arc", "reach": 3.8, "degrees": 130, "damage": 4, "parryable": true
     },
     "double": {
-      "animation": "double", "weight": 3, "phase": 1, "range": 3.4,
-      "strikes": [14, 24], "length": 40, "rest": 26, "damage": 3,
-      "shape": "arc", "reach": 3.8, "degrees": 130, "parryable": true
+      "weight": 2, "phase": 1, "range": 3.4, "rest": 26,
+      "animation": "double", "strikes": [14, 24], "length": 40,
+      "shape": "arc", "reach": 3.8, "degrees": 130, "damage": 3, "parryable": true
     },
-    "smash": {
-      "animation": "smash", "weight": 2, "phase": 1, "range": 5,
-      "strikes": [24], "length": 48, "rest": 24, "damage": 6,
-      "shape": "circle", "reach": 3, "parryable": false
+    "chop": {
+      "weight": 3, "phase": 1, "range": 4.6, "rest": 14,
+      "animation": "chop", "strikes": [24], "length": 68,
+      "shape": "line", "reach": 5, "width": 2, "damage": 6, "parryable": false, "aims": 14
+    },
+    "throw": {
+      "weight": 4, "phase": 1, "range": 12, "again": 180, "rest": 14,
+      "animation": "throw", "strikes": [30], "length": 66,
+      "shape": "returns", "reach": 11, "width": 1.4, "damage": 4, "parryable": false, "aims": 14,
+      "moves": [{ "from": 2, "to": 11, "way": "back", "blocks": 4, "height": 0.5 }]
+    },
+    "whirl": {
+      "weight": 6, "phase": 2, "range": 6, "again": 300, "rest": 8,
+      "animation": "whirl", "strikes": [24, 36, 48, 60, 72], "length": 126,
+      "shape": "around", "reach": 3.4, "damage": 2.5, "parryable": true,
+      "moves": [{ "from": 20, "to": 72, "way": "follow", "blocks": 9 }]
     }
   },
   "site": {

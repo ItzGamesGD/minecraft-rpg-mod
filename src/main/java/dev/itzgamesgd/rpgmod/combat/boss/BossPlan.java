@@ -3,10 +3,12 @@ package dev.itzgamesgd.rpgmod.combat.boss;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.itzgamesgd.rpgmod.combat.fight.Attack;
+import dev.itzgamesgd.rpgmod.combat.fight.Blow;
+import dev.itzgamesgd.rpgmod.core.data.Fields;
 import dev.itzgamesgd.rpgmod.core.data.Json;
 import dev.itzgamesgd.rpgmod.core.rule.Condition;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,20 +29,14 @@ import net.minecraft.resources.Identifier;
  *   "groggy": {"full": 100, "parry": 25, "counter": 20, "ticks": 80, "damage_taken": 1.5},
  *   "attacks": {
  *     "sweep": {
- *       "animation": "sweep",                // sweep, double or smash
  *       "weight": 3,                         // how often, against the others; 0 only as a "then"
  *       "phase": 1,                          // from which phase on
- *       "range": 3.6,                        // begins when someone is this close
- *       "strikes": [14],                     // ticks at which a blow falls
- *       "length": 28,                        // ticks until it is over; what is left is the opening
- *       "rest": 20,                          // ticks before the next one, at least 1
- *       "damage": 5,
- *       "shape": "arc",                      // arc: in front; circle: on the ground, where the target stood; line: straight on from it, through the target
- *       "reach": 3.8,                        // of the arc from its middle, the circle's radius, or how long the line is
- *       "degrees": 130,                      // arc only
- *       "width": 2,                          // line only
- *       "parryable": true,                   // false: only a dodge or leaving helps
- *       "then": "smash"                      // optional: what follows at once in the second phase
+ *       "from": 2,                           // optional: begins only when someone is at least this far away
+ *       "range": 3.6,                        // and at most this far
+ *       "again": 160,                        // optional: ticks before the same one may come again
+ *       "rest": 20,                          // ticks before the next one, at least 1; at times a little more or less
+ *       "then": "smash",                     // optional: what follows at once in the second phase
+ *       "animation": "sweep", "strikes": [14], "length": 28, "shape": "arc", ...      // what it does, see combat.fight.Attack
  *     }
  *   },
  *   "site": {                                // optional: where it comes out by itself, see Site
@@ -54,7 +50,7 @@ import net.minecraft.resources.Identifier;
  * }</pre>
  */
 public record BossPlan(double health, double healthPerExtraPlayer, double secondPhaseAt, int arena, Identifier weapon, boolean sparring, Groggy groggy,
-                       Map<String, Attack> attacks, Optional<Site> site) {
+                       Map<String, Option> attacks, Optional<Site> site) {
     /**
      * Where the boss comes out by itself (decision 0040).
      *
@@ -77,19 +73,33 @@ public record BossPlan(double health, double healthPerExtraPlayer, double second
     public record Groggy(int full, int parry, int counter, int ticks, double damageTaken) {
     }
 
-    public enum Shape { ARC, CIRCLE, LINE }
-
-    public record Attack(String animation, int weight, int phase, double range, List<Integer> strikes, int length, int rest, double damage,
-                         Shape shape, double reach, double degrees, double width, boolean parryable, Optional<String> then) {
+    /**
+     * An attack, and when it is chosen.
+     *
+     * @param weight how often, against the others; 0 only as a {@code then}
+     * @param phase  from which phase on
+     * @param from   begins only when someone is at least this far away, and at most as far as {@code range}
+     * @param again  ticks before the same one may come again
+     * @param rest   ticks before the next one, more or less
+     * @param then   what follows at once in the second phase
+     */
+    public record Option(Attack attack, int weight, int phase, double from, double range, int again, int rest, Optional<String> then) {
+        private static Option parse(JsonElement element, String where) {
+            Fields fields = Fields.of(element, where);
+            double range = fields.number("range", 1, 32);
+            Option option = new Option(Attack.parse(fields), fields.whole("weight", 0, 1000), fields.whole("phase", 1, 2), fields.has("from") ? fields.number("from", 0, range) : 0,
+                    range, fields.has("again") ? fields.whole("again", 1, 1200) : 0, fields.whole("rest", 1, 200), fields.optionalText("then"));
+            fields.end();
+            return option;
+        }
     }
 
     private static final Identifier AXE = Identifier.withDefaultNamespace("iron_axe");
 
     /** What a boss without a readable file does: next to nothing, but it stands and can be beaten. */
     static final BossPlan FALLBACK = new BossPlan(100, 0.5, 0.5, 14, AXE, false, new Groggy(100, 25, 20, 80, 1.5),
-            Map.of("sweep", new Attack("sweep", 1, 1, 3.6, List.of(14), 28, 20, 4, Shape.ARC, 3.8, 130, 0, true, Optional.empty())), Optional.empty());
-
-    private static final int LONGEST = 200;
+            Map.of("sweep", new Option(new Attack("sweep", 28, List.of(new Blow(14, 14, Optional.empty(), Blow.Shape.ARC, 3.8, 130, 0, 4, true, false)), List.of()),
+                    1, 1, 0, 3.6, 0, 20, Optional.empty())), Optional.empty());
 
     static BossPlan parse(JsonElement element) {
         if (!element.isJsonObject()) throw new IllegalArgumentException("not a JSON object");
@@ -97,14 +107,8 @@ public record BossPlan(double health, double healthPerExtraPlayer, double second
         JsonObject g = object(json, "groggy");
         Groggy groggy = new Groggy(whole(g, "full", 1, 10000), whole(g, "parry", 0, 10000), whole(g, "counter", 0, 10000),
                 whole(g, "ticks", 1, 400), number(g, "damage_taken", 1, 10));
-        Map<String, Attack> attacks = new LinkedHashMap<>();
-        object(json, "attacks").entrySet().forEach(e -> {
-            try {
-                attacks.put(e.getKey(), attack(e.getValue()));
-            } catch (IllegalArgumentException problem) {
-                throw new IllegalArgumentException("attack " + e.getKey() + ": " + problem.getMessage());
-            }
-        });
+        Map<String, Option> attacks = new LinkedHashMap<>();
+        object(json, "attacks").entrySet().forEach(e -> attacks.put(e.getKey(), Option.parse(e.getValue(), "attack " + e.getKey())));
         if (attacks.values().stream().noneMatch(a -> a.weight > 0 && a.phase == 1)) throw new IllegalArgumentException("no attack to begin with");
         attacks.forEach((name, attack) -> attack.then.filter(next -> !attacks.containsKey(next)).ifPresent(next -> {
             throw new IllegalArgumentException("attack " + name + " leads to unknown " + next);
@@ -137,35 +141,6 @@ public record BossPlan(double health, double healthPerExtraPlayer, double second
 
     private static Condition condition(JsonObject json, String field) {
         return Rules.condition(object(json, field), "site." + field);
-    }
-
-    private static Attack attack(JsonElement element) {
-        if (!element.isJsonObject()) throw new IllegalArgumentException("not a JSON object");
-        JsonObject json = element.getAsJsonObject();
-        if (!(json.get("strikes") instanceof JsonArray array) || array.isEmpty()) throw new IllegalArgumentException("strikes must list at least one tick");
-        List<Integer> strikes = new ArrayList<>();
-        for (JsonElement tick : array) strikes.add(Json.integer(tick, "strikes"));
-        // Shorter than this nobody can read it.
-        if (strikes.getFirst() < 6) throw new IllegalArgumentException("the first strike must be at tick 6 or later");
-        for (int i = 1; i < strikes.size(); i++) {
-            // Someone who was hit cannot be hit again any sooner.
-            if (strikes.get(i) - strikes.get(i - 1) < 10) throw new IllegalArgumentException("strikes must be at least 10 ticks apart");
-        }
-        int length = whole(json, "length", 1, LONGEST);
-        if (length <= strikes.getLast()) throw new IllegalArgumentException("length must be above the last strike");
-        Shape shape = switch (text(json, "shape")) {
-            case "arc" -> Shape.ARC;
-            case "circle" -> Shape.CIRCLE;
-            case "line" -> Shape.LINE;
-            default -> throw new IllegalArgumentException("shape must be arc, circle or line");
-        };
-        String animation = text(json, "animation");
-        if (!BossAction.ATTACKS.contains(animation)) throw new IllegalArgumentException("animation must be one of " + BossAction.ATTACKS);
-        if (!json.has("parryable")) throw new IllegalArgumentException("parryable is missing");
-        return new Attack(animation, whole(json, "weight", 0, 1000), whole(json, "phase", 1, 2), number(json, "range", 1, 32), List.copyOf(strikes), length,
-                whole(json, "rest", 1, LONGEST), number(json, "damage", 0, 1000), shape, number(json, "reach", 0.5, 16),
-                shape == Shape.ARC ? number(json, "degrees", 10, 360) : 360, shape == Shape.LINE ? number(json, "width", 0.5, 8) : 0, json.get("parryable").getAsBoolean(),
-                json.has("then") ? Optional.of(text(json, "then")) : Optional.empty());
     }
 
     private static JsonObject object(JsonObject json, String field) {

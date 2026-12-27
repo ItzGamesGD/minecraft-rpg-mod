@@ -73,6 +73,7 @@ final class MovesStep implements PlayLoopStep {
         loop.server().runOnServer(s -> {
             PlayLoop.player(s).setHealth(20);
             Goblin goblin = Goblins.type(Goblin.Kind.COINPOUCH).spawn(PlayLoop.player(s).level(), new BlockPos(0, GROUND, 4), EntitySpawnReason.COMMAND);
+            goblin.keepPlain();
             goblin.setTarget(PlayLoop.player(s));
         });
         int strike = loop.server().computeOnServer(s -> Goblins.pattern(Goblin.Kind.COINPOUCH).strike());

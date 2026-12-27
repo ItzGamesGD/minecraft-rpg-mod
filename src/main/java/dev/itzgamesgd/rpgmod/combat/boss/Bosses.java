@@ -23,24 +23,27 @@ import net.minecraft.world.entity.MobCategory;
 public final class Bosses {
     /** What a boss has besides its file: a body and a voice. */
     public enum Kind {
-        BANDIT_CHIEF("bandit_chief", 0.8F, 2.4F, SoundEvents.VINDICATOR_HURT, SoundEvents.VINDICATOR_DEATH),
+        BANDIT_CHIEF("bandit_chief", 0.8F, 2.4F, 0xFFD9A0, SoundEvents.VINDICATOR_HURT, SoundEvents.VINDICATOR_DEATH),
         /** The first boss of the story (decision 0058). A violet stone sticks in its chest. */
-        GOBLIN_LEADER("goblin_leader", 0.9F, 2.1F, SoundEvents.PIGLIN_HURT, SoundEvents.PIGLIN_DEATH),
+        GOBLIN_LEADER("goblin_leader", 0.9F, 2.1F, 0xD8F0A0, SoundEvents.PIGLIN_HURT, SoundEvents.PIGLIN_DEATH),
         /** The knight of the training yard, who fights like a boss but only to teach (decision 0063). */
-        SPARRING_KNIGHT("sparring_knight", 0.7F, 2.0F, SoundEvents.VINDICATOR_HURT, SoundEvents.VINDICATOR_DEATH),
+        SPARRING_KNIGHT("sparring_knight", 0.7F, 2.0F, 0xE8F0FF, SoundEvents.VINDICATOR_HURT, SoundEvents.VINDICATOR_DEATH),
         /** Whom the buyer of the violet stones brought along. Halfway through the fight they grow out of him (decision 0072). */
-        STONE_MERCENARY("stone_mercenary", 0.8F, 2.3F, SoundEvents.VINDICATOR_HURT, SoundEvents.VINDICATOR_DEATH);
+        STONE_MERCENARY("stone_mercenary", 0.8F, 2.3F, 0xCDA8FF, SoundEvents.VINDICATOR_HURT, SoundEvents.VINDICATOR_DEATH);
 
         private final String id;
         private final float width;
         private final float height;
+        /** Of what its weapon leaves in the air. */
+        final int color;
         final SoundEvent hurt;
         final SoundEvent death;
 
-        Kind(String id, float width, float height, SoundEvent hurt, SoundEvent death) {
+        Kind(String id, float width, float height, int color, SoundEvent hurt, SoundEvent death) {
             this.id = id;
             this.width = width;
             this.height = height;
+            this.color = color;
             this.hurt = hurt;
             this.death = death;
         }

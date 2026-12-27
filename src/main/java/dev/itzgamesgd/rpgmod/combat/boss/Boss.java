@@ -1,6 +1,11 @@
 package dev.itzgamesgd.rpgmod.combat.boss;
 
-import dev.itzgamesgd.rpgmod.combat.moves.CombatMoves;
+import dev.itzgamesgd.rpgmod.combat.fight.Action;
+import dev.itzgamesgd.rpgmod.combat.fight.Attacking;
+import dev.itzgamesgd.rpgmod.combat.fight.Blow;
+import dev.itzgamesgd.rpgmod.combat.fight.Effect;
+import dev.itzgamesgd.rpgmod.combat.fight.FightLooks;
+import dev.itzgamesgd.rpgmod.combat.fight.Fighter;
 import dev.itzgamesgd.rpgmod.combat.moves.MoveCues;
 import dev.itzgamesgd.rpgmod.combat.moves.Staggers;
 import dev.itzgamesgd.rpgmod.core.event.BossFightLost;
@@ -10,10 +15,11 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -46,17 +52,16 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A boss (decision 0038). It stands at its spot until someone comes near, and then fights by its {@link BossPlan}: one
- * attack at a time, each with a warning whose colour says what helps. Yellow can be parried; red only dodged or left.
+ * attack at a time (decision 0082), each blow with a warning whose colour says what helps. Yellow can be parried; red
+ * only dodged or left.
  * Good answers fill a gauge; once full, the boss goes down on its knees and stands open. When everyone has left or
  * fallen the fight is over, and the next one starts from the beginning. At its own place it also walks in first and has
  * its men with it ({@link BossSites}).
  */
-public final class Boss extends Monster implements Staggers {
+public final class Boss extends Monster implements Staggers, Fighter {
     private static final EntityDataAccessor<String> ACTION = SynchedEntityData.defineId(Boss.class, EntityDataSerializers.STRING);
     /** Whether it is past its second phase's roar, for those whose looks change with it. */
     private static final EntityDataAccessor<Boolean> CHANGED = SynchedEntityData.defineId(Boss.class, EntityDataSerializers.BOOLEAN);
-    private static final DustParticleOptions YELLOW = new DustParticleOptions(0xFFC83C, 1.6F);
-    private static final DustParticleOptions RED = new DustParticleOptions(0xE02020, 1.6F);
     private static final BlockParticleOption STONE = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.AMETHYST_BLOCK.defaultBlockState());
     /** How far above or below its spot someone still counts as being there. */
     private static final double HEIGHT = 8;
@@ -73,8 +78,10 @@ public final class Boss extends Monster implements Staggers {
     private static final int FINISH_LENGTH = 48;
     /** How far it stands from whoever it has beaten. */
     private static final double ALOOF = 5.5;
-    /** It turns by this many degrees a tick at most while it raises its weapon. */
-    private static final float TURN = 14;
+    /** How long it lies dazed after running into a wall. */
+    private static final int CRASHED_TICKS = 50;
+    /** Blocks beyond its ground that an attack may carry it. */
+    private static final double STRAYS = 3;
 
     private final Bosses.Kind kind;
     private final ServerBossEvent healthBar = new ServerBossEvent(UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
@@ -82,7 +89,7 @@ public final class Boss extends Monster implements Staggers {
 
     /** Client only: since when it does what it does, in its own ticks. */
     private int actionSince;
-    private BossAction action = BossAction.NONE;
+    private Action action = Action.NONE;
 
     private boolean ready;
     private boolean fighting;
@@ -92,18 +99,19 @@ public final class Boss extends Monster implements Staggers {
     private int gauge;
     private int groggyLeft;
     private int roarLeft;
-    /** The attack it is in, how far, and where its circle lies. */
-    private BossPlan.Attack attack;
-    private int into;
-    private Vec3 circle = Vec3.ZERO;
-    /** Which way its line runs. */
-    private Vec3 along = Vec3.ZERO;
+    /** The attack it is in, what its file calls it, and how it goes on. */
+    private BossPlan.Option attack;
+    private String attackName = "";
+    private Attacking attacking;
     private int rest;
     private final AttackPicker picker = new AttackPicker();
+    /** The one attack it knows, or empty for none at all; null for all of them. */
+    private String only;
     /** Ticks of its walk onto the ground that are left. It does not fight yet and cannot be hurt. */
     private int entranceLeft;
     /** Whom its last blow is for. After that one it only stands there ({@link Ambushes}). */
     private LivingEntity beaten;
+    private int beatenFor;
     private final Set<UUID> fought = new HashSet<>();
     private final List<Mob> minions = new ArrayList<>();
 
@@ -115,7 +123,9 @@ public final class Boss extends Monster implements Staggers {
 
     static AttributeSupplier.Builder attributes() {
         return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 100).add(Attributes.ATTACK_DAMAGE, 1)
-                .add(Attributes.MOVEMENT_SPEED, 0.28).add(Attributes.FOLLOW_RANGE, 48).add(Attributes.KNOCKBACK_RESISTANCE, 1);
+                .add(Attributes.MOVEMENT_SPEED, 0.28).add(Attributes.FOLLOW_RANGE, 48).add(Attributes.KNOCKBACK_RESISTANCE, 1)
+                // Nothing lower than a man's waist stops it.
+                .add(Attributes.STEP_HEIGHT, 1.1);
     }
 
     private BossPlan plan() {
@@ -139,17 +149,17 @@ public final class Boss extends Monster implements Staggers {
     public void onSyncedDataUpdated(EntityDataAccessor<?> changed) {
         super.onSyncedDataUpdated(changed);
         if (!ACTION.equals(changed) || !level().isClientSide()) return;
-        action = BossAction.decode(entityData.get(ACTION));
+        action = Action.decode(entityData.get(ACTION));
         actionSince = tickCount;
     }
 
-    private void act(BossAction now) {
+    private void act(Action now) {
         action = now;
         entityData.set(ACTION, now.encode());
     }
 
-    /** What it is doing right now. */
-    public BossAction action() {
+    @Override
+    public Action action() {
         return action;
     }
 
@@ -158,9 +168,24 @@ public final class Boss extends Monster implements Staggers {
         return tickCount - actionSince + partialTick;
     }
 
-    /** The attack it is in and how many ticks, for tests and the measuring bot; -1 outside of one. */
+    /** How many ticks it has been in an attack, for tests and the measuring bot; -1 outside of one. */
     public int attackTicks() {
-        return attack == null ? -1 : into;
+        return attacking == null ? -1 : attacking.into();
+    }
+
+    /** What its file calls the attack it is in, or empty. */
+    public String attackName() {
+        return attackName;
+    }
+
+    /** The attack it is in, for the same ones. */
+    public Optional<Attacking> attacking() {
+        return Optional.ofNullable(attacking);
+    }
+
+    /** From now on it knows this attack alone, however far away they are, or none if this is empty. For tests and pictures. */
+    public void only(String attack) {
+        only = attack;
     }
 
     public boolean fighting() {
@@ -192,9 +217,9 @@ public final class Boss extends Monster implements Staggers {
         if (beaten != null) {
             getNavigation().stop();
             getLookControl().setLookAt(beaten, 30, 30);
-            if (into++ < FINISH_STRIKE) turnTo(beaten);
-            else if (into == FINISH_LENGTH) act(BossAction.NONE);
-            if (into > FINISH_STRIKE + 6) stepBack(beaten);
+            if (beatenFor++ < FINISH_STRIKE) Attacking.face(this, beaten.position());
+            else if (beatenFor == FINISH_LENGTH) act(Action.NONE);
+            if (beatenFor > FINISH_STRIKE + 6) stepBack(beaten);
             return;
         }
         List<ServerPlayer> fighters = level.players().stream().filter(p -> canFight(p, plan, fighting ? EDGE : 0)).toList();
@@ -248,15 +273,23 @@ public final class Boss extends Monster implements Staggers {
     /** Whatever else it was doing, it raises its weapon against them one last time. */
     void finish(LivingEntity who) {
         beaten = who;
-        attack = null;
+        beatenFor = 0;
+        drop();
         groggyLeft = 0;
         roarLeft = 0;
-        into = 0;
         // What it says next stands where they were.
         healthBar.removeAllPlayers();
         gaugeBar.removeAllPlayers();
-        act(new BossAction("smash", List.of(FINISH_STRIKE), FINISH_LENGTH));
-        warn(false);
+        act(new Action("smash", List.of(FINISH_STRIKE), FINISH_LENGTH));
+        Attacking.warn(this, false);
+    }
+
+    /** Nothing more comes of the attack it is in. */
+    private void drop() {
+        if (attacking != null) attacking.stop();
+        attacking = null;
+        attack = null;
+        attackName = "";
     }
 
     /** So that whoever lies there sees all of it, and what it says over its head. */
@@ -276,7 +309,7 @@ public final class Boss extends Monster implements Staggers {
         if (!fighters.isEmpty()) getLookControl().setLookAt(fighters.getFirst(), 30, 30);
         if (--entranceLeft > 0) return;
         getNavigation().stop();
-        act(BossAction.NONE);
+        act(Action.NONE);
     }
 
     /** Tells whoever walked away what it costs and how long they have. */
@@ -325,8 +358,8 @@ public final class Boss extends Monster implements Staggers {
         gauge = 0;
         groggyLeft = 0;
         roarLeft = 0;
-        attack = null;
-        act(BossAction.NONE);
+        drop();
+        act(Action.NONE);
         setTarget(null);
         fought.clear();
         healthBar.removeAllPlayers();
@@ -342,12 +375,12 @@ public final class Boss extends Monster implements Staggers {
     }
 
     private boolean canFight(ServerPlayer player, BossPlan plan, double edge) {
-        return player.isAlive() && player.gameMode.isSurvival() && near(player, plan, edge);
+        return player.isAlive() && player.gameMode.isSurvival() && near(player.position(), plan, edge);
     }
 
-    private boolean near(Entity entity, BossPlan plan, double edge) {
+    private boolean near(Vec3 at, BossPlan plan, double edge) {
         Vec3 home = Vec3.atBottomCenterOf(getHomePosition());
-        return Math.hypot(entity.getX() - home.x, entity.getZ() - home.z) <= plan.arena() + edge && Math.abs(entity.getY() - home.y) <= HEIGHT;
+        return Math.hypot(at.x - home.x, at.z - home.z) <= plan.arena() + edge && Math.abs(at.y - home.y) <= HEIGHT;
     }
 
     private void goHome() {
@@ -375,17 +408,18 @@ public final class Boss extends Monster implements Staggers {
             getNavigation().stop();
             if (groggyLeft % 6 == 0) MoveCues.DAZED.play(this, 1.0);
             if (--groggyLeft == 0) {
-                act(BossAction.NONE);
+                act(Action.NONE);
                 rest = BREATH;
             }
             return;
         }
         if (!secondPhase && getHealth() <= getMaxHealth() * plan.secondPhaseAt()) {
             secondPhase = true;
-            attack = null;
+            drop();
             roarLeft = ROAR_TICKS;
-            act(new BossAction(BossAction.ROAR, List.of(), ROAR_TICKS));
+            act(new Action(Action.ROAR, List.of(), ROAR_TICKS));
             MoveCues.ROAR.play(this, 0.8);
+            shock(4, kind == Bosses.Kind.STONE_MERCENARY ? Attacking.VIOLET : kind.color);
             entityData.set(CHANGED, true);
             if (kind == Bosses.Kind.STONE_MERCENARY) stoneGrows(level);
             plan.site().filter(site -> entityTags().contains(BossSites.TAG)).ifPresent(site -> BossSites.callMinions(this, plan, site));
@@ -393,18 +427,18 @@ public final class Boss extends Monster implements Staggers {
         if (roarLeft > 0) {
             getNavigation().stop();
             if (--roarLeft == 0) {
-                act(BossAction.NONE);
+                act(Action.NONE);
                 rest = 10;
             }
             return;
         }
         LivingEntity target = getTarget();
-        if (attack == null && tickCount % 10 == 0 || !(target instanceof ServerPlayer) || !fighters.contains(target)) {
+        if (attacking == null && tickCount % 10 == 0 || !(target instanceof ServerPlayer) || !fighters.contains(target)) {
             target = fighters.stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
             setTarget(target);
         }
-        if (attack != null) {
-            swing(level, plan, fighters, target);
+        if (attacking != null) {
+            attack(plan, fighters, target);
             return;
         }
         if (target == null) {
@@ -414,12 +448,12 @@ public final class Boss extends Monster implements Staggers {
         getLookControl().setLookAt(target, 30, 30);
         double distance = Math.hypot(target.getX() - getX(), target.getZ() - getZ());
         // The look alone turns its head, not its body: standing, it would swing wherever it happens to face.
-        if (distance < 6) turnTo(target);
+        if (distance < 6) Attacking.face(this, target.position());
         if (rest > 0) rest--;
         else if (getSensing().hasLineOfSight(target)) {
-            String next = picker.pick(plan, secondPhase ? 2 : 1, distance, random::nextInt).orElse(null);
-            if (next != null) {
-                start(plan.attacks().get(next), target);
+            String next = only != null ? only : picker.pick(plan, secondPhase ? 2 : 1, distance, tickCount, random::nextInt).orElse("");
+            if (!next.isEmpty()) {
+                start(next, plan.attacks().get(next), target);
                 return;
             }
         }
@@ -427,119 +461,53 @@ public final class Boss extends Monster implements Staggers {
         else if (tickCount % 4 == 0) getNavigation().moveTo(target, SPEED);
     }
 
-    private void start(BossPlan.Attack next, LivingEntity target) {
+    private void start(String name, BossPlan.Option next, LivingEntity target) {
         attack = next;
-        into = 0;
-        act(new BossAction(next.animation(), next.strikes(), next.length()));
+        attackName = name;
+        act(next.attack().action());
         getNavigation().stop();
-        if (next.shape() == BossPlan.Shape.CIRCLE) circle = target == null ? position().add(getForward().scale(2)) : target.position();
-        if (next.shape() == BossPlan.Shape.LINE) {
-            Vec3 way = target == null ? getForward() : target.position().subtract(position());
-            way = way.multiply(1, 0, 1);
-            along = way.lengthSqr() < 0.01 ? getForward().multiply(1, 0, 1).normalize() : way.normalize();
-        }
-        warn(next.parryable());
+        attacking = new Attacking(this, next.attack(), new Attacking.Style(kind.color, getMainHandItem(), 1.1F, this::stays), target, strikes);
     }
 
-    private void warn(boolean parryable) {
-        // In front of its chest, where whoever it faces is looking.
-        Vec3 at = position().add(0, getBbHeight() * 0.75, 0).add(getForward().multiply(1, 0, 1).normalize().scale(0.7));
-        ((ServerLevel) level()).sendParticles(parryable ? YELLOW : RED, at.x, at.y, at.z, 24, 0.35, 0.35, 0.35, 0);
-        sound(parryable ? SoundEvents.TRIDENT_RETURN : SoundEvents.RAVAGER_ROAR, 1, parryable ? 1.5F : 0.7F);
-    }
-
-    private void swing(ServerLevel level, BossPlan plan, List<ServerPlayer> fighters, LivingEntity target) {
-        BossPlan.Attack now = attack;
-        into++;
-        int next = now.strikes().stream().filter(t -> t >= into).findFirst().orElse(-1);
-        int before = now.strikes().stream().filter(t -> t < into).reduce((a, b) -> b).orElse(0);
-        // It commits: halfway to a blow it no longer turns after the target.
-        if (target != null && next > 0 && now.shape() != BossPlan.Shape.LINE && into - before < (next - before) / 2) turnTo(target);
-        if (now.shape() == BossPlan.Shape.CIRCLE && next > 0 && into % 2 == 0) drawCircle(level, now.reach());
-        if (now.shape() == BossPlan.Shape.LINE && next > 0 && into % 2 == 0) drawLine(level, now);
-        if (into == next) {
-            blow(level, now, fighters);
-            if (attack == now && next < now.strikes().getLast()) warn(now.parryable());
-        }
-        if (attack != now || into < now.length()) return;
-        attack = null;
-        act(BossAction.NONE);
+    /** One tick of its attack, and what comes after its last. */
+    private void attack(BossPlan plan, List<ServerPlayer> fighters, LivingEntity target) {
+        Attacking now = attacking;
+        // A parry may have brought it down meanwhile.
+        if (now.tick(target, fighters) || attacking != now) return;
+        BossPlan.Option over = attack;
+        drop();
+        act(Action.NONE);
         // The file may have been read anew since this attack began.
-        BossPlan.Attack then = secondPhase ? now.then().map(plan.attacks()::get).orElse(null) : null;
-        if (then != null) start(then, target);
-        else rest = now.rest();
+        BossPlan.Option then = secondPhase ? over.then().map(plan.attacks()::get).orElse(null) : null;
+        if (then != null) {
+            picker.used(over.then().get(), then, tickCount);
+            start(over.then().get(), then, target);
+        } else rest = Math.max(1, Math.round(over.rest() * (0.75F + random.nextFloat() * 0.5F)));
     }
 
-    private void turnTo(LivingEntity target) {
-        float yaw = (float) Math.toDegrees(Math.atan2(-(target.getX() - getX()), target.getZ() - getZ()));
-        setYRot(Mth.approachDegrees(getYRot(), yaw, TURN));
-        yBodyRot = getYRot();
-        yHeadRot = getYRot();
+    /** Whether an attack may carry it there: not off its ground, and not down a cliff. */
+    private boolean stays(Vec3 there) {
+        if (!near(there, plan(), STRAYS)) return false;
+        BlockPos.MutableBlockPos pos = BlockPos.containing(there).above().mutable();
+        for (int i = 0; i < 5; i++, pos.move(0, -1, 0)) if (!level().getBlockState(pos).getCollisionShape(level(), pos).isEmpty()) return true;
+        return false;
     }
 
-    private void drawCircle(ServerLevel level, double radius) {
-        int dots = (int) Math.ceil(radius * 9);
-        for (int i = 0; i < dots; i++) {
-            double angle = 2 * Math.PI * i / dots;
-            level.sendParticles(RED, circle.x + Math.cos(angle) * radius, circle.y + 0.15, circle.z + Math.sin(angle) * radius, 1, 0, 0, 0, 0);
+    private final Attacking.Strikes strikes = new Attacking.Strikes() {
+        @Override
+        public boolean strike(Blow blow, LivingEntity who) {
+            ServerLevel level = (ServerLevel) level();
+            DamageSource source = blow.parryable() ? damageSources().mobAttack(Boss.this)
+                    : new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(Bosses.HEAVY_BLOW), Boss.this);
+            return who.hurtServer(level, source, (float) blow.damage());
         }
-    }
 
-    private void drawLine(ServerLevel level, BossPlan.Attack now) {
-        Vec3 aside = new Vec3(-along.z, 0, along.x).scale(now.width() / 2);
-        for (double far = 0.5; far <= now.reach(); far += 0.4) {
-            Vec3 at = position().add(along.scale(far));
-            for (Vec3 edge : List.of(at.add(aside), at.subtract(aside))) level.sendParticles(RED, edge.x, edge.y + 0.15, edge.z, 1, 0, 0, 0, 0);
+        /** Nobody needs to fill a gauge for that. */
+        @Override
+        public void crash() {
+            goDown(CRASHED_TICKS);
         }
-    }
-
-    /** Violet stone shoots out of the ground all along the line. */
-    private void spikes(ServerLevel level, BossPlan.Attack now) {
-        for (double far = 1; far <= now.reach(); far += 0.7) {
-            Vec3 at = position().add(along.scale(far));
-            level.sendParticles(STONE, at.x, at.y + 0.6, at.z, 9, now.width() / 5, 0.5, now.width() / 5, 0.12);
-            level.sendParticles(ParticleTypes.WITCH, at.x, at.y + 0.3, at.z, 2, now.width() / 5, 0.3, now.width() / 5, 0);
-            double aside = (random.nextDouble() - 0.5) * (now.width() - 1);
-            StoneSpike.grow(level, at.add(-along.z * aside, 0, along.x * aside));
-        }
-        sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 2, 0.6F);
-    }
-
-    private void blow(ServerLevel level, BossPlan.Attack now, List<ServerPlayer> fighters) {
-        boolean round = now.shape() != BossPlan.Shape.ARC;
-        sound(round ? SoundEvents.MACE_SMASH_GROUND_HEAVY : SoundEvents.PLAYER_ATTACK_SWEEP, 1, round ? 0.9F : 0.7F);
-        if (now.shape() == BossPlan.Shape.LINE) spikes(level, now);
-        else if (round) level.sendParticles(ParticleTypes.POOF, circle.x, circle.y + 0.2, circle.z, 40, now.reach() / 2, 0.1, now.reach() / 2, 0.02);
-        else {
-            Vec3 at = position().add(0, getBbHeight() * 0.4, 0).add(Vec3.directionFromRotation(0, getYRot()));
-            level.sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y, at.z, 1, 0, 0, 0, 0);
-        }
-        DamageSource source = now.parryable() ? damageSources().mobAttack(this)
-                : new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(Bosses.HEAVY_BLOW), this);
-        for (ServerPlayer player : fighters) {
-            if (hits(now, player)) player.hurtServer(level, source, (float) now.damage());
-            // Whoever slid out of it in time has dodged it as well.
-            else CombatMoves.current().whiffed(this, player, now.shape() == BossPlan.Shape.CIRCLE ? position().distanceTo(circle) + now.reach() : now.reach());
-            // A parry may have brought it down.
-            if (groggyLeft > 0) return;
-        }
-    }
-
-    private boolean hits(BossPlan.Attack now, ServerPlayer player) {
-        if (now.shape() == BossPlan.Shape.CIRCLE) {
-            return Math.hypot(player.getX() - circle.x, player.getZ() - circle.z) <= now.reach() && Math.abs(player.getY() - circle.y) < 2;
-        }
-        double dx = player.getX() - getX();
-        double dz = player.getZ() - getZ();
-        if (now.shape() == BossPlan.Shape.LINE) {
-            double far = dx * along.x + dz * along.z;
-            return far >= -0.5 && far <= now.reach() && Math.abs(dx * along.z - dz * along.x) <= now.width() / 2 && Math.abs(player.getY() - getY()) < 2;
-        }
-        if (Math.hypot(dx, dz) > now.reach() || Math.abs(player.getY() - getY()) > 2.5) return false;
-        double off = Mth.wrapDegrees(Math.toDegrees(Math.atan2(-dx, dz)) - getYRot());
-        // Whoever stands inside of it is hit from any side.
-        return (Math.abs(off) <= now.degrees() / 2 || Math.hypot(dx, dz) < 0.6) && getSensing().hasLineOfSight(player);
-    }
+    };
 
     // ---- being answered and hurt
 
@@ -551,10 +519,15 @@ public final class Boss extends Monster implements Staggers {
         gauge += cause == Cause.PARRY ? groggy.parry() : groggy.counter();
         if (gauge < groggy.full()) return;
         gauge = 0;
-        groggyLeft = groggy.ticks();
-        attack = null;
+        goDown(groggy.ticks());
+    }
+
+    /** On its knees, and open. */
+    private void goDown(int ticks) {
+        groggyLeft = ticks;
+        drop();
         getNavigation().stop();
-        act(new BossAction(BossAction.GROGGY, List.of(), groggy.ticks()));
+        act(new Action(Action.GROGGY, List.of(), ticks));
         MoveCues.BROKEN.play(this, 0.6);
     }
 
@@ -569,7 +542,7 @@ public final class Boss extends Monster implements Staggers {
         if (entranceLeft > 0 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         BossPlan plan = plan();
         if (ready && source.getEntity() instanceof ServerPlayer player && !player.isCreative() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-                && !near(player, plan, fighting ? EDGE : 0)) return false;
+                && !near(player.position(), plan, fighting ? EDGE : 0)) return false;
         if (plan.sparring() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             // It shows that it was hit, and that is all.
             boolean hit = super.hurtServer(level, source, Math.min(amount, 1));
@@ -589,11 +562,24 @@ public final class Boss extends Monster implements Staggers {
     public void die(DamageSource source) {
         super.die(source);
         if (level().isClientSide() || !isDeadOrDying()) return;
-        act(BossAction.NONE);
-        if (kind == Bosses.Kind.GOBLIN_LEADER || kind == Bosses.Kind.STONE_MERCENARY) stoneBreaks((ServerLevel) level());
+        drop();
+        act(Action.NONE);
+        boolean stone = kind == Bosses.Kind.GOBLIN_LEADER || kind == Bosses.Kind.STONE_MERCENARY;
+        if (stone) stoneBreaks((ServerLevel) level());
+        if (kind != Bosses.Kind.SPARRING_KNIGHT) shock(5, stone ? Attacking.VIOLET : FightLooks.GOLD);
         dismissMinions();
         healthBar.removeAllPlayers();
         gaugeBar.removeAllPlayers();
+    }
+
+    @Override
+    public void makePoofParticles() {
+        Fighter.smoke(this);
+    }
+
+    /** Everybody near feels that something has changed, or that it is over. */
+    private void shock(float size, int color) {
+        Effect.of(Effect.Kind.SLAM, this, position(), size, color).show((ServerLevel) level());
     }
 
     /** He presses the violet stone to his chest, and it takes hold of him (decision 0072). */
@@ -616,6 +602,7 @@ public final class Boss extends Monster implements Staggers {
     @Override
     public void onRemoval(RemovalReason reason) {
         super.onRemoval(reason);
+        if (!level().isClientSide()) drop();
         // Not while its chunk is put away: they are put away with it, and are strays when they come back (BossSites).
         if (!level().isClientSide() && reason.shouldDestroy()) dismissMinions();
         healthBar.removeAllPlayers();

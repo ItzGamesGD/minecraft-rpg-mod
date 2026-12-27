@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.combat.skill;
 
+import dev.itzgamesgd.rpgmod.combat.fight.FightLooks;
 import dev.itzgamesgd.rpgmod.combat.moves.MoveCues;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.WeaponLookup;
@@ -38,6 +39,8 @@ import net.minecraft.world.entity.monster.Enemy;
 public final class Techniques {
     private static final Identifier LAST_BLOW = RpgIds.id("last_blow");
     private static final int THIRD = 3;
+    /** Of what the sword leaves in the air. Rather dark, because light adds up: a usual blow is seen many times, and the third one has to stand out. */
+    private static final int STEEL = 0x8CA2B6;
     /** A strike counts once the sword is this far recharged. Someone who breaks a block or clicks wildly strikes with less. */
     private static final float CHARGED = 0.6F;
     /** Ticks without a strike after which the count starts over. */
@@ -119,6 +122,7 @@ public final class Techniques {
         state.finishing = Optional.empty();
         strengthen(player, 1);
         MoveCues.FINISHED.play(target, 0.6);
+        FightLooks.met(player, target, true);
     }
 
     /** The player has swung what is in their hand. The game reports it after the attack, if there was one. */
@@ -132,6 +136,8 @@ public final class Techniques {
         int now = player.level().getServer().getTickCount();
         state.strikes = now - state.lastAt > FORGOTTEN ? 1 : state.strikes + 1;
         state.lastAt = now;
+        boolean armed = ItemMarks.classWeapon(player.getMainHandItem()).isPresent();
+        if (armed) FightLooks.swing(player, state.strikes % 2 == 0, state.strikes < THIRD ? 2.8 : 3.4, state.strikes < THIRD ? 130 : 170, state.strikes < THIRD ? STEEL : FightLooks.GOLD);
         if (state.strikes < THIRD) return;
         state.strikes = 0;
         List<Technique.ThirdStrike> thirds = open(player).filter(Technique.ThirdStrike.class::isInstance).map(Technique.ThirdStrike.class::cast).toList();

@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.client.combat.mob;
 
+import dev.itzgamesgd.rpgmod.combat.fight.Action;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.entity.AnimationState;
 
@@ -10,4 +11,7 @@ public final class GoblinRenderState extends LivingEntityRenderState {
     float swingSpeed = 1;
     boolean staggered;
     boolean broken;
+    /** What it does instead of its usual blow, and for how many ticks. */
+    Action action = Action.NONE;
+    float actionTicks;
 }

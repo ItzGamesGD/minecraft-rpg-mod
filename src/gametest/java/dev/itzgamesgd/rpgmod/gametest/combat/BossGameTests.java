@@ -1,9 +1,10 @@
 package dev.itzgamesgd.rpgmod.gametest.combat;
 
 import dev.itzgamesgd.rpgmod.combat.boss.Boss;
-import dev.itzgamesgd.rpgmod.combat.boss.BossAction;
 import dev.itzgamesgd.rpgmod.combat.boss.BossPlan;
 import dev.itzgamesgd.rpgmod.combat.boss.Bosses;
+import dev.itzgamesgd.rpgmod.combat.fight.Action;
+import dev.itzgamesgd.rpgmod.combat.fight.Blow;
 import dev.itzgamesgd.rpgmod.combat.moves.CombatMoves;
 import dev.itzgamesgd.rpgmod.combat.moves.MoveLessons;
 import dev.itzgamesgd.rpgmod.combat.moves.MovePress;
@@ -63,6 +64,8 @@ public final class BossGameTests {
             level = ctx.getLevel();
             middle = ctx.absolutePos(new BlockPos(4, floor, 4));
             for (BlockPos at : BlockPos.betweenClosed(middle.offset(-8, -1, -8), middle.offset(8, -1, 8))) level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+            // Nothing stands above the sky.
+            ctx.assertTrue(level.getBlockState(middle.below()).is(Blocks.STONE), "there is no ground at " + middle);
             boss = Bosses.type(kind).spawn(level, middle, EntitySpawnReason.COMMAND);
             // Rooted, so that how far away a player is stays what the test says.
             boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
@@ -70,6 +73,11 @@ public final class BossGameTests {
             boss.snapTo(boss.getX(), boss.getY(), boss.getZ(), 180, 0);
             boss.setYHeadRot(180);
             boss.setYBodyRot(180);
+        }
+
+        /** Lets it go where it likes. */
+        void free() {
+            boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.28);
         }
 
         ServerPlayer join(double distance) {
@@ -86,6 +94,7 @@ public final class BossGameTests {
 
         void put(ServerPlayer player, double distance) {
             player.snapTo(middle.getX() + 0.5, middle.getY(), middle.getZ() + 0.5 + distance, 180, 0);
+            player.setYHeadRot(180);
             player.setOnGround(true);
         }
 
@@ -98,9 +107,9 @@ public final class BossGameTests {
         }
 
         /** Presses so many ticks before each blow, and says at each one what became of it. */
-        void answering(ServerPlayer player, MovePress press, int early, java.util.function.BiConsumer<BossAction, Float> atBlow) {
+        void answering(ServerPlayer player, MovePress press, int early, java.util.function.BiConsumer<Action, Float> atBlow) {
             float[] health = {20};
-            BossAction[] now = {BossAction.NONE};
+            Action[] now = {Action.NONE};
             int[] into = {-1};
             eachTick(() -> {
                 // What fell in the boss's tick just now belongs to the action before this look.
@@ -117,8 +126,26 @@ public final class BossGameTests {
             });
         }
 
+        /** Says after each whole attack how much it has hurt this one, who is whole again before every blow. */
+        void after(ServerPlayer player, java.util.function.BiConsumer<String, Float> what) {
+            String[] name = {""};
+            float[] lost = {0};
+            eachTick(() -> {
+                lost[0] += 20 - player.getHealth();
+                player.setHealth(20);
+                if (boss.attackName().equals(name[0])) return;
+                if (!name[0].isEmpty()) what.accept(name[0], lost[0]);
+                lost[0] = 0;
+                name[0] = boss.attackName();
+            });
+        }
+
+        /** What all of its blows do together. */
+        double damage(String attack) {
+            return plan.attacks().get(attack).attack().blows().stream().mapToDouble(blow -> blow.damage() * (blow.shape() == Blow.Shape.RETURNS ? 2 : 1)).sum();
+        }
+
         void hurt(ServerPlayer by, float amount) {
-            
             boss.hurtServer(level, level.damageSources().playerAttack(by), amount);
         }
 
@@ -131,34 +158,43 @@ public final class BossGameTests {
         }
     }
 
-    @GameTest(maxTicks = 1200)
-    public void bossHitsWhoeverStandsStillWithEveryAttack(GameTestHelper ctx) {
-        Fight fight = new Fight(ctx, 40);
+    /** One after the other, all of them in full on somebody who does nothing. */
+    private static void everyAttackMeets(GameTestHelper ctx, int floor, Bosses.Kind kind, String... names) {
+        Fight fight = new Fight(ctx, floor, kind);
         ServerPlayer player = fight.join(2);
-        List<String> seen = new ArrayList<>();
-        fight.answering(player, null, 0, (action, lost) -> {
-            double damage = fight.plan.attacks().get(action.animation()).damage();
-            ctx.assertTrue(Math.abs(lost - damage) < 0.01, action.animation() + " should hurt for " + damage + ", did " + lost);
-            if (!seen.contains(action.animation())) seen.add(action.animation());
-            if (seen.size() == 3) fight.leave();
-        });
-        // Which attack comes is chance. With both cuts seen, step to where only the smash reaches, but not between two blows.
-        fight.eachTick(() -> {
-            if (seen.contains("sweep") && seen.contains("double") && fight.boss.attackTicks() < 0) fight.put(player, 4.2);
+        int[] next = {0};
+        fight.boss.only(names[0]);
+        fight.after(player, (name, lost) -> {
+            double damage = fight.damage(name);
+            ctx.assertTrue(name.equals(names[next[0]]), "it was told to " + names[next[0]] + ", not to " + name);
+            ctx.assertTrue(Math.abs(lost - damage) < 0.01, name + " should hurt for " + damage + ", did " + lost);
+            if (++next[0] == names.length) fight.leave();
+            else fight.boss.only(names[next[0]]);
         });
     }
 
-    // Which attack comes is chance, and red ones cannot be parried, so four yellow blows may take long.
-    @GameTest(maxTicks = 1200)
+    @GameTest(maxTicks = 400)
+    public void everyAttackOfTheLeaderMeets(GameTestHelper ctx) {
+        everyAttackMeets(ctx, 260, Bosses.Kind.GOBLIN_LEADER, "sweep", "smash");
+    }
+
+    @GameTest(maxTicks = 800)
+    public void everyAttackOfTheChiefMeets(GameTestHelper ctx) {
+        everyAttackMeets(ctx, 40, Bosses.Kind.BANDIT_CHIEF, "sweep", "double", "chop", "throw", "whirl");
+    }
+
+    @GameTest(maxTicks = 800)
+    public void everyAttackOfTheMercenaryMeets(GameTestHelper ctx) {
+        everyAttackMeets(ctx, 280, Bosses.Kind.STONE_MERCENARY, "sweep", "flurry", "feint", "behind", "stones", "following");
+    }
+
+    @GameTest(maxTicks = 600)
     public void bossYellowBlowsCanBeParriedAndFillTheGauge(GameTestHelper ctx) {
         Fight fight = new Fight(ctx, 60);
         ServerPlayer player = fight.join(2);
+        fight.boss.only("double");
         int[] parried = {0};
         fight.answering(player, PARRY, 2, (action, lost) -> {
-            if (action.animation().equals("smash")) {
-                ctx.assertTrue(lost > 0, "no guard should turn a red blow aside");
-                return;
-            }
             ctx.assertTrue(lost == 0, "a parried " + action.animation() + " should not hurt, did " + lost);
             parried[0]++;
             int full = fight.plan.groggy().full();
@@ -184,13 +220,23 @@ public final class BossGameTests {
         });
     }
 
+    /** No guard turns a red blow aside; the dodge does, and opens the counter. */
     @GameTest(maxTicks = 400)
     public void bossRedBlowCanBeDodgedAndTheCounterFillsTheGauge(GameTestHelper ctx) {
         Fight fight = new Fight(ctx, 80);
-        // From here only the smash reaches.
         ServerPlayer player = fight.join(4.2);
-        fight.answering(player, DODGE, 4, (action, lost) -> {
-            ctx.assertTrue(action.animation().equals("smash"), "only the smash should reach, not " + action.animation());
+        fight.boss.only("chop");
+        boolean[] dodges = {false};
+        fight.eachTick(() -> {
+            int left = 24 - fight.boss.attackTicks();
+            if (fight.boss.attackTicks() >= 0 && left == (dodges[0] ? 4 : 2)) CombatMoves.current().press(player, dodges[0] ? DODGE : PARRY);
+        });
+        fight.answering(player, null, 0, (action, lost) -> {
+            if (!dodges[0]) {
+                ctx.assertTrue(lost > 0, "no guard should turn a red blow aside");
+                dodges[0] = true;
+                return;
+            }
             ctx.assertTrue(lost == 0, "the blow should go through the dodge, did " + lost);
             ctx.assertTrue(CombatMoves.current().counterOpen(player), "a dodged blow should open the counter");
             player.attack(fight.boss);
@@ -201,21 +247,66 @@ public final class BossGameTests {
 
     @GameTest(maxTicks = 400)
     public void bossRedCircleStaysWhereItWasDrawn(GameTestHelper ctx) {
-        Fight fight = new Fight(ctx, 100);
+        Fight fight = new Fight(ctx, 100, Bosses.Kind.GOBLIN_LEADER);
         ServerPlayer player = fight.join(4.2);
-        fight.answering(player, null, 0, (action, lost) -> {
+        fight.boss.only("smash");
+        fight.after(player, (name, lost) -> {
             ctx.assertTrue(lost == 0, "whoever walked out of the circle should not be hit, lost " + lost);
             fight.leave();
         });
         fight.eachTick(() -> {
-            if (fight.boss.attackTicks() == 10) fight.put(player, 4.2 + fight.plan.attacks().get("smash").reach() + 0.5);
+            if (fight.boss.attackTicks() == 10) fight.put(player, 4.2 + 2.6 + 0.5);
         });
     }
 
-    @GameTest(maxTicks = 1200)
+    /** Decision 0082: the axe goes where he has aimed it, whether he strikes with it or throws it. Then it is not in his hand for a moment. */
+    @GameTest(maxTicks = 400)
+    public void theChiefsAxeGoesWhereHeHasAimed(GameTestHelper ctx) {
+        Fight fight = new Fight(ctx, 300);
+        ServerPlayer player = fight.join(4.2);
+        fight.boss.only("chop");
+        boolean[] thrown = {false};
+        fight.after(player, (name, lost) -> {
+            ctx.assertTrue(lost == 0, "whoever stepped aside of a " + name + " should not be hit, lost " + lost);
+            fight.put(player, 4.2);
+            if (name.equals("throw")) {
+                ctx.assertTrue(thrown[0], "it left his hand");
+                ctx.assertFalse(fight.boss.getMainHandItem().isEmpty(), "and is back in it");
+                fight.leave();
+            }
+            fight.boss.only("throw");
+        });
+        fight.eachTick(() -> {
+            // Both are aimed 14 ticks before.
+            int aimed = fight.boss.attackName().equals("throw") ? 16 : 10;
+            if (fight.boss.attackTicks() == aimed + 1) player.snapTo(player.getX() + 2.5, player.getY(), player.getZ());
+            thrown[0] |= fight.boss.getMainHandItem().isEmpty();
+        });
+    }
+
+    /** Decision 0082: he turns and turns, comes along, and is dazed afterwards. */
+    @GameTest(maxTicks = 400)
+    public void theChiefsWhirlComesAlong(GameTestHelper ctx) {
+        Fight fight = new Fight(ctx, 70);
+        ServerPlayer player = fight.join(6);
+        fight.free();
+        fight.boss.only("whirl");
+        float[] after = {0};
+        fight.eachTick(() -> {
+            if (fight.boss.attackTicks() > 73) after[0] += 20 - player.getHealth();
+        });
+        fight.after(player, (name, lost) -> {
+            ctx.assertTrue(lost >= 9, "whoever stays is reached by at least three of the five, lost " + lost);
+            ctx.assertTrue(after[0] == 0, "nothing hits any more once he reels, lost " + after[0]);
+            fight.leave();
+        });
+    }
+
+    @GameTest(maxTicks = 600)
     public void bossSecondPhaseFollowsUp(GameTestHelper ctx) {
         Fight fight = new Fight(ctx, 120);
         ServerPlayer player = fight.join(2);
+        fight.boss.only("sweep");
         boolean[] roared = {false};
         String[] last = {""};
         fight.eachTick(() -> {
@@ -225,30 +316,93 @@ public final class BossGameTests {
                 fight.boss.setHealth(fight.boss.getMaxHealth() * 0.5F);
                 return;
             }
-            String now = fight.boss.action().animation();
-            if (now.equals(BossAction.ROAR)) roared[0] = true;
+            if (fight.boss.action().animation().equals(Action.ROAR)) roared[0] = true;
+            String now = fight.boss.attackName();
             // At once: no tick without an attack between the two.
             if (last[0].equals("sweep") && !now.equals("sweep")) {
                 ctx.assertTrue(roared[0], "the second phase should begin with a roar");
-                ctx.assertTrue(now.equals("smash"), "a sweep should lead to a smash now, not to '" + now + "'");
+                ctx.assertTrue(now.equals("chop"), "a sweep should lead to a chop now, not to '" + now + "'");
                 fight.leave();
             }
             last[0] = now;
         });
     }
 
+    /** Decision 0082: it hops back and runs, once through whoever stays, and into a wall behind whoever does not. */
+    @GameTest(maxTicks = 700)
+    public void theLeaderRunsIntoTheWallBehindWhoeverStepsAside(GameTestHelper ctx) {
+        Fight fight = new Fight(ctx, 90, Bosses.Kind.GOBLIN_LEADER);
+        ServerPlayer player = fight.join(3);
+        fight.free();
+        fight.boss.only("charge");
+        boolean[] aside = {false};
+        fight.after(player, (name, lost) -> {
+            if (aside[0]) return;
+            ctx.assertTrue(Math.abs(lost - fight.damage("charge")) < 0.01, "it runs through them once, for " + fight.damage("charge") + ", did " + lost);
+            ctx.assertFalse(fight.boss.staggered(), "nothing stopped it");
+            aside[0] = true;
+            // Once more, against a wall.
+            fight.boss.snapTo(fight.middle.getX() + 0.5, fight.middle.getY(), fight.middle.getZ() + 0.5);
+            for (BlockPos at : BlockPos.betweenClosed(fight.middle.offset(-3, 0, 5), fight.middle.offset(3, 3, 5))) fight.level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+        });
+        fight.eachTick(() -> {
+            if (!aside[0]) return;
+            if (fight.boss.attackTicks() == 26) player.snapTo(player.getX() + 3, player.getY(), player.getZ());
+            if (!fight.boss.staggered()) return;
+            ctx.assertTrue(fight.boss.gauge() == 0, "nobody needed to fill the gauge for it, it is at " + fight.boss.gauge());
+            ctx.assertTrue(player.getHealth() == 20, "and they are whole");
+            for (BlockPos at : BlockPos.betweenClosed(fight.middle.offset(-3, 0, 5), fight.middle.offset(3, 3, 5))) fight.level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+            fight.leave();
+        });
+    }
+
+    /** Decision 0082: he is gone from where one looks, and strikes from behind. */
+    @GameTest(maxTicks = 400)
+    public void theMercenaryStrikesFromBehind(GameTestHelper ctx) {
+        Fight fight = new Fight(ctx, 110, Bosses.Kind.STONE_MERCENARY);
+        ServerPlayer player = fight.join(4);
+        fight.free();
+        fight.boss.only("behind");
+        fight.eachTick(() -> {
+            // They look at where he was.
+            if (fight.boss.attackTicks() < 14) return;
+            ctx.assertTrue(fight.boss.getZ() > player.getZ() + 1, "he should be behind them, is at " + fight.boss.position() + " of " + player.position());
+        });
+        fight.after(player, (name, lost) -> {
+            ctx.assertTrue(Math.abs(lost - fight.damage("behind")) < 0.01, "and strikes for " + fight.damage("behind") + ", did " + lost);
+            fight.leave();
+        });
+    }
+
+    /** Decision 0082: three times where one stands just then. Whoever keeps running is never there. */
+    @GameTest(maxTicks = 400)
+    public void theMercenarysCirclesFollowWhoeverRuns(GameTestHelper ctx) {
+        Fight fight = new Fight(ctx, 50, Bosses.Kind.STONE_MERCENARY);
+        ServerPlayer player = fight.join(4);
+        fight.boss.only("following");
+        fight.eachTick(() -> {
+            // Each is drawn when the one before it bursts.
+            if (List.of(8, 32, 48).contains(fight.boss.attackTicks())) player.snapTo(player.getX() + (fight.boss.attackTicks() == 32 ? -3 : 3), player.getY(), player.getZ());
+        });
+        fight.after(player, (name, lost) -> {
+            ctx.assertTrue(lost == 0, "whoever runs is not hit, lost " + lost);
+            fight.leave();
+        });
+    }
+
     /** Decision 0072: halfway through, stone grows out of him, and shoots out of the ground in a line. Far off is not safe; one step aside is. */
-    @GameTest(maxTicks = 1200)
+    @GameTest(maxTicks = 600)
     public void theMercenarysStonesComeInALine(GameTestHelper ctx) {
         Fight fight = new Fight(ctx, 180, Bosses.Kind.STONE_MERCENARY);
         ServerPlayer player = fight.join(7);
-        double damage = fight.plan.attacks().get("stones").damage();
+        fight.boss.only("");
+        double damage = fight.damage("stones");
         boolean[] hit = {false};
         fight.answering(player, null, 0, (action, lost) -> {
-            if (!fight.boss.inSecondPhase()) return;
             if (!hit[0]) {
                 ctx.assertTrue(Math.abs(lost - damage) < 0.01, "whoever stands in the line is hit from afar for " + damage + ", was " + lost);
-                ctx.assertTrue(stones(fight) > 8, "one sees them, there are " + stones(fight));
+                ctx.assertTrue(stones(fight) >= 5, "one sees them, there are " + stones(fight));
+                ctx.assertTrue(fight.level.getEntitiesOfClass(Display.BlockDisplay.class, player.getBoundingBox().inflate(0.6), Entity::isAlive).isEmpty(), "but none right in front of their eyes");
             }
             else {
                 ctx.assertTrue(lost == 0, "whoever stepped aside is not, lost " + lost);
@@ -261,7 +415,10 @@ public final class BossGameTests {
                 ctx.assertTrue(!fight.boss.changed(), "nothing grows out of him yet");
                 fight.boss.setHealth(fight.boss.getMaxHealth() * 0.5F);
             }
-            if (fight.boss.inSecondPhase()) ctx.assertTrue(fight.boss.changed(), "the client can see it");
+            if (fight.boss.inSecondPhase()) {
+                ctx.assertTrue(fight.boss.changed(), "the client can see it");
+                fight.boss.only("stones");
+            }
             if (hit[0] && fight.boss.attackTicks() == 12) player.snapTo(player.getX() + 2, player.getY(), player.getZ());
             if (!hit[0] || fight.boss.attackTicks() != 10) return;
             ctx.assertTrue(stones(fight) == 0, "those of the last time have sunk back into the ground, there are " + stones(fight));

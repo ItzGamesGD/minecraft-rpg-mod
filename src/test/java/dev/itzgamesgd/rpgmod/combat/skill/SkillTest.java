@@ -41,6 +41,19 @@ class SkillTest {
         }
     }
 
+    /** Decision 0082: something is seen where it hurts, when it hurts. */
+    @Test
+    void everySkillCutsThroughTheAir() throws IOException {
+        try (Stream<Path> found = Files.list(RESOURCES.resolve("data/rpgmod/skills"))) {
+            for (Path file : found.toList()) {
+                List<SkillPart> parts = read(Files.readString(file)).parts();
+                SkillPart.Strike strike = parts.stream().filter(SkillPart.Strike.class::isInstance).map(SkillPart.Strike.class::cast).findFirst().orElseThrow();
+                assertTrue(parts.stream().anyMatch(part -> part instanceof SkillPart.Cut cut && cut.at() >= strike.at() && cut.at() < strike.at() + strike.ticks()
+                        && cut.area().reach() >= strike.area().reach()), file.toString());
+            }
+        }
+    }
+
     @Test
     void anAreaIsAheadOrAllAround() {
         // Yaw 0 looks towards +z, and 90 towards -x.
@@ -84,7 +97,8 @@ class SkillTest {
     void brokenSkillsAreRefusedAndSayWhere() {
         String start = "{\"name\": \"n\", \"icon\": \"a:b\", \"mana\": 1, \"cooldown\": 1, \"damage_per_point\": 0, \"parts\": [";
         for (String part : List.of("", "{\"type\": \"jump\"}", "{\"type\": \"dash\"}", "{\"type\": \"dash\", \"distance\": 5, \"tick\": 3}",
-                "{\"type\": \"strike\", \"reach\": 0, \"angle\": 90, \"damage\": 1}", "{\"type\": \"sound\", \"sound\": \"a:b\", \"volume\": 1, \"pitch\": 1, \"ticks\": 2}")) {
+                "{\"type\": \"strike\", \"reach\": 0, \"angle\": 90, \"damage\": 1}", "{\"type\": \"sound\", \"sound\": \"a:b\", \"volume\": 1, \"pitch\": 1, \"ticks\": 2}",
+                "{\"type\": \"cut\", \"reach\": 3, \"angle\": 90}", "{\"type\": \"cut\", \"reach\": 3, \"angle\": 90, \"color\": \"red\"}")) {
             String why = assertThrows(IllegalArgumentException.class, () -> read(start + part + "]}"), part).getMessage();
             assertTrue(why.contains("skill.parts"), why);
         }

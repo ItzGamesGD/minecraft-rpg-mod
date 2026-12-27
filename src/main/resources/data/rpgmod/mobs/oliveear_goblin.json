@@ -1,5 +1,13 @@
 {
   "strike_ticks": 11,
   "swing_ticks": 24,
-  "reach": 2.2
+  "reach": 2.2,
+  "habits": [
+    {
+      "range": 2.4, "again": 90,
+      "animation": "double", "strikes": [11, 22], "length": 40,
+      "shape": "arc", "reach": 2.6, "degrees": 140, "damage": 0.5, "parryable": true,
+      "moves": [{ "from": 13, "to": 20, "way": "target", "blocks": 1.4 }]
+    }
+  ]
 }

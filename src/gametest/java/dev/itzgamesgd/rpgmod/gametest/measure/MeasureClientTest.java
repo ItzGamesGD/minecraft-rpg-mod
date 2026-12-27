@@ -2,8 +2,8 @@ package dev.itzgamesgd.rpgmod.gametest.measure;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.itzgamesgd.rpgmod.combat.boss.Boss;
-import dev.itzgamesgd.rpgmod.combat.boss.BossAction;
 import dev.itzgamesgd.rpgmod.combat.boss.Bosses;
+import dev.itzgamesgd.rpgmod.combat.fight.Action;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
 import dev.itzgamesgd.rpgmod.combat.pack.PackKeeper;
@@ -178,7 +178,7 @@ public final class MeasureClientTest implements FabricClientGameTest {
 
     private static final Bosses.Kind BOSS = Bosses.Kind.valueOf(System.getProperty("rpgmod.measure.boss", "bandit_chief").toUpperCase(java.util.Locale.ROOT));
 
-    private record BossView(double x, double z, boolean alive, float health, BossAction action, int into, boolean groggy, boolean dash, boolean area) {
+    private record BossView(double x, double z, boolean alive, float health, Action action, int into, Danger danger, boolean groggy, boolean dash, boolean area) {
     }
 
     private void boss(String[] fights) {
@@ -220,7 +220,7 @@ public final class MeasureClientTest implements FabricClientGameTest {
         int left = potions;
         context.waitTicks(3);
         long from = look(1).time;
-        BossAction seen = BossAction.NONE;
+        Action seen = Action.NONE;
         int seenInto = 0;
         boolean[] answers = new boolean[8];
         int downs = 0;
@@ -232,7 +232,8 @@ public final class MeasureClientTest implements FabricClientGameTest {
         BossView now;
         while (true) {
             view = look(1);
-            now = server.computeOnServer(s -> new BossView(boss.getX(), boss.getZ(), boss.isAlive(), boss.getHealth(), boss.action(), boss.attackTicks(), boss.staggered(),
+            now = server.computeOnServer(s -> new BossView(boss.getX(), boss.getZ(), boss.isAlive(), boss.getHealth(), boss.action(), boss.attackTicks(),
+                    boss.attacking().map(attacking -> Danger.of(attacking, boss, RpgWorldView.player(s))).orElse(Danger.NONE), boss.staggered(),
                     HuntMeasure.ready(RpgWorldView.player(s), 0), HuntMeasure.ready(RpgWorldView.player(s), 1)));
             hurt += Math.max(0, health - view.health);
             health = view.health;
@@ -265,7 +266,8 @@ public final class MeasureClientTest implements FabricClientGameTest {
                 } else context.waitTick();
                 continue;
             }
-            if (left > 0 && health <= most * 0.4 && now.into < 0 && !now.groggy) {
+            // What is left of an attack after its last blow is an opening to drink in, as long as a rest between two attacks.
+            if (left > 0 && health <= most * 0.4 && !now.groggy && (now.into < 0 || now.danger.until() > 24)) {
                 left--;
                 context.getInput().pressKey(InputConstants.KEY_2);
                 context.getInput().holdKeyFor(o -> o.keyUse, 19);
@@ -276,22 +278,19 @@ public final class MeasureClientTest implements FabricClientGameTest {
             }
             double distance = Math.hypot(now.x - view.x, now.z - view.z);
             face(now.x, view.y + 1.4, now.z, view);
-            int next = -1;
-            for (int i = 0; now.into >= 0 && i < now.action.strikes().size(); i++) if (now.action.strikes().get(i) > now.into) {
-                next = i;
-                break;
-            }
-            int until = next < 0 ? 99 : now.action.strikes().get(next) - now.into;
-            boolean red = now.action.animation().equals("smash");
+            int until = now.danger.until();
+            boolean answered = until < Danger.NEVER && answers[now.danger.number()];
+            // Red ground is seen as soon as it is there, and one walks off it.
+            strafe(answered && now.danger.red() && until > 4);
             // Someone who watches: hits until the blow is near, then waits for it.
-            if (next >= 0 && until <= 4 && answers[next]) {
+            if (answered && until <= 4) {
                 walk(false);
-                if (red) context.getInput().pressKey(InputConstants.KEY_LALT);
+                if (now.danger.red()) context.getInput().pressKey(InputConstants.KEY_LALT);
                 else context.getInput().pressKey(InputConstants.KEY_R);
                 context.waitTicks(3);
                 continue;
             }
-            walk(distance > 2.4);
+            walk(distance > 2.4 && !(answered && now.danger.red()));
             if (distance < 3 && until > 10 && (now.dash || now.area) && view.time >= mayStrike) {
                 mayStrike = view.time + rest;
                 context.getInput().pressKey(now.dash ? InputConstants.KEY_Z : InputConstants.KEY_X);
@@ -303,6 +302,7 @@ public final class MeasureClientTest implements FabricClientGameTest {
             else context.waitTick();
         }
         walk(false);
+        strafe(false);
         System.out.printf("RPG_MEASURE boss +%d skill %d pace %d: %s after %.1f s, %.0f of %.0f health left to it, %.1f damage taken, down %d times, %d of %d potions drunk%n", level, skill, pace,
                 !now.alive ? "won" : health <= 0 ? "lost" : "undecided", (view.time - from) / 20.0, now.health, Bosses.plan(Bosses.type(BOSS)).health(), hurt, downs, potions - left, potions);
         if (health > 0) return;
@@ -310,6 +310,15 @@ public final class MeasureClientTest implements FabricClientGameTest {
         context.runOnClient(c -> c.player.respawn());
         context.waitFor(c -> c.player != null && c.player.isAlive() && c.gui.screen() == null);
         context.runOnClient(c -> c.player.getInventory().setSelectedSlot(0));
+    }
+
+    private boolean aside;
+
+    private void strafe(boolean go) {
+        if (go == aside) return;
+        aside = go;
+        if (go) context.getInput().holdKey(o -> o.keyLeft);
+        else context.getInput().releaseKey(o -> o.keyLeft);
     }
 
     private static void men(MinecraftServer s, Boss boss, int count) {

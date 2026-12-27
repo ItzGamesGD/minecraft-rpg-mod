@@ -1,28 +1,53 @@
 package dev.itzgamesgd.rpgmod.gametest.npc;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.itzgamesgd.rpgmod.client.ui.NoticeHud;
 import dev.itzgamesgd.rpgmod.combat.boss.Boss;
-import dev.itzgamesgd.rpgmod.combat.boss.BossAction;
 import dev.itzgamesgd.rpgmod.combat.boss.Bosses;
+import dev.itzgamesgd.rpgmod.combat.fight.Action;
+import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
+import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
 import dev.itzgamesgd.rpgmod.combat.moves.Staggers;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
+import java.util.function.IntSupplier;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 
 /**
- * Decision 0038: what the player sees of each attack of the bandit chief, stopped in the middle of it, or with
- * {@code -Drpgmod.bossview.boss=goblin_leader} of the leader's (decision 0058). Opt-in with {@code -Drpgmod.bossview=true}.
+ * Decisions 0038 and 0082: what the player sees of each attack, stopped in the middle of it. Opt-in with
+ * {@code -Drpgmod.bossview=true}; {@code -Drpgmod.bossview.part=} is one of the bosses, {@code small} for what the
+ * other fighters do besides their usual blow, or {@code own} for the player's own blows. With
+ * {@code -Drpgmod.bossview.only=} a boss shows that attack alone.
  */
 public final class BossViewClientTest implements FabricClientGameTest {
-    private static final boolean LEADER = System.getProperty("rpgmod.bossview.boss", "").equals("goblin_leader");
+    private static final String PART = System.getProperty("rpgmod.bossview.part", "bandit_chief");
+    private static final String ONLY = System.getProperty("rpgmod.bossview.only", "");
+
+    /** @param ticks into the attack, for a picture each; a cut has run all the way two or three after its blow */
+    private record Shots(String attack, double distance, int... ticks) {
+    }
+
+    private static final Map<String, List<Shots>> BOSSES = Map.of(
+            "goblin_leader", List.of(new Shots("sweep", 2.7, 11, 18, 20), new Shots("smash", 4.2, 14, 22, 27), new Shots("charge", 4.5, 8, 20, 36, 45, 50, 56, 70)),
+            "bandit_chief", List.of(new Shots("sweep", 3.2, 10, 16, 18), new Shots("double", 3.2, 27), new Shots("chop", 4.4, 14, 22, 26, 44), new Shots("throw", 5, 8, 24, 32, 36, 39, 50),
+                    new Shots("whirl", 4.5, 12, 26, 39, 51, 84)),
+            "stone_mercenary", List.of(new Shots("sweep", 3.2, 14, 16), new Shots("flurry", 3.2, 13, 24, 35, 50, 55), new Shots("feint", 4, 10, 13, 30, 39), new Shots("behind", 4, 10, 13, 24, 29),
+                    new Shots("stones", 7, 14, 25), new Shots("following", 4, 16, 27, 38, 43, 59)));
 
     private ClientGameTestContext context;
     private TestDedicatedServerContext server;
@@ -46,92 +71,224 @@ public final class BossViewClientTest implements FabricClientGameTest {
             server = started;
             context.waitFor(c -> c.player != null && c.level != null);
             server.runOnServer(s -> {
-                for (BlockPos at : BlockPos.betweenClosed(-16, 100, -16, 16, 100, 16)) s.overworld().setBlockAndUpdate(at, Blocks.GRASS_BLOCK.defaultBlockState());
+                for (BlockPos at : BlockPos.betweenClosed(-20, 100, -20, 20, 100, 20)) s.overworld().setBlockAndUpdate(at, Blocks.GRASS_BLOCK.defaultBlockState());
                 RpgWorldView.command(s, "time set 4000");
+                RpgWorldView.command(s, "gamerule advance_time false");
                 RpgWorldView.command(s, "execute as @a run rpgmod class choose swordsman");
+                RpgWorldView.command(s, "rpgmod moves unlock @a[limit=1]");
                 ServerPlayer player = RpgWorldView.player(s);
                 player.setGameMode(GameType.SURVIVAL);
                 player.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
-                stand(player, LEADER ? 2.7 : 3.2);
-                Boss boss = Bosses.type(LEADER ? Bosses.Kind.GOBLIN_LEADER : Bosses.Kind.BANDIT_CHIEF).spawn(s.overworld(), new BlockPos(0, 101, 0), EntitySpawnReason.COMMAND);
-                boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+                stand(player, 4);
             });
-            context.waitTicks(20);
-            if (LEADER) {
-                leader();
-                return;
-            }
-            stop("sweep", 11, "bossview-01-sweep-drawn");
-            stop("sweep", 16, "bossview-02-sweep-through");
-            stop("double", 21, "bossview-03-double-second");
-            server.runOnServer(s -> stand(RpgWorldView.player(s), 4.6));
-            stop("smash", 20, "bossview-04-smash-raised");
-            stop("smash", 28, "bossview-05-smash-down");
-            server.runOnServer(s -> boss().setHealth(boss().getMaxHealth() * 0.45F));
-            stop(BossAction.ROAR, -1, "bossview-06-roar");
-            // The roar has to be over: nothing fills the gauge during it.
-            stop("", -1, null);
-            server.runOnServer(s -> {
-                for (int i = 0; i < 2; i++) boss().stagger(Staggers.Cause.PARRY, 0, 0);
-            });
-            stop("smash", 5, "bossview-07-gauge-half");
-            server.runOnServer(s -> {
-                for (int i = 0; i < 2; i++) boss().stagger(Staggers.Cause.PARRY, 0, 0);
-            });
-            stop(BossAction.GROGGY, -1, "bossview-08-groggy");
-            System.out.println("RPG_BOSSVIEW_COMPLETE");
+            context.waitTicks(40);
+            if (PART.equals("small")) small();
+            else if (PART.equals("own")) own();
+            else boss();
+            System.out.println("RPG_BOSSVIEW_COMPLETE " + PART);
         }
     }
 
-    private void leader() {
-        stop("sweep", 13, "bossview-01-leader-sweep-drawn");
-        stop("sweep", 18, "bossview-02-leader-sweep-through");
-        server.runOnServer(s -> stand(RpgWorldView.player(s), 4.2));
-        stop("smash", 22, "bossview-03-leader-smash-raised");
-        stop("smash", 29, "bossview-04-leader-smash-down");
+    // ---- bosses
+
+    private void boss() {
+        Bosses.Kind kind = Bosses.Kind.valueOf(PART.toUpperCase(java.util.Locale.ROOT));
+        Boss boss = server.computeOnServer(s -> Bosses.type(kind).spawn(s.overworld(), new BlockPos(0, 101, 0), EntitySpawnReason.COMMAND));
+        server.runOnServer(s -> boss.only(""));
+        for (Shots shots : BOSSES.get(PART)) {
+            if (!ONLY.isEmpty() && !ONLY.equals(shots.attack)) continue;
+            server.runOnServer(s -> {
+                boss.snapTo(0.5, 101, 0.5, 0, 0);
+                stand(RpgWorldView.player(s), shots.distance);
+                boss.only(shots.attack);
+            });
+            for (int tick : shots.ticks) {
+                until(boss, shots.attack + " at " + tick, () -> {
+                    if (boss.attackName().equals(shots.attack)) return boss.attackTicks() - tick;
+                    // It does not come nearer before it begins.
+                    boss.snapTo(0.5, 101, 0.5, 0, 0);
+                    return -1;
+                });
+                picture(boss, shots.attack + "-" + tick);
+            }
+            server.runOnServer(s -> boss.only(""));
+            until(boss, "the end of " + shots.attack, () -> boss.attackTicks() < 0 && !boss.staggered() ? 0 : -1);
+        }
+        if (!ONLY.isEmpty()) return;
+        if (kind != Bosses.Kind.GOBLIN_LEADER) {
+            server.runOnServer(s -> {
+                boss.snapTo(0.5, 101, 0.5, 0, 0);
+                stand(RpgWorldView.player(s), 4.6);
+                boss.setHealth(boss.getMaxHealth() * 0.45F);
+            });
+            until(boss, "the roar", () -> boss.action().animation().equals(Action.ROAR) ? 0 : -1);
+            context.waitTicks(15);
+            picture(boss, "roar");
+            until(boss, "the end of the roar", () -> boss.action().none() ? 0 : -1);
+        }
         server.runOnServer(s -> {
-            for (int i = 0; i < 3; i++) boss().stagger(Staggers.Cause.PARRY, 0, 0);
+            for (int i = 0; i < 4 && !boss.staggered(); i++) boss.stagger(Staggers.Cause.PARRY, 0, 0);
         });
-        stop(BossAction.GROGGY, -1, "bossview-05-leader-groggy");
+        context.waitTicks(15);
+        picture(boss, "groggy");
+        if (kind != Bosses.Kind.GOBLIN_LEADER) return;
         server.runOnServer(s -> {
             stand(RpgWorldView.player(s), 2.4);
-            boss().hurtServer(s.overworld(), s.overworld().damageSources().playerAttack(RpgWorldView.player(s)), 10000);
+            boss.hurtServer(s.overworld(), s.overworld().damageSources().playerAttack(RpgWorldView.player(s)), 10000);
         });
         context.waitTicks(4);
-        context.takeScreenshot("bossview-06-leader-stone-breaks");
-        System.out.println("RPG_BOSSVIEW_COMPLETE");
+        picture(boss, "stone-breaks");
     }
+
+    // ---- the others
+
+    private void small() {
+        habit(Goblin.Kind.MOSSEAR, 4.5, 5, 12, 16, 20, 25, 30);
+        habit(Goblin.Kind.OLIVEEAR, 2, 9, 12, 18, 23);
+        habit(Goblin.Kind.COINPOUCH, 2, 6, 15, 21);
+        habit(Goblin.Kind.CAPTAIN, 6, 10, 30, 45);
+        habit(Goblin.Kind.STONECLAD, 6, 12, 22, 30, 35, 42);
+        habit(Goblin.Kind.BANDIT, 6, 8, 16, 20, 23);
+        habit(Goblin.Kind.BANDIT_DEPUTY, 2.8, 14, 22, 25, 36);
+        burst();
+    }
+
+    /** Whoever it is stays where it is until it does what only its kind does. */
+    private void habit(Goblin.Kind kind, double distance, int... ticks) {
+        Goblin goblin = spawn(kind, 0);
+        if (kind == Goblin.Kind.CAPTAIN) server.runOnServer(s -> {
+            for (int x : new int[] {-2, 2}) Goblins.type(Goblin.Kind.MOSSEAR).spawn(s.overworld(), new BlockPos(x, 101, 1), EntitySpawnReason.COMMAND).setNoAi(true);
+        });
+        if (kind == Goblin.Kind.STONECLAD) server.runOnServer(s -> {
+            RpgWorldView.command(s, "execute as @p run rpgmod smith set 0 2");
+            goblin.hurtServer(s.overworld(), s.overworld().damageSources().playerAttack(RpgWorldView.player(s)), goblin.getMaxHealth() * 0.7F);
+        });
+        server.runOnServer(s -> stand(RpgWorldView.player(s), distance));
+        for (int tick : ticks) {
+            until(goblin, kind.id() + " at " + tick, () -> {
+                goblin.setTarget(RpgWorldView.player(goblin.level().getServer()));
+                if (goblin.doing().isPresent()) return goblin.doing().get().into() - tick;
+                if (!goblin.staggered() && !goblin.windingUp()) goblin.snapTo(0.5, 101, 0.5, 0, 0);
+                return -1;
+            });
+            picture(goblin, kind.id() + "-" + tick);
+        }
+        server.runOnServer(s -> RpgWorldView.command(s, "kill @e[type=!minecraft:player]"));
+        context.waitTicks(30);
+    }
+
+    private Goblin spawn(Goblin.Kind kind, int z) {
+        return server.computeOnServer(s -> {
+            Goblin goblin = Goblins.type(kind).spawn(s.overworld(), new BlockPos(0, 101, z), EntitySpawnReason.COMMAND);
+            goblin.setPersistenceRequired();
+            return goblin;
+        });
+    }
+
+    private void burst() {
+        Goblin goblin = spawn(Goblin.Kind.STONETOUCHED, 0);
+        server.runOnServer(s -> stand(RpgWorldView.player(s), 3.4));
+        context.waitTicks(10);
+        server.runOnServer(s -> goblin.hurtServer(s.overworld(), s.overworld().damageSources().playerAttack(RpgWorldView.player(s)), 1000));
+        for (int tick : new int[] {10, 18}) {
+            until(goblin, "the burst at " + tick, () -> goblin.deathTime - tick);
+            picture(goblin, "stonetouched-" + tick);
+        }
+        context.waitTicks(30);
+    }
+
+    // ---- the player
+
+    /** Three blows, the last of which is a wider one, each a tick later than the one before, and a parry. */
+    private void own() {
+        Goblin goblin = spawn(Goblin.Kind.COINPOUCH, 0);
+        server.runOnServer(s -> {
+            goblin.setNoAi(true);
+            goblin.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400);
+            goblin.setHealth(400);
+            stand(RpgWorldView.player(s), 2.4);
+        });
+        for (int i = 0; i < 9; i++) {
+            context.waitTicks(15);
+            context.getInput().pressKey(options -> options.keyAttack);
+            context.waitTicks(i / 3 + 1);
+            picture(goblin, "own-swing-" + (i % 3 + 1) + "-after-" + (i / 3 + 1));
+        }
+        // What is left of the fallen must not hide who comes next.
+        server.runOnServer(s -> goblin.setHealth(1));
+        context.waitTicks(15);
+        context.getInput().pressKey(options -> options.keyAttack);
+        until(goblin, "its fall", () -> goblin.isRemoved() ? 0 : -1);
+        context.waitTicks(2);
+        picture(goblin, "own-fallen");
+        context.waitTicks(4);
+        picture(goblin, "own-fallen-after");
+        server.runOnServer(s -> RpgWorldView.command(s, "kill @e[type=!minecraft:player]"));
+        context.waitTicks(30);
+        Goblin other = spawn(Goblin.Kind.OLIVEEAR, 1);
+        server.runOnServer(s -> {
+            other.keepPlain();
+            other.setTarget(RpgWorldView.player(s));
+        });
+        // A busy computer may miss the moment, so it tries again with the next swing.
+        boolean parried = false;
+        for (int tries = 0; tries < 10 && !parried; tries++) {
+            until(other, "a swing", () -> other.windingUp() ? 0 : -1);
+            context.waitTicks(5);
+            context.getInput().pressKey(InputConstants.KEY_R);
+            for (int i = 0; i < 12 && !parried; i++) {
+                context.waitTick();
+                parried = server.computeOnServer(s -> other.staggered());
+            }
+            if (!parried) until(other, "the end of the swing", () -> other.windingUp() ? -1 : 0);
+        }
+        if (!parried) throw new AssertionError("never saw the parry");
+        picture(other, "own-parry");
+        context.waitTicks(3);
+        picture(other, "own-parry-after");
+    }
+
+    // ----
 
     private static void stand(ServerPlayer player, double distance) {
         player.teleportTo(player.level(), 0.5, 101, 0.5 + distance, Set.of(), 180, 0, true);
     }
 
-    private Boss boss;
-
-    private Boss boss() {
-        if (boss == null) boss = server.computeOnServer(s -> s.overworld().getEntitiesOfClass(Boss.class, RpgWorldView.player(s).getBoundingBox().inflate(20)).getFirst());
-        return boss;
+    /** Waits until that is 0 on the server. The player is whole all the while. */
+    private void until(LivingEntity who, String what, IntSupplier left) {
+        for (int i = 0; ; i++) {
+            if (i > 1200) throw new AssertionError("never saw " + what);
+            int still = server.computeOnServer(s -> {
+                RpgWorldView.player(s).setHealth(RpgWorldView.player(s).getMaxHealth());
+                return left.getAsInt();
+            });
+            if (still == 0) return;
+            context.waitTick();
+        }
     }
 
-    /** Waits for that moment of that attack and holds the world there for a picture. */
-    private void stop(String animation, int ticks, String name) {
-        Boss boss = boss();
-        for (int i = 0; ; i++) {
-            if (i > 1200) throw new AssertionError("never saw " + animation + " at " + ticks);
-            boolean there = server.computeOnServer(s -> {
-                RpgWorldView.player(s).setHealth(20);
-                return boss.action().animation().equals(animation) && (ticks < 0 || boss.attackTicks() == ticks);
-            });
-            context.waitTick();
-            if (there) break;
-        }
-        if (name == null) return;
-        if (ticks < 0) context.waitTicks(15);
-        context.runOnClient(c -> c.gui.toastManager().clear());
-        server.runOnServer(s -> RpgWorldView.command(s, "tick freeze"));
+    /** Holds the world there and looks at them. */
+    private void picture(LivingEntity who, String name) {
+        server.runOnServer(s -> {
+            RpgWorldView.command(s, "tick freeze");
+            look(s, who);
+        });
+        // News would cover some of it.
+        context.runOnClient(c -> {
+            c.gui.toastManager().clear();
+            NoticeHud.INSTANCE.show(Optional.empty());
+        });
         context.waitTicks(3);
-        context.takeScreenshot(name);
+        context.takeScreenshot("bossview-" + name);
         server.runOnServer(s -> RpgWorldView.command(s, "tick unfreeze"));
         context.waitTick();
+    }
+
+    private static void look(MinecraftServer s, LivingEntity who) {
+        ServerPlayer player = RpgWorldView.player(s);
+        Vec3 way = who.position().add(0, who.getBbHeight() * 0.6, 0).subtract(player.getEyePosition());
+        float yaw = (float) Math.toDegrees(Math.atan2(-way.x, way.z));
+        float pitch = (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance()));
+        player.teleportTo(player.level(), player.getX(), player.getY(), player.getZ(), Set.of(), yaw, Math.clamp(pitch, -20, 25), true);
     }
 }

@@ -5,6 +5,7 @@ import dev.itzgamesgd.rpgmod.client.combat.ClassScreen;
 import dev.itzgamesgd.rpgmod.client.combat.MoveKeys;
 import dev.itzgamesgd.rpgmod.client.combat.boss.BossRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.boss.LeaderRenderer;
+import dev.itzgamesgd.rpgmod.client.combat.fight.FightEffects;
 import dev.itzgamesgd.rpgmod.client.combat.mob.BanditRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.mob.GoblinRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.skill.SkillHud;
@@ -114,6 +115,7 @@ public final class RpgModClient implements ClientModInitializer {
         ClientHuds.register(Skills.current().hud(), SkillHud.INSTANCE::show);
         HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Skills.current().hud().id(), SkillHud.INSTANCE);
         BarrierWalls.install();
+        FightEffects.install();
         ClientHuds.register(QuestModule.quests().hud(), ObjectiveHud.INSTANCE::show);
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, QuestModule.quests().hud().id(), ObjectiveHud.INSTANCE);
         ClientHuds.register(NpcModule.speech(), SpeechHud.INSTANCE::show);

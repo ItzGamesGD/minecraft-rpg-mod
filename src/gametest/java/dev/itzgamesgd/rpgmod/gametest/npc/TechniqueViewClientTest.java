@@ -44,9 +44,10 @@ public final class TechniqueViewClientTest implements FabricClientGameTest {
             strikes("slash");
             hurt("the wide slash", 3);
             level(6);
-            goblins(0, 6, 1.1, 8, -1.1, 9);
+            // It only flies if the blow itself meets somebody.
+            goblins(0, 2.6, 0, 6, 1.1, 8, -1.1, 9);
             strikes("wave");
-            hurt("the wave", 3);
+            hurt("the wave", 4);
             level(10);
             run("kill @e[type=rpgmod:mossear_goblin]", "execute at @p run summon rpgmod:oliveear_goblin ~ ~ ~2.8 {NoAI:1b,Rotation:[180f,0f],attributes:[{id:\"minecraft:max_health\",base:1000}],Health:100f}");
             context.waitTicks(30);

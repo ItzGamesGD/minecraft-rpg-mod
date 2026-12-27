@@ -42,14 +42,27 @@ sealed interface SkillPart {
      * Flies off to where the player looks as it begins, up to a wall, and hits every enemy in its way once.
      *
      * @param width from one of its ends to the other
+     * @param color of its light
      */
-    record Wave(int at, int ticks, double distance, double width, double damage, double knockback, Identifier particle) implements SkillPart {
+    record Wave(int at, int ticks, double distance, double width, double damage, double knockback, Identifier particle, int color) implements SkillPart {
     }
 
     /** Particles along the edge of an area, every tick. */
     record Look(int at, int ticks, SkillArea area, Identifier particle, int count, double height) implements SkillPart {
         Optional<ParticleOptions> options() {
             return simple(particle);
+        }
+    }
+
+    /**
+     * A crescent of light that runs through an area as the blade does (decision 0082).
+     *
+     * @param tilt how far it leans to the side, in degrees; below 0 it goes from the left to the right
+     */
+    record Cut(int at, SkillArea area, double tilt, int color) implements SkillPart {
+        @Override
+        public int ticks() {
+            return 1;
         }
     }
 
@@ -72,19 +85,26 @@ sealed interface SkillPart {
     static SkillPart parse(Fields fields) {
         String type = fields.text("type");
         int at = fields.has("at") ? fields.whole("at", 0, 200) : 0;
-        int ticks = !type.equals("sound") && fields.has("ticks") ? fields.whole("ticks", 1, 200) : 1;
+        int ticks = !type.equals("sound") && !type.equals("cut") && fields.has("ticks") ? fields.whole("ticks", 1, 200) : 1;
         SkillPart part = switch (type) {
             case "dash" -> new Dash(at, ticks, fields.number("distance", 0.5, 20));
             case "strike" -> new Strike(at, ticks, area(fields), fields.number("damage", 0, 100), fields.has("knockback") ? fields.number("knockback", 0, 5) : 0, marks(fields));
             case "wave" -> new Wave(at, ticks, fields.number("distance", 1, 40), fields.number("width", 0.2, 10), fields.number("damage", 0, 100),
-                    fields.has("knockback") ? fields.number("knockback", 0, 5) : 0, Identifier.parse(fields.text("particle")));
+                    fields.has("knockback") ? fields.number("knockback", 0, 5) : 0, Identifier.parse(fields.text("particle")), color(fields));
             case "look" -> new Look(at, ticks, area(fields), Identifier.parse(fields.text("particle")), fields.whole("count", 1, 100),
                     fields.has("height") ? fields.number("height", 0, 5) : 1);
+            case "cut" -> new Cut(at, area(fields), fields.has("tilt") ? fields.number("tilt", -90, 90) : 0, color(fields));
             case "sound" -> new Sound(at, Identifier.parse(fields.text("sound")), fields.number("volume", 0, 4), fields.number("pitch", 0.5, 2));
-            default -> throw new IllegalArgumentException(fields.at("type") + " must be dash, strike, wave, look or sound, not " + type);
+            default -> throw new IllegalArgumentException(fields.at("type") + " must be dash, strike, wave, look, cut or sound, not " + type);
         };
         fields.end();
         return part;
+    }
+
+    private static int color(Fields fields) {
+        String text = fields.text("color");
+        if (!text.matches("#[0-9A-Fa-f]{6}")) throw new IllegalArgumentException(fields.at("color") + " must be a color such as #FF8A3C, not " + text);
+        return Integer.parseInt(text.substring(1), 16);
     }
 
     private static List<SkillMark> marks(Fields fields) {

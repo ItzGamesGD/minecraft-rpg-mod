@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.combat.moves;
 
+import dev.itzgamesgd.rpgmod.combat.fight.FightLooks;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
@@ -130,12 +131,14 @@ public final class CombatMoves {
     /**
      * A mob tells this when its blow found nobody within reach any more. Someone who has just slid out of it has dodged
      * it as well as someone who slid through it.
+     *
+     * @return whether they have
      */
-    public void whiffed(Mob mob, LivingEntity target, double reach) {
-        if (!(target instanceof ServerPlayer player)) return;
+    public boolean whiffed(Mob mob, LivingEntity target, double reach) {
+        if (!(target instanceof ServerPlayer player)) return false;
         MoveState state = states.get(player.getUUID());
-        if (state == null || !state.sliding(now(player)) || mob.distanceTo(player) > reach + rules(player).dodge().distance() + 1) return;
-        answer(player, state, mob, false);
+        if (state == null || !state.sliding(now(player)) || mob.distanceTo(player) > reach + rules(player).dodge().distance() + 1) return false;
+        return answer(player, state, mob, false) == MoveState.Outcome.DODGED;
     }
 
     private MoveState.Outcome answer(ServerPlayer player, MoveState state, Mob mob, boolean parryable) {
@@ -148,6 +151,7 @@ public final class CombatMoves {
         } else if (outcome == MoveState.Outcome.PARRIED) {
             stagger(Staggers.Cause.PARRY, mob, player, rules.parry().staggerTicks(), rules.parry().damageTaken());
             MoveCues.PARRIED.play(player, 0.7);
+            FightLooks.parried(player, mob);
             player.sendOverlayMessage(Component.translatable("message.rpgmod.moves.parried"));
         }
         if (outcome != MoveState.Outcome.HIT) RpgEvents.post(new BlowAnswered(player, mob, outcome == MoveState.Outcome.PARRIED));
@@ -162,6 +166,7 @@ public final class CombatMoves {
         state.counterUsed();
         setCounter(player, 1);
         MoveCues.COUNTER.play(target, 0.6);
+        FightLooks.met(player, target, true);
         if (target instanceof Mob mob) stagger(Staggers.Cause.COUNTER, mob, player, rules(player).counter().staggerTicks(), 1);
     }
 

@@ -19,7 +19,8 @@ public enum MoveCues {
     /** A blow went through a dodge: the counter is open. */
     DODGED(ParticleTypes.ENCHANTED_HIT, 16, 0.5, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 1.6F),
     GUARD(ParticleTypes.WAX_OFF, 2, 0.2, SoundEvents.ARMOR_EQUIP_IRON.value(), 0.7F, 1.5F),
-    PARRIED(ParticleTypes.CRIT, 20, 0.4, SoundEvents.ANVIL_LAND, 0.35F, 1.9F),
+    /** Its ring of light is a {@link dev.itzgamesgd.rpgmod.combat.fight.FightLooks}: right in front of the eyes anything else would cover it. */
+    PARRIED(null, 0, 0, SoundEvents.ANVIL_LAND, 0.35F, 1.9F),
     COUNTER(ParticleTypes.CRIT, 14, 0.4, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.8F),
     /** Again and again over a mob that is staggered. */
     DAZED(ParticleTypes.ELECTRIC_SPARK, 3, 0.25, null, 0, 0),
@@ -27,6 +28,8 @@ public enum MoveCues {
     ROAR(ParticleTypes.CLOUD, 20, 0.8, SoundEvents.RAVAGER_ROAR, 1.6F, 0.9F),
     /** The last blow of the sword (decision 0073). */
     FINISHED(ParticleTypes.ENCHANTED_HIT, 36, 0.5, SoundEvents.PLAYER_ATTACK_STRONG, 1.2F, 0.6F),
+    /** Another has cheered it on. */
+    RALLIED(ParticleTypes.ANGRY_VILLAGER, 5, 0.4, SoundEvents.PIGLIN_ANGRY, 0.9F, 1.3F),
     /** A blow that does not get through armor. */
     BLOCKED(ParticleTypes.CRIT, 6, 0.25, SoundEvents.ANVIL_PLACE, 0.35F, 1.6F),
     /** A boss's gauge is full. */
@@ -55,7 +58,7 @@ public enum MoveCues {
 
     public void play(Entity from, Vec3 at) {
         if (!(from.level() instanceof ServerLevel level)) return;
-        level.sendParticles(particle, at.x, at.y, at.z, count, spread, spread * 0.5, spread, 0.02);
+        if (particle != null) level.sendParticles(particle, at.x, at.y, at.z, count, spread, spread * 0.5, spread, 0.02);
         if (sound != null) level.playSound(null, at.x, at.y, at.z, sound, from.getSoundSource(), volume, pitch);
     }
 }
