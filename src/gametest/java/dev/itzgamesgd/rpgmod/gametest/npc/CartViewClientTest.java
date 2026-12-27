@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.PriorityQueue;
+import java.util.stream.StreamSupport;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
@@ -30,6 +31,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.Mannequin;
@@ -274,9 +276,16 @@ public final class CartViewClientTest implements FabricClientGameTest {
         say("the way to the hideout " + way);
         if (way.startsWith("none")) throw new AssertionError("nobody can walk there");
         float there = (float) Math.toDegrees(Math.atan2(begins.getX() - middle.getX(), middle.getZ() - begins.getZ()));
-        RpgWorldView.go(server, connection, begins.offset(-2, 0, 0), 0, there, 12);
-        context.waitTicks(60);
-        picture("traces");
+        // From the road, as someone who comes from the kingdom (decision 0079).
+        for (int at : new int[] {664, 640, 622}) {
+            BlockPos on = road(at), next = road(at - 16);
+            RpgWorldView.go(server, connection, on, 0, (float) Math.toDegrees(Math.atan2(on.getX() - next.getX(), next.getZ() - on.getZ())), 6);
+            context.waitTicks(60);
+            picture("traces-road");
+            long seen = context.computeOnClient(c -> StreamSupport.stream(c.level.entitiesForRendering().spliterator(), false).filter(one -> one instanceof Display.BlockDisplay && one.isCurrentlyGlowing()).count());
+            say(seen + " splinters can be seen at " + at + " of the road");
+            if (seen < 4) throw new AssertionError("nothing leads on at " + at);
+        }
         for (double t : new double[] {0.25, 0.5, 0.7}) {
             BlockPos on = BlockPos.containing(begins.getX() + (middle.getX() - begins.getX()) * t, 0, begins.getZ() + (middle.getZ() - begins.getZ()) * t);
             RpgWorldView.go(server, connection, on, 0, there, 12);

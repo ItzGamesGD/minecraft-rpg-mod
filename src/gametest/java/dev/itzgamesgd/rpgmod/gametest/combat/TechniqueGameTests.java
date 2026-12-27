@@ -133,6 +133,19 @@ public final class TechniqueGameTests {
         });
     }
 
+    /** Decision 0079: a wave for every swing at the air would be a bow without arrows. */
+    @GameTest(maxTicks = 200)
+    public void aThirdStrikeIntoTheAirSendsNoWave(GameTestHelper ctx) {
+        ServerPlayer player = swordsman(ctx, 200, 6);
+        Mob far = still(ctx, player, EntityTypes.RAVAGER, 0, 7);
+        ctx.runAfterDelay(20, () -> hitsForTen(player));
+        for (int i = 1; i <= 6; i++) ctx.runAfterDelay(20 + i * APART, () -> strike(player, null));
+        ctx.runAfterDelay(40 + 6 * APART, () -> {
+            ctx.assertTrue(lost(far) == 0, "nobody was hit, so nothing flies, lost " + lost(far));
+            leave(ctx, player, far);
+        });
+    }
+
     @GameTest(maxTicks = 100)
     public void atPlusTenTheLastBlowIsStronger(GameTestHelper ctx) {
         ServerPlayer player = swordsman(ctx, 180, 10);

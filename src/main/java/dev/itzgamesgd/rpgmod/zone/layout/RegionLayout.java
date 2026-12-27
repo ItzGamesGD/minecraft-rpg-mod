@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -56,6 +57,8 @@ public final class RegionLayout {
     private Point start = new Point(0.0, 0.0);
     private float startYaw = 180.0F;
     private List<Trail> trails = List.of();
+    /** Blocks to either side of a trail in which nothing is built by chance, by the trail's id (decision 0079). */
+    private Map<String, Double> quiet = Map.of();
     private JsonObject source = new JsonObject();
 
     RegionLayout(int radius, String centerRegion, Double centerFraction, List<String> ring, double startAngle,
@@ -252,6 +255,20 @@ public final class RegionLayout {
         return clear;
     }
 
+    /** Whether something that reaches that far around there would be seen from a trail that is to have nothing beside it. */
+    public boolean quietAt(double x, double z, double reach) {
+        for (Trail trail : trails) {
+            double within = quiet(trail);
+            if (within > 0 && trail.nearest(x, z, within + reach) != null) return true;
+        }
+        return false;
+    }
+
+    /** 0 for a trail that may have anything beside it. */
+    public double quiet(Trail trail) {
+        return quiet.getOrDefault(trail.id(), 0.0);
+    }
+
     /** The point on the border line between two neighbouring ring regions, at the given distance from the center. */
     public Point ringLine(int index, double distance) {
         return polar(startAngle + index * sectorAngle(), distance);
@@ -389,6 +406,7 @@ public final class RegionLayout {
         }
         if (json.has("trails")) {
             List<Trail> trails = new ArrayList<>();
+            Map<String, Double> quiet = new HashMap<>();
             for (JsonElement e : array(json, "trails")) {
                 JsonObject t = e.getAsJsonObject();
                 List<Point> spots = new ArrayList<>();
@@ -400,8 +418,10 @@ public final class RegionLayout {
                     }
                 }
                 trails.add(Trail.through(string(t, "id"), number(t, "width"), spots, signs));
+                if (t.has("quiet")) quiet.put(string(t, "id"), number(t, "quiet"));
             }
             layout.trails = List.copyOf(trails);
+            layout.quiet = Map.copyOf(quiet);
         }
         layout.source = json.deepCopy();
         return layout;

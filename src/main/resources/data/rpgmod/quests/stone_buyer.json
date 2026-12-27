@@ -22,8 +22,37 @@
       },
       "effects": [
         {
+          "type": "rpgmod:take_keepsake",
+          "keepsake": "bandit_ledger"
+        }
+      ]
+    },
+    {
+      "text": "quest.rpgmod.stone_buyer.go",
+      "target": {
+        "npc": "merchant"
+      },
+      "event": "rpgmod:set_out",
+      "match": {
+        "npc": "merchant"
+      },
+      "lines": {
+        "ask": "quest.rpgmod.stone_buyer.go.ask",
+        "offer": "quest.rpgmod.stone_buyer.go.offer"
+      },
+      "effects": [
+        {
           "type": "rpgmod:unlock",
           "unlock": "trade_planned"
+        },
+        {
+          "type": "rpgmod:travel",
+          "place": "forest_stones",
+          "at": [
+            0,
+            26
+          ],
+          "yaw": 180
         }
       ]
     },
@@ -45,6 +74,15 @@
         {
           "type": "rpgmod:unlock",
           "unlock": "trade_over"
+        },
+        {
+          "type": "rpgmod:travel",
+          "place": "plains_town",
+          "at": [
+            -12,
+            24
+          ],
+          "yaw": 90
         }
       ]
     },

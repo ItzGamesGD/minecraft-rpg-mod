@@ -9,7 +9,8 @@
     "mobs": [
       "rpgmod:goblin_leader"
     ],
-    "after": 80
+    "with": 1,
+    "after": 10
   },
   "moving": [
     "say.rpgmod.young_man.leader.again"
@@ -17,6 +18,7 @@
   "there": [
     "say.rpgmod.young_man.leader.0",
     "say.rpgmod.young_man.leader.1",
-    "say.rpgmod.young_man.leader.2"
+    "say.rpgmod.young_man.leader.2",
+    "say.rpgmod.young_man.leader.3"
   ]
 }

@@ -34,7 +34,7 @@ import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.Team;
 
 /**
- * The people without a name who fill the towns (decision 0061): they stand, sit or walk about and say a line in passing.
+ * The people without a name who fill the towns (decision 0061): they stand, sit or walk about and say a line when spoken to.
  * They are there only while someone is near and are never saved, so a changed file or town leaves nobody behind.
  */
 public final class Townsfolk {
@@ -274,7 +274,6 @@ public final class Townsfolk {
         this.places = places;
         this.npcs = npcs;
         this.speech = speech;
-        speech.listenTo(this::voices);
     }
 
     void tick(MinecraftServer server) {
@@ -307,11 +306,6 @@ public final class Townsfolk {
         if (empty) deserted.add(place);
         else deserted.remove(place);
         residents().filter(resident -> resident.home.town.place().equals(place)).forEach(Resident::check);
-    }
-
-    private Stream<Speech.Voice> voices(ServerPlayer player) {
-        return residents().filter(resident -> resident.figure != null && !resident.figure.isRemoved() && resident.figure.distanceTo(player) <= Speech.HEAR)
-                .map(Resident::voice);
     }
 
     private Stream<Resident> residents() {

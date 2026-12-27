@@ -251,6 +251,7 @@
               {
                 "id": "forest_road",
                 "width": 4,
+                "quiet": 160,
                 "through": [
                   { "place": "forest_start", "x": 2, "z": -1 },
                   { "place": "forest_start", "x": 12, "z": -5 },

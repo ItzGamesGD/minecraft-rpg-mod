@@ -58,7 +58,12 @@ public final class RpgScreens {
 
     /** Closes the screen if it is the one open for the player. */
     public static void close(ServerPlayer player, ScreenType<?> type) {
-        OPEN.visit(player.getUUID(), type.id()).ifPresent(visit -> {
+        if (isOpen(player, type)) close(player);
+    }
+
+    /** Closes whichever is open for the player. */
+    public static void close(ServerPlayer player) {
+        OPEN.visit(player.getUUID()).ifPresent(visit -> {
             OPEN.forget(player.getUUID());
             ServerPlayNetworking.send(player, new ScreenMessages.Close(visit));
         });

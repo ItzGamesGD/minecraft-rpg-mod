@@ -1,0 +1,7 @@
+{
+  "effects": [
+    {"type": "rpgmod:reach_level", "level": 4},
+    {"type": "rpgmod:reach_weapon", "tier": 0, "level": 3},
+    {"type": "rpgmod:find_waypoint", "waypoint": "kingdom"}
+  ]
+}

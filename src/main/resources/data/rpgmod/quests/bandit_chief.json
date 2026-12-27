@@ -63,7 +63,17 @@
           "quest.rpgmod.bandit_chief.search.done.0",
           "quest.rpgmod.bandit_chief.search.done.1"
         ]
-      }
+      },
+      "effects": [
+        {
+          "type": "rpgmod:give_keepsake",
+          "keepsake": "chief_letter"
+        },
+        {
+          "type": "rpgmod:give_keepsake",
+          "keepsake": "violet_stone"
+        }
+      ]
     },
     {
       "text": "quest.rpgmod.bandit_chief.report",
@@ -81,7 +91,13 @@
           "quest.rpgmod.bandit_chief.report.done.2",
           "quest.rpgmod.bandit_chief.report.done.3"
         ]
-      }
+      },
+      "effects": [
+        {
+          "type": "rpgmod:take_keepsake",
+          "keepsake": "chief_letter"
+        }
+      ]
     }
   ],
   "rewards": [

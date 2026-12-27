@@ -32,7 +32,8 @@ import net.minecraft.world.entity.monster.Enemy;
 
 /**
  * What the sword does by itself once upgrades have opened it (decision 0073). Strikes are counted whether they hit or
- * not; with every third one the wide slash and the wave go off together as one blow, so nobody is hit twice by it.
+ * not; with every third one the wide slash and the wave go off together as one blow, so nobody is hit twice by it. The
+ * wave only flies if that blow has hit somebody (decision 0079).
  */
 public final class Techniques {
     private static final Identifier LAST_BLOW = RpgIds.id("last_blow");
@@ -133,8 +134,12 @@ public final class Techniques {
         state.lastAt = now;
         if (state.strikes < THIRD) return;
         state.strikes = 0;
-        List<SkillPart> parts = open(player).filter(Technique.ThirdStrike.class::isInstance).flatMap(third -> ((Technique.ThirdStrike) third).parts().stream()).toList();
-        if (!parts.isEmpty()) state.casts.add(SkillCast.blow(parts, player.getAttributeValue(Attributes.ATTACK_DAMAGE), burns, hit.stream().map(Hit::target).toList()));
+        List<Technique.ThirdStrike> thirds = open(player).filter(Technique.ThirdStrike.class::isInstance).map(Technique.ThirdStrike.class::cast).toList();
+        if (!thirds.isEmpty()) state.casts.add(SkillCast.blow(parts(thirds, false), parts(thirds, true), player.getAttributeValue(Attributes.ATTACK_DAMAGE), burns, hit.stream().map(Hit::target).toList()));
+    }
+
+    private static List<SkillPart> parts(List<Technique.ThirdStrike> thirds, boolean hits) {
+        return thirds.stream().filter(third -> third.hits() == hits).flatMap(third -> third.parts().stream()).toList();
     }
 
     private void tick(MinecraftServer server) {

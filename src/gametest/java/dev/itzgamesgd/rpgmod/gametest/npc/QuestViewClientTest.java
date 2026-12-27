@@ -2,16 +2,13 @@ package dev.itzgamesgd.rpgmod.gametest.npc;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.itzgamesgd.rpgmod.client.quest.ObjectiveHud;
-import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
-import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
-import dev.itzgamesgd.rpgmod.core.item.Materials;
+import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
 import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import dev.itzgamesgd.rpgmod.npc.NpcModule;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
-import java.util.List;
 import java.util.function.BooleanSupplier;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -21,15 +18,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.Mannequin;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Decision 0059 in a real new 'RPG' world, with real clicks: the young man is home, goblins raid the field while the chief
- * talks, the plough is mended, and the chief's letter goes on its way. The player leaves and comes back in the middle
- * of the raid. Opt-in with {@code -Drpgmod.questview=true}. The road there is {@link RoadViewClientTest}'s, and what
+ * Decision 0079 in a real new 'RPG' world, with real clicks: the young man is home, his father hears what has happened and
+ * hands over a letter, which is in the inventory from then on, also for someone who leaves and comes back. The young man
+ * shows the way to the north gate, along the road. Opt-in with {@code -Drpgmod.questview=true}. The road there is {@link RoadViewClientTest}'s, and what
  * becomes of the letter {@link AmbushViewClientTest}'s.
  */
 public final class QuestViewClientTest implements FabricClientGameTest {
@@ -59,21 +56,16 @@ public final class QuestViewClientTest implements FabricClientGameTest {
                 });
                 village = server.computeOnServer(s -> new RpgWorld().anchor(s, "forest_village").orElseThrow());
                 go(0, 40, 180);
-                server.runOnServer(s -> QuestSkips.to(player(s), "first_road", 4));
+                server.runOnServer(s -> QuestSkips.to(player(s), "first_road", 5));
                 home();
-                raid();
+                letter();
             }
-            // Out and in again in the middle of the raid: they come again, and the one that fell still counts.
             try (TestDedicatedServerConnection joined = started.connect()) {
                 connection = joined;
                 context.waitFor(c -> c.player != null && c.level != null);
-                expect("5:1");
-                until("they come again", 400, () -> goblins() == 3);
-                kill(2);
-                context.waitTicks(20);
                 expect("6:0");
-                farmer();
-                letter();
+                until("the letter is still there", 100, () -> letters() == 1);
+                farewell();
                 System.out.println("RPG_QUESTVIEW_COMPLETE");
             }
         }
@@ -84,7 +76,7 @@ public final class QuestViewClientTest implements FabricClientGameTest {
         go(-2, -8, 180);
         context.waitTicks(80);
         picture("home");
-        expect("4:0");
+        expect("5:0");
         shows("이장과 대화하기");
         talk("chief-1");
         ScreenClicks.click(context, "다음");
@@ -93,72 +85,56 @@ public final class QuestViewClientTest implements FabricClientGameTest {
         // Whoever leaves in the middle has not talked yet, and hears it from the start.
         context.setScreen(() -> null);
         context.waitTicks(5);
-        expect("4:0");
-        talk("chief-again");
-        next();
-        expect("4:0");
-        next();
-        picture("chief-3");
         expect("5:0");
-        context.setScreen(() -> null);
-    }
-
-    private void raid() {
-        until("the goblins come", 200, () -> goblins() == 3);
-        context.waitTicks(20);
-        shows("0/3");
-        until("he runs to the field", 600, () -> manAt(18, 25));
-        go(16, 26, -90);
-        context.waitTicks(60);
-        picture("field");
-        if (!server.computeOnServer(s -> goblins(s).stream().allMatch(goblin -> goblin.distanceToSqr(Vec3.atBottomCenterOf(village.column(37, 25).atY((int) goblin.getY()))) < 12 * 12))) {
-            throw new AssertionError("they are not in the field");
-        }
-        go(28, 25, -90);
-        until("they turn on the player inside the village", 200, () -> server.computeOnServer(s -> goblins(s).stream().anyMatch(goblin -> goblin.getTarget() == player(s))
-                && Goblins.isSafe(s.overworld(), player(s).getX(), player(s).getZ())));
-        until("one strikes", 200, () -> server.computeOnServer(s -> player(s).getHealth() < player(s).getMaxHealth()));
-        picture("fight");
-        kill(1);
-        context.waitTicks(10);
-        expect("5:1");
-    }
-
-    private void farmer() {
-        if (server.computeOnServer(s -> Materials.count(player(s), "iron_scrap")) < 3) throw new AssertionError("the goblins left no scrap");
-        until("he runs to the farmer", 400, () -> manAt(30, 24));
-        go(32, 22, -20);
-        context.waitTicks(60);
-        picture("plough");
-        talk("farmer");
-        ScreenClicks.click(context, "쇳조각 3개 건네주기");
-        context.waitTicks(60);
-        picture("farmer-done");
-        expect("7:0");
-        context.setScreen(() -> null);
+        talk("chief-again");
     }
 
     private void letter() {
-        until("he tells his father", 900, () -> manAt(0, -10));
-        go(-2, -8, 180);
-        context.waitTicks(40);
-        talk("letter-1");
-        for (int page = 2; page <= 4; page++) {
+        for (int page = 2; page <= 5; page++) {
+            expect("5:0");
             next();
             picture("letter-" + page);
         }
-        expect("8:0");
+        expect("6:0");
         context.setScreen(() -> null);
-        context.waitTicks(60);
-        go(0, -14, 180);
         context.waitTicks(30);
-        picture("farewell");
-        for (int z = -24; z >= -52; z -= 7) {
+        if (letters() != 1) throw new AssertionError("there are " + letters() + " letters");
+        picture("letter-given");
+        context.getInput().pressKey(o -> o.keyInventory);
+        context.waitTicks(10);
+        int[] at = context.computeOnClient(c -> {
+            var screen = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) c.gui.screen();
+            return screen.getMenu().slots.stream().filter(slot -> ItemMarks.keepsake(slot.getItem()).isPresent()).findFirst()
+                    .map(slot -> new int[] {slot.x, slot.y, screen.width, screen.height}).orElseThrow(() -> new AssertionError("the letter is not to be seen"));
+        });
+        System.out.println("RPG_QUESTVIEW the letter is at " + java.util.Arrays.toString(at));
+        picture("letter-inventory");
+        context.setScreen(() -> null);
+        context.waitTicks(40);
+    }
+
+    /** He goes ahead as far as the north gate, on the road. */
+    private void farewell() {
+        go(0, -8, 180);
+        context.waitTicks(40);
+        double astray = 0;
+        // Where nobody sees him turn up may be beside the road.
+        boolean joined = false;
+        String path = "";
+        for (int z = -14; z >= -52; z -= 6) {
             int at = z;
-            until("he goes ahead", 200, () -> !manAt(0, at + 10));
+            for (int i = 0; i < 60 && !server.computeOnServer(s -> NpcModule.scenes().arrived(player(s))) && !past(at - 6); i++) {
+                context.waitTicks(4);
+                double[] man = plan();
+                if (man == null) continue;
+                joined |= man[1] < -13 && Math.abs(man[0]) < 1.5;
+                if (joined) astray = Math.max(astray, Math.abs(man[0]));
+                path += " " + Math.round(man[0]) + "/" + Math.round(man[1]);
+            }
             go(0, z, 180);
-            context.waitTicks(20);
+            picture("farewell");
         }
+        System.out.println("RPG_QUESTVIEW he went" + path + ", up to " + astray + " from the middle of the road");
         // He says goodbye as he gets there, which may be over before this looks.
         until("he is at the north gate", 300, () -> manAt(0, -56) && server.computeOnServer(s -> NpcModule.scenes().arrived(player(s))));
         picture("gate");
@@ -168,6 +144,30 @@ public final class QuestViewClientTest implements FabricClientGameTest {
         go(0, -190, 180);
         context.waitTicks(100);
         if (server.computeOnServer(s -> NpcModule.scenes().figure(player(s)).isPresent())) throw new AssertionError("he comes along behind the player");
+        // The road is 4 wide.
+        if (!joined || astray > 2.5) throw new AssertionError("he does not follow the road");
+    }
+
+    /** Where he is in the village's plan. */
+    private double[] plan() {
+        return server.computeOnServer(s -> NpcModule.scenes().figure(player(s)).map(man -> {
+            BlockPos middle = village.column(0, 0), south = village.column(0, 1), east = village.column(1, 0);
+            double x = man.getX() - middle.getX() - 0.5, z = man.getZ() - middle.getZ() - 0.5;
+            return new double[] {x * (east.getX() - middle.getX()) + z * (east.getZ() - middle.getZ()), x * (south.getX() - middle.getX()) + z * (south.getZ() - middle.getZ())};
+        }).orElse(null));
+    }
+
+    private boolean past(int z) {
+        double[] man = plan();
+        return man != null && man[1] < z;
+    }
+
+    private int letters() {
+        return server.computeOnServer(s -> {
+            int found = 0;
+            for (ItemStack stack : player(s).getInventory()) if (ItemMarks.keepsake(stack).isPresent()) found++;
+            return found;
+        });
     }
 
     private static ServerPlayer player(MinecraftServer s) {
@@ -208,28 +208,13 @@ public final class QuestViewClientTest implements FabricClientGameTest {
         return server.computeOnServer(s -> NpcModule.townsfolk().words(player(s)).map(words -> ((TranslatableContents) words.getContents()).getKey()).orElse(""));
     }
 
-    private static List<Goblin> goblins(MinecraftServer s) {
-        return s.overworld().getEntitiesOfClass(Goblin.class, player(s).getBoundingBox().inflate(80), LivingEntity::isAlive);
-    }
-
-    private int goblins() {
-        return server.computeOnServer(s -> goblins(s).size());
-    }
-
-    private void kill(int count) {
-        server.runOnServer(s -> {
-            goblins(s).stream().limit(count).forEach(goblin -> goblin.hurtServer(s.overworld(), s.overworld().damageSources().playerAttack(player(s)), 1000));
-            player(s).setHealth(player(s).getMaxHealth());
-        });
-    }
-
     private void until(String what, int most, BooleanSupplier done) {
         for (int i = 0; i < most; i += 5) {
             if (done.getAsBoolean()) return;
             context.waitTicks(5);
         }
         throw new AssertionError(what + ": not within " + most / 20 + " seconds, at " + at() + ", he is at "
-                + server.computeOnServer(s -> NpcModule.scenes().figure(player(s)).map(man -> man.position().toString()).orElse("nowhere")) + " and says " + said() + ", goblins " + goblins());
+                + server.computeOnServer(s -> NpcModule.scenes().figure(player(s)).map(man -> man.position().toString()).orElse("nowhere")) + " and says " + said());
     }
 
     private String at() {

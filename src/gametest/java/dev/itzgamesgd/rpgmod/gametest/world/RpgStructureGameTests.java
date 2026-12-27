@@ -1,5 +1,8 @@
 package dev.itzgamesgd.rpgmod.gametest.world;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.tree.CommandNode;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
@@ -35,6 +38,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -225,6 +229,39 @@ public final class RpgStructureGameTests {
         if (wrong > Math.max(8, total * 0.001) || ground > total * 0.05) {
             faults.add(s.id() + " differs from its templates in " + wrong + " of " + total + " blocks: " + worst);
         }
+    }
+
+    /** Raiders whose way leads to a spot under a beam or in a wall stay where they came from (decision 0079). */
+    @GameTest
+    public void whereADefenceIsFoughtIsFree(GameTestHelper ctx) throws java.io.IOException {
+        RpgTerrainGameTests.World w = RpgTerrainGameTests.World.of(ctx);
+        List<Standing> built = placed(w);
+        List<String> faults = new ArrayList<>();
+        int spots = 0;
+        for (var file : ctx.getLevel().getServer().getResourceManager().listResources("defences", id -> id.getPath().endsWith(".json")).entrySet()) {
+            try (var reader = file.getValue().openAsReader()) {
+                JsonObject defence = JsonParser.parseReader(reader).getAsJsonObject();
+                Standing at = built.stream().filter(s -> s.structure().place().orElse("").equals(defence.get("place").getAsString())).findFirst().orElseThrow();
+                List<JsonElement> named = new ArrayList<>();
+                defence.getAsJsonObject("people").asMap().values().forEach(who -> named.add(who.getAsJsonObject().get("at")));
+                named.add(defence.getAsJsonObject("wakes").get("at"));
+                defence.getAsJsonArray("nights").forEach(night -> night.getAsJsonObject().getAsJsonArray("waves").forEach(wave -> wave.getAsJsonObject().getAsJsonArray("parties")
+                        .forEach(party -> Set.of("from", "to").forEach(end -> named.add(party.getAsJsonObject().get(end))))));
+                for (JsonElement spot : named) {
+                    BlockPos column = at.middle().offset(new BlockPos(spot.getAsJsonArray().get(0).getAsInt(), 0, spot.getAsJsonArray().get(1).getAsInt()).rotate(at.rotation()));
+                    w.level().getChunk(column.getX() >> 4, column.getZ() >> 4);
+                    BlockPos feet = w.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
+                    BlockState below = w.level().getBlockState(feet.below());
+                    spots++;
+                    if (feet.getY() - w.ground(column.getX(), column.getZ()) > 2 || below.is(BlockTags.LOGS) || !below.getFluidState().isEmpty()
+                            || !w.level().getBlockState(feet).getCollisionShape(w.level(), feet).isEmpty()) {
+                        faults.add(file.getKey().getPath() + " " + spot + ": on " + below + " at " + feet.toShortString());
+                    }
+                }
+            }
+        }
+        ctx.assertTrue(spots > 20 && faults.isEmpty(), spots + " spots, " + String.join("; ", faults));
+        ctx.succeed();
     }
 
     @GameTest

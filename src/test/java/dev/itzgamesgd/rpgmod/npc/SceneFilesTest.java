@@ -48,7 +48,6 @@ class SceneFilesTest {
                 case Scene.Move.Lead lead -> List.of(lead.trail());
                 case Scene.Move.Go go -> List.of(go.place());
             };
-            if (file.getValue().brings().flatMap(Scene.Brings::storm).isPresent()) named = Stream.concat(named.stream(), Stream.of(file.getValue().brings().get().storm().get().place())).toList();
             for (String id : named) assertTrue(layout.contains("\"id\": \"" + id + "\""), file.getKey() + " names unknown " + id);
         }
     }
@@ -57,9 +56,6 @@ class SceneFilesTest {
     void whoeverGoesSomewhereHasRoomThere() throws IOException {
         for (Map.Entry<String, Scene> file : scenes().entrySet()) {
             if (file.getValue().move() instanceof Scene.Move.Go go) TownsfolkFilesTest.roomAt(go.place(), go.at().x(), go.at().z(), file.getKey());
-            Scene.Storm storm = file.getValue().brings().flatMap(Scene.Brings::storm).orElse(null);
-            if (storm == null) continue;
-            for (Line.Spot spot : List.of(storm.from(), storm.to())) TownsfolkFilesTest.roomAt(storm.place(), spot.x(), spot.z(), file.getKey());
         }
     }
 
@@ -72,6 +68,10 @@ class SceneFilesTest {
                     JsonObject json = stage.getAsJsonObject();
                     if (json.has("scene")) played.add(json.get("scene").getAsString());
                     if (json.has("match") && json.getAsJsonObject("match").has("scene")) played.add(json.getAsJsonObject("match").get("scene").getAsString());
+                    if (json.get("event").getAsString().equals("rpgmod:scene_told")) {
+                        String scene = json.getAsJsonObject("match").get("scene").getAsString();
+                        assertTrue(!scenes().get(scene).there().isEmpty(), scene + " never comes to an end, for nobody says anything");
+                    }
                 }
             }
         }
@@ -83,7 +83,7 @@ class SceneFilesTest {
         String come = "{\"person\": \"p\", \"move\": {\"type\": \"come\", \"far\": 32%s}%s}";
         assertEquals(32, ((Scene.Move.Come) Scene.parse(JsonParser.parseString(come.formatted("", ""))).move()).far());
         for (String broken : List.of(come.formatted(", \"to\": 3", ""), come.formatted("", ", \"waiting\": [\"a\"]"), come.formatted("", ", \"brings\": {\"mobs\": [\"a:b\"]}"),
-                come.formatted("", ", \"brings\": {\"mobs\": [\"a:b\"], \"after\": 1, \"storm\": {\"place\": \"a\", \"to\": [1, 2]}}"),
+                come.formatted("", ", \"brings\": {\"mobs\": [\"a:b\"], \"with\": 1, \"after\": 1}, \"there\": [\"a\"]"),
                 come.formatted("", ", \"moving\": []"), come.formatted("", ", \"says\": [\"a\"]"), "{\"person\": \"p\", \"move\": {\"type\": \"fly\"}}",
                 "{\"person\": \"p\", \"move\": {\"type\": \"lead\", \"trail\": \"a\"}}", "{\"move\": {\"type\": \"come\", \"far\": 32}}")) {
             assertThrows(IllegalArgumentException.class, () -> Scene.parse(JsonParser.parseString(broken)), broken);

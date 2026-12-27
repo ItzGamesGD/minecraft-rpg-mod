@@ -113,6 +113,7 @@
       },
       "traces": {
         "trail": "forest_road",
+        "from": 664,
         "at": 616
       }
     },
@@ -139,7 +140,13 @@
           "quest.rpgmod.merchant_road.search.done.0",
           "quest.rpgmod.merchant_road.search.done.1"
         ]
-      }
+      },
+      "effects": [
+        {
+          "type": "rpgmod:give_keepsake",
+          "keepsake": "bandit_ledger"
+        }
+      ]
     },
     {
       "text": "quest.rpgmod.merchant_road.report",

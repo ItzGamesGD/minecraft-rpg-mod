@@ -18,15 +18,16 @@ import net.minecraft.resources.Identifier;
  * {
  *   "person": "young_man",                         // the skin in textures/entity/npc and the name npc.rpgmod.<person>
  *   "move": {"type": "come", ...},                 // see Move; with the same person as before they go on from where they are
- *   "brings": {"mobs": ["rpgmod:mossear_goblin"], "after": 30},   // optional: come after the player, so many ticks later
- *                                                  // or with "storm": {"place": "forest_village", "from": [50, 26], "to": [37, 25]} go there, even if goblins stay out of it otherwise
- *   "moving": ["say.rpgmod.young_man.help"],       // translation keys, said one after the other on the way
+ *   "brings": {"mobs": ["rpgmod:mossear_goblin"], "with": 0, "after": 30},   // optional: come after the player, so many ticks after the person
+ *                                                  // turned up, or with "with" after that line of "there" has begun: they are told of first
+ *   "first": ["say.rpgmod.young_man.thanks"],      // translation keys, said one after the other before someone who was there already goes on
+ *   "moving": ["say.rpgmod.young_man.help"],       // on the way
  *   "waiting": [], "danger": [],                   // only for lead: while the player is behind, and with enemies ahead
  *   "there": []                                    // once the person has arrived
  * }
  * }</pre>
  */
-public record Scene(String person, Move move, Optional<Brings> brings, List<String> moving, List<String> waiting, List<String> danger, List<String> there) {
+public record Scene(String person, Move move, Optional<Brings> brings, List<String> first, List<String> moving, List<String> waiting, List<String> danger, List<String> there) {
     /** The way the person goes. */
     public sealed interface Move {
         /**
@@ -52,11 +53,8 @@ public record Scene(String person, Move move, Optional<Brings> brings, List<Stri
     public record Start(String place, int blocks) {
     }
 
-    public record Brings(List<Identifier> mobs, int after, Optional<Storm> storm) {
-    }
-
-    /** Two spots of a place: they come from the one and make trouble around the other. */
-    public record Storm(String place, Line.Spot from, Line.Spot to) {
+    /** @param with the line of {@code there} they come with, if they wait for one */
+    public record Brings(List<Identifier> mobs, Optional<Integer> with, int after) {
     }
 
     static Scene parse(JsonElement json) {
@@ -66,8 +64,9 @@ public record Scene(String person, Move move, Optional<Brings> brings, List<Stri
         if (!leads && (fields.has("waiting") || fields.has("danger"))) throw new IllegalArgumentException("only someone who leads has waiting and danger");
         Scene scene = new Scene(fields.text("person"), move,
                 fields.has("brings") ? Optional.of(brings(Fields.of(fields.get("brings"), fields.at("brings")))) : Optional.empty(),
-                texts(fields, "moving"), texts(fields, "waiting"), texts(fields, "danger"), texts(fields, "there"));
+                texts(fields, "first"), texts(fields, "moving"), texts(fields, "waiting"), texts(fields, "danger"), texts(fields, "there"));
         fields.end();
+        if (scene.brings().flatMap(Brings::with).filter(line -> line >= scene.there().size()).isPresent()) throw new IllegalArgumentException("they come with a line that nobody says");
         return scene;
     }
 
@@ -91,16 +90,10 @@ public record Scene(String person, Move move, Optional<Brings> brings, List<Stri
     }
 
     private static Brings brings(Fields fields) {
-        Brings brings = new Brings(fields.list("mobs").stream().map(mob -> Identifier.parse(mob.getAsString())).toList(), fields.whole("after", 0, 1200),
-                fields.has("storm") ? Optional.of(storm(Fields.of(fields.get("storm"), fields.at("storm")))) : Optional.empty());
+        Brings brings = new Brings(fields.list("mobs").stream().map(mob -> Identifier.parse(mob.getAsString())).toList(),
+                fields.has("with") ? Optional.of(fields.whole("with", 0, 20)) : Optional.empty(), fields.whole("after", 0, 1200));
         fields.end();
         return brings;
-    }
-
-    private static Storm storm(Fields fields) {
-        Storm storm = new Storm(fields.text("place"), Line.Spot.parse(fields.get("from"), fields.at("from")), Line.Spot.parse(fields.get("to"), fields.at("to")));
-        fields.end();
-        return storm;
     }
 
     private static List<String> texts(Fields fields, String field) {

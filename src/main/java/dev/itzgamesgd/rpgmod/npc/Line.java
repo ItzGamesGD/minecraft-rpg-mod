@@ -16,7 +16,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * Something said in passing, shown over the head of whoever says it (decision 0061). Either only its translation key or
+ * One line somebody says when spoken to (decisions 0061 and 0079). Either only its translation key or
  *
  * <pre>{@code
  * {"text": "say.rpgmod.x", "when": {"type": "rpgmod:unlocked", ...},   // only then, and then before anything else

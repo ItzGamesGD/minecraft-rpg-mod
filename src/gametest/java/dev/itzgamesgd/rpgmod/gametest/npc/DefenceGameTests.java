@@ -169,7 +169,7 @@ public final class DefenceGameTests {
             if (!words.equals("nothing") && (heard.isEmpty() || !heard.getLast().equals(words))) heard.add(words);
         });
         ctx.startSequence()
-                .thenExecute(() -> QuestSkips.to(player[0], "stone_buyer", 1))
+                .thenExecute(() -> QuestSkips.to(player[0], "stone_buyer", 2))
                 .thenWaitUntil(() -> phase(ctx, player[0], "BEGINS"))
                 .thenExecute(() -> ctx.assertTrue(figures(player[0]).equals(List.of("merchant")), "only the merchant is there yet, " + figures(player[0])))
                 .thenWaitUntil(() -> phase(ctx, player[0], "TALK"))
@@ -201,7 +201,7 @@ public final class DefenceGameTests {
                     boss.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(player[0]), 10000);
                 })
                 .thenWaitUntil(() -> phase(ctx, player[0], "WON"))
-                .thenWaitUntil(() -> ctx.assertTrue(QuestModule.quests().current(player[0]).orElseThrow().index() == 2, "the quest goes on"))
+                .thenWaitUntil(() -> ctx.assertTrue(QuestModule.quests().current(player[0]).orElseThrow().index() == 3, "the quest goes on"))
                 .thenExecute(() -> {
                     ctx.assertTrue(Materials.count(player[0], "violet_crystal") == 1, "with the crystal");
                     defences().breakUp(id);

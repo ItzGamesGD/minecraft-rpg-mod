@@ -1,4 +1,4 @@
-"""Draws the skill, rune, currency and stat icons and the swordsman's swords. See README.md.
+"""Draws the skill, rune, currency and stat icons, the story's keepsakes and the swordsman's swords. See README.md.
 Usage: python tools/icons/build.py [--preview out.png]
 
 Icons are typed in as text: each character is one pixel, a material and a step of its color ramp. Swords are worked out
@@ -32,6 +32,8 @@ RAMPS = {name: [tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) for c in colors.sp
     "sapphire": "070f40 13298a 2150d4 4a86f8 8db8ff dcebff",
     "crack": "14171c 2a0f45 8f45d8",
     "crystal": "113848 2b7a94 5cc2d8 aeeef4 ffffff",
+    "paper": "3a2814 8a6c45 b59766 d2b888 e8d6ac f6ead0",
+    "violet": "1f0b38 4f2090 8341d6 b277ff e3c8ff ffffff",
 }.items()}
 
 
@@ -286,6 +288,95 @@ xxxxxxxwwwwv
 .xxwwwwwwwv.
 ..wwwvvvvv..
 """
+
+
+def chief_letter():
+    """Folded and sealed with wax."""
+    return typed("""
+44444444444444
+45555555555543
+43555555555323
+44355555553243
+44435555532443
+44443555324443
+44444333244443
+44443444424443
+44434444442443
+44344444444243
+43333333333323
+33333333333332
+""", "paper", (1, 2)).over(typed("""
+.33.
+3432
+3322
+.21.
+""", "health", (6, 6)))
+
+
+def violet_stone():
+    """Rough, and lit from inside."""
+    return typed("""
+....2333....
+..23344432..
+.2344555432.
+234455544322
+334555443321
+345554433221
+334544332211
+233443322211
+.2333222211.
+..22222111..
+....2111....
+""", "violet", (2, 3))
+
+
+def bandit_ledger():
+    """Bound in leather, with the violet stone's sign on it."""
+    book = typed("""
+.onnnnnnnnnn
+onmmmmmmmmml
+onmmmmmmmmml
+onmmmmmmmmml
+onmmmmmmmmml
+onmmmmmmmmml
+onmmmmmmmmml
+onmmmmmmmmml
+onmmmmmmmmml
+onmmmmmmmmml
+onllllllllll
+n44444444443
+.33333333332
+""", "paper", (2, 1))
+    return book.over(typed("""
+..3..
+.343.
+34543
+.343.
+..3..
+""", "violet", (6, 4))).over(typed("""
+e
+e
+d
+""", at=(12, 5), outline=False))
+
+
+def armor_shard():
+    """A corner broken off a breastplate of stone."""
+    return typed("""
+..zzy.......
+.zyyyx......
+zyyxxyx.....
+yyx4xxyx....
+yxx34xxxw...
+yxxx33xxxw..
+xxxxx32xxww.
+.xxxx3xxwwv.
+.wxx32xwwwv.
+..wwx2wwwv..
+..wwwwwvv...
+...wwvvv....
+....vv......
+""", "violet", (2, 1))
 
 
 def rune_1(own, glyph_ramp, glyph, at):
@@ -543,6 +634,12 @@ ICON_FILES = {
     "stat_mana": stat_mana,
     "stat_mana_regen": lambda: regen(stat_mana()),
 }
+KEEPSAKE_FILES = {
+    "chief_letter": chief_letter,
+    "violet_stone": violet_stone,
+    "bandit_ledger": bandit_ledger,
+    "armor_shard": armor_shard,
+}
 ITEM_FILES = {
     "swordsman_sword": swordsman_sword,
     "swordsman_sword_cracked": swordsman_sword_cracked,
@@ -555,12 +652,12 @@ ITEM_FILES = {
 
 def pictures():
     icons = {ICONS / f"{name}.png": draw().image() for name, draw in ICON_FILES.items()}
-    return icons | {ITEMS / f"{name}.png": draw().image() for name, draw in ITEM_FILES.items()}
+    return icons | {ITEMS / f"{name}.png": draw().image() for name, draw in KEEPSAKE_FILES.items()} | {ITEMS / f"{name}.png": draw().image() for name, draw in ITEM_FILES.items()}
 
 
 def preview(path):
     """Everything enlarged; below that at the game's own sizes, in the window's slots and over grass and sky."""
-    icons = [draw().image() for draw in ICON_FILES.values()]
+    icons = [draw().image() for draw in (*ICON_FILES.values(), *KEEPSAKE_FILES.values())]
     swords = [draw().image() for draw in ITEM_FILES.values()]
     slot = Image.open(TEXTURES / "gui/sprites/slot.png").convert("RGBA")
     sheet = Image.new("RGB", (1280, 900), (30, 22, 17))
@@ -598,7 +695,7 @@ def main():
     for path, image in pictures().items():
         path.parent.mkdir(parents=True, exist_ok=True)
         image.save(path, optimize=True)
-    print(f"{len(ICON_FILES)} icons, {len(ITEM_FILES)} swords")
+    print(f"{len(ICON_FILES)} icons, {len(KEEPSAKE_FILES)} keepsakes, {len(ITEM_FILES)} swords")
 
 
 if __name__ == "__main__":

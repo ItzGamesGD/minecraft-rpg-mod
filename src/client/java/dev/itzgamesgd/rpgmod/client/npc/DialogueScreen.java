@@ -88,7 +88,10 @@ public final class DialogueScreen extends RpgScreen<DialogueView> {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (super.mouseClicked(event, doubleClick)) return true;
+        boolean read = letters() >= values().text().getString().length();
         since = 0;
+        // Someone with nothing to ask has said their one line.
+        if (read && values().answers().isEmpty()) onClose();
         return true;
     }
 

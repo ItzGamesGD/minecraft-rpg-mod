@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.gametest.npc;
 
 import dev.itzgamesgd.rpgmod.client.npc.DialogueScreen;
+import dev.itzgamesgd.rpgmod.client.quest.ObjectiveHud;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
@@ -13,6 +14,7 @@ import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import dev.itzgamesgd.rpgmod.zone.ZoneModule;
 import dev.itzgamesgd.rpgmod.zone.dungeon.DungeonRun;
 import dev.itzgamesgd.rpgmod.zone.dungeon.Dungeons;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
@@ -136,11 +138,11 @@ public final class NightViewClientTest implements FabricClientGameTest {
 
     private void village() {
         server.runOnServer(s -> QuestSkips.to(player(s), "village_nights", 0));
-        go(0, 12, 0);
+        go(0, 22, 180);
         until("its people are there", 200, () -> server.computeOnServer(s -> NpcModule.defences().people("forest_village").size()) == 6);
         context.waitTicks(60);
         picture("posts-south");
-        go(0, -13, 180);
+        go(0, -20, 0);
         context.waitTicks(20);
         picture("posts-north");
         chief("asks", 3);
@@ -154,6 +156,11 @@ public final class NightViewClientTest implements FabricClientGameTest {
         until("they come", 200, () -> phase().equals("FIGHT"));
         context.waitTicks(20);
         picture("south");
+        // They are still at the gate, and nobody is sent out there.
+        BlockPos middle = anchor("forest_village").column(0, 0);
+        double off = context.computeOnClient(c -> ObjectiveHud.INSTANCE.shown().map(view -> Math.hypot(view.x() - middle.getX(), view.z() - middle.getZ())).orElse(999.0));
+        if (off > 3) throw new AssertionError("the arrow points " + off + " from the middle of the village");
+        comeIn("first");
         server.runOnServer(s -> player(s).kill(player(s).level()));
         context.waitTicks(30);
         context.runOnClient(c -> c.player.respawn());
@@ -181,6 +188,20 @@ public final class NightViewClientTest implements FabricClientGameTest {
         picture("paid");
     }
 
+    /** Nobody goes out to them: all of them are to come in by themselves. */
+    private void comeIn(String night) {
+        BlockPos middle = anchor("forest_village").column(0, 0);
+        List<Long> far = List.of();
+        int began = tick();
+        while (tick() - began < 400) {
+            far = server.computeOnServer(s -> foes(s).map(foe -> Math.round(Math.hypot(foe.getX() - middle.getX(), foe.getZ() - middle.getZ()))).toList());
+            say("in the " + night + " night they are " + far + " from the middle after " + (tick() - began) / 20 + " seconds");
+            if (far.stream().allMatch(at -> at < 26)) return;
+            context.waitTicks(40);
+        }
+        throw new AssertionError("they do not come in: " + far);
+    }
+
     /** Hits what is nearest, no faster than one does by hand. The game's own regeneration and the brews are not used. */
     private void fight(String night) {
         until(night + " begins", 600, () -> phase().equals("FIGHT"));
@@ -188,6 +209,8 @@ public final class NightViewClientTest implements FabricClientGameTest {
         double least = 20;
         int blows = 0;
         int seen = 0;
+        BlockPos middle = anchor("forest_village").column(0, 0);
+        double farthest = 0;
         String wave = "";
         while (!phase().equals("WON")) {
             if (!alive()) throw new AssertionError("fell in the " + night + " night after " + (tick() - began) / 20 + " seconds");
@@ -195,6 +218,7 @@ public final class NightViewClientTest implements FabricClientGameTest {
                 context.waitTicks(4);
                 continue;
             }
+            farthest = Math.max(farthest, server.computeOnServer(s -> fights(s).map(who -> Math.hypot(who.getX() - middle.getX(), who.getZ() - middle.getZ())).orElse(0.0)));
             String now = server.computeOnServer(s -> NpcModule.townsfolk().words(player(s)).map(Object::toString).orElse(""));
             if (now.contains("patrol_captain") && !now.equals(wave)) {
                 wave = now;
@@ -223,13 +247,21 @@ public final class NightViewClientTest implements FabricClientGameTest {
             if (tick() - began > 20 * 400) throw new AssertionError("it takes too long: " + server.computeOnServer(s -> foes(s).toString()));
         }
         say("the " + night + " night took " + (tick() - began) / 20 + " seconds and " + blows + " blows, the player had at least " + Math.round(least * 100) + "% of their health");
+        say("in the " + night + " night its people fought at most " + Math.round(farthest) + " blocks from the middle");
+        if (farthest > 24) throw new AssertionError("its people fight at the gates");
         context.waitTicks(20);
         picture(night + "-won");
     }
 
     /** Stands beside the first of the people who has come to blows, and lets them be for a while. */
     private void aside(String night) {
-        for (int i = 0; i < 20 * 20 && server.computeOnServer(s -> fights(s).isEmpty()); i += 10) context.waitTicks(10);
+        // Every wave comes in by itself, whichever way it comes.
+        int began = tick();
+        while (server.computeOnServer(s -> fights(s).isEmpty()) && away(foes()) > 6) {
+            context.waitTicks(10);
+            if (tick() - began > 20 * 30) throw new AssertionError("they do not come in: " + server.computeOnServer(s -> foes(s).map(Goblin::position).toList()));
+        }
+        say("in the " + night + " night a wave was there after " + (tick() - began) / 20 + " seconds");
         for (int i = 0; i < 5 && phase().equals("FIGHT"); i++) {
             server.runOnServer(s -> fights(s).ifPresent(who -> {
                 // From the side of both of them.

@@ -1,0 +1,6 @@
+{
+  "effects": [
+    {"type": "rpgmod:reach_level", "level": 10},
+    {"type": "rpgmod:reach_weapon", "tier": 1, "level": 0}
+  ]
+}

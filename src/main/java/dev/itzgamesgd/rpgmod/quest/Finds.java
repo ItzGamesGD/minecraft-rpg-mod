@@ -82,6 +82,11 @@ public final class Finds {
         return finds.get(RpgIds.id(id)).flatMap(find -> places.anchor(server, find.place()).map(anchor -> find.at().in(anchor)));
     }
 
+    /** The place it lies in. */
+    Optional<String> place(String id) {
+        return finds.get(RpgIds.id(id)).map(Find::place);
+    }
+
     private void tick(MinecraftServer server) {
         if (server.getTickCount() % LOOK_EVERY_TICKS != 0 || server.getPlayerList().getPlayers().isEmpty()) return;
         ServerLevel level = server.overworld();

@@ -3,7 +3,6 @@ package dev.itzgamesgd.rpgmod.npc;
 import com.google.gson.JsonElement;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RaidLookup;
-import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.StoryLookup;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
@@ -23,7 +22,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
-import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -52,6 +50,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class Defences {
     private static final int EVERY_TICKS = 20;
+    /** How far from their posts its people go to meet someone. */
+    private static final double HOLDS = 14;
     /** From how far its people are there, in blocks from the middle, and until when they stay. */
     private static final double COME = 96;
     private static final double GO = 120;
@@ -138,7 +138,7 @@ public final class Defences {
         }
 
         private Optional<Fighter> come(Defence.Person who) {
-            return ground(who.post().at()).map(at -> Fighter.come(level, at, anchor.yaw(who.post().yaw()), new Fighter.Looks(who.name(), who.skin(), who.hand(), who.shield())));
+            return ground(who.post().at()).map(at -> Fighter.come(level, at, anchor.yaw(who.post().yaw()), new Fighter.Looks(who.name(), who.skin(), who.hand(), who.shield())).hold(HOLDS));
         }
 
         private void leave() {
@@ -407,7 +407,6 @@ public final class Defences {
         this.speech = speech;
         this.story = story;
         this.raids = raids;
-        speech.listenTo(this::voices);
     }
 
     void tick(MinecraftServer server) {
@@ -438,11 +437,6 @@ public final class Defences {
         if (there.night != null || near && (there.plan == plan)) return;
         there.leave();
         held.remove(id);
-    }
-
-    private Stream<Speech.Voice> voices(ServerPlayer player) {
-        return held.values().stream().filter(place -> place.night == null).flatMap(place -> place.people.entrySet().stream()
-                .filter(entry -> entry.getValue().figure().distanceTo(player) <= Speech.HEAR).map(entry -> voice(place, entry.getKey(), entry.getValue())));
     }
 
     private static Speech.Voice voice(Held place, String name, Fighter fighter) {

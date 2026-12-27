@@ -42,6 +42,11 @@ record RequestBoard(List<String> offers, String taken, int count, String last, i
         return new RequestBoard(offers, taken, now, last, done);
     }
 
+    /** As if they had done so many. */
+    RequestBoard having(int count) {
+        return new RequestBoard(offers, "", 0, last, Math.max(done, count));
+    }
+
     /** It is off the board, and the hands are free again. */
     RequestBoard finished() {
         return new RequestBoard(offers.stream().filter(offer -> !offer.equals(taken)).toList(), "", 0, taken, done + 1);

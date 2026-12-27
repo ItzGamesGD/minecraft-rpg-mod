@@ -23,7 +23,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
- * Which items are bound to their player and the rules that keep them there. Only the class weapon is bound. It may move
+ * Which items are bound to their player and the rules that keep them there: the class weapon and what the story lets them
+ * carry (decision 0079). They may move
  * freely within the player's own inventory; everything that would put it anywhere else is refused. The rules in the
  * {@code gear.mixin} package cover what the game gives no event for.
  */
@@ -32,7 +33,7 @@ public final class BoundItems {
     }
 
     public static boolean isBound(ItemStack stack) {
-        return !stack.isEmpty() && ItemMarks.classWeapon(stack).isPresent();
+        return !stack.isEmpty() && (ItemMarks.classWeapon(stack).isPresent() || ItemMarks.keepsake(stack).isPresent());
     }
 
     /** Hooks the Fabric events. Called once by the gear module. */

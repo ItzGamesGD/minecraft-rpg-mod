@@ -9,4 +9,10 @@ record RequestTaken() implements Condition {
     public boolean test(ServerPlayer player) {
         return Requests.any(player);
     }
+
+    @Override
+    public void fulfil(ServerPlayer player) {
+        Requests requests = QuestModule.quests().requests();
+        requests.take(player, requests.offers(player).getFirst());
+    }
 }

@@ -13,4 +13,9 @@ record WeaponAtLeast(Smithing smithing, int tier, int level) implements Conditio
         WeaponState weapon = smithing.state(player);
         return weapon.tier() > tier || weapon.tier() == tier && weapon.level() >= level;
     }
+
+    @Override
+    public void fulfil(ServerPlayer player) {
+        smithing.reach(player, tier, level);
+    }
 }

@@ -46,6 +46,16 @@ class RegionLayoutTest {
         assertNull(l.at(0, -3000).region());
     }
 
+    /** Decision 0079: nothing to look at beside the first road, all along it. */
+    @Test
+    void theFirstRoadIsQuietAndNothingElseIs() throws Exception {
+        RegionLayout l = RegionLayout.parse(shipped());
+        Trail road = l.trails().stream().filter(trail -> trail.id().equals("forest_road")).findFirst().orElseThrow();
+        assertTrue(l.quiet(road) >= 128, "nothing comes into sight from it");
+        for (RegionLayout.Point at : road.way()) assertTrue(l.quietAt(at.x(), at.z(), 0));
+        assertFalse(l.quietAt(1500, 0, 20) || l.quietAt(0, 1500, 20) || l.quietAt(-1500, 0, 20), "the other regions keep what they have");
+    }
+
     @Test
     void everyRegionGetsTheSameAreaAtAnySize() throws Exception {
         for (int radius : new int[] {2048, 3072, 4096, 8192}) {

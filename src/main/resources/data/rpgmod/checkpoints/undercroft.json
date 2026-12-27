@@ -1,0 +1,7 @@
+{
+  "effects": [
+    {"type": "rpgmod:reach_level", "level": 5},
+    {"type": "rpgmod:reach_weapon", "tier": 0, "level": 4},
+    {"type": "rpgmod:unlock", "unlock": "bandit_chief_down"}
+  ]
+}

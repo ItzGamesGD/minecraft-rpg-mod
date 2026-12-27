@@ -1,0 +1,11 @@
+{
+  "person": "young_man",
+  "move": {
+    "type": "come",
+    "far": 24
+  },
+  "there": [
+    "say.rpgmod.young_man.arrives",
+    "say.rpgmod.young_man.gift"
+  ]
+}

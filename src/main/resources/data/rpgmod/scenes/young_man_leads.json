@@ -5,10 +5,12 @@
     "trail": "forest_road",
     "to": 344
   },
-  "moving": [
+  "first": [
     "say.rpgmod.young_man.thanks",
     "say.rpgmod.young_man.crack.0",
-    "say.rpgmod.young_man.crack.1",
+    "say.rpgmod.young_man.crack.1"
+  ],
+  "moving": [
     "say.rpgmod.young_man.leads"
   ],
   "waiting": [
@@ -17,8 +19,5 @@
   ],
   "danger": [
     "say.rpgmod.young_man.danger"
-  ],
-  "there": [
-    "say.rpgmod.young_man.arrives"
   ]
 }

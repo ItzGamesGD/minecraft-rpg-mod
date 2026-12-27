@@ -14,6 +14,11 @@ record WaypointFound(Waypoints network, String waypoint) implements Condition {
     }
 
     @Override
+    public void fulfil(ServerPlayer player) {
+        network.find(player, waypoint);
+    }
+
+    @Override
     public void check(Consumer<String> problem) {
         if (!DataFolders.has("waypoints", RpgIds.id(waypoint))) problem.accept("names unknown waypoint " + waypoint);
     }

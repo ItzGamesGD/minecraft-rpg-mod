@@ -31,7 +31,7 @@ public final class PlaceGuard {
         int minZ = Math.min(box.minZ(), start.getChunkPos().getMinBlockZ());
         int maxX = Math.max(box.maxX(), start.getChunkPos().getMaxBlockX());
         int maxZ = Math.max(box.maxZ(), start.getChunkPos().getMaxBlockZ());
-        return touchesPlace(source.layout(), minX, minZ, maxX, maxZ, box.maxY()) ? StructureStart.INVALID_START : start;
+        return touchesPlace(source.layout(), minX, minZ, maxX, maxZ, box.maxY(), true) ? StructureStart.INVALID_START : start;
     }
 
     /** Whether one of vanilla's lakes, dug around this spot, would come onto a place's ground or a trail. Those far below do no harm. */
@@ -40,10 +40,10 @@ public final class PlaceGuard {
     }
 
     static boolean lakeOnPlace(RegionLayout layout, int x, int y, int z) {
-        return y >= UNDER_ANY_TRAIL && touchesPlace(layout, x - LAKE, z - LAKE, x + LAKE, z + LAKE, y);
+        return y >= UNDER_ANY_TRAIL && touchesPlace(layout, x - LAKE, z - LAKE, x + LAKE, z + LAKE, y, false);
     }
 
-    private static boolean touchesPlace(RegionLayout layout, int minX, int minZ, int maxX, int maxZ, int maxY) {
+    private static boolean touchesPlace(RegionLayout layout, int minX, int minZ, int maxX, int maxZ, int maxY, boolean structure) {
         for (PlaceSlot slot : layout.places()) {
             RegionLayout.Point c = layout.centerOf(slot);
             double dx = c.x() - Math.clamp(c.x(), minX, maxX + 1.0);
@@ -53,7 +53,7 @@ public final class PlaceGuard {
         // Far under the ground a trail is nothing to it.
         if (maxY < UNDER_ANY_TRAIL) return false;
         for (Trail trail : layout.trails()) {
-            double wide = trail.width() / 2 + Trail.STEP;
+            double wide = Math.max(trail.width() / 2 + Trail.STEP, structure ? layout.quiet(trail) : 0);
             for (RegionLayout.Point p : trail.way()) {
                 if (p.x() > minX - wide && p.x() < maxX + wide && p.z() > minZ - wide && p.z() < maxZ + wide) return true;
             }

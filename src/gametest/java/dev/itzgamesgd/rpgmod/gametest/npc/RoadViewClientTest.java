@@ -23,6 +23,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.Mannequin;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
@@ -38,6 +40,9 @@ public final class RoadViewClientTest implements FabricClientGameTest {
     private TestDedicatedServerConnection connection;
     private int shot = 1;
     private int ticks;
+    private String heard = "";
+    /** How far he has been from the middle of the road, while he leads. */
+    private double astray;
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -94,13 +99,14 @@ public final class RoadViewClientTest implements FabricClientGameTest {
             expect(2);
             leader(connection);
 
-            // Back to where he leads from.
-            BlockPos back = server.computeOnServer(s -> new RpgWorld().column(s, ROAD, 170, 0).orElseThrow());
+            // Back to where he leads from, which is farther on if the leader has come after the player.
+            int leads = man() == null ? 170 : Math.max(170, manAlong());
+            BlockPos back = server.computeOnServer(s -> new RpgWorld().column(s, ROAD, leads, 0).orElseThrow());
             RpgWorldView.go(server, connection, back, 0, 0, 4);
             until("he is there to lead", 300, () -> man() != null && away() < 45);
             say("he leads from " + away() + " blocks away");
             // Someone who stands still is waited for and called.
-            until("he waits", 400, () -> said().startsWith("say.rpgmod.young_man.waits"));
+            until("he waits", 900, () -> said().startsWith("say.rpgmod.young_man.waits"));
             say("he waits " + away() + " blocks away and says " + said());
             face();
             picture("waits");
@@ -111,11 +117,20 @@ public final class RoadViewClientTest implements FabricClientGameTest {
             picture("danger");
             walk("the goblins of the road", 0, 400, () -> nearest() < 4);
             kill(3);
+            astray = 0;
             walk("the village", 0, 1200, () -> stage() == 4);
-            say("the village, he is " + away() + " blocks away");
+            say("the village, he is " + away() + " blocks away, and was up to " + astray + " from the middle of the road");
+            // The road is 4 wide.
+            if (astray > 2.5) throw new AssertionError("he does not follow the road");
             face();
             picture("village");
             PlaceLookup.Anchor village = server.computeOnServer(s -> new RpgWorld().anchor(s, "forest_village").orElseThrow());
+            int potions = potions();
+            until("he gives what he promises", 600, () -> stage() == 5);
+            say("he has given " + (potions() - potions));
+            if (potions() - potions != 2 || !heard.equals("say.rpgmod.young_man.gift")) throw new AssertionError("the potions come as he says so, not with " + heard);
+            face();
+            picture("gift");
             // After him: nobody is home for someone who stays that far away.
             RpgWorldView.go(server, connection, village.column(0, 36), 0, village.yaw(180), 4);
             until("he gets home", 900, () -> server.computeOnServer(s -> NpcModule.scenes().arrived(player(s))));
@@ -269,8 +284,30 @@ public final class RoadViewClientTest implements FabricClientGameTest {
             if (done.getAsBoolean()) return;
             context.waitTicks(5);
             ticks += 5;
+            hear();
         }
         throw new AssertionError(what + ": not within " + most / 20 + " seconds, he is " + away() + " away and at " + manAlong() + ", the player at " + along() + ", stage " + stage() + ", loaded around them " + loaded() + " of 49 chunks");
+    }
+
+    /** Notes every line as it begins, and how he goes. */
+    private void hear() {
+        String said = said();
+        if (!said.isEmpty() && !said.equals(heard)) say(said + ", he is " + away() + " away, " + goblins() + " goblins are there, the nearest " + Math.round(nearest()) + " away");
+        if (!said.isEmpty()) heard = said;
+        Vec3 man = man();
+        if (man == null) return;
+        var spot = server.computeOnServer(s -> RpgWorld.layout(s).orElseThrow().trails().stream().filter(trail -> trail.id().equals(ROAD)).findFirst().orElseThrow())
+                .nearest(man.x, man.z, 50);
+        // While he hides in the woods he may be farther off.
+        astray = Math.max(astray, spot == null ? 99 : spot.distance());
+    }
+
+    private int potions() {
+        return server.computeOnServer(s -> {
+            int potions = 0;
+            for (ItemStack stack : player(s).getInventory()) if (stack.is(Items.POTION)) potions += stack.getCount();
+            return potions;
+        });
     }
 
     /** Chunks where someone could turn up. */

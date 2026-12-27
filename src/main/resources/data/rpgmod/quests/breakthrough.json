@@ -42,6 +42,9 @@
     {
       "type": "rpgmod:give_rune",
       "rune": "fire_1"
+    },
+    {
+      "type": "rpgmod:teach_merging"
     }
   ]
 }

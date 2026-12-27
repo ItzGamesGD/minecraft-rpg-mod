@@ -5,7 +5,7 @@
     "trail": "forest_road",
     "to": 472
   },
-  "moving": [
+  "first": [
     "say.rpgmod.young_man.farewell.0"
   ],
   "waiting": [

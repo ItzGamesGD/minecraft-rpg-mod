@@ -54,7 +54,15 @@
       "match": {
         "place": "forest_village"
       },
-      "scene": "young_man_leads",
+      "scene": "young_man_leads"
+    },
+    {
+      "text": "quest.rpgmod.first_road.gift",
+      "target": "forest_village",
+      "event": "rpgmod:scene_told",
+      "match": {
+        "scene": "young_man_gift"
+      },
       "effects": [
         {
           "type": "rpgmod:give_supply",
@@ -76,67 +84,17 @@
         "done": [
           "quest.rpgmod.first_road.chief.done.0",
           "quest.rpgmod.first_road.chief.done.1",
-          "quest.rpgmod.first_road.chief.done.2"
+          "quest.rpgmod.first_road.chief.done.2",
+          "quest.rpgmod.first_road.chief.done.3",
+          "quest.rpgmod.first_road.chief.done.4"
         ]
       },
-      "scene": "young_man_home"
-    },
-    {
-      "text": "quest.rpgmod.first_road.raid",
-      "target": {
-        "npc": "village_farmer"
-      },
-      "event": "rpgmod:mob_killed",
-      "match": {
-        "mob": "#rpgmod:goblins"
-      },
-      "count": 3,
+      "scene": "young_man_home",
       "effects": [
         {
-          "type": "rpgmod:give_material",
-          "material": "iron_scrap",
-          "amount": 3
-        }
-      ],
-      "scene": "young_man_field"
-    },
-    {
-      "text": "quest.rpgmod.first_road.farmer",
-      "target": {
-        "npc": "village_farmer"
-      },
-      "event": "rpgmod:delivered",
-      "match": {
-        "npc": "village_farmer",
-        "material": "iron_scrap"
-      },
-      "count": 3,
-      "lines": {
-        "ask": "quest.rpgmod.first_road.farmer.ask",
-        "lacking": "quest.rpgmod.first_road.farmer.lacking",
-        "done": "quest.rpgmod.first_road.farmer.done"
-      },
-      "scene": "young_man_field_saved"
-    },
-    {
-      "text": "quest.rpgmod.first_road.letter",
-      "target": {
-        "npc": "village_chief"
-      },
-      "event": "rpgmod:talked_to",
-      "match": {
-        "npc": "village_chief"
-      },
-      "lines": {
-        "done": [
-          "quest.rpgmod.first_road.letter.done.0",
-          "quest.rpgmod.first_road.letter.done.1",
-          "quest.rpgmod.first_road.letter.done.2",
-          "quest.rpgmod.first_road.letter.done.3"
-        ]
-      },
-      "scene": "young_man_tells",
-      "effects": [
+          "type": "rpgmod:give_keepsake",
+          "keepsake": "chief_letter"
+        },
         {
           "type": "rpgmod:give_supply",
           "supply": "health_potion",
@@ -151,7 +109,14 @@
       "match": {
         "ambush": "bandit_chief"
       },
-      "scene": "young_man_farewell"
+      "scene": "young_man_farewell",
+      "effects": [
+        {
+          "type": "rpgmod:take_keepsake",
+          "keepsake": "chief_letter",
+          "message": "message.rpgmod.keepsake.robbed"
+        }
+      ]
     },
     {
       "text": "quest.rpgmod.first_road.guard",
