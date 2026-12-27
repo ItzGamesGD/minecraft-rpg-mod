@@ -63,5 +63,7 @@
 | `rpgmod:dash_slash` | 스킬 아이콘 | 바닐라 대체 | 아이콘 없음 | E1 전투 실험 (PR #7) |
 | `rpgmod:area_slash` | 스킬 아이콘 | 바닐라 대체 | 아이콘 없음 | 기사 스킬 (E1) |
 | `rpgmod:heavy_strike` | 스킬 아이콘 | 바닐라 대체 | 아이콘 없음 | 기사 스킬 (E1) |
+| `props`의 소품 40개 (수레 짐, 방어벽, 구멍, 수정, 게시판, 깃발 등) | 표시용 엔티티 | 임시 | `tools/props/build.py`가 바닐라 블록을 줄이고 돌려서 만든 것 | 이야기가 보이는 세계 (결정 0081) |
+| `peddler`, `peddler_robbed`, `hunter`, `hunter_hurt`, `patrolman_hurt`, `surveyor`, `courier` | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 행상, 사냥꾼, 다친 순찰대원, 조사원, 심부름꾼 (결정 0081) |
 
 구조물 `.nbt`는 코드로 만들어지므로(결정 0015) 여기에 넣지 않는다.
