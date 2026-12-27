@@ -34,6 +34,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -183,7 +184,7 @@ public final class CartViewClientTest implements FabricClientGameTest {
     }
 
     private static List<Entity> drivers(MinecraftServer s) {
-        return player(s).level().getEntities(player(s), player(s).getBoundingBox().inflate(60), one -> one.entityTags().stream().anyMatch(tag -> tag.startsWith("rpgmod.escort.")));
+        return player(s).level().getEntities(player(s), player(s).getBoundingBox().inflate(60), one -> one instanceof Horse && !one.shouldBeSaved());
     }
 
     private BlockPos road(int at) {

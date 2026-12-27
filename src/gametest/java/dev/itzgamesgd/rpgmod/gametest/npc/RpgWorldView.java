@@ -20,6 +20,8 @@ import net.minecraft.world.level.levelgen.presets.WorldPreset;
 /** What the client tests that look around in the real 'RPG' world share. */
 public final class RpgWorldView {
     static final int CHUNK_TIMEOUT = 20 * 240;
+    /** The mod's own files, wherever the game runs. */
+    static final String RESOURCES = System.getProperty("rpgmod.view.resources", "../../../src/main/resources");
     /** Another one with {@code -Drpgmod.view.seed}: the places stay where they are, the land between them does not. */
     private static final long SEED = Long.getLong("rpgmod.view.seed", 20261222L);
 

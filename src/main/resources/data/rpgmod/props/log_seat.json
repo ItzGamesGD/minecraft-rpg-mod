@@ -1,0 +1,5 @@
+{
+  "parts": [
+    {"block": "minecraft:stripped_oak_log[axis=x]", "size": [1.5, 0.42, 0.42], "at": [0, 0.21, 0]}
+  ]
+}

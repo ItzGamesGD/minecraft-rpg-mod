@@ -1,5 +1,7 @@
 {
   "text": [
+    {"text": "dialogue.rpgmod.royal_knight.hello.end", "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}},
+    {"text": "dialogue.rpgmod.royal_knight.hello.nights", "when": {"type": "rpgmod:story", "from": "village_nights.thanks", "until": "undercroft_again.report"}},
     "dialogue.rpgmod.royal_knight.hello.0",
     "dialogue.rpgmod.royal_knight.hello.1"
   ],

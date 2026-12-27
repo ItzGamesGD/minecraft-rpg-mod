@@ -1,0 +1,622 @@
+package dev.itzgamesgd.rpgmod.npc;
+
+import com.google.gson.JsonElement;
+import dev.itzgamesgd.rpgmod.core.PlaceLookup;
+import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.TrailLookup;
+import dev.itzgamesgd.rpgmod.core.data.DataFolder;
+import dev.itzgamesgd.rpgmod.core.data.DataFolders;
+import dev.itzgamesgd.rpgmod.core.rule.Condition;
+import dev.itzgamesgd.rpgmod.core.ui.Fades;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import java.util.stream.Stream;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.core.Holder;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.Mannequin;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.SwingAnimation;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Shows every player what their own story has done to the world (decision 0081), see {@link Sight}. What is far away comes
+ * and goes unseen; near a player nothing does while they look at it.
+ */
+public final class Sights {
+    private static final Logger LOGGER = LoggerFactory.getLogger(RpgIds.MOD_ID + "/sights");
+    private static final int CHECK_EVERY_TICKS = 10;
+    /** From how far something is there, and until when. People and blocks are not drawn from farther than 64 blocks. */
+    private static final double COME = 72;
+    private static final double GO = 88;
+    /** Nobody comes that far in one tick on foot. */
+    private static final double LEAP = 12;
+    /** The least of a look that takes something in: the cosine of the angle between the two. */
+    private static final double IN_VIEW = 0.35;
+    private static final int SPEAKS_TICKS = 60;
+    /** How far from its spot something beside a road may stand if the ground is no good, and how uneven it may be. */
+    private static final int STRAYS = 18;
+    /** And how much further from it than it says. */
+    private static final int OUT = 5;
+    private static final double EVEN = 1.6;
+    /** What hides from the road is only the last resort. */
+    private static final double HIDDEN = 500;
+    /** From these spots along the road, before and behind it, it is to be seen. */
+    private static final int[] SEEN_FROM = {-14, -7, 0, 7, 14};
+    private static final double SOUND = 24;
+
+    // ---- one thing of what a player sees
+
+    private abstract class Piece {
+        private final Optional<Condition> when;
+        /** Whether the player was near when last asked, so that nothing has to hide from them that was here first. */
+        private boolean near;
+        private boolean there;
+        boolean done;
+
+        private Piece(Optional<Condition> when) {
+            this.when = when;
+        }
+
+        /** Where it is, or would be. */
+        abstract Vec3 at();
+
+        abstract void come(ServerPlayer player);
+
+        abstract void leave();
+
+        /** The world has taken it. */
+        abstract boolean lost();
+
+        void tick(ServerPlayer player, int now) {
+        }
+
+        /** Someone touched it. */
+        boolean touched(ServerPlayer player, Entity entity) {
+            return false;
+        }
+
+        Stream<Mannequin> figures() {
+            return Stream.empty();
+        }
+
+        /** @param holds whether the sight as a whole is to be seen; asked only if the player is near */
+        private void check(ServerPlayer player, BooleanSupplier holds) {
+            Vec3 at = at();
+            double far = player.position().distanceTo(at);
+            boolean now = far < (near ? GO : COME) && player.level().isPositionEntityTicking(BlockPos.containing(at));
+            boolean arrives = now && !near;
+            near = now;
+            if (there && lost()) {
+                leave();
+                there = false;
+            }
+            boolean wanted = near && !done && holds.getAsBoolean() && (when.isEmpty() || when.get().test(player));
+            if (wanted == there || near && !arrives && notices(player, at)) return;
+            there = wanted;
+            if (wanted) come(player);
+            else leave();
+        }
+
+        private void end() {
+            if (there) leave();
+            there = false;
+            near = false;
+        }
+    }
+
+    /** Whether the player would see something come or go there: ahead of them, near enough and with nothing between. */
+    static boolean notices(ServerPlayer player, Vec3 at) {
+        if (Fades.dark(player)) return false;
+        Vec3 way = at.add(0, 1, 0).subtract(player.getEyePosition());
+        double far = way.length();
+        if (far > 64) return false;
+        if (far > 2.5 && way.scale(1 / far).dot(player.getLookAngle()) < IN_VIEW) return false;
+        return Ground.sees(player, at);
+    }
+
+    private final class ThingPiece extends Piece {
+        private final Sight.Thing thing;
+        private final Vec3 at;
+        private final float yaw;
+        private final List<Entity> parts = new ArrayList<>();
+
+        private ThingPiece(Sight.Thing thing, Frame frame) {
+            super(thing.when());
+            this.thing = thing;
+            at = frame.at(thing.at()).add(0, thing.up(), 0);
+            yaw = frame.yaw(thing.yaw());
+        }
+
+        @Override
+        Vec3 at() {
+            return at;
+        }
+
+        @Override
+        void come(ServerPlayer player) {
+            Optional<UUID> only = Optional.of(player.getUUID());
+            thing.horse().ifPresent(color -> {
+                Shown.Steed horse = new Shown.Steed(player.level(), only, color);
+                horse.snapTo(at.x, at.y, at.z, yaw, 0);
+                horse.setYHeadRot(yaw);
+                horse.setYBodyRot(yaw);
+                parts.add(horse);
+            });
+            thing.prop().flatMap(props::get).ifPresent(prop -> {
+                for (Display part : prop.build(player.level(), only, 0)) {
+                    part.snapTo(at.x, at.y, at.z, yaw, 0);
+                    parts.add(part);
+                }
+                parts.addAll(prop.walls(player.level(), only, at, yaw));
+            });
+            thing.text().ifPresent(text -> {
+                Shown.Words words = new Shown.Words(player.level(), only, Component.translatable(text).withStyle(ChatFormatting.BLACK), (float) thing.size());
+                // Just before the board.
+                Vec3 face = at.add(Cart.ahead(yaw).scale(0.09));
+                words.snapTo(face.x, face.y, face.z, yaw, 0);
+                parts.add(words);
+            });
+            parts.forEach(player.level()::addFreshEntity);
+        }
+
+        @Override
+        void leave() {
+            parts.forEach(Entity::discard);
+            parts.clear();
+        }
+
+        @Override
+        boolean lost() {
+            return parts.stream().anyMatch(Entity::isRemoved);
+        }
+    }
+
+    private final class PersonPiece extends Piece {
+        private final String id;
+        private final Sight.Person who;
+        private final Frame frame;
+        private final Vec3 home;
+        private final float yaw;
+        private Shown.Person figure;
+        private Shown.Block seat;
+        private Actor actor;
+        private boolean met;
+
+        private PersonPiece(String id, Sight.Person who, Frame frame) {
+            super(who.when());
+            this.id = id;
+            this.who = who;
+            this.frame = frame;
+            home = frame.at(who.at()).add(0, who.up(), 0);
+            yaw = frame.yaw(who.yaw());
+        }
+
+        @Override
+        Vec3 at() {
+            return figure == null ? home : figure.position();
+        }
+
+        @Override
+        void come(ServerPlayer player) {
+            Optional<UUID> only = Optional.of(player.getUUID());
+            figure = new Shown.Person(player.level(), only);
+            Figures.dress(figure, Optional.of(who.skin()), who.hand(), who.child());
+            who.name().ifPresent(name -> Cart.named(figure, name));
+            if (who.shield()) figure.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+            figure.snapTo(home.x, home.y, home.z, yaw, 0);
+            figure.setYHeadRot(yaw);
+            figure.setYBodyRot(yaw);
+            if (who.sits()) {
+                seat = new Shown.Block(player.level(), only);
+                seat.snapTo(home.x, home.y, home.z, yaw, 0);
+                player.level().addFreshEntity(seat);
+                figure.startRiding(seat, true, false);
+            }
+            actor = new Actor(figure, frame, who.sits(), who.pose());
+            player.level().addFreshEntity(figure);
+            Townsfolk.letPass(figure);
+            met = false;
+            actor.play(who.does(), true);
+        }
+
+        @Override
+        void leave() {
+            if (figure != null) figure.discard();
+            if (seat != null) seat.discard();
+            figure = null;
+            seat = null;
+            actor = null;
+        }
+
+        @Override
+        boolean lost() {
+            return figure.isRemoved();
+        }
+
+        @Override
+        void tick(ServerPlayer player, int now) {
+            if (actor == null || figure.isRemoved()) return;
+            if (!met && now % 5 == 0 && who.meets().filter(meeting -> figure.distanceToSqr(player) < meeting.within() * meeting.within()
+                    && (meeting.when().isEmpty() || meeting.when().get().test(player)) && notices(player, figure.position())).isPresent()) {
+                met = true;
+                actor.play(who.meets().get().does(), false);
+            } else if (actor.idle() && !who.does().isEmpty()) actor.play(who.does(), true);
+            actor.tick(now, Optional.of(player));
+            if (actor.gone()) done = true;
+        }
+
+        @Override
+        boolean touched(ServerPlayer player, Entity entity) {
+            if (figure == null || entity != figure) return false;
+            Component name = who.name().or(who::who).<Component>map(Component::translatable).orElse(Component.empty());
+            return speech.answer(player, new Speech.Voice("sight/" + id, figure, name, who.says(), line -> actor.hold(player.level().getServer().getTickCount() + SPEAKS_TICKS,
+                    line.toward().flatMap(toward -> toward.spot()).map(spot -> frame.at(new Act.Spot(spot.x(), spot.z())))))).isPresent();
+        }
+
+        @Override
+        Stream<Mannequin> figures() {
+            return Stream.ofNullable(figure);
+        }
+    }
+
+    /** A cart on the road, one way and then once more. */
+    private final class TravellerPiece extends Piece {
+        private final String id;
+        private final Sight.Traveller who;
+        private final Road road;
+        private final double length;
+        private double at;
+        private Footing footing;
+        private Cart cart;
+        private int heldUntil;
+        private boolean waved;
+
+        private TravellerPiece(String id, Sight.Traveller who, MinecraftServer server) {
+            super(Optional.empty());
+            this.id = id;
+            this.who = who;
+            Road whole = Road.of(trails, server, who.trail());
+            Road way = who.from() < who.to() ? along -> whole.at(who.from() + along) : Road.back(whole, who.from());
+            road = along -> way.beside(along, who.side());
+            length = Math.abs(who.to() - who.from());
+            at = length * Math.floorMod(id.hashCode(), 100) / 100;
+        }
+
+        @Override
+        Vec3 at() {
+            if (cart != null) return cart.horse().position();
+            Vec3 there = road.at(at);
+            ServerLevel level = server().overworld();
+            BlockPos column = BlockPos.containing(there);
+            return there.add(0, level.isPositionEntityTicking(column) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ()) : 64, 0);
+        }
+
+        private MinecraftServer server() {
+            return trailServer;
+        }
+
+        @Override
+        void come(ServerPlayer player) {
+            Optional<UUID> only = Optional.of(player.getUUID());
+            footing = new Footing(player.level(), road, at);
+            Shown.Person driver = new Shown.Person(player.level(), only);
+            Figures.dress(driver, Optional.of(who.skin()), Optional.empty(), false);
+            cart = new Cart(player.level(), only, who.props().stream().flatMap(prop -> props.get(prop).stream()).toList(), Optional.empty(), who.horse(), driver, footing.middle(at),
+                    Road.yaw(road.ahead(at)));
+            footing.put(cart, at);
+        }
+
+        @Override
+        void leave() {
+            if (cart != null) cart.discard();
+            cart = null;
+            waved = false;
+        }
+
+        @Override
+        boolean lost() {
+            return cart.horse().isRemoved();
+        }
+
+        @Override
+        void tick(ServerPlayer player, int now) {
+            // Away from everyone it goes on as well.
+            boolean goes = now >= heldUntil && (cart == null || !inTheWay(player));
+            if (goes) at += who.speed();
+            if (at > length) {
+                // The next one comes along the same way, once this one is out of sight.
+                if (cart != null && player.distanceToSqr(cart.horse()) < 64 * 64 && notices(player, cart.horse().position())) {
+                    at = length;
+                    return;
+                }
+                super.end();
+                at = 0;
+                return;
+            }
+            if (cart == null) return;
+            footing.put(cart, at);
+            boolean near = player.distanceToSqr(cart.driver()) < 100;
+            cart.look(near ? player : null, cart.driver().yBodyRot);
+            if (near && !waved && notices(player, cart.driver().position())) {
+                waved = true;
+                cart.driver().swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
+            }
+            if (goes && now % 9 == 0 && player.distanceToSqr(cart.horse()) < SOUND * SOUND) Actor.hear(player, Holder.direct(SoundEvents.HORSE_STEP), cart.horse().position(), 0.35F, 1);
+        }
+
+        private boolean inTheWay(ServerPlayer player) {
+            Vec3 way = player.position().subtract(cart.horse().position());
+            return way.horizontalDistance() < 3.5 && way.dot(Cart.ahead(cart.horse().getYRot())) > 0;
+        }
+
+        @Override
+        boolean touched(ServerPlayer player, Entity entity) {
+            if (cart == null || !cart.owns(entity)) return false;
+            heldUntil = player.level().getServer().getTickCount() + SPEAKS_TICKS;
+            speech.answer(player, new Speech.Voice("sight/" + id, cart.driver(), Component.translatable(who.who().orElse("")), who.says(), line -> { }));
+            // Whatever they say, nobody rides away on it.
+            return true;
+        }
+
+        @Override
+        Stream<Mannequin> figures() {
+            return Stream.ofNullable(cart).map(Cart::driver);
+        }
+    }
+
+    /** All of one sight, for one player. */
+    private final class Showing {
+        private final Sight sight;
+        private final List<Piece> pieces = new ArrayList<>();
+        private final Set<Piece> civil = new HashSet<>();
+
+        private Showing(Identifier id, Sight sight, Frame frame, MinecraftServer server) {
+            this.sight = sight;
+            for (Sight.Thing thing : sight.things()) pieces.add(new ThingPiece(thing, frame));
+            sight.people().forEach((name, person) -> {
+                PersonPiece piece = new PersonPiece(id.getPath() + "/" + name, person, frame);
+                pieces.add(piece);
+                if (!person.stays()) civil.add(piece);
+            });
+            sight.carts().forEach((name, traveller) -> pieces.add(new TravellerPiece(id.getPath() + "/" + name, traveller, server)));
+        }
+
+        private void check(ServerPlayer player) {
+            boolean holds = sight.when().isEmpty() || sight.when().get().test(player);
+            // Who is gone for good may come again when the story is played again.
+            if (!holds) pieces.stream().filter(piece -> !piece.there).forEach(piece -> piece.done = false);
+            boolean fought = sight.where().place().filter(townsfolk::empty).isPresent();
+            for (Piece piece : pieces) {
+                if (fought && civil.contains(piece)) piece.end();
+                else piece.check(player, () -> holds);
+            }
+        }
+
+        private void end() {
+            pieces.forEach(Piece::end);
+        }
+    }
+
+    private static final class Viewer {
+        private final Map<Sight, Showing> showings = new IdentityHashMap<>();
+        private Vec3 last = Vec3.ZERO;
+    }
+
+    private final PlaceLookup places;
+    private final TrailLookup trails;
+    private final Townsfolk townsfolk;
+    private final Speech speech;
+    private final DataFolder<Prop> props;
+    private final DataFolder<Sight> sights = DataFolders.register("sights", (id, json) -> Sight.parse(json), (files, problem) ->
+            files.forEach((file, sight) -> sight.check(text -> problem.accept(file + " " + text))));
+    private final Map<UUID, Viewer> viewers = new HashMap<>();
+    /** Where each sight is, once its part of the world has been seen. Empty if there is no room for it. */
+    private final Map<Sight, Optional<Frame>> frames = new IdentityHashMap<>();
+    private MinecraftServer trailServer;
+
+    Sights(PlaceLookup places, TrailLookup trails, Townsfolk townsfolk, Speech speech, DataFolder<Prop> props) {
+        this.places = places;
+        this.trails = trails;
+        this.townsfolk = townsfolk;
+        this.speech = speech;
+        this.props = props;
+    }
+
+    void tick(MinecraftServer server) {
+        trailServer = server;
+        int now = server.getTickCount();
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            Viewer viewer = viewers.computeIfAbsent(player.getUUID(), id -> new Viewer());
+            boolean here = player.level() == server.overworld();
+            // Whoever is suddenly somewhere else is not to see things pop up.
+            boolean leapt = viewer.last.distanceToSqr(player.position()) > LEAP * LEAP;
+            viewer.last = player.position();
+            if (leapt || Fades.dark(player) || Math.floorMod(now + player.getId(), CHECK_EVERY_TICKS) == 0) {
+                if (here) check(server, player, viewer);
+                else viewer.showings.values().forEach(Showing::end);
+            }
+            if (here) viewer.showings.values().forEach(showing -> showing.pieces.forEach(piece -> piece.tick(player, now)));
+        }
+    }
+
+    private void check(MinecraftServer server, ServerPlayer player, Viewer viewer) {
+        viewer.showings.entrySet().removeIf(entry -> {
+            boolean stale = !camps.contains(entry.getKey()) && sights.all().values().stream().noneMatch(sight -> sight == entry.getKey());
+            if (stale) entry.getValue().end();
+            return stale;
+        });
+        sights.all().forEach((id, sight) -> {
+            if (viewer.showings.containsKey(sight)) return;
+            frame(server, id, sight).ifPresent(frame -> viewer.showings.put(sight, new Showing(id, sight, frame, server)));
+        });
+        viewer.showings.values().forEach(showing -> showing.check(player));
+    }
+
+    // ---- where it is
+
+    private Optional<Frame> frame(MinecraftServer server, Identifier id, Sight sight) {
+        Optional<Frame> known = frames.get(sight);
+        if (known != null) return known;
+        ServerLevel level = server.overworld();
+        Sight.Where where = sight.where();
+        if (where.place().isPresent()) return places.anchor(server, where.place().get()).flatMap(anchor -> {
+            Act.Spot ground = where.ground().orElse(new Act.Spot(0, 0));
+            BlockPos column = anchor.column((int) ground.x(), (int) ground.z());
+            if (!level.isPositionEntityTicking(column)) return Optional.empty();
+            Frame frame = Frame.of(level, anchor, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ()), where.ground().isPresent());
+            frames.put(sight, Optional.of(frame));
+            return Optional.of(frame);
+        });
+        if (where.road().isPresent()) return beside(level, id, sight, where.road().get());
+        // Nothing but carts, which know their own way.
+        return trails.column(server, sight.carts().values().iterator().next().trail(), 0, 0).map(start -> new Frame(level, Vec3.atBottomCenterOf(start), 0, false, false));
+    }
+
+    /** Beside a road: the nearest spot around, rather on its own side, with room for all of it on even ground and in sight of whoever comes along. */
+    private Optional<Frame> beside(ServerLevel level, Identifier id, Sight sight, Sight.Beside beside) {
+        BlockPos column = trails.column(level.getServer(), beside.trail(), beside.at(), 0).orElse(null);
+        if (column == null) return Optional.empty();
+        // All of what may be looked at has to be there.
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) if (!level.isPositionEntityTicking(column.offset(x * 16, 0, z * 16))) return Optional.empty();
+        Road road = Road.of(trails, level.getServer(), beside.trail());
+        Frame best = null;
+        double least = Double.MAX_VALUE;
+        int[] sides = beside.side() == 0 ? new int[] {0} : new int[] {1, -1};
+        for (int along = -STRAYS; along <= STRAYS; along++) {
+            double at = beside.at() + along;
+            for (int more = 0; more <= (beside.side() == 0 ? 0 : OUT); more++) {
+                for (int side : sides) {
+                    double out = side * (beside.side() + Integer.signum(beside.side()) * more);
+                    Frame frame = Frame.beside(level, road, at, out, height(level, road.beside(at, out)), side < 0);
+                    double rough = unevenness(frame, sight);
+                    double cost = rough * 40 + Math.abs(along) + 1.5 * more + (side < 0 ? 12 : 0);
+                    if (rough > EVEN || cost >= least) continue;
+                    if (side != 0) {
+                        cost += 8 * Math.max(0, Math.abs(frame.middle().y - height(level, road.at(at))) - 1);
+                        // Looked at last, because it takes longest.
+                        if (cost < least && !seen(frame, road, at)) cost += HIDDEN;
+                        if (cost >= least) continue;
+                    }
+                    least = cost;
+                    best = frame;
+                }
+            }
+        }
+        Optional<Frame> found = Optional.ofNullable(best);
+        if (found.isEmpty()) LOGGER.warn("no room for {} beside {} at {}", id, beside.trail(), beside.at());
+        frames.put(sight, found);
+        return found;
+    }
+
+    private static double height(ServerLevel level, Vec3 at) {
+        BlockPos column = BlockPos.containing(at);
+        return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ());
+    }
+
+    /** Whether most of the way past it one sees its middle. */
+    private static boolean seen(Frame frame, Road road, double at) {
+        int seen = 0;
+        for (int far : SEEN_FROM) {
+            Vec3 there = road.at(at + far);
+            Vec3 eyes = there.add(0, height(frame.level(), there) + 1.6, 0);
+            if (frame.level().clip(new ClipContext(eyes, frame.middle().add(0, 1.2, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()))
+                    .getType() == HitResult.Type.MISS) seen++;
+        }
+        return 2 * seen > SEEN_FROM.length;
+    }
+
+    /** By how much the ground of its things and people differs from their middle; far too much where nobody can stand. */
+    private static double unevenness(Frame frame, Sight sight) {
+        double worst = 0;
+        for (Sight.Thing thing : sight.things()) {
+            Vec3 at = frame.at(thing.at());
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) worst = Math.max(worst, off(frame, at.x + x, at.z + z));
+        }
+        for (Sight.Person person : sight.people().values()) worst = Math.max(worst, off(frame, frame.at(person.at()).x, frame.at(person.at()).z) - 1);
+        return worst;
+    }
+
+    private static double off(Frame frame, double x, double z) {
+        return Math.abs(frame.ground(x, z).orElse(frame.middle().y + 9) - frame.middle().y);
+    }
+
+    // ---- for others
+
+    /** Someone touched it. False if it is nothing of this player's, or has nothing to say. */
+    public boolean touched(ServerPlayer player, Entity entity) {
+        Viewer viewer = viewers.get(player.getUUID());
+        return viewer != null && viewer.showings.values().stream().flatMap(showing -> showing.pieces.stream()).anyMatch(piece -> piece.touched(player, entity));
+    }
+
+    void forget(UUID player) {
+        Viewer viewer = viewers.remove(player);
+        if (viewer != null) viewer.showings.values().forEach(Showing::end);
+    }
+
+    void clear() {
+        viewers.clear();
+        frames.clear();
+        camps.clear();
+    }
+
+    // ---- for tests
+
+    private final Set<Sight> camps = Collections.newSetFromMap(new IdentityHashMap<>());
+
+    /** Shows this player such a file around another spot than its own. */
+    public void camp(ServerPlayer player, String id, JsonElement json, BlockPos middle) {
+        Sight sight = Sight.parse(json);
+        camps.add(sight);
+        Frame frame = new Frame(player.level(), Vec3.atBottomCenterOf(middle), 0, true, false);
+        viewers.computeIfAbsent(player.getUUID(), who -> new Viewer()).showings.put(sight, new Showing(RpgIds.id(id), sight, frame, player.level().getServer()));
+    }
+
+    public void breakUp(ServerPlayer player) {
+        forget(player.getUUID());
+    }
+
+    /** Whoever of a sight this player sees now. */
+    public List<Mannequin> figures(ServerPlayer player) {
+        return Optional.ofNullable(viewers.get(player.getUUID())).stream().flatMap(viewer -> viewer.showings.values().stream()).flatMap(showing -> showing.pieces.stream())
+                .filter(piece -> piece.there).flatMap(Piece::figures).toList();
+    }
+
+    /** Which sights have found their ground, and which have none. */
+    public Map<Identifier, Boolean> grounds() {
+        Map<Identifier, Boolean> found = new HashMap<>();
+        sights.all().forEach((id, sight) -> Optional.ofNullable(frames.get(sight)).ifPresent(frame -> found.put(id, frame.isPresent())));
+        return found;
+    }
+
+    /** The middle of a sight, once its part of the world has been seen. */
+    public Optional<Vec3> middle(String id) {
+        return sights.get(RpgIds.id(id)).flatMap(sight -> Optional.ofNullable(frames.get(sight)).flatMap(frame -> frame)).map(Frame::middle);
+    }
+}

@@ -11,7 +11,6 @@ import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.event.Escorted;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
-import dev.itzgamesgd.rpgmod.core.interact.Fixture;
 import dev.itzgamesgd.rpgmod.core.ui.Fades;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
@@ -42,9 +41,11 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -76,62 +77,15 @@ public final class Escorts implements EscortLookup {
     private static final int BLACK = 25;
     private static final int LIGHTENS = 30;
     private static final int PARKED_TICKS = 20 * 120;
+    /** This near someone sees the driver get off. */
+    private static final double SEEN = 30;
+    /** Where the driver gets on again, beside the bench. */
+    private static final List<Act> GETS_ON = List.of(new Act.Go(new Act.Spot(1.6, -1), 0.2), new Act.Look(Optional.empty()));
     /** The thief: how long he runs, and how much faster than the others. */
     private static final int FLEES = 20 * 9;
     private static final AttributeModifier FAST = new AttributeModifier(RpgIds.id("escort_thief"), 0.55, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
 
     private enum Phase { WAITS, GREETS, ROLLS, FIGHT, LEAVES, BREAKS }
-
-    /** A road as the cart takes it. */
-    interface Road {
-        /** Its middle so many blocks along, without a height. */
-        Vec3 at(double along);
-
-        /** Which way it goes there, of length 1. */
-        default Vec3 ahead(double along) {
-            return at(along + 1.5).subtract(at(along - 1.5)).normalize();
-        }
-
-        default Vec3 beside(double along, double side) {
-            Vec3 ahead = ahead(along);
-            return at(along).add(-ahead.z * side, 0, ahead.x * side);
-        }
-    }
-
-    /** One of the layout's, with the corners between its columns rounded off. */
-    private static final class TrailRoad implements Road {
-        private static final int STEP = 4;
-        private final Map<Integer, Vec3> points = new HashMap<>();
-        private final TrailLookup trails;
-        private final MinecraftServer server;
-        private final String id;
-
-        private TrailRoad(TrailLookup trails, MinecraftServer server, String id) {
-            this.trails = trails;
-            this.server = server;
-            this.id = id;
-        }
-
-        private Vec3 column(int point) {
-            return trails.column(server, id, Math.max(0, point) * STEP, 0).map(at -> new Vec3(at.getX() + 0.5, 0, at.getZ() + 0.5))
-                    .orElseGet(() -> points.getOrDefault(point - 1, Vec3.ZERO));
-        }
-
-        private Vec3 point(int point) {
-            Vec3 known = points.get(point);
-            if (known == null) points.put(point, known = column(point - 1).add(column(point).scale(2)).add(column(point + 1)).scale(0.25));
-            return known;
-        }
-
-        @Override
-        public Vec3 at(double along) {
-            int point = Mth.floor(along / STEP);
-            double t = along / STEP - point;
-            Vec3 a = point(point - 1), b = point(point), c = point(point + 1), d = point(point + 2);
-            return b.scale(2).add(c.subtract(a).scale(t)).add(a.scale(2).subtract(b.scale(5)).add(c.scale(4)).subtract(d).scale(t * t))
-                    .add(b.scale(3).subtract(a).subtract(c.scale(3)).add(d).scale(t * t * t)).scale(0.5);
-        }
-    }
 
     /** One cart on its way. */
     private final class Ride {
@@ -151,8 +105,7 @@ public final class Escorts implements EscortLookup {
         private int into;
         private double at;
         private double speed;
-        private double height;
-        private double horseHeight;
+        private final Footing footing;
         private int next;
         private int speakAt;
         private int callAt;
@@ -162,6 +115,9 @@ public final class Escorts implements EscortLookup {
         private Vec3 hides = Vec3.ZERO;
         private boolean robbed;
         private int givesUp;
+        /** The driver beside the cart, until it sets off. */
+        private Optional<Actor> afoot = Optional.empty();
+        private boolean seen;
 
         private Ride(String id, Escort plan, ServerLevel level, Road road, int next) {
             this.id = id;
@@ -171,17 +127,19 @@ public final class Escorts implements EscortLookup {
             this.next = next;
             comers = new Comers(level, raids);
             at = start(plan, next);
-            height = ground(road.at(at), Double.NaN);
-            horseHeight = height;
-            Vec3 middle = road.at(at).add(0, height, 0);
-            building = true;
-            cart = new Cart(level, middle, yaw(road.ahead(at)), plan.driver());
-            building = false;
+            footing = new Footing(level, road, at);
+            cart = cart(level, plan, footing.middle(at), Road.yaw(road.ahead(at)), new Cart.Driver(level));
             // Whoever comes once more finds the load as it was left.
             if (plan.attacks().stream().limit(next).anyMatch(attack -> attack.thief().isPresent())) rob();
             int chasing = robbed && plan.guards().size() > 1 ? 1 : 0;
-            for (Escort.Guard guard : plan.guards().subList(0, plan.guards().size() - chasing)) guards.add(Fighter.come(level, post(guard), yaw(road.ahead(at)), guard.looks()));
+            for (Escort.Guard guard : plan.guards().subList(0, plan.guards().size() - chasing)) guards.add(Fighter.come(level, post(guard), Road.yaw(road.ahead(at)), guard.looks()));
             put();
+            if (next > 0 || plan.waits().isEmpty()) return;
+            Frame frame = Frame.beside(level, road, at, 0, footing.height(), false);
+            Vec3 beside = frame.at(new Act.Spot(1.6, -1));
+            cart.driver().stopRiding();
+            cart.driver().snapTo(beside.x, beside.y, beside.z, Road.yaw(road.ahead(at)), 0);
+            afoot = Optional.of(new Actor(cart.driver(), frame, false, Act.Pose.STANDS));
         }
 
         private void turn(Phase next) {
@@ -189,16 +147,9 @@ public final class Escorts implements EscortLookup {
             into = 0;
         }
 
-        /** The ground there, or the same height as before where it is far off. */
-        private double ground(Vec3 at, double before) {
-            BlockPos column = BlockPos.containing(at);
-            double here = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ());
-            return !Double.isNaN(before) && Math.abs(here - before) > 6 ? before : here;
-        }
-
         private Vec3 post(Escort.Guard guard) {
             Vec3 spot = road.beside(at + guard.at().ahead(), guard.at().side());
-            return new Vec3(spot.x, ground(spot, height), spot.z);
+            return new Vec3(spot.x, footing.ground(spot), spot.z);
         }
 
         /** Around where the cart is attacked: ground somebody can come from. */
@@ -206,23 +157,14 @@ public final class Escorts implements EscortLookup {
             Vec3 column = road.beside(at + beside.ahead(), beside.side());
             for (double nearer = 1; nearer > 0.3; nearer -= 0.2) {
                 Vec3 middle = road.at(at + beside.ahead() * nearer);
-                Optional<Vec3> found = Ground.at(level, BlockPos.containing(middle.add(column.subtract(road.at(at + beside.ahead())).scale(nearer))), height);
+                Optional<Vec3> found = Ground.at(level, BlockPos.containing(middle.add(column.subtract(road.at(at + beside.ahead())).scale(nearer))), footing.height());
                 if (found.isPresent()) return found;
             }
             return Optional.empty();
         }
 
         private void put() {
-            Vec3 middle = road.at(at);
-            Vec3 front = road.at(at + 1), back = road.at(at - 1), pulls = road.at(at + Cart.reins());
-            double front_ = ground(front, height), back_ = ground(back, height);
-            // Over a step it goes up and down smoothly.
-            double wanted = (ground(middle, height) + front_ + back_) / 3;
-            height += Mth.clamp(wanted - height, -0.14, 0.14);
-            horseHeight += Mth.clamp(ground(pulls, horseHeight) - horseHeight, -0.2, 0.2);
-            Vec3 way = pulls.subtract(road.at(at - 1));
-            float pitch = (float) Mth.clamp(Math.toDegrees(Math.atan2(height - horseHeight, Cart.reins())), -14, 14);
-            cart.put(new Vec3(middle.x, height, middle.z), yaw(way), pitch, new Vec3(pulls.x, horseHeight, pulls.z), yaw(road.ahead(at + Cart.reins())));
+            footing.put(cart, at);
         }
 
         private double from(Entity one) {
@@ -263,11 +205,19 @@ public final class Escorts implements EscortLookup {
             if (phase != Phase.WAITS && players.isEmpty()) return true;
             switch (phase) {
                 case WAITS -> {
+                    // They set about it as someone comes.
+                    if (!seen && afoot.isPresent() && level.getNearestPlayer(cart.driver(), SEEN) != null) {
+                        seen = true;
+                        afoot.get().play(plan.waits(), true);
+                    }
                     if (now % PLAN_EVERY_TICKS == 0 && level.players().stream().noneMatch(player -> from(player) < GO)) return true;
                 }
                 case GREETS -> {
                     if (lines.isEmpty() && now >= speakAt - 30) {
                         level.playSound(null, cart.horse().blockPosition(), SoundEvents.HORSE_AMBIENT, SoundSource.NEUTRAL, 0.8F, 1);
+                        afoot = Optional.empty();
+                        cart.driver().setPose(Pose.STANDING);
+                        cart.mount();
                         turn(Phase.ROLLS);
                     }
                 }
@@ -285,7 +235,7 @@ public final class Escorts implements EscortLookup {
                     if (into < 50 + DARKENS + 5) break;
                     for (ServerPlayer player : List.copyOf(players)) {
                         Vec3 back = again(plan, road, next, level);
-                        player.teleportTo(level, back.x, back.y, back.z, Set.of(), yaw(road.ahead(start(plan, next))), 0, true);
+                        player.teleportTo(level, back.x, back.y, back.z, Set.of(), Road.yaw(road.ahead(start(plan, next))), 0, true);
                         player.setHealth(player.getMaxHealth());
                         player.resetFallDistance();
                         out(player, false);
@@ -294,9 +244,10 @@ public final class Escorts implements EscortLookup {
                 }
             }
             put();
+            afoot.ifPresent(driver -> driver.tick(now, Optional.empty()));
             List<Mob> foes = comers.standing();
             List<Fighter> friends = List.copyOf(guards);
-            for (int i = 0; i < guards.size(); i++) guards.get(i).march(post(plan.guards().get(i)), yaw(road.ahead(at + plan.guards().get(i).at().ahead())));
+            for (int i = 0; i < guards.size(); i++) guards.get(i).march(post(plan.guards().get(i)), Road.yaw(road.ahead(at + plan.guards().get(i).at().ahead())));
             guards.forEach(guard -> guard.tick(now, foes, friends, Optional.empty()));
             if (now % 3 == 0) cart.look(level.getNearestPlayer(cart.driver(), 8), cart.driver().yBodyRot);
             if (now % 10 == 0) seek(foes);
@@ -311,6 +262,7 @@ public final class Escorts implements EscortLookup {
             name(0);
             if (phase != Phase.WAITS) return;
             plan.greets().forEach(this::say);
+            afoot.ifPresent(driver -> driver.play(GETS_ON, false));
             turn(Phase.GREETS);
         }
 
@@ -357,13 +309,11 @@ public final class Escorts implements EscortLookup {
 
         private void block() {
             Vec3 across = road.at(at + 7);
-            BlockPos ground = BlockPos.containing(across.x, ground(across, height), across.z);
-            float yaw = yaw(road.ahead(at + 7));
-            building = true;
-            for (int i = -3; i < 3; i++) {
-                trunk.add(Cart.FIXTURE.block(level, "trunk", ground, yaw, "minecraft:spruce_log[axis=x]", new float[] {1, 0.95F, 0.95F}, new float[] {i, 0, -0.5F}, Fixture.STRAIGHT, false, 0));
+            for (Display part : props.get(RpgIds.id("fallen_trunk")).orElseThrow().build(level, Optional.empty(), 0)) {
+                part.snapTo(across.x, footing.ground(across), across.z, Road.yaw(road.ahead(at + 7)), 0);
+                level.addFreshEntity(part);
+                trunk.add(part);
             }
-            building = false;
         }
 
         private void fight() {
@@ -390,7 +340,7 @@ public final class Escorts implements EscortLookup {
             cart.mend();
             name(0);
             if (!trunk.isEmpty()) {
-                Entity middle = trunk.get(trunk.size() / 2);
+                Entity middle = trunk.getFirst();
                 level.playSound(null, middle.blockPosition(), SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, 1, 0.7F);
                 level.sendParticles(ParticleTypes.POOF, middle.getX(), middle.getY() + 0.5, middle.getZ(), 24, 1.6, 0.3, 1.6, 0.02);
                 trunk.forEach(Entity::discard);
@@ -418,7 +368,7 @@ public final class Escorts implements EscortLookup {
         private void steal(Escort.Thief plan) {
             rob();
             Vec3 behind = cart.driver().position().subtract(Cart.ahead(cart.driver().yBodyRot).scale(3));
-            Vec3 from = Ground.at(level, BlockPos.containing(behind), height).orElse(new Vec3(behind.x, height, behind.z));
+            Vec3 from = Ground.at(level, BlockPos.containing(behind), footing.height()).orElse(new Vec3(behind.x, footing.height(), behind.z));
             hides = spot(plan.to()).orElse(from);
             thief = raids.get().flatMap(all -> all.join(players.getFirst(), List.of(plan.mob()), from, hides).stream().findFirst());
             thief.ifPresent(mob -> {
@@ -463,7 +413,7 @@ public final class Escorts implements EscortLookup {
                 there.forEach(player -> player.teleportTo(level, at.x, at.y, at.z, Set.of(), anchor.yaw(plan.arrives().yaw()), 0, true));
                 Vec3 parks = standing(anchor.column(plan.arrives().cart().x(), plan.arrives().cart().z()));
                 parked.removeIf(one -> one.ends(parks));
-                parked.add(new Parked(level, parks, anchor.yaw(plan.arrives().cartYaw()), plan.driver(), robbed));
+                parked.add(new Parked(level, parks, anchor.yaw(plan.arrives().cartYaw()), plan, robbed));
             }
             for (ServerPlayer player : there) {
                 player.setHealth(player.getMaxHealth());
@@ -517,16 +467,16 @@ public final class Escorts implements EscortLookup {
         private final ServerLevel level;
         private final Vec3 at;
         private final float yaw;
-        private final Escort.Driver driver;
+        private final Escort plan;
         private final boolean robbed;
         private int left = PARKED_TICKS;
         private Cart cart;
 
-        private Parked(ServerLevel level, Vec3 at, float yaw, Escort.Driver driver, boolean robbed) {
+        private Parked(ServerLevel level, Vec3 at, float yaw, Escort plan, boolean robbed) {
             this.level = level;
             this.at = at;
             this.yaw = yaw;
-            this.driver = driver;
+            this.plan = plan;
             this.robbed = robbed;
         }
 
@@ -536,12 +486,9 @@ public final class Escorts implements EscortLookup {
             if (cart != null) return cart.horse().isRemoved() || left % PLAN_EVERY_TICKS == 0 && level.players().stream().noneMatch(player -> player.distanceToSqr(at) < GO * GO);
             Vec3 pulls = at.add(Cart.ahead(yaw).scale(Cart.reins()));
             if (!level.isPositionEntityTicking(BlockPos.containing(at)) || !level.isPositionEntityTicking(BlockPos.containing(pulls))) return false;
-            building = true;
-            cart = new Cart(level, at, yaw, driver);
-            building = false;
+            cart = cart(level, plan, at, yaw, new Cart.Driver(level));
             cart.driver().discard();
             if (robbed) cart.robbed();
-            cart.put(at, yaw, 0, pulls, yaw);
             return false;
         }
 
@@ -569,27 +516,26 @@ public final class Escorts implements EscortLookup {
     /** At which attack each player failed. It is not kept over a restart. */
     private final Map<UUID, Integer> resume = new HashMap<>();
     private final Map<UUID, Back> fallen = new HashMap<>();
+    private final DataFolder<Prop> props;
+    /** What an older version of the mod had saved with the world. */
     private final List<Entity> strays = new ArrayList<>();
-    /** While one is put together its parts belong to nobody yet. */
-    private boolean building;
 
-    Escorts(PlaceLookup places, TrailLookup trails, Speech speech, Supplier<Optional<StoryLookup>> story, Supplier<Optional<RaidLookup>> raids) {
+    Escorts(PlaceLookup places, TrailLookup trails, Speech speech, DataFolder<Prop> props, Supplier<Optional<StoryLookup>> story, Supplier<Optional<RaidLookup>> raids) {
         this.places = places;
         this.trails = trails;
         this.speech = speech;
+        this.props = props;
         this.story = story;
         this.raids = raids;
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
-            if (!building && entity.entityTags().stream().anyMatch(tag -> tag.startsWith(Cart.TAG)) && !ours(entity)) strays.add(entity);
+            if (entity.entityTags().stream().anyMatch(tag -> tag.startsWith("rpgmod.escort."))) strays.add(entity);
         });
     }
 
-    private boolean ours(Entity entity) {
-        return rides.stream().anyMatch(ride -> ride.cart.owns(entity) || ride.trunk.contains(entity)) || parked.stream().anyMatch(one -> one.cart != null && one.cart.owns(entity));
-    }
-
-    private static float yaw(Vec3 way) {
-        return (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90;
+    private Cart cart(ServerLevel level, Escort plan, Vec3 at, float yaw, Cart.Driver driver) {
+        Figures.dress(driver, Optional.of(plan.driver().skin()), Optional.empty(), false);
+        return new Cart(level, Optional.empty(), plan.cart().stream().flatMap(prop -> props.get(prop).stream()).toList(), plan.last().flatMap(props::get), plan.driver().horse(),
+                Cart.named(driver, plan.driver().name()), at, yaw);
     }
 
     private static int start(Escort plan, int next) {
@@ -639,7 +585,7 @@ public final class Escorts implements EscortLookup {
         if (rides.stream().anyMatch(ride -> ride.id.equals(id) && ride.phase == Phase.WAITS && ride.next == next)) return;
         BlockPos start = trails.column(player.level().getServer(), plan.trail(), start(plan, next), 0).orElse(null);
         if (start == null || Math.hypot(start.getX() - player.getX(), start.getZ() - player.getZ()) > COME || !player.level().isPositionEntityTicking(start)) return;
-        rides.add(new Ride(id, plan, player.level(), new TrailRoad(trails, player.level().getServer(), plan.trail()), next));
+        rides.add(new Ride(id, plan, player.level(), Road.of(trails, player.level().getServer(), plan.trail()), next));
     }
 
     @Override
@@ -666,7 +612,7 @@ public final class Escorts implements EscortLookup {
         if (back == null) return;
         ServerLevel level = player.level().getServer().overworld();
         Vec3 at = again(back.plan(), back.road(), back.next(), level);
-        float yaw = yaw(back.road().ahead(start(back.plan(), back.next())));
+        float yaw = Road.yaw(back.road().ahead(start(back.plan(), back.next())));
         // See Defences.respawned.
         player.snapTo(at.x, at.y, at.z, yaw, 0);
         player.teleportTo(level, at.x, at.y, at.z, Set.of(), yaw, 0, true);

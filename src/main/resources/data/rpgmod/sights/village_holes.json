@@ -1,0 +1,35 @@
+{
+  "place": "forest_village", "ground": [0, 22],
+  "when": {"type": "rpgmod:story", "from": "village_nights.morning", "until": "merchant_road.ride"},
+  "things": [
+    {"prop": "hole_wide", "at": [-7.4, -10.6], "yaw": 20},
+    {"prop": "hole", "at": [-12, -1.2], "yaw": 70},
+    {"prop": "hole", "at": [16.6, -1.4], "yaw": 0},
+    {"prop": "hole_wide", "at": [20.6, -3], "yaw": 100},
+    {"prop": "hole", "at": [28, -3.4], "yaw": 40},
+    {"prop": "hole_stones", "at": [-7.4, -10.6], "yaw": 0, "when": {"type": "rpgmod:story", "from": "village_nights.thanks"}},
+    {"prop": "hole_stones", "at": [20.6, -3], "yaw": 130, "when": {"type": "rpgmod:story", "from": "village_nights.thanks"}},
+    {"prop": "stone_box", "at": [-5.2, -11.8], "yaw": 24, "when": {"type": "rpgmod:story", "from": "village_nights.thanks"}}
+  ],
+  "people": {
+    "wonders": {
+      "who": "townsfolk.rpgmod.forest_village", "at": [-8.8, -9.4], "yaw": -130, "skin": "townsfolk_man_blue",
+      "does": [{"look": [-7.4, -10.6]}, {"wait": 120}, {"pose": "crouches"}, {"wait": 60}, {"pose": "stands"}, {"feels": "sad"}, {"wait": 60}],
+      "says": [
+        {"text": "say.rpgmod.village_holes.wonders.1", "when": {"type": "rpgmod:story", "from": "village_nights.thanks"}},
+        "say.rpgmod.village_holes.wonders.0"
+      ]
+    },
+    "fills": {
+      "who": "townsfolk.rpgmod.forest_village", "at": [17.8, -2.4], "yaw": 100, "skin": "townsfolk_worker", "hand": "minecraft:iron_shovel",
+      "does": [{"look": [16.6, -3.2]}, {"swing": 5, "every": 18, "breaks": "minecraft:dirt"}, {"wait": 40}, {"swing": 3, "every": 18, "breaks": "minecraft:dirt"}, {"wait": 90}],
+      "says": ["say.rpgmod.village_holes.fills.0"]
+    },
+    "digs": {
+      "who": "townsfolk.rpgmod.forest_village", "at": [-6, -10.6], "yaw": 90, "skin": "townsfolk_worker", "hand": "minecraft:iron_pickaxe",
+      "when": {"type": "rpgmod:story", "from": "village_nights.thanks"},
+      "does": [{"look": [-7.4, -10.6]}, {"swing": 4, "every": 16, "breaks": "minecraft:amethyst_block"}, {"wait": 20}, {"look": [-5.2, -11.8]}, {"swing": 1}, {"wait": 40}],
+      "says": ["say.rpgmod.village_holes.digs.0"]
+    }
+  }
+}

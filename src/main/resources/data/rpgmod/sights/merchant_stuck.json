@@ -1,0 +1,22 @@
+{
+  "place": "forest_village", "ground": [0, 22],
+  "when": {"type": "rpgmod:story", "from": "undercroft.ask", "until": "village_nights.thanks"},
+  "things": [
+    {"prop": "cart", "at": [2, -19], "yaw": 180},
+    {"prop": "cart_load", "at": [2, -19], "yaw": 180},
+    {"horse": "chestnut", "at": [2, -22.3], "yaw": 180}
+  ],
+  "people": {
+    "merchant": {
+      "name": "npc.rpgmod.merchant", "at": [0.4, -20], "yaw": 180, "skin": "merchant",
+      "does": [{"look": [0, -60]}, {"wait": 50}, {"go": [0.8, -30], "speed": 0.08}, {"look": [0, -60]}, {"wait": 40}, {"feels": "afraid"}, {"hop": 1}, {"wait": 12}, {"go": [0.4, -20], "speed": 0.2},
+        {"look": [2, -22]}, {"wait": 40}, {"swing": 1}, {"wait": 40}, {"go": [0.4, -17.6], "speed": 0.07}, {"look": [2, -18]}, {"wait": 60}, {"feels": "sad"}, {"wait": 50}, {"go": [0.4, -20], "speed": 0.07}],
+      "meets": {"within": 9, "does": [{"look": "player"}, {"swing": 3, "every": 9}, {"feels": "sad"}, {"wait": 80}]},
+      "says": [
+        {"text": "say.rpgmod.merchant_stuck.2", "when": {"type": "rpgmod:story", "from": "village_nights.ask"}},
+        {"text": "say.rpgmod.merchant_stuck.1", "toward": [0, -60]},
+        {"text": "say.rpgmod.merchant_stuck.0", "toward": [2, -19]}
+      ]
+    }
+  }
+}

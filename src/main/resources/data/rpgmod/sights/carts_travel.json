@@ -1,0 +1,21 @@
+{
+  "when": {"type": "rpgmod:story", "from": "stone_buyer.merchant"},
+  "carts": {
+    "cloth": {
+      "trail": "forest_road", "from": 484, "to": 668, "speed": 0.1, "side": 1.2, "props": ["cart", "cart_cloth"], "horse": "white", "skin": "townsfolk_weaver",
+      "who": "sight.rpgmod.who.driver",
+      "says": [
+        {"text": "say.rpgmod.carts_travel.cloth.1", "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}},
+        "say.rpgmod.carts_travel.cloth.0"
+      ]
+    },
+    "sacks": {
+      "trail": "forest_road", "from": 668, "to": 484, "speed": 0.09, "side": 1.2, "props": ["cart", "cart_sacks"], "horse": "brown", "skin": "townsfolk_man_blue",
+      "who": "sight.rpgmod.who.driver",
+      "says": [
+        {"text": "say.rpgmod.carts_travel.sacks.1", "when": {"type": "rpgmod:story", "from": "spreading_stones.ask", "until": "undercroft_again.report"}},
+        "say.rpgmod.carts_travel.sacks.0"
+      ]
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "parts": [
+    {"block": "minecraft:spruce_log", "size": [0.16, 2.4, 0.16], "at": [-1.04, 1.2, 0]},
+    {"block": "minecraft:iron_block", "size": [0.05, 0.05, 0.03], "at": [-0.78, 2.05, 0.09]},
+    {"block": "minecraft:spruce_log", "size": [0.16, 2.4, 0.16], "at": [1.04, 1.2, 0]},
+    {"block": "minecraft:iron_block", "size": [0.05, 0.05, 0.03], "at": [0.78, 2.05, 0.09]},
+    {"block": "minecraft:spruce_planks", "size": [2, 1.5, 0.08], "at": [0, 1.5, 0.02]},
+    {"block": "minecraft:spruce_planks", "size": [2.5, 0.12, 0.34], "at": [0, 2.42, 0], "turn": [0, 8, 0]},
+    {"block": "minecraft:white_terracotta", "size": [1.72, 1.24, 0.02], "at": [0, 1.5, 0.065], "turn": [0, 0, 0.6]}
+  ],
+  "solid": [
+    {"at": [0.7, 0.0, 0.0], "wide": 0.8, "high": 2.3},
+    {"at": [0.0, 0.0, 0.0], "wide": 0.8, "high": 2.3},
+    {"at": [-0.7, 0.0, 0.0], "wide": 0.8, "high": 2.3}
+  ]
+}

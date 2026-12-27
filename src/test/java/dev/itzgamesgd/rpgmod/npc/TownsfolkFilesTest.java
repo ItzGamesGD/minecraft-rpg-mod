@@ -50,6 +50,7 @@ class TownsfolkFilesTest {
         if (element.isJsonArray()) element.getAsJsonArray().forEach(TownsfolkFilesTest::withoutConditions);
         if (element.isJsonObject()) {
             element.getAsJsonObject().remove("when");
+            element.getAsJsonObject().remove("greets");
             element.getAsJsonObject().entrySet().forEach(e -> withoutConditions(e.getValue()));
         }
         return element;
@@ -70,6 +71,13 @@ class TownsfolkFilesTest {
         try (Stream<Path> defences = Files.list(DATA.resolve("defences"))) {
             for (Path defence : defences.toList()) {
                 read(defence).getAsJsonObject().getAsJsonObject("people").entrySet().forEach(person -> collect(person.getValue().getAsJsonObject(), lines));
+            }
+        }
+        try (Stream<Path> sights = Files.list(DATA.resolve("sights"))) {
+            for (Path sight : sights.toList()) {
+                for (String kind : List.of("people", "carts")) {
+                    if (read(sight).getAsJsonObject().has(kind)) read(sight).getAsJsonObject().getAsJsonObject(kind).entrySet().forEach(one -> collect(one.getValue().getAsJsonObject(), lines));
+                }
             }
         }
         for (Defence defence : DefenceFilesTest.defences().values()) DefenceFilesTest.calls(defence).forEach(line -> lines.put(line, ""));
@@ -164,7 +172,7 @@ class TownsfolkFilesTest {
         }
     }
 
-    private static boolean soft(String block) {
+    static boolean soft(String block) {
         return SOFT.matcher(block).matches();
     }
 

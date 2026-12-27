@@ -1,0 +1,11 @@
+{
+  "place": "plains_town", "ground": [0, 34],
+  "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"},
+  "people": {
+    "courier": {
+      "who": "sight.rpgmod.who.courier", "at": [-22.6, 22.6], "yaw": 60, "skin": "courier", "hand": "minecraft:paper",
+      "does": [{"look": [-26, 24]}, {"wait": 60}, {"swing": 1}, {"look": "player"}, {"hop": 1}, {"wait": 160}, {"go": [-7, 23.4], "speed": 0.21}, {"go": [0, 27], "speed": 0.21}, {"go": [0, 84], "speed": 0.21}, {"go": [0, 110], "speed": 0.21}, {"gone": true}],
+      "says": ["say.rpgmod.courier.0"]
+    }
+  }
+}

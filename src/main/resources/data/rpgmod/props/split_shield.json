@@ -1,0 +1,14 @@
+{
+  "parts": [
+    {"block": "minecraft:dark_oak_planks", "size": [0.36, 0.07, 0.95], "at": [0.34, 0.05, 0.05], "turn": [24, 0, 0]},
+    {"block": "minecraft:iron_block", "size": [0.06, 0.09, 0.95], "at": [0.495, 0.05, 0.119], "turn": [24, 0, 0]},
+    {"block": "minecraft:iron_block", "size": [0.36, 0.09, 0.06], "at": [0.153, 0.05, 0.47], "turn": [24, 0, 0]},
+    {"block": "minecraft:iron_block", "size": [0.36, 0.09, 0.06], "at": [0.527, 0.05, -0.37], "turn": [24, 0, 0]},
+    {"block": "minecraft:iron_block", "size": [0.12, 0.12, 0.24], "at": [0.221, 0.08, -0.003], "turn": [24, 0, 0]},
+    {"block": "minecraft:dark_oak_planks", "size": [0.36, 0.07, 0.95], "at": [-0.36, 0.05, -0.05], "turn": [-14, 0, 0]},
+    {"block": "minecraft:iron_block", "size": [0.06, 0.09, 0.95], "at": [-0.525, 0.05, -0.009], "turn": [-14, 0, 0]},
+    {"block": "minecraft:iron_block", "size": [0.36, 0.09, 0.06], "at": [-0.249, 0.05, 0.396], "turn": [-14, 0, 0]},
+    {"block": "minecraft:iron_block", "size": [0.36, 0.09, 0.06], "at": [-0.471, 0.05, -0.496], "turn": [-14, 0, 0]},
+    {"block": "minecraft:iron_block", "size": [0.12, 0.12, 0.24], "at": [-0.234, 0.08, -0.081], "turn": [-14, 0, 0]}
+  ]
+}

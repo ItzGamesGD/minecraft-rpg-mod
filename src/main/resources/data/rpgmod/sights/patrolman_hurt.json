@@ -1,0 +1,19 @@
+{
+  "place": "plains_town", "ground": [0, 34],
+  "when": {"type": "rpgmod:story", "from": "merchant_road.clerk", "until": "stone_buyer.go"},
+  "things": [
+    {"prop": "split_shield", "at": [-17.6, 25.6], "yaw": 30},
+    {"prop": "basin", "at": [-19.6, 24.9], "yaw": 180}
+  ],
+  "people": {
+    "patrolman": {
+      "name": "npc.rpgmod.patrolman", "at": [-18.4, 26], "yaw": 180, "sits": true, "skin": "patrolman_hurt",
+      "does": [{"wait": 80}, {"look": [-17.6, 25.6]}, {"wait": 60}, {"feels": "sad"}, {"wait": 120}, {"look": [-26, 24]}, {"wait": 60}],
+      "says": [
+        {"text": "say.rpgmod.patrolman_hurt.1", "when": {"type": "rpgmod:story", "from": "merchant_road.search"}},
+        {"text": "say.rpgmod.patrolman_hurt.0", "when": {"type": "rpgmod:story", "until": "merchant_road.search"}},
+        {"text": "say.rpgmod.patrolman_hurt.2", "when": {"type": "rpgmod:story", "until": "merchant_road.search"}}
+      ]
+    }
+  }
+}
