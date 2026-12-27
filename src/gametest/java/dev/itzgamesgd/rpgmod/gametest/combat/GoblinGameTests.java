@@ -120,7 +120,7 @@ public final class GoblinGameTests {
     // ---- what only one kind does (decision 0082)
 
     /** One of a kind and a cow as far away as it says, both back in their places until it does what only it does. */
-    private static void habit(GameTestHelper ctx, Goblin.Kind kind, double distance, boolean rooted, java.util.function.BiConsumer<Goblin, LivingEntity> atItsEnd) {
+    private static Goblin habit(GameTestHelper ctx, Goblin.Kind kind, double distance, boolean rooted, java.util.function.BiConsumer<Goblin, LivingEntity> atItsEnd) {
         floor(ctx);
         var cow = ctx.spawnWithNoFreeWill(EntityTypes.COW, 3, 2, 6);
         Goblin goblin = ctx.spawn(Goblins.type(kind), new BlockPos(3, 2, 1));
@@ -143,25 +143,29 @@ public final class GoblinGameTests {
                 goblin.setTarget(cow);
             } else seen[0] = true;
         });
+        return goblin;
     }
 
-    private static void hurts(GameTestHelper ctx, Goblin.Kind kind, double distance, boolean rooted, double times) {
-        habit(ctx, kind, distance, rooted, (goblin, cow) -> {
-            double damage = goblin.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) * times;
-            ctx.assertTrue(Math.abs(40 - cow.getHealth() - damage) < 0.01, kind.id() + " should hurt for " + damage + ", did " + (40 - cow.getHealth()));
+    /** Every blow of it meets, for as much as its file says. */
+    private static void hurts(GameTestHelper ctx, Goblin.Kind kind, double distance, boolean rooted) {
+        double[] times = {0};
+        Goblin one = habit(ctx, kind, distance, rooted, (goblin, cow) -> {
+            double damage = goblin.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) * times[0];
+            ctx.assertTrue(damage > 0 && Math.abs(40 - cow.getHealth() - damage) < 0.01, kind.id() + " should hurt for " + damage + ", did " + (40 - cow.getHealth()));
             goblin.discard();
             ctx.succeed();
         });
+        ctx.onEachTick(() -> one.doing().ifPresent(doing -> times[0] = doing.attack().blows().stream().mapToDouble(blow -> blow.damage()).sum()));
     }
 
     @GameTest(maxTicks = 300)
     public void theMossearLeapsAtWhoeverIsAFewStepsAway(GameTestHelper ctx) {
-        hurts(ctx, Goblin.Kind.MOSSEAR, 4, false, 1.1);
+        hurts(ctx, Goblin.Kind.MOSSEAR, 4, false);
     }
 
     @GameTest(maxTicks = 300)
     public void theOliveearStrikesTwice(GameTestHelper ctx) {
-        hurts(ctx, Goblin.Kind.OLIVEEAR, 1.8, false, 1.4);
+        hurts(ctx, Goblin.Kind.OLIVEEAR, 1.8, false);
     }
 
     @GameTest(maxTicks = 300)
@@ -176,7 +180,7 @@ public final class GoblinGameTests {
 
     @GameTest(maxTicks = 400)
     public void theBanditThrowsAKnife(GameTestHelper ctx) {
-        hurts(ctx, Goblin.Kind.BANDIT, 5, true, 1);
+        hurts(ctx, Goblin.Kind.BANDIT, 5, true);
     }
 
     @GameTest(maxTicks = 400)
