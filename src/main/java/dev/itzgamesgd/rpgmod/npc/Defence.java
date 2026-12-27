@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.data.Fields;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.sound.Music;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,6 +39,7 @@ import net.minecraft.resources.Identifier;
  *   "wakes": {"at": [2, -4], "yaw": 180},           // where someone who fell gets up again
  *   "meets": false,                                 // optional
  *   "within": 42,                                   // optional: how near the middle a night begins
+ *   "music": "rpgmod:music.boss",                   // optional: for as long as they fight; the rest of the night has none
  *   "fell": ["message...", "message..."],           // optional: what whoever fell reads as they get up
  *   "nights": [{
  *     "name": "defence.rpgmod.forest_village.1",
@@ -48,7 +50,7 @@ import net.minecraft.resources.Identifier;
  * }
  * }</pre>
  */
-record Defence(String place, Map<String, Person> people, List<String> npcs, String speaker, Post wakes, boolean meets, double within, List<String> fell, List<Night> nights) {
+record Defence(String place, Map<String, Person> people, List<String> npcs, String speaker, Post wakes, boolean meets, double within, Optional<Music> music, List<String> fell, List<Night> nights) {
     private static final double WITHIN = 42;
     private static final List<String> FELL = List.of("message.rpgmod.defence.fell", "message.rpgmod.defence.fell.again");
 
@@ -104,6 +106,7 @@ record Defence(String place, Map<String, Person> people, List<String> npcs, Stri
         Fields wakes = Fields.of(fields.get("wakes"), "wakes");
         Defence defence = new Defence(fields.text("place"), people, fields.has("npcs") ? fields.list("npcs").stream().map(JsonElement::getAsString).toList() : List.of(),
                 fields.text("speaker"), post(wakes), yes(fields, "meets"), fields.has("within") ? fields.number("within", 4, WITHIN) : WITHIN,
+                fields.optionalText("music").map(Identifier::parse).map(Music::round),
                 fields.has("fell") ? fields.list("fell").stream().map(JsonElement::getAsString).toList() : FELL, List.copyOf(nights));
         wakes.end();
         fields.end();

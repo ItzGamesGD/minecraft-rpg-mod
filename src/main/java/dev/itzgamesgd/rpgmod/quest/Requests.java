@@ -8,6 +8,7 @@ import dev.itzgamesgd.rpgmod.core.interact.Interactions;
 import dev.itzgamesgd.rpgmod.core.interact.Talks;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
+import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
@@ -169,8 +170,7 @@ public final class Requests {
         // Off the board first, so that nothing the rewards set off can bring them a second time.
         put(player, board(player).finished());
         Component gained = Rules.apply(request.rewards(), player).orElse(Component.empty());
-        Notices.large(player, Notice.Look.DONE, 80, Component.translatable("message.rpgmod.request.finished"), Component.translatable(request.name()), gained);
-        player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.0F);
+        Notices.large(player, Notice.Look.DONE, 80, RpgSounds.DONE, Component.translatable("message.rpgmod.request.finished"), Component.translatable(request.name()), gained);
         return true;
     }
 

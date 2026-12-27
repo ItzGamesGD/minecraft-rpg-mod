@@ -12,6 +12,7 @@ import dev.itzgamesgd.rpgmod.core.rule.Amount;
 import dev.itzgamesgd.rpgmod.core.rule.Effect;
 import dev.itzgamesgd.rpgmod.core.rule.RuleContext;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
+import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import java.util.Map;
@@ -24,8 +25,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -147,11 +146,9 @@ public final class PlayerGrowth implements GrowthLookup {
     }
 
     private void announce(ServerPlayer player, int level) {
-        if (Notices.quiet(player)) return;
         Component points = Component.translatable("message.rpgmod.growth.points", of(player).points(), Component.keybind("key.rpgmod.status"));
         // Most levels are gained between two blows, so it is short.
-        Notices.large(player, Notice.Look.LEVEL, 45, Component.translatable("message.rpgmod.growth.level_up", level), points);
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 1);
+        Notices.large(player, Notice.Look.LEVEL, 45, RpgSounds.LEVEL_UP, Component.translatable("message.rpgmod.growth.level_up", level), points);
     }
 
     /** Puts what the player has grown onto them. More health is there to use at once; it is not a wound. */

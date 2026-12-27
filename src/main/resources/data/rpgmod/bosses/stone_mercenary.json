@@ -3,6 +3,7 @@
   "health_per_extra_player": 0.5,
   "second_phase_at": 0.5,
   "arena": 16,
+  "music": "rpgmod:music.boss",
   "weapon": "minecraft:netherite_sword",
   "groggy": { "full": 100, "parry": 25, "counter": 20, "ticks": 80, "damage_taken": 1.5 },
   "attacks": {

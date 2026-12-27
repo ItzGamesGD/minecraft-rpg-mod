@@ -10,6 +10,8 @@ import dev.itzgamesgd.rpgmod.core.item.Keepsakes;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.item.Supplies;
 import dev.itzgamesgd.rpgmod.core.profile.UnlockCommands;
+import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
+import dev.itzgamesgd.rpgmod.core.sound.Soundtrack;
 import dev.itzgamesgd.rpgmod.core.ui.RpgHuds;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
 import java.util.ArrayList;
@@ -27,6 +29,8 @@ public final class RpgMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        RpgSounds.install();
+        Soundtrack.install();
         DataFolders.install();
         Currencies.install();
         Materials.install();

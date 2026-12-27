@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.npc;
 
+import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -292,7 +293,7 @@ final class Fighter {
         foe.damageCooldownTime = Math.min(cooldown, foe.damageCooldownTime);
         Vec3 at = foe.position().add(0, foe.getBbHeight() * 0.6, 0);
         level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 4, 0.2, 0.2, 0.2, 0.1);
-        level.playSound(null, figure.getX(), figure.getY(), figure.getZ(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.NEUTRAL, 0.5F, 1);
+        RpgSounds.HIT.play(figure, 0.45, 1);
     }
 
     private void lower() {

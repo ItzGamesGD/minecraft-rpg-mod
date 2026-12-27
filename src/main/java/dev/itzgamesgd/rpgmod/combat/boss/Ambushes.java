@@ -13,6 +13,7 @@ import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.event.Ambushed;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
+import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
 import dev.itzgamesgd.rpgmod.core.ui.Fades;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
@@ -415,7 +416,7 @@ public final class Ambushes {
         Vec3 off = player.position().subtract(from).multiply(1, 0, 1);
         off = off.length() < 0.1 ? run.boss.getForward().multiply(1, 0, 1).normalize() : off.normalize();
         Vec3 hand = player.getEyePosition().subtract(off.scale(0.4)).add(0, -0.4, 0);
-        level.playSound(null, hand.x, hand.y, hand.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.8F, 1.7F);
+        RpgSounds.PARRY.play(level, hand, SoundSource.PLAYERS, 1, 0.9);
         level.sendParticles(ParticleTypes.CRIT, hand.x, hand.y, hand.z, 40, 0.2, 0.2, 0.2, 0.6);
         MoveCues.BROKEN.play(player, hand);
         // Over the boss's shoulder: where the player is looking.

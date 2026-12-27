@@ -3,6 +3,7 @@
   "health_per_extra_player": 0.6,
   "second_phase_at": 0,
   "arena": 18,
+  "music": "rpgmod:music.boss",
   "weapon": "minecraft:air",
   "groggy": { "full": 100, "parry": 34, "counter": 34, "ticks": 80, "damage_taken": 1.5 },
   "attacks": {

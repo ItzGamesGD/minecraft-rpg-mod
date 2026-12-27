@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.core.ui;
 
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -45,14 +46,19 @@ public final class Notices {
 
     /** In the middle of the screen. It stands in front of a fight, so each says how long it needs. */
     public static void large(ServerPlayer player, Notice.Look look, int ticks, Component title, Component... lines) {
-        send(player, new Notice(look, true, title, List.of(lines), ticks));
+        send(player, new Notice(look, true, title, List.of(lines), ticks, Optional.empty()));
+    }
+
+    /** The same, and only they hear this as it comes. */
+    public static void large(ServerPlayer player, Notice.Look look, int ticks, RpgSounds sound, Component title, Component... lines) {
+        send(player, new Notice(look, true, title, List.of(lines), ticks, Optional.of(RpgIds.id(sound.path()))));
     }
 
     /** At the right edge, for as long as it takes to read. */
     public static void card(ServerPlayer player, Notice.Look look, Component title, Component... lines) {
         int letters = title.getString().length();
         for (Component line : lines) letters += line.getString().length();
-        send(player, new Notice(look, false, title, List.of(lines), Mth.clamp(80 + 3 * letters, 100, 280)));
+        send(player, new Notice(look, false, title, List.of(lines), Mth.clamp(80 + 3 * letters, 100, 280), Optional.empty()));
     }
 
     private static void send(ServerPlayer player, Notice notice) {

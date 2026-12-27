@@ -5,11 +5,11 @@
   "cooldown": 8,
   "damage_per_point": 0.1,
   "parts": [
-    { "type": "sound", "sound": "minecraft:item.firecharge.use", "volume": 0.6, "pitch": 0.8 },
+    { "type": "sound", "sound": "rpgmod:skill.gather", "volume": 1, "pitch": 1 },
     { "type": "strike", "at": 5, "reach": 4, "angle": 160, "damage": 1.2, "knockback": 0.5, "marks": [{ "type": "burn", "damage": 0.2, "seconds": 3 }] },
     { "type": "cut", "at": 5, "reach": 4.8, "angle": 160, "tilt": 12, "color": "#FF8A3C" },
     { "type": "look", "at": 5, "ticks": 2, "particle": "minecraft:flame", "reach": 2, "angle": 150, "count": 18, "height": 0.9 },
     { "type": "look", "at": 6, "ticks": 2, "particle": "minecraft:flame", "reach": 3.6, "angle": 150, "count": 26, "height": 0.7 },
-    { "type": "sound", "at": 5, "sound": "minecraft:entity.blaze.shoot", "volume": 0.6, "pitch": 0.8 }
+    { "type": "sound", "at": 5, "sound": "rpgmod:skill.flames", "volume": 1, "pitch": 1 }
   ]
 }

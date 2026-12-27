@@ -15,6 +15,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
@@ -35,6 +37,7 @@ public final class NoticeHud implements HudElement {
     private static final int CARDS_BOTTOM = 42;
     private static final int COMING = 220;
     private static final int GOING = 350;
+    private static final float SOUND = 0.7F;
 
     private final Deque<Notice> large = new ArrayDeque<>();
     private final Deque<Notice> small = new ArrayDeque<>();
@@ -73,7 +76,7 @@ public final class NoticeHud implements HudElement {
         else if (news.look() != Notice.Look.DANGER) large.add(news);
         else {
             // What is dangerous is so now. What it covers comes again, unless it could be read already.
-            if (banner != null && banner.left(clock) > banner.notice.ticks() * 25L) large.addFirst(banner.notice);
+            if (banner != null && banner.left(clock) > banner.notice.ticks() * 25L) large.addFirst(banner.notice.again());
             large.addFirst(news);
             banner = null;
         }
@@ -115,7 +118,7 @@ public final class NoticeHud implements HudElement {
         clock += passed;
         long now = clock;
         if (banner != null && banner.left(now) <= 0) banner = null;
-        if (banner == null && !large.isEmpty()) banner = new Shown(large.poll(), now);
+        if (banner == null && !large.isEmpty()) banner = comes(large.poll(), now);
         if (banner != null) banner(graphics, minecraft.font, banner.notice, banner.there(now));
 
         for (Iterator<Shown> all = cards.iterator(); all.hasNext(); ) if (all.next().left(now) <= 0) all.remove();
@@ -124,10 +127,15 @@ public final class NoticeHud implements HudElement {
         while (cards.size() < CARDS && !small.isEmpty()) {
             end += height(minecraft.font, width(graphics), small.peek()) + 4;
             if (!cards.isEmpty() && end > graphics.guiHeight() - CARDS_BOTTOM) break;
-            cards.add(new Shown(small.poll(), now));
+            cards.add(comes(small.poll(), now));
         }
         int y = CARDS_TOP;
         for (Shown card : cards) y += card(graphics, minecraft.font, card.notice, y, card.there(now)) + 4;
+    }
+
+    private static Shown comes(Notice notice, long now) {
+        notice.sound().flatMap(BuiltInRegistries.SOUND_EVENT::getOptional).ifPresent(sound -> Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, 1, SOUND)));
+        return new Shown(notice, now);
     }
 
     /** The title and one line on the plate, and whatever else there is below it. */

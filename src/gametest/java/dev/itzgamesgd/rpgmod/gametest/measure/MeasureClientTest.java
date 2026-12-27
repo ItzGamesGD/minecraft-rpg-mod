@@ -57,7 +57,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * dungeon goes, with skills and parries, for each {@code hunt/<player>/<minutes>}, {@code dungeon/<player>} and {@code hold/<player>} of
  * {@code -Drpgmod.measure.runs}; a player is {@code <level>:<tier>:<weapon level>:<rune or ->}, tiers counted from 0 (decision 0056).
  * The game cannot be made to run faster than real time here: the client never ticks more than 20 times a second. To run
- * parts of it side by side, give each its own copy of the project and its own {@code -Drpgmod.view.port}.
+ * parts of it side by side, give each its own copy of the project and its own {@code -Drpgmod.view.port}. To listen to a
+ * fight, set {@code ALSOFT_DRIVERS=wave} and {@code -Drpgmod.measure.listen=true}.
  */
 public final class MeasureClientTest implements FabricClientGameTest {
     private static final int ROUNDS = 5;
@@ -479,6 +480,7 @@ public final class MeasureClientTest implements FabricClientGameTest {
     private void begin() {
         context.waitFor(c -> c.player != null && c.level != null);
         context.runOnClient(c -> c.options.renderDistance().set(4));
+        if (Boolean.getBoolean("rpgmod.measure.listen")) RpgWorldView.listen(context);
         command("execute as @a run rpgmod class choose swordsman");
         server.runOnServer(s -> RpgWorldView.player(s).setGameMode(GameType.SURVIVAL));
         context.waitTicks(20);

@@ -1,5 +1,6 @@
 {
   "place": "forest_village",
+  "music": "rpgmod:music.boss",
   "people": {
     "patrol_captain": {
       "name": "npc.rpgmod.patrol_captain",

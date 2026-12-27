@@ -3,8 +3,11 @@ package dev.itzgamesgd.rpgmod.gametest.npc;
 import com.google.gson.JsonParser;
 import dev.itzgamesgd.rpgmod.combat.boss.Boss;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
+import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.core.sound.Music;
+import dev.itzgamesgd.rpgmod.core.sound.Soundtrack;
 import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
 import dev.itzgamesgd.rpgmod.npc.Defences;
@@ -12,6 +15,7 @@ import dev.itzgamesgd.rpgmod.npc.NpcModule;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -30,12 +34,14 @@ public final class DefenceGameTests {
             {"place": "none", "people": {
               "one": {"name": "one", "at": [2, 4], "yaw": 0, "skin": "city_guard", "hand": "minecraft:iron_spear", "shield": true, "says": ["idle"]},
               "two": {"name": "two", "at": [4, 2], "yaw": 0, "skin": "young_man", "hand": "minecraft:stone_sword", "follows": true}
-            }, "speaker": "one", "wakes": {"at": [0, 0], "yaw": 0}, "nights": [
+            }, "speaker": "one", "wakes": {"at": [0, 0], "yaw": 0}, "music": "rpgmod:music.boss", "nights": [
               {"name": "first", "begins": "begins", "won": "won", "waves": [
                 {"says": "wave", "parties": [{"from": [5, 5], "to": [4, 4], "mobs": ["rpgmod:oliveear_goblin"]}]},
                 {"says": "more", "parties": [{"from": [5, 5], "to": [4, 4], "mobs": ["rpgmod:mossear_goblin", "rpgmod:mossear_goblin"]}]}
               ]}
             ]}""";
+
+    private static final Optional<Music> FIGHT = Optional.of(Music.round(RpgIds.id("music.boss")));
 
     private static Defences defences() {
         return NpcModule.defences();
@@ -52,6 +58,11 @@ public final class DefenceGameTests {
     private static void phase(GameTestHelper ctx, ServerPlayer player, String phase) {
         String now = defences().phase(player).orElse("none");
         ctx.assertTrue(now.equals(phase), "waits for " + phase + ", it is " + now);
+    }
+
+    /** Decision 0083: music while they fight, silence for the rest of the night, and afterwards whatever is heard there else. */
+    private static void music(GameTestHelper ctx, ServerPlayer player, Optional<Music> music) {
+        ctx.assertTrue(Soundtrack.heard(player).equals(music), "should hear " + music + ", hears " + Soundtrack.heard(player));
     }
 
     private static String quest(ServerPlayer player) {
@@ -74,7 +85,10 @@ public final class DefenceGameTests {
                     QuestSkips.to(player[0], "village_nights", 1);
                 })
                 .thenWaitUntil(() -> phase(ctx, player[0], "BEGINS"))
-                .thenExecute(() -> ctx.assertTrue(said(player[0]).equals("begins"), "their captain says it, not " + said(player[0])))
+                .thenExecute(() -> {
+                    ctx.assertTrue(said(player[0]).equals("begins"), "their captain says it, not " + said(player[0]));
+                    music(ctx, player[0], Optional.of(Music.SILENCE));
+                })
                 .thenWaitUntil(() -> phase(ctx, player[0], "FIGHT"))
                 .thenExecute(() -> {
                     ctx.assertTrue(goblins(player[0]).size() == 1, "the first wave is one");
@@ -83,6 +97,7 @@ public final class DefenceGameTests {
                 .thenWaitUntil(() -> ctx.assertTrue(defences().phase(player[0]).isEmpty(), "with nobody left it is over"))
                 .thenExecute(() -> {
                     ctx.assertTrue(goblins(player[0]).isEmpty(), "and they are gone");
+                    music(ctx, player[0], Optional.empty());
                     player[0] = ctx.getLevel().getServer().getPlayerList().respawn(player[0], false, Entity.RemovalReason.KILLED);
                     ctx.assertTrue(player[0].blockPosition().closerThan(middle, 3), "who fell gets up in the middle, not at " + player[0].blockPosition());
                     ctx.assertTrue(quest(player[0]).contains("night_1.again"), "the quest asks to try again, says " + quest(player[0]));
@@ -96,7 +111,10 @@ public final class DefenceGameTests {
                     ctx.assertTrue(goblins(player[0]).size() == 1, "they leave the last blow to the player");
                     slay(ctx, player[0]);
                 })
+                .thenWaitUntil(() -> phase(ctx, player[0], "WAITS"))
+                .thenExecute(() -> music(ctx, player[0], FIGHT))
                 .thenWaitUntil(() -> ctx.assertTrue(goblins(player[0]).size() == 2, "the second wave is two"))
+                .thenExecute(() -> music(ctx, player[0], FIGHT))
                 // Lost on the way, not killed: another one comes.
                 .thenExecute(() -> goblins(player[0]).getFirst().discard())
                 .thenWaitUntil(() -> ctx.assertTrue(goblins(player[0]).size() == 2, "another one comes for it"))
@@ -120,11 +138,13 @@ public final class DefenceGameTests {
                     slay(ctx, player[1]);
                 })
                 .thenWaitUntil(() -> phase(ctx, player[1], "WON"))
+                .thenExecuteAfter(1, () -> music(ctx, player[1], Optional.of(Music.SILENCE)))
                 .thenWaitUntil(() -> ctx.assertTrue(QuestModule.quests().current(player[1]).orElseThrow().index() == 2, "the quest goes on"))
                 .thenExecute(() -> ctx.assertTrue(QuestModule.quests().current(player[0]).orElseThrow().index() == 1, "but not for who fell"))
                 // Their story goes on without another night.
                 .thenExecute(() -> {
                     for (ServerPlayer one : player) {
+                        music(ctx, one, Optional.empty());
                         QuestSkips.to(one, "merchant_road", 0);
                         one.snapTo(middle.getX() + 0.5, middle.getY(), middle.getZ() + 0.5, -45, 0);
                     }

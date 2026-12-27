@@ -9,7 +9,7 @@ import java.util.List;
  */
 public final class RpgContent {
     public static final List<String> FOLDERS = List.of(
-            "zones",
+            "zones", "music",
             "region_levels",
             "growth",
             "hunting",

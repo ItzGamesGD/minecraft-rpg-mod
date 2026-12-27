@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.combat.fight;
 
 import dev.itzgamesgd.rpgmod.combat.moves.CombatMoves;
+import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -11,8 +12,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -222,7 +221,8 @@ public final class Attacking {
         // In front of its chest, where whoever it faces is looking.
         Vec3 at = mob.position().add(0, mob.getBbHeight() * 0.75, 0).add(Vec3.directionFromRotation(0, mob.getYRot()).scale(0.5));
         Effect.of(Effect.Kind.GLINT, mob, at, parryable ? 0.8 : 1.1, parryable ? YELLOW : RED).show((ServerLevel) mob.level());
-        mob.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), parryable ? SoundEvents.TRIDENT_RETURN : SoundEvents.RAVAGER_ROAR, mob.getSoundSource(), 1, parryable ? 1.5F : 0.7F);
+        // Heard from as far away as an axe may come flying.
+        (parryable ? RpgSounds.WARNING_YELLOW : RpgSounds.WARNING_RED).play(mob, 1.5, 1);
     }
 
     // ---- moving
@@ -271,7 +271,7 @@ public final class Attacking {
         if (!ground.isAir()) level().sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), mob.getX(), mob.getY() + 0.1, mob.getZ(), 5, 0.4, 0.05, 0.4, 0.1);
         if (!runs || !mob.horizontalCollision || mob.minorHorizontalCollision) return;
         crashed = true;
-        sound(SoundEvents.MACE_SMASH_GROUND, 1.2F, 0.8F);
+        RpgSounds.SMASH.play(mob, 1.5, 1);
         Effect.of(Effect.Kind.SLAM, mob, mob.position().add(along.scale(mob.getBbWidth())), 1.6, style.color()).show(level());
         strikes.crash();
     }
@@ -295,7 +295,7 @@ public final class Attacking {
         Effect.of(Effect.Kind.VANISH, mob, mob.position(), mob.getBbHeight(), style.color()).show(level());
         mob.teleportTo(there.get().x, there.get().y, there.get().z);
         turn(mob, facing, 360);
-        sound(SoundEvents.ENDERMAN_TELEPORT, 0.7F, 1.3F);
+        RpgSounds.VANISH.play(mob, 1, 1);
         Effect.of(Effect.Kind.VANISH, mob, mob.position(), mob.getBbHeight(), style.color()).show(level());
     }
 
@@ -303,10 +303,6 @@ public final class Attacking {
 
     private ServerLevel level() {
         return (ServerLevel) mob.level();
-    }
-
-    private void sound(SoundEvent sound, float volume, float pitch) {
-        level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), sound, mob.getSoundSource(), volume, pitch);
     }
 
     private void fall(Blow blow) {
@@ -343,7 +339,7 @@ public final class Attacking {
         float yaw = (float) Math.toDegrees(Math.atan2(-along.x, along.z));
         switch (blow.shape()) {
             case ARC -> {
-                sound(SoundEvents.PLAYER_ATTACK_SWEEP, 1, 0.7F);
+                RpgSounds.SWING_HEAVY.play(mob, 1, 1);
                 // One cut comes from the right, the next from the left.
                 float tilt = attack.strikes().indexOf(blow.at()) % 2 == 0 ? SLANT : -SLANT;
                 new Effect(Effect.Kind.SLASH, mob.getId(), mob.getId(), mob.position().add(0, mob.getBbHeight() * 0.6, 0), mob.getYRot(), 0, tilt,
@@ -351,24 +347,24 @@ public final class Attacking {
             }
             case AROUND -> {
                 if (blow.damage() == 0) return;
-                sound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.2F, 0.6F);
+                RpgSounds.SWING_HEAVY.play(mob, 1.2, 0.85);
                 new Effect(Effect.Kind.SLASH, mob.getId(), mob.getId(), mob.position().add(0, mob.getBbHeight() * 0.5, 0), mob.getYRot(), 0, 8, blade(blow), 360, style.color()).show(level);
             }
             case CIRCLE -> {
                 Vec3 at = circle;
-                sound(SoundEvents.MACE_SMASH_GROUND_HEAVY, 1, 0.9F);
+                RpgSounds.SMASH.play(level, at, mob.getSoundSource(), 1.5, 1);
                 Effect.of(Effect.Kind.SLAM, mob, at, blow.reach(), blow.stone() ? VIOLET : style.color()).show(level);
                 if (blow.stone()) stones(level, at, blow.reach());
             }
             case LINE -> {
                 if (blow.stone()) spikes(blow);
                 else {
-                    sound(SoundEvents.PLAYER_ATTACK_STRONG, 1, 0.8F);
+                    RpgSounds.SWING_HEAVY.play(mob, 1, 1.2);
                     new Effect(Effect.Kind.THRUST, mob.getId(), mob.getId(), mob.position().add(0, mob.getBbHeight() * 0.55, 0), yaw, 0, 0, (float) blow.reach(), (float) blow.width(), style.color()).show(level);
                 }
             }
-            case BODY -> sound(SoundEvents.RAVAGER_STEP, 1.5F, 0.6F);
-            case THROWN, RETURNS -> sound(SoundEvents.TRIDENT_THROW.value(), 1, 0.7F);
+            case BODY -> RpgSounds.HEAVY_STEP.play(mob, 1.5, 1);
+            case THROWN, RETURNS -> RpgSounds.AXE_THROWN.play(mob, 1.5, 1);
         }
     }
 
@@ -384,7 +380,7 @@ public final class Attacking {
             double aside = (mob.getRandom().nextDouble() - 0.5) * (blow.width() - 1);
             stone(level(), mob.position().add(along.scale(far)).add(-along.z * aside, 0, along.x * aside), blow.width() / 5);
         }
-        sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 2, 0.6F);
+        RpgSounds.STONE.play(mob, 2, 0.95);
     }
 
     /** The same all over a circle. */
@@ -396,7 +392,7 @@ public final class Attacking {
                 stone(level, middle.add(Math.cos(angle) * far, 0, Math.sin(angle) * far), 0.3);
             }
         }
-        level.playSound(null, middle.x, middle.y, middle.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.HOSTILE, 2, 0.8F);
+        RpgSounds.STONE.play(level, middle, SoundSource.HOSTILE, 2, 1);
     }
 
     private static void stone(ServerLevel level, Vec3 at, double wide) {

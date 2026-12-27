@@ -6,6 +6,7 @@ import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
+import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -67,6 +68,13 @@ public final class TechniqueGameTests {
         player.resetAttackStrengthTicker();
     }
 
+    /** Decision 0083: what has been heard of the player's blows since the last time, in the order of the alphabet. */
+    private static void heard(GameTestHelper ctx, ServerPlayer player, String... sounds) {
+        List<String> heard = SurvivalPlayer.heard(player).stream().filter(sound -> sound.startsWith("rpgmod:combat.") || sound.contains("player.attack"))
+                .map(sound -> sound.replace("rpgmod:combat.", "")).sorted().toList();
+        ctx.assertTrue(heard.equals(List.of(sounds)), "should sound like " + List.of(sounds) + ", was " + heard);
+    }
+
     private static void leave(GameTestHelper ctx, ServerPlayer player, Mob... mobs) {
         for (Mob mob : mobs) mob.discard();
         ctx.getLevel().getServer().getPlayerList().remove(player);
@@ -84,12 +92,17 @@ public final class TechniqueGameTests {
         // Two into the air count as well.
         ctx.runAfterDelay(20 + APART, () -> strike(player, null));
         ctx.runAfterDelay(20 + 2 * APART, () -> strike(player, null));
-        ctx.runAfterDelay(19 + 3 * APART, () -> ctx.assertTrue(lost(beside) == 0, "two strikes are not three, lost " + lost(beside)));
+        ctx.runAfterDelay(19 + 3 * APART, () -> {
+            ctx.assertTrue(lost(beside) == 0, "two strikes are not three, lost " + lost(beside));
+            heard(ctx, player, "swing", "swing");
+        });
         ctx.runAfterDelay(20 + 3 * APART, () -> strike(player, ahead));
         ctx.runAfterDelay(35 + 3 * APART, () -> {
             ctx.assertTrue(Math.abs(lost(ahead) - 10) < 0.6, "whoever was struck is not hit a second time, lost " + lost(ahead));
             ctx.assertTrue(lost(beside) >= 10, "whoever stands beside is cut, lost " + lost(beside));
             ctx.assertTrue(lost(behind) == 0 && lost(far) == 0, "nobody behind and nobody far away at +3");
+            // Half of all a creeper has is a strong blow, a tenth of a ravager's is not.
+            heard(ctx, player, "hit", "hit_heavy", "swing_heavy", "swing_heavy");
             leave(ctx, player, ahead, beside, behind, far);
         });
     }
@@ -147,6 +160,20 @@ public final class TechniqueGameTests {
     }
 
     @GameTest(maxTicks = 100)
+    public void aCrowdIsHeardAsAFew(GameTestHelper ctx) {
+        ServerPlayer player = swordsman(ctx, 220, 3);
+        Mob[] crowd = new Mob[6];
+        for (int i = 0; i < crowd.length; i++) crowd[i] = still(ctx, player, EntityTypes.CREEPER, 2.6 * Math.cos(Math.PI * (i + 0.5) / 6), 2.6 * Math.sin(Math.PI * (i + 0.5) / 6));
+        ctx.runAfterDelay(20, () -> hitsForTen(player));
+        for (int i = 1; i <= 3; i++) ctx.runAfterDelay(20 + i * APART, () -> strike(player, null));
+        ctx.runAfterDelay(26 + 3 * APART, () -> {
+            for (Mob mob : crowd) ctx.assertTrue(lost(mob) >= 10, "all of them are cut, lost " + lost(mob));
+            heard(ctx, player, "hit_heavy", "hit_heavy", "hit_heavy", "swing", "swing", "swing_heavy", "swing_heavy");
+            leave(ctx, player, crowd);
+        });
+    }
+
+    @GameTest(maxTicks = 100)
     public void atPlusTenTheLastBlowIsStronger(GameTestHelper ctx) {
         ServerPlayer player = swordsman(ctx, 180, 10);
         Mob weak = still(ctx, player, EntityTypes.RAVAGER, 0, 3);
@@ -161,6 +188,7 @@ public final class TechniqueGameTests {
             ctx.assertTrue(110 - hurt.getHealth() < 12, "11% is too much, lost " + (110 - hurt.getHealth()));
             ctx.assertTrue(Math.abs(100 - weak.getHealth() - 30) < 2, "three times 10 at 10%, lost " + (100 - weak.getHealth()));
             ctx.assertTrue(player.getAttribute(Attributes.ATTACK_DAMAGE).getValue() < 11, "the next blow is as strong as ever, " + player.getAttribute(Attributes.ATTACK_DAMAGE).getValue());
+            heard(ctx, player, "finisher", "hit", "swing", "swing");
             leave(ctx, player, weak, hurt);
         });
     }

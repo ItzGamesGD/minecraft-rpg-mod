@@ -10,6 +10,7 @@ import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.interact.Talks;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
+import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
@@ -296,7 +297,11 @@ public final class Trainings {
             Component gained = Rules.apply(mark.rewards(), player).orElse(Component.empty());
             lines.add(Component.translatable("message.rpgmod.training.reward", count(training, mark.at()), gained));
         }
-        Notices.large(player, passed ? Notice.Look.DONE : Notice.Look.DANGER, 80, title, lines.toArray(Component[]::new));
-        player.level().playSound(null, player.blockPosition(), passed ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.6F, 1.0F);
+        if (passed) {
+            Notices.large(player, Notice.Look.DONE, 80, RpgSounds.DONE, title, lines.toArray(Component[]::new));
+            return;
+        }
+        Notices.large(player, Notice.Look.DANGER, 80, title, lines.toArray(Component[]::new));
+        player.level().playSound(null, player.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.6F, 1.0F);
     }
 }

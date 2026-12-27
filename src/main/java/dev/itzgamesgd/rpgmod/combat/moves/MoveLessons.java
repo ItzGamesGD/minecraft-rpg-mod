@@ -59,7 +59,7 @@ public final class MoveLessons {
             Notices.card(player, Notice.Look.LESSON, Component.translatable("message.rpgmod.moves.unlocked", Component.translatable("key.rpgmod." + move), key),
                     Component.translatable("message.rpgmod.moves.unlocked." + move), Component.translatable("message.rpgmod.moves.unlocked." + move + ".then"));
         }
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.7F, 1.2F);
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.6F, 1.2F);
         return true;
     }
 
