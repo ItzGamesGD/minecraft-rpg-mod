@@ -1,0 +1,24 @@
+{
+  "parts": [
+    {"block": "minecraft:barrel[facing=up]", "size": [0.8, 0.85, 0.8], "at": [0, 0.43, 0]},
+    {"block": "minecraft:gold_block", "size": [0.55, 0.06, 0.55], "at": [0, 0.87, 0]},
+    {"block": "minecraft:gold_block", "size": [0.13, 0.05, 0.13], "at": [-0.137, 0.92, -0.206], "turn": [35.6, -10.4, 0]},
+    {"block": "minecraft:gold_block", "size": [0.13, 0.05, 0.13], "at": [-0.225, 0.92, -0.051], "turn": [82.6, 9, 0]},
+    {"block": "minecraft:gold_block", "size": [0.13, 0.05, 0.13], "at": [0.138, 0.92, -0.145], "turn": [48.3, -6.7, 0]},
+    {"block": "minecraft:gold_block", "size": [0.13, 0.05, 0.13], "at": [-0.17, 0.92, -0.205], "turn": [19.3, 12.8, 0]},
+    {"block": "minecraft:gold_block", "size": [0.13, 0.05, 0.13], "at": [0.171, 0.92, 0.159], "turn": [72, -9.2, 0]},
+    {"block": "minecraft:gold_block", "size": [0.13, 0.05, 0.13], "at": [-0.099, 0.92, 0.066], "turn": [65.9, 10.6, 0]},
+    {"block": "minecraft:gold_block", "size": [0.13, 0.05, 0.13], "at": [0.198, 0.92, -0.215], "turn": [54.5, 5.2, 0]},
+    {"block": "minecraft:gold_block", "size": [0.13, 0.05, 0.13], "at": [0.003, 0.92, -0.168], "turn": [42.6, -12.3, 0]},
+    {"block": "minecraft:gold_block", "size": [0.13, 0.05, 0.13], "at": [0.226, 0.92, 0.19], "turn": [49.3, -6, 0]},
+    {"item": "minecraft:bread", "size": [0.5, 0.5, 0.5], "at": [0.62, 0.05, 0.2], "turn": [30, 90, 0]},
+    {"item": "minecraft:bread", "size": [0.5, 0.5, 0.5], "at": [0.72, 0.09, 0], "turn": [80, 90, 0]},
+    {"item": "minecraft:apple", "size": [0.4, 0.4, 0.4], "at": [-0.6, 0.05, 0.25], "turn": [10, 90, 0]},
+    {"item": "minecraft:carrot", "size": [0.45, 0.45, 0.45], "at": [-0.68, 0.05, -0.1], "turn": [50, 90, 0]},
+    {"block": "minecraft:cornflower", "size": [0.7, 0.7, 0.7], "at": [-0.2, 1.2, -0.2]},
+    {"block": "minecraft:poppy", "size": [0.7, 0.7, 0.7], "at": [0.15, 1.2, -0.25]}
+  ],
+  "solid": [
+    {"at": [0.0, 0.0, 0.0], "wide": 0.85, "high": 0.9}
+  ]
+}

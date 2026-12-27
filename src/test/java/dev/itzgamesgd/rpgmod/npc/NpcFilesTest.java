@@ -35,7 +35,7 @@ class NpcFilesTest {
         List<String> keys = new ArrayList<>();
         for (JsonElement file : files("dialogues")) {
             Dialogue dialogue = Dialogue.parse(file);
-            keys.addAll(dialogue.text());
+            dialogue.text().forEach(line -> keys.add(line.text()));
             for (Dialogue.Option option : dialogue.options()) {
                 keys.add(option.label());
                 option.say().ifPresent(keys::add);

@@ -1,6 +1,8 @@
 package dev.itzgamesgd.rpgmod.npc;
 
 import com.google.gson.JsonElement;
+import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.data.Fields;
 import dev.itzgamesgd.rpgmod.core.data.Json;
 import java.util.ArrayList;
@@ -19,7 +21,10 @@ import net.minecraft.resources.Identifier;
  * <pre>{@code
  * {
  *   "trail": "forest_road", "from": 484, "to": 690,       // where it waits, and where the screen goes dark
- *   "driver": {"name": "npc.rpgmod.merchant", "skin": "merchant"},   // who says all of what follows
+ *   "cart": ["cart", "cart_load"], "last": "stone_crate",  // files of props; the last of the load is what a thief takes
+ *   "driver": {"name": "npc.rpgmod.merchant", "skin": "merchant", "horse": "chestnut"},   // who says all of what follows
+ *   "waits": [{"go": [0, -6]}, {"look": [5, -9]}],        // optional: what they do beside the cart until someone comes, see Act;
+ *                                                         // spots are as if the road ran north from the cart
  *   "guards": [{"name": "...", "skin": "...", "hand": "minecraft:iron_spear", "shield": true, "at": [1, 3]}],   // who go along, and where beside it
  *   "holds": 30,                                          // so many blows
  *   "greets": ["..."],                                    // to whoever comes, before it sets off
@@ -35,9 +40,9 @@ import net.minecraft.resources.Identifier;
  * }
  * }</pre>
  */
-record Escort(String trail, int from, int to, Driver driver, List<Guard> guards, int holds, List<String> greets, String calls, String breaks, List<Word> words,
+record Escort(String trail, int from, int to, List<Identifier> cart, Optional<Identifier> last, Driver driver, List<Act> waits, List<Guard> guards, int holds, List<String> greets, String calls, String breaks, List<Word> words,
               List<Attack> attacks, Arrival arrives) {
-    record Driver(String name, String skin) {
+    record Driver(String name, String skin, String horse) {
     }
 
     record Guard(Fighter.Looks looks, Beside at) {
@@ -79,8 +84,9 @@ record Escort(String trail, int from, int to, Driver driver, List<Guard> guards,
         }
         List<Attack> attacks = new ArrayList<>();
         for (JsonElement one : fields.list("attacks")) attacks.add(attack(Fields.of(one, "attacks[" + attacks.size() + "]")));
-        Escort escort = new Escort(fields.text("trail"), fields.whole("from", 0, 100000), fields.whole("to", 1, 100000), new Driver(driver.text("name"), driver.text("skin")),
-                List.copyOf(guards), fields.whole("holds", 1, 1000), fields.list("greets").stream().map(JsonElement::getAsString).toList(), fields.text("calls"), fields.text("breaks"),
+        Escort escort = new Escort(fields.text("trail"), fields.whole("from", 0, 100000), fields.whole("to", 1, 100000),
+                fields.list("cart").stream().map(prop -> RpgIds.id(prop.getAsString())).toList(), fields.optionalText("last").map(RpgIds::id),
+                new Driver(driver.text("name"), driver.text("skin"), driver.text("horse")), fields.has("waits") ? Act.parse(fields.list("waits"), "waits") : List.of(), List.copyOf(guards), fields.whole("holds", 1, 1000), fields.list("greets").stream().map(JsonElement::getAsString).toList(), fields.text("calls"), fields.text("breaks"),
                 List.copyOf(words), List.copyOf(attacks), arrival(Fields.of(fields.get("arrives"), "arrives")));
         driver.end();
         fields.end();
@@ -132,6 +138,9 @@ record Escort(String trail, int from, int to, Driver driver, List<Guard> guards,
     }
 
     void check(Consumer<String> problem) {
+        Stream.concat(cart.stream(), last.stream()).filter(prop -> !DataFolders.has("props", prop)).forEach(prop -> problem.accept("shows unknown prop " + prop));
+        if (Shown.color(driver.horse()).isEmpty()) problem.accept("has an unknown kind of horse, " + driver.horse());
+        Act.check(waits, problem);
         guards.stream().map(guard -> guard.looks().hand()).filter(item -> !BuiltInRegistries.ITEM.containsKey(item)).distinct().forEach(item -> problem.accept("gives someone unknown item " + item));
         attacks.stream().flatMap(attack -> attack.thief().stream()).map(Thief::takes).filter(item -> !BuiltInRegistries.ITEM.containsKey(item))
                 .forEach(item -> problem.accept("has unknown item " + item + " stolen"));

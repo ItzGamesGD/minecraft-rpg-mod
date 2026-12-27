@@ -1,0 +1,18 @@
+{
+  "parts": [
+    {"block": "minecraft:oak_planks", "size": [0.24, 0.1, 2], "at": [-0.42, 0.05, 0]},
+    {"block": "minecraft:oak_planks", "size": [0.24, 0.1, 2], "at": [-0.14, 0.05, 0.05]},
+    {"block": "minecraft:oak_planks", "size": [0.24, 0.1, 2], "at": [0.14, 0.05, 0]},
+    {"block": "minecraft:oak_planks", "size": [0.24, 0.1, 2], "at": [0.42, 0.05, 0.05]},
+    {"block": "minecraft:oak_planks", "size": [0.24, 0.1, 2], "at": [-0.28, 0.16, 0]},
+    {"block": "minecraft:oak_planks", "size": [0.24, 0.1, 2], "at": [0, 0.16, 0.05]},
+    {"block": "minecraft:oak_planks", "size": [0.24, 0.1, 2], "at": [0.28, 0.16, 0]},
+    {"block": "minecraft:oak_planks", "size": [0.24, 0.1, 2], "at": [-0.14, 0.27, 0], "turn": [-4, 0, 0]},
+    {"block": "minecraft:oak_planks", "size": [0.24, 0.1, 2], "at": [0.14, 0.27, 0.05], "turn": [-1, 0, 0]},
+    {"block": "minecraft:oak_fence", "size": [0.8, 0.8, 0.8], "at": [0.95, 0.4, -0.2], "turn": [10, 0, 0]},
+    {"block": "minecraft:oak_fence", "size": [0.8, 0.8, 0.8], "at": [1.05, 0.3, 0.5], "turn": [40, 88, 0]}
+  ],
+  "solid": [
+    {"at": [0.0, 0.0, 0.0], "wide": 1.0, "high": 0.4}
+  ]
+}

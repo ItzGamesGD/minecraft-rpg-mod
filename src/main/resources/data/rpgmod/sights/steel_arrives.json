@@ -1,0 +1,8 @@
+{
+  "place": "plains_town", "ground": [0, 34],
+  "when": {"type": "rpgmod:story", "from": "merchant_road.clerk", "until": "undercroft_again.smith"},
+  "things": [
+    {"prop": "steel_stack", "at": [-45, -8], "yaw": 90},
+    {"prop": "steel_stack", "at": [-45.2, -9.6], "yaw": 84, "when": {"type": "rpgmod:story", "until": "breakthrough.highest"}}
+  ]
+}

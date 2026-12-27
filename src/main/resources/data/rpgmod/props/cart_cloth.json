@@ -1,0 +1,12 @@
+{
+  "parts": [
+    {"block": "minecraft:red_wool", "size": [0.3, 0.3, 1.5], "at": [-0.5, 1.05, -0.42]},
+    {"block": "minecraft:white_wool", "size": [0.3, 0.3, 1.5], "at": [-0.17, 1.05, -0.37], "turn": [0, 0, 8]},
+    {"block": "minecraft:blue_wool", "size": [0.3, 0.3, 1.5], "at": [0.17, 1.05, -0.32]},
+    {"block": "minecraft:yellow_wool", "size": [0.3, 0.3, 1.5], "at": [0.5, 1.05, -0.42], "turn": [0, 0, 8]},
+    {"block": "minecraft:green_wool", "size": [0.3, 0.3, 1.5], "at": [-0.33, 1.35, -0.37]},
+    {"block": "minecraft:purple_wool", "size": [0.3, 0.3, 1.5], "at": [0, 1.35, -0.32], "turn": [0, 0, 8]},
+    {"block": "minecraft:orange_wool", "size": [0.3, 0.3, 1.5], "at": [0.33, 1.35, -0.42]},
+    {"block": "minecraft:barrel[facing=up]", "size": [0.6, 0.66, 0.6], "at": [0.3, 1.23, 0.5]}
+  ]
+}

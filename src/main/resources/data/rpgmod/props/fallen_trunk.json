@@ -1,0 +1,10 @@
+{
+  "parts": [
+    {"block": "minecraft:spruce_log[axis=x]", "size": [1, 0.95, 0.95], "at": [-2.5, 0.475, 0]},
+    {"block": "minecraft:spruce_log[axis=x]", "size": [1, 0.95, 0.95], "at": [-1.5, 0.475, 0]},
+    {"block": "minecraft:spruce_log[axis=x]", "size": [1, 0.95, 0.95], "at": [-0.5, 0.475, 0]},
+    {"block": "minecraft:spruce_log[axis=x]", "size": [1, 0.95, 0.95], "at": [0.5, 0.475, 0]},
+    {"block": "minecraft:spruce_log[axis=x]", "size": [1, 0.95, 0.95], "at": [1.5, 0.475, 0]},
+    {"block": "minecraft:spruce_log[axis=x]", "size": [1, 0.95, 0.95], "at": [2.5, 0.475, 0]}
+  ]
+}

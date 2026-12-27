@@ -141,6 +141,15 @@ public final class Defences {
             return ground(who.post().at()).map(at -> Fighter.come(level, at, anchor.yaw(who.post().yaw()), new Fighter.Looks(who.name(), who.skin(), who.hand(), who.shield())).hold(HOLDS));
         }
 
+        /** Whoever nobody sees just now is gone. */
+        private void scatter() {
+            people.values().removeIf(fighter -> {
+                boolean unseen = level.players().stream().noneMatch(player -> Sights.notices(player, fighter.figure().position()));
+                if (unseen) fighter.figure().discard();
+                return unseen;
+            });
+        }
+
         private void leave() {
             if (night != null) dismiss(false);
             people.values().forEach(fighter -> fighter.figure().discard());
@@ -167,7 +176,7 @@ public final class Defences {
         private void tick(int now, List<ServerPlayer> watching) {
             if (now % EVERY_TICKS == 0) {
                 join(now, watching);
-                if (people.size() < plan.people().size()) gather();
+                if (people.size() < plan.people().size() && !watching.isEmpty()) gather();
             }
             if (night != null) step();
             List<Mob> foes = night == null ? List.of() : night.comers.standing();
@@ -422,7 +431,6 @@ public final class Defences {
     }
 
     private void settle(MinecraftServer server, String id, Defence plan, List<ServerPlayer> watching) {
-        if (camps.contains(id)) return;
         Held there = held.get(id);
         if (there == null) {
             PlaceLookup.Anchor anchor = watching.isEmpty() ? null : places.anchor(server, plan.place()).orElse(null);
@@ -432,9 +440,12 @@ public final class Defences {
             if (watching.stream().anyMatch(player -> come.from(player) < COME && (!plan.meets() || story.get().flatMap(s -> s.watch(player)).filter(StoryLookup.Watch::now).isPresent()))) held.put(id, come);
             return;
         }
-        // They stay as long as somebody could see them go.
+        if (there.night != null) return;
+        // Once nobody's story needs them they go back to where they belong, each as soon as nobody sees it.
+        if (watching.isEmpty()) there.scatter();
+        if (camps.contains(id)) return;
         boolean near = server.overworld().players().stream().anyMatch(player -> there.from(player) < GO);
-        if (there.night != null || near && (there.plan == plan)) return;
+        if (near && there.plan == plan && !(watching.isEmpty() && there.people.isEmpty())) return;
         there.leave();
         held.remove(id);
     }

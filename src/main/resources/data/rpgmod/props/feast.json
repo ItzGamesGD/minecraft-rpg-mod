@@ -1,0 +1,26 @@
+{
+  "parts": [
+    {"block": "minecraft:spruce_planks", "size": [3.2, 0.1, 1.05], "at": [0, 0.95, 0]},
+    {"block": "minecraft:stripped_spruce_log", "size": [0.12, 0.9, 0.12], "at": [-1.4, 0.45, -0.4]},
+    {"block": "minecraft:stripped_spruce_log", "size": [0.12, 0.9, 0.12], "at": [-1.4, 0.45, 0.4]},
+    {"block": "minecraft:stripped_spruce_log", "size": [0.12, 0.9, 0.12], "at": [1.4, 0.45, -0.4]},
+    {"block": "minecraft:stripped_spruce_log", "size": [0.12, 0.9, 0.12], "at": [1.4, 0.45, 0.4]},
+    {"block": "minecraft:white_wool", "size": [3, 0.02, 0.7], "at": [0, 1.01, 0]},
+    {"block": "minecraft:cake", "size": [0.7, 0.7, 0.7], "at": [0, 1.37, 0]},
+    {"block": "minecraft:melon", "size": [0.42, 0.4, 0.42], "at": [-1.2, 1.22, 0.1]},
+    {"block": "minecraft:pumpkin", "size": [0.42, 0.4, 0.42], "at": [1.22, 1.22, -0.1], "turn": [20, 0, 0]},
+    {"item": "minecraft:bread", "size": [0.42, 0.42, 0.42], "at": [-0.75, 1.04, 0.22], "turn": [-45, 90, 0]},
+    {"item": "minecraft:bread", "size": [0.42, 0.42, 0.42], "at": [-0.6, 1.04, -0.2], "turn": [-36, 90, 0]},
+    {"item": "minecraft:apple", "size": [0.42, 0.42, 0.42], "at": [0.7, 1.04, 0.25], "turn": [42, 90, 0]},
+    {"item": "minecraft:pumpkin_pie", "size": [0.42, 0.42, 0.42], "at": [0.62, 1.04, -0.22], "turn": [37.2, 90, 0]},
+    {"item": "minecraft:cooked_cod", "size": [0.42, 0.42, 0.42], "at": [0.95, 1.04, 0.3], "turn": [57, 90, 0]},
+    {"item": "minecraft:cookie", "size": [0.42, 0.42, 0.42], "at": [-1, 1.04, -0.3], "turn": [-60, 90, 0]},
+    {"block": "minecraft:candle[candles=3,lit=true]", "size": [0.8, 0.8, 0.8], "at": [-0.42, 1.42, 0.05], "bright": true},
+    {"block": "minecraft:candle[candles=3,lit=true]", "size": [0.8, 0.8, 0.8], "at": [0.42, 1.42, 0.05], "bright": true}
+  ],
+  "solid": [
+    {"at": [-1.1, 0.0, 0.0], "wide": 1.0, "high": 1.0},
+    {"at": [0.0, 0.0, 0.0], "wide": 1.0, "high": 1.0},
+    {"at": [1.1, 0.0, 0.0], "wide": 1.0, "high": 1.0}
+  ]
+}

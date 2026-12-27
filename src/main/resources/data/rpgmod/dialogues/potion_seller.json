@@ -1,5 +1,7 @@
 {
   "text": [
+    {"text": "dialogue.rpgmod.potion_seller.hello.end", "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}},
+    {"text": "dialogue.rpgmod.potion_seller.hello.stones", "when": {"type": "rpgmod:story", "from": "spreading_stones.ask", "until": "undercroft_again.report"}},
     "dialogue.rpgmod.potion_seller.hello.0",
     "dialogue.rpgmod.potion_seller.hello.1"
   ],

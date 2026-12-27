@@ -1,0 +1,20 @@
+{
+  "place": "forest_village", "ground": [0, 22],
+  "when": {"type": "rpgmod:story", "from": "first_road.guard", "until": "village_nights.ask"},
+  "things": [
+    {"prop": "straw_dummy", "at": [-12, -2.6], "yaw": 0}
+  ],
+  "people": {
+    "young_man": {
+      "name": "npc.rpgmod.young_man", "at": [-12, -0.9], "yaw": 180, "skin": "young_man", "hand": "minecraft:wooden_sword",
+      "does": [{"look": [-12, -3]}, {"swing": 3, "every": 14}, {"wait": 24}, {"swing": 2, "every": 10}, {"wait": 40}, {"hop": 1}, {"swing": 1}, {"wait": 30}, {"swing": 5, "every": 9}, {"feels": "afraid"}, {"wait": 70}],
+      "meets": {"within": 9, "does": [{"look": "player"}, {"hop": 1}, {"swing": 3, "every": 9}, {"wait": 70}]},
+      "says": [
+        {"text": "say.rpgmod.young_man_trains.2", "when": {"type": "rpgmod:story", "from": "undercroft.smith"}},
+        {"text": "say.rpgmod.young_man_trains.1", "when": {"type": "rpgmod:story", "from": "bandit_chief.search"}},
+        "say.rpgmod.young_man_trains.0",
+        "say.rpgmod.young_man_trains.3"
+      ]
+    }
+  }
+}

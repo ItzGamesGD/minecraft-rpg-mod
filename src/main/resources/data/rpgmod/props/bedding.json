@@ -1,0 +1,7 @@
+{
+  "parts": [
+    {"block": "minecraft:hay_block", "size": [1, 0.16, 2.1], "at": [0, 0.08, 0]},
+    {"block": "minecraft:white_wool", "size": [0.92, 0.05, 2], "at": [0, 0.18, 0]},
+    {"block": "minecraft:light_gray_wool", "size": [0.7, 0.12, 0.38], "at": [0, 0.25, -0.78]}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "parts": [
+    {"block": "minecraft:spruce_planks", "size": [1, 0.06, 0.62], "at": [0, 0.03, 0]},
+    {"block": "minecraft:spruce_planks", "size": [0.06, 0.42, 0.62], "at": [-0.47, 0.21, 0]},
+    {"block": "minecraft:spruce_planks", "size": [1, 0.42, 0.06], "at": [0, 0.21, -0.28]},
+    {"block": "minecraft:spruce_planks", "size": [0.06, 0.42, 0.62], "at": [0.47, 0.21, 0]},
+    {"block": "minecraft:spruce_planks", "size": [1, 0.42, 0.06], "at": [0, 0.21, 0.28]},
+    {"block": "minecraft:amethyst_cluster[facing=up]", "size": [0.4, 0.4, 0.4], "at": [0.15, 0.24, 0.02], "turn": [20, 10, 0], "bright": true}
+  ],
+  "solid": [
+    {"at": [0.0, 0.0, 0.0], "wide": 0.9, "high": 0.5}
+  ]
+}

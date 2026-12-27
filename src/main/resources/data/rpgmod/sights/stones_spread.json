@@ -1,0 +1,16 @@
+{
+  "place": "forest_hunting",
+  "when": {"type": "rpgmod:story", "from": "spreading_stones.ask", "until": "undercroft_again.report"},
+  "things": [
+    {"prop": "crystals", "at": [18.4, 36.6], "yaw": 0},
+    {"prop": "crystals", "at": [18, 41], "yaw": 140},
+    {"prop": "crystals_small", "at": [14.6, 41.6], "yaw": 60},
+    {"prop": "crystals_small", "at": [2.6, 37.4], "yaw": 200},
+    {"prop": "crystals", "at": [22.6, 22.4], "yaw": 80},
+    {"prop": "crystals_small", "at": [16.4, 17.4], "yaw": 10},
+    {"prop": "crystals_small", "at": [24, 16.6], "yaw": 250},
+    {"prop": "crystals", "at": [-20.6, 30], "yaw": 30},
+    {"prop": "crystals_small", "at": [-14.6, 25], "yaw": 300},
+    {"prop": "crystals_small", "at": [-21, 23.6], "yaw": 170}
+  ]
+}

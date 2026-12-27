@@ -1,0 +1,17 @@
+{
+  "parts": [
+    {"block": "minecraft:campfire[lit=true]", "size": [1, 1, 1], "at": [0, 0.5, 0], "bright": true},
+    {"block": "minecraft:cobblestone", "size": [0.26, 0.2, 0.24], "at": [0.78, 0.08, 0]},
+    {"block": "minecraft:cobblestone", "size": [0.26, 0.2, 0.24], "at": [0.598, 0.08, 0.501], "turn": [80, 0, 0]},
+    {"block": "minecraft:cobblestone", "size": [0.26, 0.2, 0.24], "at": [0.135, 0.08, 0.768], "turn": [160, 0, 0]},
+    {"block": "minecraft:cobblestone", "size": [0.26, 0.2, 0.24], "at": [-0.39, 0.08, 0.675], "turn": [-120, 0, 0]},
+    {"block": "minecraft:cobblestone", "size": [0.26, 0.2, 0.24], "at": [-0.733, 0.08, 0.267], "turn": [-40, 0, 0]},
+    {"block": "minecraft:cobblestone", "size": [0.26, 0.2, 0.24], "at": [-0.733, 0.08, -0.267], "turn": [40, 0, 0]},
+    {"block": "minecraft:cobblestone", "size": [0.26, 0.2, 0.24], "at": [-0.39, 0.08, -0.675], "turn": [120, 0, 0]},
+    {"block": "minecraft:cobblestone", "size": [0.26, 0.2, 0.24], "at": [0.135, 0.08, -0.768], "turn": [-160, 0, 0]},
+    {"block": "minecraft:cobblestone", "size": [0.26, 0.2, 0.24], "at": [0.598, 0.08, -0.501], "turn": [-80, 0, 0]}
+  ],
+  "solid": [
+    {"at": [0.0, 0.0, 0.0], "wide": 0.9, "high": 0.5}
+  ]
+}

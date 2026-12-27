@@ -51,6 +51,7 @@ import dev.itzgamesgd.rpgmod.gear.smithing.SmithingView;
 import dev.itzgamesgd.rpgmod.npc.DialogueView;
 import dev.itzgamesgd.rpgmod.core.ui.Fades;
 import dev.itzgamesgd.rpgmod.npc.NpcModule;
+import dev.itzgamesgd.rpgmod.npc.Solid;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import dev.itzgamesgd.rpgmod.quest.RequestsView;
 import dev.itzgamesgd.rpgmod.quest.StoryView;
@@ -104,6 +105,7 @@ public final class RpgModClient implements ClientModInitializer {
         EntityRendererRegistry.register(Bosses.type(Bosses.Kind.STONE_MERCENARY), context -> BossRenderer.stony(context, "npc/stone_mercenary", 1.22F));
         // The town's own blocks are what one sees of it.
         EntityRendererRegistry.register(Dummies.type(), NoopRenderer::new);
+        EntityRendererRegistry.register(Solid.type(), NoopRenderer::new);
         ClientHuds.install();
         ScreenType<StatusView> status = Status.current().screen();
         ClientScreens.register(status, view -> new StatusScreen(status, view));

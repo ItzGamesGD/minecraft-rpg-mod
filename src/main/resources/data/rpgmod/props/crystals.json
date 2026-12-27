@@ -1,0 +1,21 @@
+{
+  "parts": [
+    {"block": "minecraft:amethyst_cluster[facing=up]", "size": [1.469, 1.689, 1.469], "at": [0, 0.764, 0], "turn": [-74.2, 0, 0], "bright": true},
+    {"block": "minecraft:amethyst_block", "size": [0.367, 0.275, 0.367], "at": [0.1, 0.073, 0], "turn": [32.5, -13.2, 12.4], "bright": true},
+    {"block": "minecraft:amethyst_cluster[facing=up]", "size": [0.887, 1.021, 0.887], "at": [0.273, 0.461, -0.358], "turn": [-37.4, 8.7, 0], "bright": true},
+    {"block": "minecraft:amethyst_cluster[facing=up]", "size": [0.719, 0.827, 0.719], "at": [0.15, 0.374, 0.619], "turn": [-166.4, 12.3, 0], "bright": true},
+    {"block": "minecraft:budding_amethyst", "size": [0.554, 0.416, 0.554], "at": [0.22, 0.111, 0.495], "turn": [57.5, 12.1, 14.4], "bright": true},
+    {"block": "minecraft:amethyst_cluster[facing=up]", "size": [0.821, 0.944, 0.821], "at": [-0.778, 0.427, -0.044], "turn": [86.7, 15, 0], "bright": true},
+    {"block": "minecraft:amethyst_cluster[facing=up]", "size": [0.828, 0.952, 0.828], "at": [0.828, 0.43, -0.354], "turn": [-66.9, 17.3, 0], "bright": true},
+    {"block": "minecraft:amethyst_block", "size": [0.62, 0.465, 0.62], "at": [0.762, 0.124, -0.283], "turn": [32.8, 17.3, 16.3], "bright": true},
+    {"block": "minecraft:amethyst_cluster[facing=up]", "size": [0.933, 1.073, 0.933], "at": [-0.893, 0.485, 0.465], "turn": [117.5, 19.4, 0], "bright": true},
+    {"block": "minecraft:amethyst_cluster[facing=up]", "size": [0.623, 0.716, 0.623], "at": [0.564, 0.324, 0.947], "turn": [-149.2, 21.2, 0], "bright": true},
+    {"block": "minecraft:amethyst_block", "size": [0.419, 0.314, 0.419], "at": [0.551, 0.084, 0.758], "turn": [29.3, -14.5, 0.4], "bright": true},
+    {"block": "minecraft:amethyst_cluster[facing=up]", "size": [0.768, 0.883, 0.768], "at": [1.191, 0.399, -0.01], "turn": [-89.5, 22.9, 0], "bright": true},
+    {"block": "minecraft:amethyst_cluster[facing=up]", "size": [0.804, 0.925, 0.804], "at": [0.529, 0.418, 1.158], "turn": [-155.5, 24.5, 0], "bright": true},
+    {"block": "minecraft:budding_amethyst", "size": [0.589, 0.442, 0.589], "at": [0.523, 0.118, 0.926], "turn": [71.1, -5.8, 19.2], "bright": true}
+  ],
+  "solid": [
+    {"at": [0.0, 0.0, 0.0], "wide": 1.0, "high": 1.0}
+  ]
+}

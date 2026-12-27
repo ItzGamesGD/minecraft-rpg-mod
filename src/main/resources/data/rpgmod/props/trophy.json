@@ -1,0 +1,14 @@
+{
+  "parts": [
+    {"block": "minecraft:stone_bricks", "size": [1.1, 0.3, 1.1], "at": [0, 0.15, 0]},
+    {"block": "minecraft:stone_bricks", "size": [0.8, 0.45, 0.8], "at": [0, 0.52, 0]},
+    {"block": "minecraft:oak_planks", "size": [0.7, 0.4, 0.06], "at": [0, 0.55, 0.42]},
+    {"item": "minecraft:iron_axe", "size": [1.25, 1.25, 1.25], "at": [0, 1.2, 0], "turn": [0, 0, -135]},
+    {"block": "minecraft:poppy", "size": [0.7, 0.7, 0.7], "at": [0.4, 0.62, 0.42]},
+    {"block": "minecraft:cornflower", "size": [0.7, 0.7, 0.7], "at": [-0.42, 0.62, 0.4]},
+    {"block": "minecraft:oxeye_daisy", "size": [0.7, 0.7, 0.7], "at": [0.42, 0.62, -0.35]}
+  ],
+  "solid": [
+    {"at": [0.0, 0.0, 0.0], "wide": 1.0, "high": 0.75}
+  ]
+}

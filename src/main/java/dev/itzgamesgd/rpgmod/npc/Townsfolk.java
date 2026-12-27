@@ -47,6 +47,10 @@ public final class Townsfolk {
     private static final double IN_THE_WAY = 1.8;
     /** After waiting this long they squeeze past. */
     private static final int PATIENCE = 60;
+    /** From how far whoever is known here is waved at, how long and how often. */
+    private static final double KNOWN = 8;
+    private static final int WAVES_TICKS = 34;
+    private static final int WAVES_EVERY = 9;
     private static final String TEAM = "rpgmod.townsfolk";
 
     private static final class Figure extends Mannequin {
@@ -75,7 +79,7 @@ public final class Townsfolk {
      * Nobody is pushed aside by someone who walks past. The client moves its own player, and what it knows of who pushes
      * whom are the teams. Whoever is gone leaves the team by themselves, except when the server stops.
      */
-    private static void letPass(Figure figure) {
+    static void letPass(Mannequin figure) {
         Scoreboard scoreboard = figure.level().getScoreboard();
         PlayerTeam team = scoreboard.getPlayerTeam(TEAM);
         if (team == null) {
@@ -104,6 +108,9 @@ public final class Townsfolk {
         /** While they speak they stand still, and if they point somewhere they face it. */
         private int speaksUntil = Integer.MIN_VALUE;
         private Optional<Vec3> points = Optional.empty();
+        private int wavesUntil = Integer.MIN_VALUE;
+        /** Whom they have waved at, and for what. */
+        private final Set<String> greeted = new HashSet<>();
         private int waited;
 
         private Resident(String id, Town.Person who, Settlement home) {
@@ -164,6 +171,8 @@ public final class Townsfolk {
 
         private void tick(int now) {
             if (figure == null || figure.isRemoved()) return;
+            if (now % 10 == 0 && now >= speaksUntil && !home.town.greets().isEmpty() && figure.getRandom().nextInt(3) == 0) greet(now);
+            if (now < wavesUntil && (wavesUntil - now) % WAVES_EVERY == 0) figure.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
             if (now < speaksUntil) {
                 points.ifPresentOrElse(this::face, () -> look(route == null ? yaw : figure.getYRot()));
                 return;
@@ -184,6 +193,22 @@ public final class Townsfolk {
             Vec3 at = route.at();
             figure.snapTo(at.x, at.y, at.z, facing, 0);
             figure.setYHeadRot(facing);
+        }
+
+        /** Waves at someone who has done something for the town, if they come from the front. */
+        private void greet(int now) {
+            for (ServerPlayer player : home.level.players()) {
+                if (player.distanceToSqr(figure) > KNOWN * KNOWN || Math.abs(Mth.wrapDegrees(Figures.toward(figure, player.getX(), player.getZ()) - figure.getYRot())) > 80) continue;
+                for (int i = home.town.greets().size() - 1; i >= 0; i--) {
+                    if (greeted.contains(player.getUUID() + "/" + i) || !home.town.greets().get(i).test(player)) continue;
+                    // What came before is old by now.
+                    for (int j = 0; j <= i; j++) greeted.add(player.getUUID() + "/" + j);
+                    speaksUntil = now + WAVES_TICKS;
+                    wavesUntil = now + WAVES_TICKS;
+                    points = Optional.of(player.position());
+                    return;
+                }
+            }
         }
 
         private void look(float body) {
@@ -262,8 +287,10 @@ public final class Townsfolk {
     private final NpcLookup npcs;
     private final Speech speech;
     private final DataFolder<Town> towns = DataFolders.register("townsfolk", (id, json) -> Town.parse(json), (files, problem) ->
-            files.forEach((file, town) -> town.people().forEach((name, person) ->
-                    person.says().forEach(line -> line.check(text -> problem.accept(file + " " + name + " " + text))))));
+            files.forEach((file, town) -> {
+                town.greets().forEach(condition -> condition.check(text -> problem.accept(file + " greets " + text)));
+                town.people().forEach((name, person) -> person.says().forEach(line -> line.check(text -> problem.accept(file + " " + name + " " + text))));
+            }));
     private final Map<Identifier, Settlement> settled = new HashMap<>();
     /** Places whose people are inside. */
     private final Set<String> deserted = new HashSet<>();
@@ -299,6 +326,11 @@ public final class Townsfolk {
                 settled.put(id, new Settlement(id.getPath(), town, level, anchor, street));
             });
         });
+    }
+
+    /** Whether its people are inside. */
+    boolean empty(String place) {
+        return deserted.contains(place);
     }
 
     /** Everyone goes inside, or comes out again: when the place is fought for (decision 0070). */

@@ -1,5 +1,8 @@
 {
   "text": [
+    {"text": "dialogue.rpgmod.royal_smith.hello.end", "when": {"type": "rpgmod:story", "from": "undercroft_again.smith"}},
+    {"text": "dialogue.rpgmod.royal_smith.hello.steel", "when": {"type": "rpgmod:story", "from": "merchant_road.upgrade", "until": "stone_buyer.smith"}},
+    {"text": "dialogue.rpgmod.royal_smith.hello.waiting", "when": {"type": "rpgmod:story", "from": "undercroft.smith", "until": "merchant_road.merchant"}},
     "dialogue.rpgmod.royal_smith.hello.0",
     "dialogue.rpgmod.royal_smith.hello.1",
     "dialogue.rpgmod.royal_smith.hello.2"

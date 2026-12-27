@@ -1,0 +1,21 @@
+{
+  "parts": [
+    {"block": "minecraft:black_concrete", "size": [1.5, 0.03, 0.95], "at": [0, 0.01, 0]},
+    {"block": "minecraft:black_concrete", "size": [0.95, 0.034, 1.5], "at": [0, 0.01, 0]},
+    {"block": "minecraft:soul_soil", "size": [1.8, 0.024, 1.25], "at": [0, 0.006, 0], "turn": [8, 0, 0]},
+    {"block": "minecraft:soul_soil", "size": [1.25, 0.022, 1.8], "at": [0, 0.006, 0], "turn": [-6, 0, 0]},
+    {"block": "minecraft:coarse_dirt", "size": [0.4, 0.287, 0.32], "at": [0.978, 0.08, -0.062], "turn": [-3.6, -0.6, 1.9]},
+    {"block": "minecraft:coarse_dirt", "size": [0.48, 0.181, 0.384], "at": [0.811, 0.08, 0.551], "turn": [34.2, -6.4, 11.9]},
+    {"block": "minecraft:coarse_dirt", "size": [0.464, 0.204, 0.371], "at": [0.413, 0.08, 0.889], "turn": [65, 8.7, -6.4]},
+    {"block": "minecraft:coarse_dirt", "size": [0.484, 0.259, 0.387], "at": [-0.058, 0.08, 0.978], "turn": [93.4, 4.1, -10.5]},
+    {"block": "minecraft:coarse_dirt", "size": [0.41, 0.265, 0.328], "at": [-0.686, 0.08, 0.699], "turn": [134.5, 7.8, -5.5]},
+    {"block": "minecraft:coarse_dirt", "size": [0.482, 0.254, 0.386], "at": [-0.946, 0.08, 0.255], "turn": [164.9, 10.1, -2.5]},
+    {"block": "minecraft:dirt", "size": [0.378, 0.281, 0.302], "at": [-0.918, 0.08, -0.343], "turn": [-159.5, -9.7, -8.7]},
+    {"block": "minecraft:coarse_dirt", "size": [0.492, 0.265, 0.394], "at": [-0.691, 0.08, -0.695], "turn": [-134.8, 8.5, -1.9]},
+    {"block": "minecraft:rooted_dirt", "size": [0.406, 0.234, 0.325], "at": [-0.061, 0.08, -0.978], "turn": [-93.6, 2, 9.7]},
+    {"block": "minecraft:coarse_dirt", "size": [0.484, 0.299, 0.387], "at": [0.446, 0.08, -0.873], "turn": [-63, 4.1, -8.1]},
+    {"block": "minecraft:rooted_dirt", "size": [0.492, 0.231, 0.394], "at": [0.867, 0.08, -0.457], "turn": [-27.8, 5.1, -6.9]},
+    {"block": "minecraft:dirt", "size": [0.95, 0.4, 0.8], "at": [1.45, 0.15, -0.3], "turn": [20, 0, 8]},
+    {"block": "minecraft:coarse_dirt", "size": [0.6, 0.35, 0.55], "at": [1.35, 0.42, -0.25], "turn": [50, 6, 0]}
+  ]
+}

@@ -1,0 +1,574 @@
+"""Puts together the props of data/rpgmod/props (decision 0081). See README.md.
+
+    python3 tools/props/build.py            # write the files
+    python3 tools/props/build.py --check    # only see whether they match
+"""
+import argparse
+import json
+import math
+import random
+import sys
+from pathlib import Path
+
+import numpy as np
+
+OUT = Path(__file__).resolve().parents[2] / "src/main/resources/data/rpgmod/props"
+PROPS = {}
+
+
+def prop(build):
+    """A function that puts one together is a file of its name."""
+    PROPS[build.__name__] = build
+    return build
+
+
+def axis(name, degrees):
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    return np.array({"x": [[1, 0, 0], [0, c, -s], [0, s, c]], "y": [[c, 0, s], [0, 1, 0], [-s, 0, c]], "z": [[c, -s, 0], [s, c, 0], [0, 0, 1]]}[name])
+
+
+def matrix(turn):
+    """Around (clockwise from above), then leaning ahead, then to the right side: as Prop.java turns a part."""
+    return axis("y", -turn[0]) @ axis("x", turn[1]) @ axis("z", turn[2])
+
+
+def angles(m):
+    lean = math.asin(max(-1, min(1, -m[1][2])))
+    if abs(math.cos(lean)) < 1e-6:
+        return [-math.degrees(math.atan2(-m[2][0], m[0][0])), math.degrees(lean), 0]
+    return [-math.degrees(math.atan2(m[0][2], m[2][2])), math.degrees(lean), math.degrees(math.atan2(m[1][0], m[1][1]))]
+
+
+class Prop:
+    """x is to the left of whoever looks ahead, y up and z ahead; every part is given by its middle."""
+
+    def __init__(self):
+        self.parts = []
+        self.solid = []
+
+    def block(self, state, size, at, turn=(0, 0, 0), bright=False):
+        self.parts.append(["block", "minecraft:" + state, np.array(size, float), np.array(at, float), matrix(turn), bright])
+        return self
+
+    def item(self, item, size, at, turn=(0, 0, 0)):
+        self.parts.append(["item", "minecraft:" + item, np.full(3, float(size)), np.array(at, float), matrix(turn), False])
+        return self
+
+    def put(self, other, at=(0, 0, 0), turn=(0, 0, 0), size=1.0):
+        """All of another one, as a whole."""
+        m = matrix(turn)
+        for kind, what, scale, middle, part, bright in other.parts:
+            self.parts.append([kind, what, scale * size, m @ (middle * size) + np.array(at, float), m @ part, bright])
+        return self
+
+    def wall(self, wide, high, at=(0, 0, 0)):
+        """One cannot walk through it there: as wide as long, standing on that spot."""
+        self.solid.append({"at": [round(float(v), 3) for v in at], "wide": wide, "high": high})
+        return self
+
+    def lowest(self):
+        low = math.inf
+        for _, _, scale, middle, turn, _ in self.parts:
+            for corner in np.ndindex(2, 2, 2):
+                low = min(low, (turn @ ((np.array(corner) - 0.5) * scale) + middle)[1])
+        return low
+
+    def settle(self, into=0.0):
+        """Lowers or lifts all of it so that it lies on the ground, that much sunk in."""
+        off = self.lowest() + into
+        for part in self.parts:
+            part[3] = part[3] - np.array([0, off, 0])
+        return self
+
+    def json(self):
+        lines = []
+        for kind, what, scale, middle, turn, bright in self.parts:
+            part = {kind: what, "size": numbers(scale), "at": numbers(middle)}
+            turned = numbers(angles(turn), 1)
+            if any(turned):
+                part["turn"] = turned
+            if bright:
+                part["bright"] = True
+            lines.append("    " + json.dumps(part))
+        text = '{\n  "parts": [\n' + ",\n".join(lines) + "\n  ]"
+        if self.solid:
+            text += ',\n  "solid": [\n' + ",\n".join("    " + json.dumps(box) for box in self.solid) + "\n  ]"
+        return text + "\n}\n"
+
+
+def numbers(values, digits=3):
+    return [int(v) if v == int(v) else v for v in (round(float(v), digits) + 0.0 for v in values)]
+
+
+# ---- carts
+
+WHEEL = 0.46
+
+
+def wheel():
+    """Two squares, one turned by half a corner, look round enough. Its axle lies across."""
+    side = WHEEL * math.sqrt(2)
+    return (Prop().block("dark_oak_planks", (0.12, side, side), (0, 0, 0)).block("dark_oak_planks", (0.11, side, side), (0, 0, 0), (0, 45, 0))
+            .block("iron_block", (0.16, 0.18, 0.18), (0, 0, 0)))
+
+
+def frame(wheels=((1, -1), (1, 1), (-1, -1), (-1, 1)), shafts=2.3):
+    p = Prop()
+    for side in (-1, 1):
+        p.block("spruce_planks", (0.1, 0.45, 2.6), (side * 0.75, 1.12, 0))
+        p.block("stripped_spruce_log", (0.09, 0.09, shafts), (side * 0.42, 0.9, 1.2 + shafts / 2))
+    for side, end in wheels:
+        p.put(wheel(), (side * 0.93, WHEEL, end * 0.85))
+    p.block("spruce_planks", (1.6, 0.14, 2.6), (0, 0.83, 0))
+    p.block("spruce_planks", (1.6, 0.45, 0.1), (0, 1.12, 1.25))
+    p.block("spruce_planks", (1.6, 0.25, 0.1), (0, 1.02, -1.25))
+    for z in (-0.85, 0.85):
+        p.block("stripped_spruce_log[axis=x]", (1.8, 0.12, 0.12), (0, WHEEL, z))
+    return p
+
+
+def bench(p):
+    return p.block("spruce_planks", (1.5, 0.1, 0.45), (0, 1.4, 0.95)).block("lantern", (0.7, 0.7, 0.7), (0.72, 1.7, 1.25))
+
+
+@prop
+def cart():
+    return bench(frame()).wall(1.7, 1.45, (0, 0, 0.6)).wall(1.7, 1.45, (0, 0, -0.6))
+
+
+@prop
+def cart_load():
+    """Steel, a few barrels and sacks. What everyone is after comes to the very back."""
+    return (Prop().block("barrel[facing=up]", (0.62, 0.7, 0.62), (-0.36, 1.25, 0.25)).block("barrel[facing=up]", (0.62, 0.7, 0.62), (0.36, 1.25, 0.2))
+            .block("iron_block", (0.6, 0.24, 0.5), (-0.36, 1.02, -0.38)).block("iron_block", (0.5, 0.22, 0.42), (-0.38, 1.25, -0.38))
+            .block("hay_block", (0.6, 0.5, 0.5), (0.38, 1.15, -0.4)))
+
+
+@prop
+def cart_cloth():
+    p = Prop()
+    for i, (color, x, y) in enumerate((("red_wool", -0.5, 1.05), ("white_wool", -0.17, 1.05), ("blue_wool", 0.17, 1.05), ("yellow_wool", 0.5, 1.05),
+                                       ("green_wool", -0.33, 1.35), ("purple_wool", 0, 1.35), ("orange_wool", 0.33, 1.35))):
+        p.block(color, (0.3, 0.3, 1.5), (x, y, -0.42 + 0.05 * (i % 3)), (0, 0, 8 * (i % 2)))
+    return p.block("barrel[facing=up]", (0.6, 0.66, 0.6), (0.3, 1.23, 0.5))
+
+
+@prop
+def cart_sacks():
+    p = Prop()
+    for x, y, z, side in ((-0.42, 1.12, -0.85, 4), (0.1, 1.12, -0.9, -5), (0.52, 1.1, -0.7, 9), (-0.2, 1.14, -0.3, -4), (0.36, 1.13, -0.2, 6), (-0.05, 1.5, -0.6, 10)):
+        p.block("brown_wool", (0.5, 0.44, 0.46), (x, y, z), (side * 3, 0, side))
+        p.block("brown_terracotta", (0.16, 0.12, 0.16), (x, y + 0.27, z), (side * 3, 0, side))
+    return p.block("pumpkin", (0.45, 0.42, 0.45), (-0.45, 1.12, 0.3)).block("hay_block", (0.6, 0.5, 0.5), (0.35, 1.15, 0.35))
+
+
+def spear():
+    """Upright, on its foot."""
+    return Prop().block("stripped_dark_oak_log", (0.06, 1.85, 0.06), (0, 0.92, 0)).block("iron_block", (0.13, 0.13, 0.035), (0, 1.9, 0), (0, 0, 45)).block("iron_block", (0.07, 0.2, 0.03), (0, 1.99, 0))
+
+
+def shovel():
+    """Upright, on its blade."""
+    return Prop().block("iron_block", (0.22, 0.3, 0.03), (0, 0.15, 0)).block("stripped_oak_log", (0.06, 0.85, 0.06), (0, 0.7, 0)).block("stripped_oak_log", (0.22, 0.06, 0.06), (0, 1.14, 0))
+
+
+def arrow():
+    """Stuck in something behind it."""
+    return Prop().block("oak_planks", (0.035, 0.035, 0.6), (0, 0, 0.3)).block("white_wool", (0.11, 0.02, 0.14), (0, 0, 0.55)).block("white_wool", (0.02, 0.11, 0.14), (0, 0, 0.55))
+
+
+def stones():
+    return (Prop().block("amethyst_block", (0.74, 0.3, 0.36), (0, 0.09, 0)).block("amethyst_cluster[facing=up]", (0.6, 0.5, 0.5), (0.05, 0.47, 0), bright=True)
+            .block("amethyst_cluster[facing=up]", (0.4, 0.36, 0.4), (-0.24, 0.42, 0.04), (30, 14, 0), bright=True))
+
+
+@prop
+def stone_crate():
+    """At the very back of a cart."""
+    return Prop().block("spruce_planks", (0.9, 0.3, 0.5), (0, 1.05, -0.93)).put(stones(), (0, 1.05, -0.93))
+
+
+@prop
+def wreck():
+    """A cart that was overturned and emptied."""
+    p = Prop().put(frame(wheels=((1, -1), (-1, -1), (-1, 1)), shafts=1.1), turn=(0, 4, -31)).settle(0.12)
+    p.put(wheel(), (1.95, 0.08, 1.35), (20, 0, 84))
+    p.block("barrel[facing=up]", (0.62, 0.7, 0.62), (2.2, 0.31, -0.5), (35, 90, 0))
+    for x, z, turn in ((1.55, 0.35, 15), (2.7, 0.5, 70), (1.7, -1.4, 120), (-1.5, 1.7, 40)):
+        p.block("spruce_planks", (0.22, 0.06, 0.95), (x, 0.04, z), (turn, 0, 0))
+    p.block("hay_block", (0.6, 0.3, 0.5), (1.35, 0.15, -0.95), (25, 0, 0)).block("white_wool", (0.7, 0.05, 1.0), (2.55, 0.03, -1.3), (-30, 0, 0))
+    for at, turn in (((0.1, 1.85, 0.55), (-60, -38, 0)), ((0.45, 1.5, -0.35), (-85, -25, 0)), ((0.95, 1.15, 0.35), (-70, -50, 0))):
+        p.put(arrow(), at, turn)
+    return p.wall(1.8, 1.4, (0, 0, 0.6)).wall(1.8, 1.4, (0, 0, -0.6))
+
+
+@prop
+def fallen_trunk():
+    """Across a road."""
+    p = Prop()
+    for i in range(-3, 3):
+        p.block("spruce_log[axis=x]", (1, 0.95, 0.95), (i + 0.5, 0.475, 0))
+    return p
+
+
+# ---- what is left by the goblins, and against them
+
+@prop
+def barricade():
+    p = Prop().block("stripped_spruce_log[axis=x]", (3.1, 0.24, 0.24), (0, 0.72, 0))
+    for i in range(6):
+        x = -1.35 + i * 0.54
+        p.block("spruce_log", (0.15, 1.95, 0.15), (x, 0.72, 0), (0, 42 if i % 2 else -42, 0))
+    return p.wall(1.1, 1.3, (-0.98, 0, 0)).wall(1.1, 1.3, (0, 0, 0)).wall(1.1, 1.3, (0.98, 0, 0))
+
+
+@prop
+def barricade_broken():
+    """What is left of one in the morning."""
+    p = Prop().block("stripped_spruce_log[axis=x]", (1.5, 0.24, 0.24), (-0.75, 0.16, 0.25), (24, 0, 9)).block("stripped_spruce_log[axis=x]", (1.2, 0.24, 0.24), (0.85, 0.13, -0.2), (-38, 0, -4))
+    for x, z, high, turn in ((-1.2, 0.2, 0.5, (10, 42, 0)), (-0.55, 0.1, 0.42, (40, -58, 6)), (0.1, 0.75, 0.1, (75, 88, 0)), (0.5, -0.75, 0.1, (20, 87, 0)), (1.25, -0.5, 0.4, (-30, -52, 0))):
+        p.block("spruce_log", (0.15, 1.5, 0.15), (x, high, z), turn)
+    for x, z, turn in ((-0.2, -0.5, 50), (1.6, 0.3, 110), (-1.7, 0.7, 10), (0.6, 0.35, 150)):
+        p.block("stripped_spruce_log", (0.07, 0.05, 0.4), (x, 0.03, z), (turn, 0, 0))
+    return p.put(arrow(), (-0.95, 0.5, 0.35), (35, -44, 0)).put(arrow(), (0.9, 0.24, -0.1), (-70, -62, 0))
+
+
+@prop
+def arrows():
+    """Of the night before, stuck in the ground."""
+    p = Prop()
+    for x, z, turn, lean in ((0, 0, 30, -52), (0.7, 0.45, 48, -61), (-0.65, 0.55, 12, -46), (0.25, -0.75, 38, -70), (-0.95, -0.35, 55, -57)):
+        p.put(arrow(), (x, 0, z), (turn, lean, 0), 1.15)
+    return p
+
+
+@prop
+def scorched():
+    """Something burned down here, and still glows."""
+    p = Prop()
+    for i, (wide, long, turn, block) in enumerate(((1.7, 1.2, 12, "gray_concrete_powder"), (1.15, 1.75, -20, "gray_concrete_powder"), (1.2, 0.9, 30, "black_concrete_powder"), (0.8, 1.25, 70, "black_concrete_powder"))):
+        p.block(block, (wide, 0.02 + 0.006 * i, long), (0, 0.008, 0), (turn, 0, 0))
+    p.block("coal_block", (0.2, 0.18, 1.05), (0.12, 0.1, 0.05), (35, 0, 0)).block("coal_block", (0.17, 0.16, 0.8), (-0.2, 0.1, 0.12), (-50, 0, 0)).block("coal_block", (0.16, 0.5, 0.16), (-0.3, 0.2, -0.35), (0, 24, 10))
+    return p.block("fire", (0.55, 0.42, 0.55), (0.02, 0.27, 0.06), bright=True)
+
+
+@prop
+def spear_rack():
+    p = Prop()
+    for side in (-1, 1):
+        p.block("stripped_spruce_log", (0.14, 1.2, 0.14), (side * 0.85, 0.6, 0)).block("spruce_planks", (0.14, 0.12, 0.7), (side * 0.85, 0.06, 0))
+    p.block("stripped_spruce_log[axis=x]", (1.84, 0.12, 0.12), (0, 1.0, 0)).block("spruce_planks", (1.7, 0.1, 0.24), (0, 0.16, 0.16))
+    for i in range(4):
+        p.put(spear(), (-0.57 + i * 0.38, 0.18, 0.2), (0, -7, 0))
+    return p.wall(0.9, 1.3, (0.45, 0, 0)).wall(0.9, 1.3, (-0.45, 0, 0))
+
+
+def pit(seed):
+    """Nothing can be dug out of the ground for one player only, so it is drawn: dark in the middle and earth thrown up around it."""
+    r = random.Random(seed)
+    p = Prop().block("black_concrete", (1.5, 0.03, 0.95), (0, 0.01, 0)).block("black_concrete", (0.95, 0.034, 1.5), (0, 0.01, 0))
+    p.block("soul_soil", (1.8, 0.024, 1.25), (0, 0.006, 0), (8, 0, 0)).block("soul_soil", (1.25, 0.022, 1.8), (0, 0.006, 0), (-6, 0, 0))
+    for i in range(11):
+        a = 2 * math.pi * i / 11 + r.uniform(-0.12, 0.12)
+        s = r.uniform(0.28, 0.5)
+        p.block(r.choice(("dirt", "coarse_dirt", "rooted_dirt")), (s, r.uniform(0.14, 0.3), s * 0.8), (math.cos(a) * 0.98, 0.08, math.sin(a) * 0.98),
+                (math.degrees(a), r.uniform(-12, 12), r.uniform(-12, 12)))
+    p.block("dirt", (0.95, 0.4, 0.8), (1.45, 0.15, -0.3), (20, 0, 8)).block("coarse_dirt", (0.6, 0.35, 0.55), (1.35, 0.42, -0.25), (50, 6, 0))
+    return p
+
+
+@prop
+def hole():
+    return pit(3)
+
+
+@prop
+def hole_wide():
+    return pit(8).put(shovel(), (1.42, 0.35, -0.3), (25, 8, 6))
+
+
+@prop
+def hole_stones():
+    """What the goblins had been digging for."""
+    p = pit(5)
+    for x, z, size, turn in ((-0.1, 0.05, 0.75, (0, 6, 4)), (0.32, -0.22, 0.5, (40, -14, 0)), (-0.4, 0.28, 0.45, (80, 10, -12)), (0.2, 0.38, 0.38, (10, 18, 6))):
+        p.block("amethyst_cluster[facing=up]", (size, size, size), (x, size / 2, z), turn, bright=True)
+    return p
+
+
+@prop
+def mound():
+    """Where one of them has been filled in again."""
+    r = random.Random(9)
+    p = Prop().block("coarse_dirt", (1.7, 0.05, 1.2), (0, 0.015, 0), (10, 0, 0)).block("dirt", (1.2, 0.07, 1.6), (0, 0.02, 0), (-14, 0, 0))
+    for i in range(7):
+        s, a = r.uniform(0.2, 0.36), r.uniform(0, 2 * math.pi)
+        p.block(r.choice(("dirt", "coarse_dirt")), (s, r.uniform(0.08, 0.16), s), (math.cos(a) * r.uniform(0.2, 0.8), 0.06, math.sin(a) * r.uniform(0.2, 0.7)), (r.uniform(0, 90), r.uniform(-8, 8), 0))
+    return p
+
+
+@prop
+def stone_box():
+    """On the ground, full of them."""
+    return Prop().block("spruce_planks", (1.0, 0.42, 0.62), (0, 0.21, 0)).put(stones(), (0, 0.32, 0), size=1.1).wall(0.9, 0.6)
+
+
+@prop
+def empty_box():
+    p = Prop().block("spruce_planks", (1.0, 0.06, 0.62), (0, 0.03, 0))
+    for side in (-1, 1):
+        p.block("spruce_planks", (0.06, 0.42, 0.62), (side * 0.47, 0.21, 0)).block("spruce_planks", (1.0, 0.42, 0.06), (0, 0.21, side * 0.28))
+    return p.block("amethyst_cluster[facing=up]", (0.4, 0.4, 0.4), (0.15, 0.24, 0.02), (20, 10, 0), bright=True).wall(0.9, 0.5)
+
+
+# ---- camps
+
+@prop
+def tent():
+    p = Prop()
+    long, wide, high = 2.7, 1.3, 1.75
+    slope, lean = math.hypot(wide, high), math.degrees(math.atan2(wide, high))
+    for side in (-1, 1):
+        p.block("white_wool", (0.07, slope + 0.1, long), (side * wide / 2, high / 2, 0), (0, 0, side * lean))
+        p.block("stripped_oak_log", (0.09, 1.95, 0.09), (0, 0.95, side * (long / 2 + 0.05)))
+    p.block("stripped_oak_log[axis=z]", (0.09, 0.09, long + 0.5), (0, high + 0.04, 0))
+    for i in range(6):
+        p.block("light_gray_wool", (2 * wide * (1 - (i + 0.5) / 6), high / 6 + 0.01, 0.05), (0, high * (i + 0.5) / 6, -long / 2 + 0.06))
+    p.block("red_wool", (0.75, 0.1, 1.8), (-0.35, 0.05, 0)).block("white_wool", (0.6, 0.12, 0.35), (-0.35, 0.12, -0.75))
+    return p.wall(1.5, 1.7, (0.55, 0, 0.5)).wall(1.5, 1.7, (-0.55, 0, 0.5)).wall(1.5, 1.7, (0.55, 0, -0.5)).wall(1.5, 1.7, (-0.55, 0, -0.5))
+
+
+def fire(lit):
+    p = Prop().block(f"campfire[lit={lit}]", (1, 1, 1), (0, 0.5, 0), bright=lit == "true")
+    for i in range(9):
+        a = 2 * math.pi * i / 9
+        p.block("cobblestone", (0.26, 0.2, 0.24), (math.cos(a) * 0.78, 0.08, math.sin(a) * 0.78), (math.degrees(a) * 2, 0, 0))
+    return p.wall(0.9, 0.5)
+
+
+@prop
+def camp_fire():
+    return fire("true")
+
+
+@prop
+def camp_fire_out():
+    return fire("false")
+
+
+@prop
+def log_seat():
+    return Prop().block("stripped_oak_log[axis=x]", (1.5, 0.42, 0.42), (0, 0.21, 0))
+
+
+@prop
+def crates():
+    return (Prop().block("barrel[facing=up]", (0.8, 0.9, 0.8), (-0.45, 0.45, 0)).block("spruce_planks", (0.85, 0.7, 0.8), (0.5, 0.35, 0.05), (8, 0, 0))
+            .block("barrel[facing=up]", (0.7, 0.75, 0.7), (0.3, 0.38, -0.85), (30, 0, 0)).block("lantern", (0.9, 0.9, 0.9), (0.45, 1.15, 0.05), bright=True)
+            .wall(0.9, 0.9, (-0.45, 0, 0)).wall(0.9, 0.75, (0.5, 0, 0)))
+
+
+@prop
+def lamp():
+    """Stands by itself."""
+    return (Prop().block("stripped_oak_log", (0.12, 1.9, 0.12), (0, 0.95, 0)).block("stripped_oak_log[axis=x]", (0.55, 0.09, 0.09), (0.22, 1.8, 0))
+            .block("lantern[hanging=true]", (0.95, 0.95, 0.95), (0.4, 1.33, 0), bright=True))
+
+
+# ---- the hurt
+
+@prop
+def bedding():
+    return (Prop().block("hay_block", (1.0, 0.16, 2.1), (0, 0.08, 0)).block("white_wool", (0.92, 0.05, 2.0), (0, 0.18, 0))
+            .block("light_gray_wool", (0.7, 0.12, 0.38), (0, 0.25, -0.78)))
+
+
+@prop
+def split_shield():
+    p = Prop()
+    for side, x, turn in ((1, 0.34, 24), (-1, -0.36, -14)):
+        half = (Prop().block("dark_oak_planks", (0.36, 0.07, 0.95), (0, 0, 0)).block("iron_block", (0.06, 0.09, 0.95), (side * 0.17, 0, 0))
+                .block("iron_block", (0.36, 0.09, 0.06), (0, 0, 0.46)).block("iron_block", (0.36, 0.09, 0.06), (0, 0, -0.46)).block("iron_block", (0.12, 0.12, 0.24), (-side * 0.13, 0.03, 0)))
+        p.put(half, (x, 0.05, 0.05 * side), (turn, 0, 0))
+    return p
+
+
+@prop
+def basin():
+    """Water and cloths, for whoever looks after them."""
+    return (Prop().block("cauldron", (0.55, 0.5, 0.55), (0, 0.25, 0)).block("light_blue_wool", (0.42, 0.03, 0.42), (0, 0.4, 0))
+            .block("white_wool", (0.4, 0.07, 0.3), (0.55, 0.035, 0.1), (20, 0, 0)).block("white_wool", (0.34, 0.07, 0.28), (0.57, 0.1, 0.08), (5, 0, 0))
+            .block("red_wool", (0.24, 0.05, 0.36), (-0.52, 0.025, 0.2), (35, 0, 0)))
+
+
+# ---- towns
+
+@prop
+def steel_stack():
+    p = Prop()
+    for layer in range(4):
+        for i in range(4 - layer // 2):
+            off = (i - (3 - layer // 2) / 2) * 0.32
+            size, at = ((0.28, 0.16, 1.2), (off, 0.08 + 0.17 * layer, 0)) if layer % 2 else ((1.2, 0.16, 0.28), (0, 0.08 + 0.17 * layer, off))
+            p.block("iron_block", size, at)
+    return p.wall(1.1, 0.7)
+
+
+@prop
+def straw_dummy():
+    return (Prop().block("spruce_planks", (0.7, 0.1, 0.7), (0, 0.05, 0)).block("stripped_oak_log", (0.15, 1.6, 0.15), (0, 0.8, 0))
+            .block("stripped_oak_log[axis=x]", (1.35, 0.14, 0.14), (0, 1.25, 0)).block("hay_block", (0.62, 0.7, 0.38), (0, 1.0, 0)).block("hay_block", (0.42, 0.42, 0.4), (0, 1.65, 0))
+            .block("red_wool", (0.64, 0.1, 0.4), (0, 0.78, 0)).wall(0.6, 1.8))
+
+
+@prop
+def notice():
+    """A sheet with nothing on it yet; its words are a thing of their own."""
+    p = Prop()
+    for side in (-1, 1):
+        p.block("spruce_log", (0.16, 2.4, 0.16), (side * 1.04, 1.2, 0))
+        p.block("iron_block", (0.05, 0.05, 0.03), (side * 0.78, 2.05, 0.09))
+    p.block("spruce_planks", (2.0, 1.5, 0.08), (0, 1.5, 0.02)).block("spruce_planks", (2.5, 0.12, 0.34), (0, 2.42, 0), (0, 8, 0)).block("white_terracotta", (1.72, 1.24, 0.02), (0, 1.5, 0.065), (0, 0, 0.6))
+    return p.wall(0.8, 2.3, (0.7, 0, 0)).wall(0.8, 2.3, (0, 0, 0)).wall(0.8, 2.3, (-0.7, 0, 0))
+
+
+@prop
+def stall():
+    p = Prop().block("spruce_planks", (2.4, 0.1, 0.95), (0, 0.92, 0)).block("spruce_planks", (2.3, 0.6, 0.06), (0, 0.6, 0.42))
+    for x in (-1.1, 1.1):
+        p.block("stripped_spruce_log", (0.12, 2.35, 0.12), (x, 1.17, -0.4)).block("stripped_spruce_log", (0.12, 2.0, 0.12), (x, 1.0, 0.44))
+    for i in range(6):
+        p.block("purple_wool" if i % 2 else "white_wool", (0.43, 0.06, 1.5), (-1.075 + i * 0.43, 2.2, 0.1), (0, 13, 0))
+    for x, what in ((-0.9, "orange_wool"), (-0.62, "light_blue_wool"), (-0.34, "magenta_wool")):
+        p.block(what, (0.24, 0.24, 0.7), (x, 1.09, 0))
+    p.block("flower_pot", (0.8, 0.8, 0.8), (0.1, 1.37, 0.1)).block("melon", (0.34, 0.32, 0.34), (0.5, 1.13, 0.15)).block("pumpkin", (0.36, 0.33, 0.36), (0.9, 1.13, -0.05), (20, 0, 0))
+    return p.wall(0.95, 1.0, (-0.75, 0, 0)).wall(0.95, 1.0, (0, 0, 0)).wall(0.95, 1.0, (0.75, 0, 0))
+
+
+@prop
+def gifts():
+    """What a whole village has put together."""
+    p = Prop().block("barrel[facing=up]", (0.8, 0.85, 0.8), (0, 0.43, 0)).block("gold_block", (0.55, 0.06, 0.55), (0, 0.87, 0))
+    r = random.Random(4)
+    for _ in range(9):
+        p.block("gold_block", (0.13, 0.05, 0.13), (r.uniform(-0.26, 0.26), 0.92, r.uniform(-0.26, 0.26)), (r.uniform(0, 90), r.uniform(-15, 15), 0))
+    p.item("bread", 0.5, (0.62, 0.05, 0.2), (30, 90, 0)).item("bread", 0.5, (0.72, 0.09, 0.0), (80, 90, 0)).item("apple", 0.4, (-0.6, 0.05, 0.25), (10, 90, 0)).item("carrot", 0.45, (-0.68, 0.05, -0.1), (50, 90, 0))
+    return p.block("cornflower", (0.7, 0.7, 0.7), (-0.2, 1.2, -0.2)).block("poppy", (0.7, 0.7, 0.7), (0.15, 1.2, -0.25)).wall(0.85, 0.9)
+
+
+@prop
+def feast():
+    """A long table for everyone."""
+    p = Prop().block("spruce_planks", (3.2, 0.1, 1.05), (0, 0.95, 0))
+    for x in (-1.4, 1.4):
+        for z in (-0.4, 0.4):
+            p.block("stripped_spruce_log", (0.12, 0.9, 0.12), (x, 0.45, z))
+    p.block("white_wool", (3.0, 0.02, 0.7), (0, 1.01, 0)).block("cake", (0.7, 0.7, 0.7), (0, 1.37, 0)).block("melon", (0.42, 0.4, 0.42), (-1.2, 1.22, 0.1)).block("pumpkin", (0.42, 0.4, 0.42), (1.22, 1.22, -0.1), (20, 0, 0))
+    for x, z, what in ((-0.75, 0.22, "bread"), (-0.6, -0.2, "bread"), (0.7, 0.25, "apple"), (0.62, -0.22, "pumpkin_pie"), (0.95, 0.3, "cooked_cod"), (-1.0, -0.3, "cookie")):
+        p.item(what, 0.42, (x, 1.04, z), (x * 60, 90, 0))
+    for x in (-0.42, 0.42):
+        p.block("candle[candles=3,lit=true]", (0.8, 0.8, 0.8), (x, 1.42, 0.05), bright=True)
+    return p.wall(1.0, 1.0, (-1.1, 0, 0)).wall(1.0, 1.0, (0, 0, 0)).wall(1.0, 1.0, (1.1, 0, 0))
+
+
+@prop
+def lumber():
+    """Planks for whatever has to be mended."""
+    p = Prop()
+    for layer in range(3):
+        for i in range(4 - layer):
+            p.block("oak_planks", (0.24, 0.1, 2.0), ((i - (3 - layer) / 2) * 0.28, 0.05 + 0.11 * layer, 0.05 * (i % 2)), ((i * 3 - 4) * (layer == 2), 0, 0))
+    return p.block("oak_fence", (0.8, 0.8, 0.8), (0.95, 0.4, -0.2), (10, 0, 0)).block("oak_fence", (0.8, 0.8, 0.8), (1.05, 0.3, 0.5), (40, 88, 0)).wall(1.0, 0.4)
+
+
+@prop
+def trophy():
+    """In memory of the night in which a goblin captain fell."""
+    return (Prop().block("stone_bricks", (1.1, 0.3, 1.1), (0, 0.15, 0)).block("stone_bricks", (0.8, 0.45, 0.8), (0, 0.52, 0)).block("oak_planks", (0.7, 0.4, 0.06), (0, 0.55, 0.42))
+            .item("iron_axe", 1.25, (0, 1.2, 0), (0, 0, 225)).block("poppy", (0.7, 0.7, 0.7), (0.4, 0.62, 0.42)).block("cornflower", (0.7, 0.7, 0.7), (-0.42, 0.62, 0.4))
+            .block("oxeye_daisy", (0.7, 0.7, 0.7), (0.42, 0.62, -0.35)).wall(1.0, 0.75))
+
+
+def flags(half, high, n):
+    """Little flags and lanterns between two poles."""
+    p = Prop()
+    for side in (-1, 1):
+        p.block("stripped_spruce_log", (0.16, high, 0.16), (side * half, high / 2, 0)).block("gold_block", (0.24, 0.14, 0.24), (side * half, high + 0.05, 0))
+    colors = ("red_wool", "yellow_wool", "blue_wool", "white_wool", "green_wool", "orange_wool", "purple_wool")
+    line = [(half * (2 * i / n - 1), high - 1.1 + (2 * i / n - 1) ** 2) for i in range(n + 1)]
+    for i, (a, b) in enumerate(zip(line, line[1:])):
+        x, y, tilt = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+        p.block("brown_wool", (math.dist(a, b) + 0.01, 0.035, 0.035), (x, y, 0), (0, 0, tilt))
+        if i % 8 == 4:
+            p.block("lantern[hanging=true]", (0.8, 0.8, 0.8), (x, y - 0.4, 0), bright=True)
+        else:
+            p.block(colors[i % 7], (0.3, 0.38, 0.025), (x, y - 0.2, 0), (0, 0, tilt))
+    return p
+
+
+@prop
+def garland():
+    """Over a path, eight blocks wide."""
+    return flags(4, 4.3, 17)
+
+
+@prop
+def garland_wide():
+    """Over a street, from one side to the other."""
+    return flags(6.4, 5.2, 29)
+
+
+# ---- stones that grow
+
+def growth(seed, count, reach, cluster, chunk, bright):
+    r = random.Random(seed)
+    p = Prop()
+    for i in range(count):
+        a, far = r.uniform(0, 2 * math.pi), reach * math.sqrt(i / count)
+        size = r.uniform(0.6, 1.0) * (1.5 - far / reach * 0.7)
+        x, z, lean = math.cos(a) * far, math.sin(a) * far, 26 * far / reach
+        if cluster:
+            p.block(cluster, (size, size * 1.15, size), (x, size * 0.52, z), (-math.degrees(a) - 90, lean, 0), bright=bright)
+        if i % 2 == 0:
+            s = r.uniform(0.35, 0.65)
+            p.block(r.choice(chunk), (s, s * (0.75 if cluster else 1.0), s), (x * 0.8 + 0.1, s * 0.2, z * 0.8), (r.uniform(0, 90), r.uniform(-20, 20), r.uniform(-20, 20)), bright=bright)
+    return p
+
+
+@prop
+def crystals():
+    return growth(2, 9, 1.35, "amethyst_cluster[facing=up]", ("amethyst_block", "budding_amethyst"), True).wall(1.0, 1.0)
+
+
+@prop
+def crystals_small():
+    return growth(6, 5, 0.7, "amethyst_cluster[facing=up]", ("amethyst_block",), True)
+
+
+@prop
+def crystals_dead():
+    """The same once what fed them is broken: gray stumps."""
+    p = growth(2, 9, 1.35, None, ("smooth_basalt", "tuff", "calcite"), False)
+    return p.block("smooth_basalt", (0.4, 0.8, 0.4), (0, 0.36, 0), (20, 8, 6)).block("tuff", (0.3, 0.5, 0.3), (0.5, 0.2, 0.3), (50, 22, 0))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="write nothing, only compare")
+    check = parser.parse_args().check
+    files = {name + ".json": build().json() for name, build in PROPS.items()}
+    OUT.mkdir(parents=True, exist_ok=True)
+    there = {f.name: f.read_text() for f in OUT.glob("*.json")}
+    wrong = sorted(set(there) ^ set(files) | {name for name in files if there.get(name) != files[name]})
+    if check:
+        print("props do not match: " + ", ".join(wrong) if wrong else f"{len(files)} props match the builder")
+        sys.exit(1 if wrong else 0)
+    for name in set(there) - set(files):
+        (OUT / name).unlink()
+    for name, text in files.items():
+        (OUT / name).write_text(text)
+    print(f"wrote {len(files)} props")
+
+
+if __name__ == "__main__":
+    main()

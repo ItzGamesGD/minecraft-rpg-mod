@@ -1,0 +1,12 @@
+{
+  "place": "plains_town", "ground": [0, 34],
+  "when": {"type": "rpgmod:story", "from": "undercroft.wake", "until": "undercroft.smith"},
+  "people": {
+    "patrolman": {
+      "name": "npc.rpgmod.patrolman", "at": [-21, 25.4], "yaw": 110, "skin": "city_guard", "hand": "minecraft:iron_spear", "shield": true,
+      "does": [{"look": "player"}, {"wait": 200}],
+      "meets": {"within": 8, "does": [{"look": "player"}, {"hop": 1}, {"feels": "happy"}, {"wait": 60}]},
+      "says": ["say.rpgmod.brought_in.patrolman.0"]
+    }
+  }
+}

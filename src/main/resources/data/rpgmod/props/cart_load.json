@@ -1,0 +1,9 @@
+{
+  "parts": [
+    {"block": "minecraft:barrel[facing=up]", "size": [0.62, 0.7, 0.62], "at": [-0.36, 1.25, 0.25]},
+    {"block": "minecraft:barrel[facing=up]", "size": [0.62, 0.7, 0.62], "at": [0.36, 1.25, 0.2]},
+    {"block": "minecraft:iron_block", "size": [0.6, 0.24, 0.5], "at": [-0.36, 1.02, -0.38]},
+    {"block": "minecraft:iron_block", "size": [0.5, 0.22, 0.42], "at": [-0.38, 1.25, -0.38]},
+    {"block": "minecraft:hay_block", "size": [0.6, 0.5, 0.5], "at": [0.38, 1.15, -0.4]}
+  ]
+}

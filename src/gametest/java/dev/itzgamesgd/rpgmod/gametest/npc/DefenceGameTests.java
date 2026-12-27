@@ -122,10 +122,20 @@ public final class DefenceGameTests {
                 .thenWaitUntil(() -> phase(ctx, player[1], "WON"))
                 .thenWaitUntil(() -> ctx.assertTrue(QuestModule.quests().current(player[1]).orElseThrow().index() == 2, "the quest goes on"))
                 .thenExecute(() -> ctx.assertTrue(QuestModule.quests().current(player[0]).orElseThrow().index() == 1, "but not for who fell"))
+                // Their story goes on without another night.
                 .thenExecute(() -> {
-                    List<Mannequin> people = List.copyOf(defences().people(ID).values());
+                    for (ServerPlayer one : player) {
+                        QuestSkips.to(one, "merchant_road", 0);
+                        one.snapTo(middle.getX() + 0.5, middle.getY(), middle.getZ() + 0.5, -45, 0);
+                    }
+                })
+                .thenExecuteAfter(50, () -> ctx.assertTrue(defences().people(ID).size() == 2, "nobody goes before somebody's eyes"))
+                .thenExecute(() -> {
+                    for (ServerPlayer one : player) one.snapTo(middle.getX() + 0.5, middle.getY(), middle.getZ() + 0.5, 135, 0);
+                })
+                .thenWaitUntil(() -> ctx.assertTrue(defences().people(ID).isEmpty(), "they are still there, though no night will come"))
+                .thenExecute(() -> {
                     defences().breakUp(ID);
-                    ctx.assertTrue(people.size() == 2 && people.stream().allMatch(Entity::isRemoved), "they go with it");
                     for (ServerPlayer one : player) ctx.getLevel().getServer().getPlayerList().remove(one);
                 })
                 .thenSucceed();

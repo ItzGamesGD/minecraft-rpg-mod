@@ -3,6 +3,9 @@ package dev.itzgamesgd.rpgmod.npc;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.itzgamesgd.rpgmod.core.data.Fields;
+import dev.itzgamesgd.rpgmod.core.rule.Condition;
+import dev.itzgamesgd.rpgmod.core.rule.Rules;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +19,7 @@ import net.minecraft.resources.Identifier;
  * {
  *   "place": "plains_town",
  *   "ground": [0, 34],                    // an open spot of the street; everyone stands on its level
+ *   "greets": [{"type": "rpgmod:story", ...}],     // optional: what makes someone known here. Everyone waves at them once for each
  *   "people": {
  *     "baker": {
  *       "at": [15, 37], "yaw": 180,       // in the structure's own plan, like an npc's
@@ -28,7 +32,7 @@ import net.minecraft.resources.Identifier;
  * }
  * }</pre>
  */
-record Town(String place, Line.Spot ground, Map<String, Person> people) {
+record Town(String place, Line.Spot ground, List<Condition> greets, Map<String, Person> people) {
     /** @param walk where they go; someone who stays has only their own spot in it */
     record Person(List<Line.Spot> walk, double speed, float yaw, double up, boolean sits, boolean child, String skin,
                   Optional<Identifier> hand, List<Line> says) {
@@ -65,7 +69,9 @@ record Town(String place, Line.Spot ground, Map<String, Person> people) {
         Map<String, Person> people = new LinkedHashMap<>();
         if (!(fields.get("people") instanceof JsonObject all) || all.isEmpty()) throw new IllegalArgumentException("people must be an object with someone in it");
         all.entrySet().forEach(person -> people.put(person.getKey(), Person.parse(person.getValue(), person.getKey())));
-        Town town = new Town(fields.text("place"), Line.Spot.parse(fields.get("ground"), "ground"), people);
+        List<Condition> greets = new ArrayList<>();
+        if (fields.has("greets")) for (JsonElement condition : fields.list("greets")) greets.add(Rules.condition(condition, "greets[" + greets.size() + "]"));
+        Town town = new Town(fields.text("place"), Line.Spot.parse(fields.get("ground"), "ground"), List.copyOf(greets), people);
         fields.end();
         return town;
     }

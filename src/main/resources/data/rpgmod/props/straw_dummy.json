@@ -1,0 +1,13 @@
+{
+  "parts": [
+    {"block": "minecraft:spruce_planks", "size": [0.7, 0.1, 0.7], "at": [0, 0.05, 0]},
+    {"block": "minecraft:stripped_oak_log", "size": [0.15, 1.6, 0.15], "at": [0, 0.8, 0]},
+    {"block": "minecraft:stripped_oak_log[axis=x]", "size": [1.35, 0.14, 0.14], "at": [0, 1.25, 0]},
+    {"block": "minecraft:hay_block", "size": [0.62, 0.7, 0.38], "at": [0, 1, 0]},
+    {"block": "minecraft:hay_block", "size": [0.42, 0.42, 0.4], "at": [0, 1.65, 0]},
+    {"block": "minecraft:red_wool", "size": [0.64, 0.1, 0.4], "at": [0, 0.78, 0]}
+  ],
+  "solid": [
+    {"at": [0.0, 0.0, 0.0], "wide": 0.6, "high": 1.8}
+  ]
+}

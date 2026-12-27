@@ -1,0 +1,21 @@
+{
+  "trail": "forest_road", "at": 566, "side": 6,
+  "when": {"type": "rpgmod:story", "from": "first_road.kingdom", "until": "undercroft.ask"},
+  "things": [
+    {"prop": "wreck", "at": [0, 0], "yaw": -40},
+    {"prop": "camp_fire", "at": [-2.8, 3.4], "yaw": 0},
+    {"prop": "log_seat", "at": [-1.2, 4.2], "yaw": 60}
+  ],
+  "people": {
+    "peddler": {
+      "who": "sight.rpgmod.who.peddler", "at": [-2.9, 0.4], "yaw": 120, "skin": "peddler_robbed",
+      "does": [{"look": [0, 0]}, {"feels": "sad"}, {"wait": 90}, {"go": [-2.6, -1.8], "speed": 0.07}, {"look": [0, 0]}, {"pose": "crouches"}, {"swing": 2, "every": 16}, {"wait": 60}, {"pose": "stands"}, {"go": [-2.9, 0.4], "speed": 0.07}],
+      "meets": {"within": 12, "does": [{"look": "player"}, {"swing": 4, "every": 8}, {"feels": "afraid"}, {"wait": 100}]},
+      "says": [
+        {"text": "say.rpgmod.peddler_robbed.2", "when": {"type": "rpgmod:story", "from": "bandit_chief.search"}},
+        {"text": "say.rpgmod.peddler_robbed.1", "when": {"type": "rpgmod:story", "from": "first_road.guard", "until": "bandit_chief.search"}},
+        {"text": "say.rpgmod.peddler_robbed.0", "when": {"type": "rpgmod:story", "until": "first_road.guard"}}
+      ]
+    }
+  }
+}

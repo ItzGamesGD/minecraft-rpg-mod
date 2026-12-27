@@ -1,0 +1,21 @@
+{
+  "parts": [
+    {"block": "minecraft:stripped_spruce_log[axis=x]", "size": [1.5, 0.24, 0.24], "at": [-0.75, 0.16, 0.25], "turn": [24, 0, 9]},
+    {"block": "minecraft:stripped_spruce_log[axis=x]", "size": [1.2, 0.24, 0.24], "at": [0.85, 0.13, -0.2], "turn": [-38, 0, -4]},
+    {"block": "minecraft:spruce_log", "size": [0.15, 1.5, 0.15], "at": [-1.2, 0.5, 0.2], "turn": [10, 42, 0]},
+    {"block": "minecraft:spruce_log", "size": [0.15, 1.5, 0.15], "at": [-0.55, 0.42, 0.1], "turn": [40, -58, 6]},
+    {"block": "minecraft:spruce_log", "size": [0.15, 1.5, 0.15], "at": [0.1, 0.1, 0.75], "turn": [75, 88, 0]},
+    {"block": "minecraft:spruce_log", "size": [0.15, 1.5, 0.15], "at": [0.5, 0.1, -0.75], "turn": [20, 87, 0]},
+    {"block": "minecraft:spruce_log", "size": [0.15, 1.5, 0.15], "at": [1.25, 0.4, -0.5], "turn": [-30, -52, 0]},
+    {"block": "minecraft:stripped_spruce_log", "size": [0.07, 0.05, 0.4], "at": [-0.2, 0.03, -0.5], "turn": [50, 0, 0]},
+    {"block": "minecraft:stripped_spruce_log", "size": [0.07, 0.05, 0.4], "at": [1.6, 0.03, 0.3], "turn": [110, 0, 0]},
+    {"block": "minecraft:stripped_spruce_log", "size": [0.07, 0.05, 0.4], "at": [-1.7, 0.03, 0.7], "turn": [10, 0, 0]},
+    {"block": "minecraft:stripped_spruce_log", "size": [0.07, 0.05, 0.4], "at": [0.6, 0.03, 0.35], "turn": [150, 0, 0]},
+    {"block": "minecraft:oak_planks", "size": [0.035, 0.035, 0.6], "at": [-1.074, 0.708, 0.527], "turn": [35, -44, 0]},
+    {"block": "minecraft:white_wool", "size": [0.11, 0.02, 0.14], "at": [-1.177, 0.882, 0.674], "turn": [35, -44, 0]},
+    {"block": "minecraft:white_wool", "size": [0.02, 0.11, 0.14], "at": [-1.177, 0.882, 0.674], "turn": [35, -44, 0]},
+    {"block": "minecraft:oak_planks", "size": [0.035, 0.035, 0.6], "at": [1.032, 0.505, -0.052], "turn": [-70, -62, 0]},
+    {"block": "minecraft:white_wool", "size": [0.11, 0.02, 0.14], "at": [1.143, 0.726, -0.012], "turn": [-70, -62, 0]},
+    {"block": "minecraft:white_wool", "size": [0.02, 0.11, 0.14], "at": [1.143, 0.726, -0.012], "turn": [-70, -62, 0]}
+  ]
+}

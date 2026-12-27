@@ -1,0 +1,10 @@
+{
+  "place": "forest_hunting",
+  "when": {"type": "rpgmod:story", "from": "undercroft_again.report"},
+  "things": [
+    {"prop": "crystals_dead", "at": [18.4, 36.6], "yaw": 0},
+    {"prop": "crystals_dead", "at": [18, 41], "yaw": 140},
+    {"prop": "crystals_dead", "at": [22.6, 22.4], "yaw": 80},
+    {"prop": "crystals_dead", "at": [-20.6, 30], "yaw": 30}
+  ]
+}

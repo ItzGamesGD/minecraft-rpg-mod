@@ -11,8 +11,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.IntStream;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -25,7 +27,7 @@ import net.minecraft.network.chat.Component;
  *   "order": 10,                                         // main quests come one after the other, lowest first
  *   "name": "quest.rpgmod.first_road",
  *   "stages": [
- *     { "text": "quest.rpgmod.first_road.farmer",        // the line on the screen, a translation key
+ *     { "text": "quest.rpgmod.first_road.farmer",        // the line on the screen, a translation key; its last word is the stage's name
  *       "target": {"npc": "village_farmer"},             // where the arrow points, see Target
  *       "event": "rpgmod:delivered",                     // what the stage waits for, see KINDS
  *       "match": {"npc": "village_farmer", "material": "iron_scrap"},
@@ -132,6 +134,11 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
             lines = Map.copyOf(lines);
         }
 
+        /** What a stage is called within its quest: the last word of its text. */
+        String name() {
+            return text.substring(text.lastIndexOf('.') + 1);
+        }
+
         /** Whether the stage waits for this, with this value in this field. */
         boolean waitsFor(String happened, String field, String value) {
             return event.equals(happened) && value.equals(match.get(field));
@@ -146,6 +153,11 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
     public Quest {
         stages = List.copyOf(stages);
         rewards = List.copyOf(rewards);
+    }
+
+    /** How many stages come before the one of that name, if there is one. */
+    OptionalInt before(String stage) {
+        return IntStream.range(0, stages.size()).filter(i -> stages.get(i).name().equals(stage)).findFirst();
     }
 
     static Quest parse(JsonElement element) {

@@ -1,0 +1,11 @@
+{
+  "trail": "forest_road", "at": 503, "side": 7,
+  "when": {"type": "rpgmod:story", "from": "merchant_road.ride", "until": "merchant_road.merchant"},
+  "people": {
+    "stranger": {
+      "at": [0, 0], "yaw": 90, "skin": "stone_buyer",
+      "does": [{"look": [-6, 6]}, {"wait": 200}],
+      "meets": {"within": 17, "does": [{"look": "player"}, {"wait": 24}, {"go": [9, -3], "speed": 0.13}, {"rustle": [9, -3]}, {"gone": true}]}
+    }
+  }
+}

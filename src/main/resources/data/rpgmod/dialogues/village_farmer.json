@@ -1,5 +1,6 @@
 {
   "text": [
+    {"text": "dialogue.rpgmod.village_farmer.hello.saved", "when": {"type": "rpgmod:story", "from": "village_nights.morning", "until": "merchant_road.ride"}},
     "dialogue.rpgmod.village_farmer.hello.0",
     "dialogue.rpgmod.village_farmer.hello.1"
   ],
@@ -8,10 +9,9 @@
       "label": "dialogue.rpgmod.village_farmer.crops",
       "say": "dialogue.rpgmod.village_farmer.crops.say"
     },
-    {
-      "label": "dialogue.rpgmod.village_farmer.goblins",
-      "say": "dialogue.rpgmod.village_farmer.goblins.say"
-    },
+    {"label": "dialogue.rpgmod.village_farmer.goblins", "say": "dialogue.rpgmod.village_farmer.goblins.say.end", "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}},
+    {"label": "dialogue.rpgmod.village_farmer.goblins", "say": "dialogue.rpgmod.village_farmer.goblins.say.saved", "when": {"type": "rpgmod:all_of", "conditions": [{"type": "rpgmod:story", "from": "merchant_road.ask"}, {"type": "rpgmod:not", "condition": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}}]}},
+    {"label": "dialogue.rpgmod.village_farmer.goblins", "say": "dialogue.rpgmod.village_farmer.goblins.say", "when": {"type": "rpgmod:story", "until": "merchant_road.ask"}},
     {
       "label": "dialogue.rpgmod.village_farmer.fight",
       "say": "dialogue.rpgmod.village_farmer.fight.say"
