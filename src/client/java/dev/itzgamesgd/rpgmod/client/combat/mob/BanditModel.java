@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.client.combat.mob;
 
+import dev.itzgamesgd.rpgmod.client.combat.fight.Stances;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
@@ -22,6 +23,7 @@ public final class BanditModel extends HumanoidModel<BanditRenderState> {
             leftArm.xRot = 0;
             return;
         }
+        if (!state.action.none() && Stances.pose(this, state.action, state.actionTicks, state.ageInTicks)) return;
         if (!state.swinging.isStarted()) return;
         float t = state.swinging.getTimeInMillis(state.ageInTicks) / 50.0F;
         float blow = state.strikeTicks - 1.5F;

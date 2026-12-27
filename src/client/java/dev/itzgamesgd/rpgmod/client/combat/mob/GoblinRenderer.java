@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.client.combat.mob;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.itzgamesgd.rpgmod.client.combat.fight.Impacts;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import net.minecraft.client.Minecraft;
@@ -44,7 +45,15 @@ public final class GoblinRenderer extends MobRenderer<Goblin, GoblinRenderState,
     public void submit(GoblinRenderState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         // The picture is the same one: the armor only takes corners of it that the goblin itself leaves empty.
         model = state.broken ? bare : whole;
+        pose.pushPose();
+        Impacts.apply(state, pose);
         super.submit(state, pose, collector, camera);
+        pose.popPose();
+    }
+
+    @Override
+    protected float getWhiteOverlayProgress(GoblinRenderState state) {
+        return Impacts.flash(state);
     }
 
     @Override
@@ -73,5 +82,7 @@ public final class GoblinRenderer extends MobRenderer<Goblin, GoblinRenderState,
         // Once the hop is over it must not hold back the run.
         if (goblin.hopping.isStarted() && goblin.hopping.getTimeInMillis(state.ageInTicks) > HOP_TICKS * 50) goblin.hopping.stop();
         state.hopping.copyFrom(goblin.hopping);
+        state.action = goblin.action();
+        state.actionTicks = goblin.actionTicks(partialTick) - Impacts.extract(goblin, state);
     }
 }

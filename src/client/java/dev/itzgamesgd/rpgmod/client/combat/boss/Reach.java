@@ -1,6 +1,6 @@
 package dev.itzgamesgd.rpgmod.client.combat.boss;
 
-import dev.itzgamesgd.rpgmod.combat.boss.BossAction;
+import dev.itzgamesgd.rpgmod.combat.fight.Action;
 import java.util.List;
 import net.minecraft.util.Mth;
 
@@ -17,7 +17,7 @@ record Reach(float pitch, float yaw, float chest) {
     }
 
     /** From the right to the left, then back again for every further blow. */
-    static Reach slashing(BossAction action, float t) {
+    static Reach slashing(Action action, float t) {
         List<Integer> strikes = action.strikes();
         Reach from = REST;
         float before = 0;

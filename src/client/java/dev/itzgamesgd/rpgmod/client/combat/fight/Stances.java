@@ -1,0 +1,190 @@
+package dev.itzgamesgd.rpgmod.client.combat.fight;
+
+import dev.itzgamesgd.rpgmod.combat.fight.Action;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.util.Mth;
+
+/** How a person's body goes through the attacks of decision 0082. Each blow is seen when it falls, whatever ticks the data gives it. */
+public final class Stances {
+    /**
+     * A body at one moment, in the angles of the game's model: below 0 an arm is raised ahead.
+     *
+     * @param lean   forward from the hips
+     * @param chest  turned to its right
+     * @param right  how the arm with the weapon is raised, and {@code across} turned to its right
+     * @param left   the same of the other arm
+     * @param stride how far the left leg is ahead
+     * @param sink   how far it goes down on its knees, in pixels
+     */
+    private record Stance(float lean, float chest, float right, float across, float left, float leftAcross, float stride, float sink) {
+        private Stance to(Stance other, float how) {
+            return new Stance(Mth.lerp(how, lean, other.lean), Mth.lerp(how, chest, other.chest), Mth.lerp(how, right, other.right), Mth.lerp(how, across, other.across),
+                    Mth.lerp(how, left, other.left), Mth.lerp(how, leftAcross, other.leftAcross), Mth.lerp(how, stride, other.stride), Mth.lerp(how, sink, other.sink));
+        }
+
+        private Stance plus(float lean, float chest, float arms) {
+            return new Stance(this.lean + lean, this.chest + chest, right + arms, across, left + arms, leftAcross, stride, sink);
+        }
+    }
+
+    private static final Stance REST = new Stance(0, 0, -0.3F, 0, -0.15F, 0, 0, 0);
+    /** Both hands high over the head, and what is in them deep in the ground. */
+    private static final Stance RAISED = new Stance(-0.16F, 0.2F, -3.0F, -0.32F, -3.0F, 0.32F, -0.25F, 0);
+    private static final Stance STUCK = new Stance(0.95F, 0, -0.8F, -0.32F, -0.8F, 0.32F, 0.55F, 2);
+    private static final Stance LANDS = new Stance(0.2F, 0.4F, -0.6F, 0.4F, -0.5F, 0, 0.3F, 2);
+    private static final Stance FAR_BACK = new Stance(-0.2F, 1.0F, -2.5F, 0.8F, -1.35F, 0, -0.4F, 0);
+    private static final Stance FLUNG = new Stance(0.4F, -0.7F, -1.1F, -0.6F, 0.4F, 0, 0.55F, 1);
+    /** The hand held out for what comes back to it. */
+    private static final Stance WAITS = new Stance(0.03F, -0.1F, -1.55F, 0.05F, -0.1F, 0, 0.1F, 0);
+    private static final Stance WOUND = new Stance(0.15F, 1.1F, -1.4F, 0.9F, -1.3F, -0.5F, -0.3F, 1.5F);
+    private static final Stance SPINS = new Stance(0.12F, 0, -1.55F, -0.25F, -1.55F, 0.25F, 0.35F, 1.5F);
+    private static final Stance DIZZY = new Stance(0.4F, 0, -0.1F, 0, 0, 0, 0.1F, 2);
+    private static final Stance DRAWN = new Stance(-0.1F, 1.05F, 0.75F, 0.2F, -1.45F, 0.1F, -0.35F, 1);
+    private static final Stance THRUST = new Stance(0.42F, -0.55F, -1.62F, 0.25F, 0.55F, 0, 0.75F, 2.5F);
+    private static final Stance HIGH = new Stance(-0.08F, 0.55F, -2.75F, 0.5F, -0.7F, -0.2F, -0.2F, 0);
+    private static final Stance TWITCH = new Stance(0.08F, 0.15F, -2.0F, 0.2F, -0.5F, 0, 0.1F, 0);
+    private static final Stance CUT = new Stance(0.3F, -0.8F, -0.65F, -0.8F, 0.35F, 0, 0.6F, 1.5F);
+    private static final Stance HIDES = new Stance(0.35F, 0.9F, -0.7F, 1.0F, -0.9F, -0.6F, 0.35F, 3);
+    private static final Stance LIFTS = new Stance(-0.12F, -0.35F, -0.35F, 0.2F, -2.95F, -0.1F, -0.15F, 0);
+    private static final Stance PRESSES = new Stance(0.55F, 0.25F, -0.2F, 0.3F, -0.85F, 0.15F, 0.45F, 2.5F);
+
+    private record Key(float at, Stance stance) {
+    }
+
+    private Stances() {
+    }
+
+    /** Puts the body where it is after so many ticks. False if this is not one of them. */
+    public static boolean pose(HumanoidModel<?> model, Action action, float t, float age) {
+        List<Integer> strikes = action.strikes();
+        if (strikes.isEmpty()) return false;
+        float first = strikes.getFirst();
+        float last = strikes.getLast();
+        float length = action.length();
+        List<Key> keys = new ArrayList<>();
+        keys.add(new Key(0, REST));
+        float spin = 0;
+        float reels = 0;
+        switch (action.animation()) {
+            case "chop", "heavy" -> {
+                keys.add(new Key(first * 0.55F, RAISED));
+                keys.add(new Key(first - 2, RAISED));
+                keys.add(new Key(first + 1, STUCK));
+                // Then it pulls at it.
+                float pulls = t > first + 14 && t < length - 10 ? 0.07F * Mth.sin(t * 1.5F) : 0;
+                keys.add(new Key(length - 10, STUCK));
+                set(model, at(keys, t, length).plus(-Math.abs(pulls), 0, pulls));
+                return true;
+            }
+            case "throw" -> {
+                if (first > 24) keys.add(new Key(11, LANDS));
+                keys.add(new Key(Math.max(first * 0.4F, first - 9), FAR_BACK));
+                keys.add(new Key(first - 2, FAR_BACK));
+                keys.add(new Key(first + 2, FLUNG));
+                keys.add(new Key(Math.min(first + 10, length - 6), WAITS));
+                keys.add(new Key(length - 5, WAITS));
+            }
+            case "whirl" -> {
+                float begins = first - 12;
+                keys.add(new Key(begins - 2, WOUND));
+                keys.add(new Key(begins + 3, SPINS));
+                keys.add(new Key(last + 2, SPINS));
+                keys.add(new Key(last + 9, DIZZY));
+                keys.add(new Key(length - 9, DIZZY));
+                // Once around for every blow, and a little more before it stands.
+                spin = -Mth.TWO_PI * Mth.clamp((t - begins) / 12, 0, (last - begins) / 12 + 1);
+                reels = Mth.clamp((t - last - 6) / 6, 0, 1) * Mth.clamp((length - t) / 9, 0, 1);
+            }
+            case "flurry" -> {
+                int cuts = strikes.size() - 1;
+                for (int i = 0; i < cuts; i++) {
+                    float cut = strikes.get(i);
+                    keys.add(new Key(cut - 3.5F, i % 2 == 0 ? new Stance(0, 0.6F, -2.0F, 0.85F, -0.5F, 0, -0.2F, 0) : new Stance(0.1F, -0.75F, -1.35F, -1.0F, -0.4F, 0, 0.2F, 0)));
+                    keys.add(new Key(cut + 1.5F, i % 2 == 0 ? new Stance(0.2F, -0.75F, -1.2F, -1.0F, -0.3F, 0, 0.5F, 1) : new Stance(0.2F, 0.6F, -1.5F, 0.85F, -0.3F, 0, 0.5F, 1)));
+                }
+                keys.add(new Key(last - 10, DRAWN));
+                keys.add(new Key(last - 2, DRAWN));
+                keys.add(new Key(last + 1, THRUST));
+                keys.add(new Key(Math.min(last + 16, length - 6), THRUST));
+            }
+            case "feint" -> {
+                keys.add(new Key(10, HIGH));
+                keys.add(new Key(13, TWITCH));
+                keys.add(new Key(18, HIGH));
+                keys.add(new Key(first - 2, HIGH));
+                keys.add(new Key(first + 2, CUT));
+                keys.add(new Key(first + 12, CUT));
+            }
+            case "behind" -> {
+                keys.add(new Key(9, HIDES));
+                keys.add(new Key(first - 2, HIDES));
+                keys.add(new Key(first + 2, CUT));
+                keys.add(new Key(first + 10, CUT));
+            }
+            case "conjure" -> {
+                for (int i = 0; i < strikes.size(); i++) {
+                    float strike = strikes.get(i);
+                    keys.add(new Key(i == 0 ? strike * 0.5F : strike - 6, LIFTS));
+                    keys.add(new Key(strike - 2, LIFTS));
+                    keys.add(new Key(strike + 1, PRESSES));
+                    keys.add(new Key(i + 1 < strikes.size() ? strike + 5 : length - 10, PRESSES));
+                }
+            }
+            default -> {
+                return false;
+            }
+        }
+        set(model, at(keys, t, length));
+        model.root().yRot += spin;
+        if (reels > 0) {
+            model.root().zRot += 0.09F * reels * Mth.sin(age * 0.3F);
+            model.head.zRot += 0.35F * reels * Mth.sin(age * 0.3F + 1);
+            model.head.xRot += 0.35F * reels;
+        }
+        return true;
+    }
+
+    private static Stance at(List<Key> keys, float t, float length) {
+        keys.add(new Key(length, REST));
+        for (int i = 1; i < keys.size(); i++) {
+            Key next = keys.get(i);
+            if (t >= next.at) continue;
+            Key before = keys.get(i - 1);
+            float how = next.at <= before.at ? 1 : Mth.clamp((t - before.at) / (next.at - before.at), 0, 1);
+            // A blow is as fast as it can be from its first moment on.
+            return before.stance.to(next.stance, next.at - before.at <= 5 ? how : how * how * (3 - 2 * how));
+        }
+        return REST;
+    }
+
+    private static void set(HumanoidModel<?> model, Stance stance) {
+        float turn = stance.chest;
+        model.body.yRot = turn;
+        // The arms hang on the chest, but the game's model does not know it.
+        model.rightArm.x = -Mth.cos(turn) * 5;
+        model.rightArm.z = Mth.sin(turn) * 5;
+        model.leftArm.x = Mth.cos(turn) * 5;
+        model.leftArm.z = -Mth.sin(turn) * 5;
+        model.rightArm.xRot = stance.right;
+        model.rightArm.yRot = stance.across + turn * 0.5F;
+        model.rightArm.zRot = 0;
+        model.leftArm.xRot = stance.left;
+        model.leftArm.yRot = stance.leftAcross + turn * 0.5F;
+        model.leftArm.zRot = 0;
+        // From the hips.
+        float height = 12;
+        model.body.xRot = stance.lean;
+        for (ModelPart part : List.of(model.body, model.head, model.rightArm, model.leftArm)) {
+            part.z -= Mth.sin(stance.lean) * height;
+            part.y += (1 - Mth.cos(stance.lean)) * height + stance.sink;
+        }
+        model.leftLeg.xRot -= stance.stride * 0.9F;
+        model.rightLeg.xRot += stance.stride * 0.8F;
+        model.leftLeg.y += stance.sink * 0.8F;
+        model.rightLeg.y += stance.sink * 0.8F;
+        model.leftLeg.z -= stance.sink * 0.3F;
+    }
+}

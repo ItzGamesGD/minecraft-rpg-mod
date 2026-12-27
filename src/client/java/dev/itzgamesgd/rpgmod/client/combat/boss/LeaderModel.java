@@ -1,7 +1,7 @@
 package dev.itzgamesgd.rpgmod.client.combat.boss;
 
 import dev.itzgamesgd.rpgmod.client.combat.mob.MobModelFile;
-import dev.itzgamesgd.rpgmod.combat.boss.BossAction;
+import dev.itzgamesgd.rpgmod.combat.fight.Action;
 import java.util.function.Function;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.EntityModel;
@@ -47,13 +47,14 @@ final class LeaderModel extends EntityModel<BossRenderState> {
         body.xRot += 0.03F * breath;
         head.xRot -= 0.03F * breath;
         run.applyWalk(state.walkAnimationPos, state.walkAnimationSpeed, 1.1F, 2.2F);
-        BossAction action = state.action;
+        Action action = state.action;
         float t = state.actionTicks;
         if (action.none() || t < 0) return;
         switch (action.animation()) {
             case "smash" -> smash(action, t);
-            case BossAction.ROAR -> roar(Mth.sin(Mth.clamp(t / action.length(), 0, 1) * Mth.PI), state.ageInTicks);
-            case BossAction.GROGGY -> kneel(Mth.clamp(Math.min(t, action.length() - t) / 5, 0, 1), state.ageInTicks);
+            case "charge" -> charge(action, t);
+            case Action.ROAR -> roar(Mth.sin(Mth.clamp(t / action.length(), 0, 1) * Mth.PI), state.ageInTicks);
+            case Action.GROGGY -> kneel(Mth.clamp(Math.min(t, action.length() - t) / 5, 0, 1), state.ageInTicks);
             default -> slash(Reach.slashing(action, t));
         }
     }
@@ -71,7 +72,7 @@ final class LeaderModel extends EntityModel<BossRenderState> {
     }
 
     /** Both hands high over the head, held there, then down onto the ground. */
-    private void smash(BossAction action, float t) {
+    private void smash(Action action, float t) {
         float blow = action.strikes().getFirst() - 2F;
         float up = Reach.ease(t / blow * 1.5F);
         float down = Mth.clamp((t - blow) / 3, 0, 1);
@@ -85,6 +86,29 @@ final class LeaderModel extends EntityModel<BossRenderState> {
         rightArm.zRot = 0;
         leftArm.zRot = 0;
         point();
+    }
+
+    /** It hops back, scrapes the ground with one foot, runs with its head down and stumbles once it is through. */
+    private void charge(Action action, float t) {
+        float start = action.strikes().getFirst();
+        float down = Reach.ease((t - 11) / 8);
+        float runs = Reach.ease((t - start + 2) / 3);
+        float over = Reach.ease((t - action.ends()) / 4);
+        float up = Reach.ease((t - action.length() + 14) / 12);
+        float scrapes = t > 15 && t < start - 2 ? 1 : 0;
+        float scrape = Math.max(0, Mth.sin((t - 15) * 0.62F)) * scrapes;
+        float bend = (0.45F * down + 0.35F * runs + 0.35F * over) * (1 - up);
+        body.xRot += bend;
+        body.zRot += 0.16F * over * (1 - up) * Mth.sin(t * 0.7F);
+        head.xRot -= 0.35F * down * (1 - over);
+        head.xRot += 0.5F * over * (1 - up);
+        trunk.y += 1.6F * down * (1 - up);
+        rightArm.xRot = Mth.lerp(down * (1 - up), rightArm.xRot, 0.9F - 1.3F * over);
+        leftArm.xRot = Mth.lerp(down * (1 - up), leftArm.xRot, 0.9F - 1.5F * over);
+        rightArm.zRot += 0.35F * down * (1 - up);
+        leftArm.zRot -= 0.35F * down * (1 - up);
+        rightThigh.xRot += scrape * 0.9F - 0.35F * scrapes;
+        rightShin.xRot += scrape * 0.5F;
     }
 
     /** At rest the sword points ahead of the hanging hand; for a blow it goes on where the arm ends. */

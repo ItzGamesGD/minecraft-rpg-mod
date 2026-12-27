@@ -6,8 +6,10 @@
     "AbstractContainerScreenMixin",
     "BarrierCollisionMixin",
     "BossHealthOverlayAccessor",
+    "CameraShakeMixin",
     "InventoryScreenMixin",
-    "RecipeToastMixin"
+    "RecipeToastMixin",
+    "SwingStopMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -49,6 +49,7 @@ public final class MoveGameTests {
     private static Goblin goblin(GameTestHelper ctx, Goblin.Kind kind, ServerPlayer target) {
         Goblin goblin = ctx.spawn(Goblins.type(kind), new BlockPos(3, 2, 3));
         goblin.setPersistenceRequired();
+        goblin.keepPlain();
         goblin.setTarget(target);
         return goblin;
     }

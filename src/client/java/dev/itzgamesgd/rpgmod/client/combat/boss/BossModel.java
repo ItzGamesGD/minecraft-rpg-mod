@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.client.combat.boss;
 
-import dev.itzgamesgd.rpgmod.combat.boss.BossAction;
+import dev.itzgamesgd.rpgmod.client.combat.fight.Stances;
+import dev.itzgamesgd.rpgmod.combat.fight.Action;
 import java.util.List;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -15,14 +16,16 @@ public final class BossModel extends HumanoidModel<BossRenderState> {
     @Override
     public void setupAnim(BossRenderState state) {
         super.setupAnim(state);
-        BossAction action = state.action;
+        Action action = state.action;
         float t = state.actionTicks;
         if (action.none() || t < 0) return;
         switch (action.animation()) {
             case "smash" -> smash(action, t);
-            case BossAction.ROAR -> roar(Mth.sin(Mth.clamp(t / action.length(), 0, 1) * Mth.PI), state.ageInTicks);
-            case BossAction.GROGGY -> kneel(Math.min(1, Math.min(t, action.length() - t) / 5), state.ageInTicks);
-            default -> slash(Reach.slashing(action, t));
+            case Action.ROAR -> roar(Mth.sin(Mth.clamp(t / action.length(), 0, 1) * Mth.PI), state.ageInTicks);
+            case Action.GROGGY -> kneel(Math.min(1, Math.min(t, action.length() - t) / 5), state.ageInTicks);
+            default -> {
+                if (!Stances.pose(this, action, t, state.ageInTicks)) slash(Reach.slashing(action, t));
+            }
         }
     }
 
@@ -36,7 +39,7 @@ public final class BossModel extends HumanoidModel<BossRenderState> {
     }
 
     /** Both hands high over the head, held there, then down onto the ground. */
-    private void smash(BossAction action, float t) {
+    private void smash(Action action, float t) {
         float blow = action.strikes().getFirst() - 2F;
         float up = Reach.ease(t / blow * 1.5F);
         float down = Mth.clamp((t - blow) / 3, 0, 1);

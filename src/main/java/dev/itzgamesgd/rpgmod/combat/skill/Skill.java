@@ -20,7 +20,8 @@ import net.minecraft.resources.Identifier;
  *     { "type": "dash", "ticks": 6, "distance": 6 },
  *     { "type": "strike", "at": 1, "ticks": 6, "reach": 2, "angle": 200, "damage": 1.5, "knockback": 0.3,
  *       "marks": [ { "type": "burn", "damage": 0.2, "seconds": 3 } ] },   // {@link SkillMark}; may be left out
- *     { "type": "look", "at": 6, "particle": "minecraft:sweep_attack", "reach": 1.5, "angle": 90, "count": 3 },
+ *     { "type": "cut", "at": 6, "reach": 2.5, "angle": 200, "tilt": 20, "color": "#FFDC82" },     // a crescent of light
+ *     { "type": "look", "at": 6, "particle": "minecraft:crit", "reach": 1.5, "angle": 90, "count": 3 },
  *     { "type": "sound", "sound": "minecraft:entity.player.attack.sweep", "volume": 1, "pitch": 0.9 }
  *   ]
  * }

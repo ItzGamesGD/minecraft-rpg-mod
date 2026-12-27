@@ -85,6 +85,7 @@ public final class GoblinViewClientTest implements FabricClientGameTest {
                 Goblin goblin = Goblins.type(Goblin.Kind.OLIVEEAR).spawn(s.overworld(), column.atY(y), EntitySpawnReason.COMMAND);
                 // Rooted, so that the player ends up within its reach.
                 goblin.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+                goblin.keepPlain();
                 goblin.setTarget(RpgWorldView.player(s));
             });
             boolean swinging = false;

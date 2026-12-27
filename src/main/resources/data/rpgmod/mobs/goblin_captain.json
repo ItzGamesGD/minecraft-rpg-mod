@@ -1,5 +1,12 @@
 {
   "strike_ticks": 15,
   "swing_ticks": 34,
-  "reach": 2.9
+  "reach": 2.9,
+  "habits": [
+    {
+      "range": 14, "again": 260, "rallies": 12,
+      "animation": "rally", "strikes": [44], "length": 60,
+      "shape": "around", "reach": 12, "damage": 0, "parryable": true
+    }
+  ]
 }

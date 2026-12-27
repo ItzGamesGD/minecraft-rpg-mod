@@ -8,11 +8,15 @@ import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
+import java.util.ArrayList;
+import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
@@ -44,6 +48,7 @@ public final class GoblinGameTests {
         floor(ctx);
         var cow = ctx.spawnWithNoFreeWill(EntityTypes.COW, 1, 2, 4);
         Goblin goblin = ctx.spawn(Goblins.type(Goblin.Kind.OLIVEEAR), new BlockPos(1, 2, 1));
+        goblin.keepPlain();
         goblin.setTarget(cow);
         int[] steppedAt = {-1};
         ctx.onEachTick(() -> {
@@ -110,5 +115,194 @@ public final class GoblinGameTests {
         ctx.assertTrue(Materials.exists("iron_scrap"), "goblins pay in iron scrap");
         ctx.getLevel().getServer().getPlayerList().remove(player);
         ctx.succeed();
+    }
+
+    // ---- what only one kind does (decision 0082)
+
+    /** One of a kind and a cow as far away as it says, both back in their places until it does what only it does. */
+    private static void habit(GameTestHelper ctx, Goblin.Kind kind, double distance, boolean rooted, java.util.function.BiConsumer<Goblin, LivingEntity> atItsEnd) {
+        floor(ctx);
+        var cow = ctx.spawnWithNoFreeWill(EntityTypes.COW, 3, 2, 6);
+        Goblin goblin = ctx.spawn(Goblins.type(kind), new BlockPos(3, 2, 1));
+        goblin.setPersistenceRequired();
+        if (rooted) goblin.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        cow.getAttribute(Attributes.MAX_HEALTH).setBaseValue(40);
+        Vec3 there = cow.position();
+        boolean[] seen = {false, false};
+        ctx.onEachTick(() -> {
+            if (seen[1]) return;
+            if (goblin.doing().isEmpty()) {
+                if (seen[0]) {
+                    seen[1] = true;
+                    atItsEnd.accept(goblin, cow);
+                    return;
+                }
+                cow.setHealth(40);
+                cow.snapTo(there);
+                goblin.snapTo(there.x, there.y, there.z - distance, 0, 0);
+                goblin.setTarget(cow);
+            } else seen[0] = true;
+        });
+    }
+
+    private static void hurts(GameTestHelper ctx, Goblin.Kind kind, double distance, boolean rooted, double times) {
+        habit(ctx, kind, distance, rooted, (goblin, cow) -> {
+            double damage = goblin.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) * times;
+            ctx.assertTrue(Math.abs(40 - cow.getHealth() - damage) < 0.01, kind.id() + " should hurt for " + damage + ", did " + (40 - cow.getHealth()));
+            goblin.discard();
+            ctx.succeed();
+        });
+    }
+
+    @GameTest(maxTicks = 300)
+    public void theMossearLeapsAtWhoeverIsAFewStepsAway(GameTestHelper ctx) {
+        hurts(ctx, Goblin.Kind.MOSSEAR, 4, false, 1.1);
+    }
+
+    @GameTest(maxTicks = 300)
+    public void theOliveearStrikesTwice(GameTestHelper ctx) {
+        hurts(ctx, Goblin.Kind.OLIVEEAR, 1.8, false, 1.4);
+    }
+
+    @GameTest(maxTicks = 300)
+    public void theCoinpouchHopsBackAndStrikesFarther(GameTestHelper ctx) {
+        habit(ctx, Goblin.Kind.COINPOUCH, 1.8, false, (goblin, cow) -> {
+            ctx.assertTrue(goblin.distanceTo(cow) > 3, "it has hopped back, it is " + goblin.distanceTo(cow) + " away");
+            ctx.assertTrue(cow.getHealth() < 40, "and reaches them from there");
+            goblin.discard();
+            ctx.succeed();
+        });
+    }
+
+    @GameTest(maxTicks = 400)
+    public void theBanditThrowsAKnife(GameTestHelper ctx) {
+        hurts(ctx, Goblin.Kind.BANDIT, 5, true, 1);
+    }
+
+    @GameTest(maxTicks = 400)
+    public void everyThirdBlowOfTheDeputyIsHeavy(GameTestHelper ctx) {
+        floor(ctx);
+        var cow = ctx.spawnWithNoFreeWill(EntityTypes.COW, 3, 2, 4);
+        Goblin deputy = ctx.spawn(Goblins.type(Goblin.Kind.BANDIT_DEPUTY), new BlockPos(3, 2, 2));
+        Vec3 there = cow.position();
+        StringBuilder all = new StringBuilder();
+        boolean[] was = {false, false};
+        ctx.onEachTick(() -> {
+            cow.setHealth(cow.getMaxHealth());
+            cow.snapTo(there);
+            deputy.setTarget(cow);
+            if (deputy.windingUp() && !was[0]) all.append('a');
+            if (deputy.doing().isPresent() && !was[1]) {
+                all.append('H');
+                ctx.assertFalse(deputy.doing().get().next().orElseThrow().parryable(), "nobody turns the heavy one aside");
+            }
+            was[0] = deputy.windingUp();
+            was[1] = deputy.doing().isPresent();
+            if (all.length() < 6) return;
+            ctx.assertTrue(all.toString().equals("aaHaaH"), "two usual ones and a heavy one, not " + all);
+            deputy.discard();
+            ctx.succeed();
+        });
+    }
+
+    /** It takes a moment, and whoever strikes it meanwhile stops it. */
+    @GameTest(maxTicks = 800)
+    public void theCaptainCallsTheOthersUnlessItIsStruck(GameTestHelper ctx) {
+        floor(ctx);
+        ServerPlayer player = SurvivalPlayer.join(ctx);
+        PlayerProfiles.of(ctx.getLevel().getServer()).reset(player.getUUID());
+        BlockPos at = ctx.absolutePos(new BlockPos(7, 2, 7));
+        player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        player.setPermanentlyInvulnerable(true);
+        var cow = ctx.spawnWithNoFreeWill(EntityTypes.COW, 1, 2, 6);
+        Goblin captain = ctx.spawn(Goblins.type(Goblin.Kind.CAPTAIN), new BlockPos(5, 2, 1));
+        captain.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        Goblin other = ctx.spawnWithNoFreeWill(Goblins.type(Goblin.Kind.MOSSEAR), 2, 2, 1);
+        other.setHealth(4);
+        int[] calls = {0};
+        boolean[] was = {false};
+        ctx.onEachTick(() -> {
+            captain.setTarget(cow);
+            boolean now = captain.doing().isPresent();
+            if (now && !was[0]) calls[0]++;
+            was[0] = now;
+            if (calls[0] == 1 && now && captain.doing().get().into() == 20) {
+                captain.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(player), 1);
+                ctx.assertTrue(captain.staggered() && captain.doing().isEmpty(), "whoever strikes it stops it");
+            }
+            if (calls[0] == 1) ctx.assertTrue(other.getHealth() == 4 && other.getActiveEffects().isEmpty(), "and nobody has heard it");
+            if (calls[0] < 2 || now) return;
+            ctx.assertTrue(other.getHealth() > 8 && !other.getActiveEffects().isEmpty(), "the second time it gets through: " + other.getHealth() + ", " + other.getActiveEffects());
+            ctx.getLevel().getServer().getPlayerList().remove(player);
+            captain.discard();
+            ctx.succeed();
+        });
+    }
+
+    @GameTest(maxTicks = 100)
+    public void theStoneInItBurstsOnceItHasFallen(GameTestHelper ctx) {
+        floor(ctx);
+        List<ServerPlayer> players = new ArrayList<>();
+        for (int z : new int[] {3, 7}) {
+            ServerPlayer player = SurvivalPlayer.join(ctx);
+            PlayerProfiles.of(ctx.getLevel().getServer()).reset(player.getUUID());
+            BlockPos at = ctx.absolutePos(new BlockPos(2, 2, z));
+            player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            player.setHealth(20);
+            players.add(player);
+        }
+        Goblin goblin = ctx.spawnWithNoFreeWill(Goblins.type(Goblin.Kind.STONETOUCHED), 2, 2, 2);
+        goblin.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(players.getFirst()), 1000);
+        ctx.runAfterDelay(12, () -> ctx.assertTrue(players.getFirst().getHealth() == 20, "there is time to leave"));
+        ctx.runAfterDelay(24, () -> {
+            ctx.assertTrue(Math.abs(20 - players.getFirst().getHealth() - 4) < 0.01, "whoever stays is hurt for 4, was for " + (20 - players.getFirst().getHealth()));
+            ctx.assertTrue(players.getLast().getHealth() == 20, "whoever is a few steps away is not");
+            players.forEach(player -> ctx.getLevel().getServer().getPlayerList().remove(player));
+            ctx.succeed();
+        });
+    }
+
+    @GameTest(maxTicks = 500)
+    public void withoutItsArmorTheStonecladLeaps(GameTestHelper ctx) {
+        floor(ctx);
+        ServerPlayer player = SurvivalPlayer.join(ctx);
+        PlayerProfiles.of(ctx.getLevel().getServer()).reset(player.getUUID());
+        GearModule.smithing().set(player, new WeaponState(1, 0, false));
+        BlockPos at = ctx.absolutePos(new BlockPos(7, 2, 1));
+        player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        player.setPermanentlyInvulnerable(true);
+        Goblin goblin = ctx.spawn(Goblins.type(Goblin.Kind.STONECLAD), new BlockPos(2, 2, 1));
+        var cow = ctx.spawnWithNoFreeWill(EntityTypes.COW, 2, 2, 6);
+        cow.getAttribute(Attributes.MAX_HEALTH).setBaseValue(40);
+        cow.setHealth(40);
+        Vec3 there = cow.position();
+        Vec3 from = goblin.position();
+        boolean[] leapt = {false};
+        double[] high = {0};
+        ctx.onEachTick(() -> {
+            goblin.setTarget(cow);
+            if (goblin.doing().isEmpty() && !leapt[0]) {
+                cow.snapTo(there);
+                goblin.snapTo(from);
+                if (goblin.tickCount < 40) return;
+                if (!goblin.broken()) {
+                    goblin.damageCooldownTime = 0;
+                    goblin.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(player), goblin.getMaxHealth() * 0.7F);
+                    ctx.assertTrue(goblin.broken(), "its armor should burst");
+                    cow.setHealth(40);
+                }
+                return;
+            }
+            ctx.assertTrue(goblin.broken(), "not before its armor is gone");
+            leapt[0] = true;
+            high[0] = Math.max(high[0], goblin.getY() - from.y);
+            if (goblin.doing().isPresent()) return;
+            ctx.assertTrue(high[0] > 1.5, "it leaps, " + high[0] + " blocks high");
+            ctx.assertTrue(goblin.distanceTo(cow) < 3, "and comes down beside them, " + goblin.distanceTo(cow) + " away");
+            ctx.assertTrue(40 - cow.getHealth() > 7, "which hurts, for " + (40 - cow.getHealth()));
+            ctx.getLevel().getServer().getPlayerList().remove(player);
+            goblin.discard();
+            ctx.succeed();
+        });
     }
 }

@@ -1,5 +1,6 @@
 {
   "strike_ticks": 11,
   "swing_ticks": 26,
-  "reach": 2.0
+  "reach": 2.0,
+  "bursts": { "after": 18, "reach": 2.4, "damage": 0.8 }
 }

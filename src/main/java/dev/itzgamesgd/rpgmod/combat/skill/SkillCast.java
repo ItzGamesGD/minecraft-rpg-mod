@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.combat.skill;
 
 import dev.itzgamesgd.rpgmod.combat.dummy.TrainingDummy;
+import dev.itzgamesgd.rpgmod.combat.fight.FightLooks;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import java.util.Collection;
 import java.util.Comparator;
@@ -97,6 +98,7 @@ final class SkillCast {
                 case SkillPart.Strike strike -> strike(player, strike, i);
                 case SkillPart.Wave wave -> fly(player, wave, i);
                 case SkillPart.Look look -> look(player, look);
+                case SkillPart.Cut cut -> FightLooks.cut(player, 0.5, cut.area().reach(), cut.area().angle(), cut.tilt(), 0, cut.color());
                 case SkillPart.Sound sound -> sound.event().ifPresent(event -> player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                         event, SoundSource.PLAYERS, (float) sound.volume(), (float) sound.pitch()));
             }
@@ -179,13 +181,13 @@ final class SkillCast {
         Vec3 side = new Vec3(-flight.way().z, 0, flight.way().x).normalize();
         Vec3 tip = end;
         SkillPart.simple(wave.particle()).ifPresent(particle -> {
-            // A crescent, its middle ahead.
-            for (double off = -1; off <= 1; off += 0.125) {
+            // What it leaves behind, its middle ahead.
+            for (double off = -1; off <= 1; off += 0.25) {
                 Vec3 spark = tip.add(side.scale(off * half)).subtract(flight.way().scale(0.9 * off * off));
                 level.sendParticles(particle, spark.x, spark.y, spark.z, 1, 0.03, 0.03, 0.03, 0);
             }
-            level.sendParticles(ParticleTypes.SWEEP_ATTACK, tip.x, tip.y, tip.z, 1, 0, 0, 0, 0);
         });
+        FightLooks.wave(player, tip, step, wave.width(), wave.color());
         if (stopped) flights.remove(part);
         else flights.put(part, new Flight(end, flight.way(), flight.low()));
     }

@@ -55,7 +55,7 @@ final class HuntMeasure {
 
     /** @param x and below: the nearest goblin; {@code near} is how many stand within four blocks */
     private record Eyes(double myX, double myY, double myZ, float health, float most, float charge, boolean target, double x, double y, double z, double distance,
-                        boolean winding, int strike, int near, boolean dash, boolean area, long time) {
+                        boolean winding, int strike, Danger danger, int near, boolean dash, boolean area, long time) {
     }
 
     private final ClientGameTestContext context;
@@ -289,12 +289,13 @@ final class HuntMeasure {
             }
             face(now);
             walk(now.distance > 2.4);
-            if (!now.winding) windingFrom = -1;
+            if (!now.winding && now.danger.until() == Danger.NEVER) windingFrom = -1;
             else if (windingFrom < 0) {
                 windingFrom = now.time;
                 answers = luck.nextInt(100) < skill;
             }
-            if (now.winding && answers && now.distance < 3.5 && now.time - windingFrom >= now.strike - 5) context.getInput().pressKey(InputConstants.KEY_R);
+            if (answers && now.danger.until() <= 4) context.getInput().pressKey(now.danger.red() ? InputConstants.KEY_LALT : InputConstants.KEY_R);
+            else if (now.winding && answers && now.distance < 3.5 && now.time - windingFrom >= now.strike - 5) context.getInput().pressKey(InputConstants.KEY_R);
             else if (now.area && now.near >= 2) context.getInput().pressKey(InputConstants.KEY_X);
             else if (now.dash && now.distance < 6) context.getInput().pressKey(InputConstants.KEY_Z);
             else if (now.distance < 2.9 && now.charge >= 1) context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
@@ -317,9 +318,10 @@ final class HuntMeasure {
             long time = player.level().getGameTime();
             int near = (int) goblins.stream().filter(e -> e.distanceTo(player) < 3).count();
             return nearest == null
-                    ? new Eyes(player.getX(), player.getY(), player.getZ(), player.getHealth(), player.getMaxHealth(), 0, false, 0, 0, 0, 99, false, 0, 0, false, false, time)
+                    ? new Eyes(player.getX(), player.getY(), player.getZ(), player.getHealth(), player.getMaxHealth(), 0, false, 0, 0, 0, 99, false, 0, Danger.NONE, 0, false, false, time)
                     : new Eyes(player.getX(), player.getY(), player.getZ(), player.getHealth(), player.getMaxHealth(), player.getAttackStrengthScale(0), true, nearest.getX(),
-                            nearest.getY() + nearest.getBbHeight() * 0.6, nearest.getZ(), nearest.distanceTo(player), nearest.windingUp(), nearest.strikeTicks(), near, ready(player, 0), ready(player, 1), time);
+                            nearest.getY() + nearest.getBbHeight() * 0.6, nearest.getZ(), nearest.distanceTo(player), nearest.windingUp(), nearest.strikeTicks(),
+                            nearest.doing().map(doing -> Danger.of(doing, nearest, player)).orElse(Danger.NONE), near, ready(player, 0), ready(player, 1), time);
         });
     }
 

@@ -1,16 +1,29 @@
 package dev.itzgamesgd.rpgmod.combat.mob;
 
 import dev.itzgamesgd.rpgmod.combat.boss.Bosses;
+import dev.itzgamesgd.rpgmod.combat.fight.Action;
+import dev.itzgamesgd.rpgmod.combat.fight.Attacking;
+import dev.itzgamesgd.rpgmod.combat.fight.Blow;
+import dev.itzgamesgd.rpgmod.combat.fight.Fighter;
+import dev.itzgamesgd.rpgmod.combat.fight.GroundMark;
 import dev.itzgamesgd.rpgmod.combat.moves.CombatMoves;
 import dev.itzgamesgd.rpgmod.combat.moves.MoveCues;
+import dev.itzgamesgd.rpgmod.combat.moves.MoveLessons;
 import dev.itzgamesgd.rpgmod.combat.moves.Staggers;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
@@ -22,6 +35,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -51,7 +66,7 @@ import net.minecraft.world.phys.Vec3;
  * moment the animation does, so stepping back in time avoids it. The kinds differ in numbers and looks; how each
  * strikes is its {@link AttackPattern}. A dodged or parried blow can stagger it (decision 0034).
  */
-public final class Goblin extends Monster implements Staggers {
+public final class Goblin extends Monster implements Staggers, Fighter {
     public enum Kind {
         MOSSEAR("mossear_goblin", 14, 2.5, 0.27, 1.45F),
         OLIVEEAR("oliveear_goblin", 18, 4, 0.27, 1.5F),
@@ -114,6 +129,8 @@ public final class Goblin extends Monster implements Staggers {
     private static final EntityDataAccessor<Boolean> STAGGERED = SynchedEntityData.defineId(Goblin.class, EntityDataSerializers.BOOLEAN);
     /** Whether its armor lies in pieces. */
     private static final EntityDataAccessor<Boolean> BROKEN = SynchedEntityData.defineId(Goblin.class, EntityDataSerializers.BOOLEAN);
+    /** What it does now and then, as {@link Action} has it, while it does. */
+    private static final EntityDataAccessor<String> HABIT = SynchedEntityData.defineId(Goblin.class, EntityDataSerializers.STRING);
     private static final byte SWING_EVENT = 70;
     private static final byte SPOTTED_EVENT = 71;
     private static final byte STAGGER_EVENT = 72;
@@ -124,6 +141,11 @@ public final class Goblin extends Monster implements Staggers {
     private static final double PUSH = 0.55;
     /** How long it is open once its armor has burst. */
     private static final int SHATTERED_TICKS = 60;
+    /** How long one is open that was struck while it called the others. */
+    private static final int INTERRUPTED_TICKS = 40;
+    /** How long those it has called are faster, and the share of their health that comes back. */
+    private static final int RALLIED_TICKS = 160;
+    private static final float RALLIED_HEALTH = 0.35F;
     /** How far from its pack's spot (decision 0035) it goes after someone, in blocks. */
     public static final int CHASE = 40;
 
@@ -143,6 +165,16 @@ public final class Goblin extends Monster implements Staggers {
     private double damageTaken = 1;
     /** How long it has been fighting, for one whose blows become heavier (see {@link AttackPattern.Armor}). */
     private int fought;
+    /** What it does instead of its usual blow right now, or null. */
+    private AttackPattern.Habit habit;
+    private Attacking doing;
+    /** When it may do each of them again, and how often it has struck since. */
+    private final Map<Integer, Integer> readyAt = new HashMap<>();
+    private int strikes;
+    private boolean plain;
+    /** Client only: since when it does so, in its own ticks. */
+    private int doingSince;
+    private Action action = Action.NONE;
 
     Goblin(EntityType<? extends Goblin> type, Level level, Kind kind) {
         super(type, level);
@@ -175,6 +207,32 @@ public final class Goblin extends Monster implements Staggers {
         builder.define(STRIKE, AttackPattern.FALLBACK.strike());
         builder.define(STAGGERED, false);
         builder.define(BROKEN, false);
+        builder.define(HABIT, "");
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> changed) {
+        super.onSyncedDataUpdated(changed);
+        if (!HABIT.equals(changed) || !level().isClientSide()) return;
+        action = Action.decode(entityData.get(HABIT));
+        doingSince = tickCount;
+        if (!action.none()) swinging.stop();
+    }
+
+    /** What it does instead of its usual blow, if it does. */
+    @Override
+    public Action action() {
+        return level().isClientSide() ? action : Action.decode(entityData.get(HABIT));
+    }
+
+    /** Client only: how many ticks it has been doing that. */
+    public float actionTicks(float partialTick) {
+        return tickCount - doingSince + partialTick;
+    }
+
+    /** It keeps to its usual blow: where that one is to be learned. */
+    public void keepPlain() {
+        plain = true;
     }
 
     private AttackPattern pattern() {
@@ -215,6 +273,7 @@ public final class Goblin extends Monster implements Staggers {
         this.damageTaken = Math.max(this.damageTaken, damageTaken);
         entityData.set(STAGGERED, true);
         swung = 0;
+        dropHabit();
         hopLeft = 0;
         getNavigation().stop();
         level().broadcastEntityEvent(this, STAGGER_EVENT);
@@ -292,6 +351,10 @@ public final class Goblin extends Monster implements Staggers {
             return false;
         }
         boolean hurt = super.hurtServer(level, source, staggerLeft > 0 ? (float) (amount * damageTaken) : amount);
+        if (hurt && isAlive() && calling() && source.getEntity() instanceof ServerPlayer) {
+            stagger(Cause.COUNTER, INTERRUPTED_TICKS, 1);
+            MoveCues.BROKEN.play(this, 0.8);
+        }
         if (hurt && !broken() && pattern().armor().filter(armor -> getHealth() <= getMaxHealth() * armor.breaksAt()).isPresent()) shatter(level);
         return hurt;
     }
@@ -323,18 +386,124 @@ public final class Goblin extends Monster implements Staggers {
         player.connection.send(new ClientboundSetEntityMotionPacket(player));
     }
 
-    /** Its blow, as {@link #doHurtTarget} has it or, once it is heavy, as nothing but a dodge avoids it. */
+    /** Its usual blow, as {@link #doHurtTarget} has it or, once it is heavy, as nothing but a dodge avoids it. */
     private void strike(ServerLevel level, LivingEntity target) {
         if (!heavy()) {
             doHurtTarget(level, target);
             return;
         }
         double seconds = fought / 20.0 - pattern().armor().orElseThrow().heavyAfter();
-        DamageSource source = new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(Bosses.HEAVY_BLOW), this);
-        float damage = (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * (1 + seconds / 20));
-        if (target.hurtServer(level, source, damage)) {
-            target.knockback(getAttributeValue(Attributes.ATTACK_KNOCKBACK) * 0.5, getX() - target.getX(), getZ() - target.getZ(), source, damage);
+        strike(level, target, 1 + seconds / 20, false);
+    }
+
+    /** @param damage times its own */
+    private boolean strike(ServerLevel level, LivingEntity target, double damage, boolean parryable) {
+        DamageSource source = parryable ? damageSources().mobAttack(this)
+                : new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(Bosses.HEAVY_BLOW), this);
+        float amount = (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * damage);
+        if (!target.hurtServer(level, source, amount)) return false;
+        target.knockback(getAttributeValue(Attributes.ATTACK_KNOCKBACK) * 0.5, getX() - target.getX(), getZ() - target.getZ(), source, amount);
+        return true;
+    }
+
+    // ---- what only its kind does (decision 0082)
+
+    /** Whether it is calling the others together and has not finished yet. */
+    private boolean calling() {
+        return habit != null && habit.rallies() > 0 && doing.into() < habit.attack().strikes().getFirst();
+    }
+
+    private void dropHabit() {
+        if (doing != null) doing.stop();
+        doing = null;
+        habit = null;
+        entityData.set(HABIT, "");
+    }
+
+    /** Begins one of its habits, if there is one for how far away they are. */
+    private boolean beginHabit(LivingEntity target) {
+        if (plain || !onGround() || !getSensing().hasLineOfSight(target)) return false;
+        if (target instanceof ServerPlayer player && !PlayerProfiles.of(player.level().getServer()).get(player.getUUID()).unlocks().contains(MoveLessons.MOVES)) return false;
+        List<AttackPattern.Habit> all = pattern().habits();
+        double far = Math.hypot(target.getX() - getX(), target.getZ() - getZ());
+        for (int i = 0; i < all.size(); i++) {
+            AttackPattern.Habit next = all.get(i);
+            // Not all of a pack at once, and not as soon as they see somebody.
+            boolean ready = next.every() > 0 ? strikes % next.every() == next.every() - 1 : tickCount >= readyAt.computeIfAbsent(i, n -> tickCount + 10 + random.nextInt(next.again()));
+            if (!ready || far < next.from() || far > next.range() || next.broken() != broken() || next.rallies() > 0 && companions(next.rallies()).isEmpty()) continue;
+            readyAt.put(i, tickCount + next.again() * 3 / 4 + random.nextInt(next.again() / 2 + 1));
+            strikes++;
+            habit = next;
+            entityData.set(HABIT, next.attack().action().encode());
+            ItemStack thrown = next.thrown().map(id -> new ItemStack(BuiltInRegistries.ITEM.getValue(id))).orElseGet(this::getMainHandItem);
+            doing = new Attacking(this, next.attack(), new Attacking.Style(kind.goblin() ? 0xD8F0A0 : 0xFFE0B8, thrown, 0.6F, this::mayGo), target, new Attacking.Strikes() {
+                @Override
+                public boolean strike(Blow blow, LivingEntity who) {
+                    return canAttack(who) && Goblin.this.strike((ServerLevel) level(), who, blow.damage(), blow.parryable() && !heavy());
+                }
+            });
+            return true;
         }
+        return false;
+    }
+
+    /** One tick of its habit. */
+    private void goOn(LivingEntity target) {
+        List<LivingEntity> all = new ArrayList<>(List.of(target));
+        for (Player player : level().players()) if (player != target && player.distanceTo(this) < 16 && canAttack(player)) all.add(player);
+        Attacking now = doing;
+        AttackPattern.Habit which = habit;
+        boolean on = now.tick(target, all);
+        if (doing != now) return;
+        if (which.rallies() > 0 && now.into() == which.attack().strikes().getFirst()) rally(which.rallies());
+        if (!on) dropHabit();
+    }
+
+    private List<Goblin> companions(double around) {
+        return level().getEntitiesOfClass(Goblin.class, getBoundingBox().inflate(around), other -> other != this && other.isAlive() && other.kind.goblin() == kind.goblin());
+    }
+
+    private void rally(double around) {
+        for (Goblin other : companions(around)) {
+            other.addEffect(new MobEffectInstance(MobEffects.SPEED, RALLIED_TICKS, 1));
+            other.heal(other.getMaxHealth() * RALLIED_HEALTH);
+            MoveCues.RALLIED.play(other, 0.9);
+            if (other.getTarget() == null && getTarget() != null) other.setTarget(getTarget());
+        }
+    }
+
+    /** Whether a leap may carry it there: not into a place it keeps out of, and not down a cliff. */
+    private boolean mayGo(Vec3 there) {
+        if (level() instanceof ServerLevel level && keptOut(level, there.x, there.z)) return false;
+        BlockPos.MutableBlockPos pos = BlockPos.containing(there).above().mutable();
+        for (int i = 0; i < 7; i++, pos.move(0, -1, 0)) if (!level().getBlockState(pos).getCollisionShape(level(), pos).isEmpty()) return true;
+        return false;
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (level().isClientSide() || !isDeadOrDying()) return;
+        dropHabit();
+        if (source.getEntity() instanceof ServerPlayer) pattern().bursts().ifPresent(burst -> {
+            new GroundMark(-1, false, position(), 0, (float) burst.reach(), 0, burst.after(), 0).show((ServerLevel) level());
+            level().playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, getSoundSource(), 1.4F, 0.8F);
+        });
+    }
+
+    @Override
+    protected void tickDeath() {
+        super.tickDeath();
+        if (!(level() instanceof ServerLevel level) || !(getKillCredit() instanceof ServerPlayer)) return;
+        pattern().bursts().filter(burst -> deathTime == burst.after()).ifPresent(burst -> {
+            Attacking.stones(level, position(), burst.reach());
+            for (ServerPlayer player : level.players()) {
+                Vec3 off = player.position().subtract(position());
+                if (!player.isAlive() || !player.canBeSeenAsEnemy() || Math.abs(off.y) > 2) continue;
+                if (off.horizontalDistance() <= burst.reach()) strike(level, player, burst.damage(), false);
+                else CombatMoves.current().whiffed(this, player, burst.reach());
+            }
+        });
     }
 
     @Override
@@ -348,6 +517,11 @@ public final class Goblin extends Monster implements Staggers {
     /** Whether it has started a swing whose blow has not landed yet. */
     public boolean windingUp() {
         return swung > 0 && swung < pattern().strike();
+    }
+
+    /** What it does instead of its usual blow, for tests and the measuring bot. */
+    public Optional<Attacking> doing() {
+        return Optional.ofNullable(doing);
     }
 
     /**
@@ -456,11 +630,17 @@ public final class Goblin extends Monster implements Staggers {
         public void stop() {
             super.stop();
             swung = 0;
+            dropHabit();
         }
 
         @Override
         public void tick() {
             LivingEntity target = getTarget();
+            if (target != null && (doing != null || hopLeft == 0 && swung == 0 && beginHabit(target))) {
+                getNavigation().stop();
+                goOn(target);
+                return;
+            }
             if (target != null && (hopLeft > 0 || swung > 0)) {
                 getNavigation().stop();
                 // It commits: once the blow is halfway up it no longer turns after the target.
@@ -488,6 +668,7 @@ public final class Goblin extends Monster implements Staggers {
             if (!isTimeToAttack() || !reaches(target) || !getSensing().hasLineOfSight(target)) return;
             resetAttackCooldown();
             swung = 1;
+            strikes++;
             level().broadcastEntityEvent(Goblin.this, SWING_EVENT);
             // In front of its face, where whoever it swings at is looking.
             MoveCues.WARNING.play(Goblin.this, getEyePosition().add(getForward().multiply(1, 0, 1).normalize().scale(0.6)));

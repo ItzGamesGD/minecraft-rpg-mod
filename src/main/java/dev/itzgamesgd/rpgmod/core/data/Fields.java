@@ -67,6 +67,12 @@ public final class Fields {
         return number;
     }
 
+    public boolean truth(String field) {
+        JsonElement value = get(field);
+        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) throw new IllegalArgumentException(at(field) + " must be true or false");
+        return value.getAsBoolean();
+    }
+
     /** The entries of a list; at least one. */
     public List<JsonElement> list(String field) {
         if (!(get(field) instanceof JsonArray array) || array.isEmpty()) throw new IllegalArgumentException(at(field) + " must be a list with at least one entry");

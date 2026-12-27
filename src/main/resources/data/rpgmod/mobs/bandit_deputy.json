@@ -1,5 +1,12 @@
 {
   "strike_ticks": 15,
   "swing_ticks": 30,
-  "reach": 2.8
+  "reach": 2.8,
+  "habits": [
+    {
+      "range": 3.4, "every": 3,
+      "animation": "heavy", "strikes": [{ "at": 24, "aims": 12 }], "length": 52,
+      "shape": "line", "reach": 4, "width": 1.8, "damage": 1.5, "parryable": false
+    }
+  ]
 }

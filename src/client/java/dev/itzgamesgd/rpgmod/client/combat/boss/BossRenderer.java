@@ -1,14 +1,17 @@
 package dev.itzgamesgd.rpgmod.client.combat.boss;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.itzgamesgd.rpgmod.client.combat.fight.Impacts;
 import dev.itzgamesgd.rpgmod.combat.boss.Boss;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import java.util.Optional;
 import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.BlockModelResolver;
 import net.minecraft.client.renderer.block.model.BlockDisplayContext;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -49,6 +52,19 @@ public final class BossRenderer extends HumanoidMobRenderer<Boss, BossRenderStat
     }
 
     @Override
+    public void submit(BossRenderState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        pose.pushPose();
+        Impacts.apply(state, pose);
+        super.submit(state, pose, collector, camera);
+        pose.popPose();
+    }
+
+    @Override
+    protected float getWhiteOverlayProgress(BossRenderState state) {
+        return Impacts.flash(state);
+    }
+
+    @Override
     protected void scale(BossRenderState state, PoseStack pose) {
         pose.scale(size, size, size);
     }
@@ -58,6 +74,7 @@ public final class BossRenderer extends HumanoidMobRenderer<Boss, BossRenderStat
         super.extractRenderState(boss, state, partialTick);
         state.action = boss.action();
         state.actionTicks = boss.actionTicks(partialTick);
+        state.actionTicks -= Impacts.extract(boss, state);
         state.changed = boss.changed();
         state.grown.clear();
         if (state.changed) stones.ifPresent(all -> all.update(state.grown, STONE, GROWN));

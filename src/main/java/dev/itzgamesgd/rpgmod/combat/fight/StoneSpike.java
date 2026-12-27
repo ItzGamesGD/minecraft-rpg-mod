@@ -1,4 +1,4 @@
-package dev.itzgamesgd.rpgmod.combat.boss;
+package dev.itzgamesgd.rpgmod.combat.fight;
 
 import com.mojang.math.Transformation;
 import net.minecraft.core.BlockPos;

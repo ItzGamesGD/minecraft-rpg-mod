@@ -1,21 +1,27 @@
 package dev.itzgamesgd.rpgmod.combat.mob;
 
 import com.google.gson.JsonElement;
+import dev.itzgamesgd.rpgmod.combat.fight.Attack;
 import dev.itzgamesgd.rpgmod.core.data.Fields;
 import dev.itzgamesgd.rpgmod.core.rule.Condition;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import net.minecraft.resources.Identifier;
 
 /**
  * How a mob strikes, read from {@code data/rpgmod/mobs/<mob>.json} (decision 0034):
  * {@code {"strike_ticks": 9, "swing_ticks": 22, "reach": 1.7}}. One in armor that not every weapon gets through
- * (decision 0070) also has {@code "armor": {"opens_to": <condition>, "heavy_after": 30, "breaks_at": 0.5}}.
+ * (decision 0070) also has {@code "armor": {"opens_to": <condition>, "heavy_after": 30, "breaks_at": 0.5}}. What else it
+ * can do is in {@code "habits"}, see {@link Habit}; one that is not over once it is dead has
+ * {@code "bursts": {"after": 14, "reach": 2.4, "damage": 0.8}} (decision 0082).
  *
  * @param strike ticks from the warning until the blow
  * @param swing  ticks until the swing is over; what is left after the blow is the opening to hit back
  * @param reach  how far from its middle the blow lands, in blocks
  */
-public record AttackPattern(int strike, int swing, double reach, Optional<Armor> armor) {
+public record AttackPattern(int strike, int swing, double reach, Optional<Armor> armor, List<Habit> habits, Optional<Burst> bursts) {
     /**
      * @param opensTo    whose blows get through. Everyone else's do nothing and throw them back
      * @param heavyAfter seconds into a fight after which its own can no longer be parried and hurt more and more, so that
@@ -23,24 +29,70 @@ public record AttackPattern(int strike, int swing, double reach, Optional<Armor>
      * @param breaksAt   the share of its health at which those blows have broken it. From then on it is a mob like others (decision 0072)
      */
     public record Armor(Condition opensTo, int heavyAfter, double breaksAt) {
+        private static Armor parse(Fields fields) {
+            Armor armor = new Armor(Rules.condition(fields.get("opens_to"), fields.at("opens_to")), fields.whole("heavy_after", 5, 600),
+                    fields.number("breaks_at", 0, 1));
+            fields.end();
+            return armor;
+        }
     }
 
-    static final AttackPattern FALLBACK = new AttackPattern(9, 22, 1.7, Optional.empty());
+    /**
+     * What only this kind does (decision 0082), now and then and only to those who have learned to dodge and parry:
+     *
+     * <pre>{@code
+     * {
+     *   "from": 2.5, "range": 5.5,           // begins when someone is this far away
+     *   "again": 100,                        // ticks before it does so again
+     *   "every": 3,                          // optional: instead of that, every third time it strikes
+     *   "broken": true,                      // optional: only once its armor lies in pieces
+     *   "throws": "minecraft:iron_sword",    // optional: what flies, if it does not hold it anyway
+     *   "rallies": 10,                       // optional: at its first blow it cheers on those of its kind this far around, unless it is hit before
+     *   "animation": "leap", "strikes": ...  // see combat.fight.Attack; damage is times its own
+     * }
+     * }</pre>
+     */
+    public record Habit(Attack attack, double from, double range, int again, int every, boolean broken, Optional<Identifier> thrown, double rallies) {
+        private static Habit parse(JsonElement element, String where) {
+            Fields fields = Fields.of(element, where);
+            double range = fields.number("range", 0.5, 20);
+            Habit habit = new Habit(Attack.parse(fields), fields.has("from") ? fields.number("from", 0, range) : 0, range, fields.has("again") ? fields.whole("again", 1, 2400) : 0,
+                    fields.has("every") ? fields.whole("every", 2, 20) : 0, fields.has("broken") && fields.truth("broken"), fields.optionalText("throws").map(Identifier::parse),
+                    fields.has("rallies") ? fields.number("rallies", 1, 32) : 0);
+            if (habit.again == 0 == (habit.every == 0)) throw new IllegalArgumentException(where + " needs either again or every");
+            fields.end();
+            return habit;
+        }
+    }
+
+    /**
+     * What it leaves behind breaks out of the ground around it.
+     *
+     * @param after  ticks after its death
+     * @param reach  how far around it
+     * @param damage times its own
+     */
+    public record Burst(int after, double reach, double damage) {
+        private static Burst parse(Fields fields) {
+            // Its body is gone after twenty.
+            Burst burst = new Burst(fields.whole("after", 8, 19), fields.number("reach", 0.5, 8), fields.number("damage", 0, 10));
+            fields.end();
+            return burst;
+        }
+    }
+
+    static final AttackPattern FALLBACK = new AttackPattern(9, 22, 1.7, Optional.empty(), List.of(), Optional.empty());
 
     static AttackPattern parse(JsonElement element) {
         Fields fields = Fields.of(element, "mob");
         // A strike shorter than this nobody can read.
         int strike = fields.whole("strike_ticks", 6, 200);
+        List<Habit> habits = new ArrayList<>();
+        if (fields.has("habits")) for (JsonElement habit : fields.list("habits")) habits.add(Habit.parse(habit, fields.at("habits") + "[" + habits.size() + "]"));
         AttackPattern pattern = new AttackPattern(strike, fields.whole("swing_ticks", strike + 1, 200), fields.number("reach", 0.6, 8),
-                fields.has("armor") ? Optional.of(armor(Fields.of(fields.get("armor"), fields.at("armor")))) : Optional.empty());
+                fields.has("armor") ? Optional.of(Armor.parse(Fields.of(fields.get("armor"), fields.at("armor")))) : Optional.empty(), List.copyOf(habits),
+                fields.has("bursts") ? Optional.of(Burst.parse(Fields.of(fields.get("bursts"), fields.at("bursts")))) : Optional.empty());
         fields.end();
         return pattern;
-    }
-
-    private static Armor armor(Fields fields) {
-        Armor armor = new Armor(Rules.condition(fields.get("opens_to"), fields.at("opens_to")), fields.whole("heavy_after", 5, 600),
-                fields.number("breaks_at", 0, 1));
-        fields.end();
-        return armor;
     }
 }
