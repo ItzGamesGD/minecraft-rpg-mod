@@ -168,12 +168,16 @@ public final class FightEffects {
         if (SEEN.isEmpty()) return;
         List<Seen> all = List.copyOf(SEEN);
         float now = now();
+        // What somebody does themselves they have to see, however near and large the one is whom they fight.
+        LocalPlayer player = Minecraft.getInstance().player;
+        int self = player == null ? -1 : player.getId();
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), LIGHT, (pose, buffer) -> {
             for (Seen seen : all) {
                 Effect effect = seen.effect;
                 float t = now - seen.since;
                 float left = 1 - t / life(effect.kind());
                 if (t < 0 || left <= 0) continue;
+                boolean mine = effect.by() == self;
                 Brush brush = new Brush(pose, buffer, at(seen).subtract(camera));
                 switch (effect.kind()) {
                     case SLASH -> slash(brush.facing(effect.yaw(), effect.pitch(), effect.tilt()), effect, t, left);
@@ -181,8 +185,8 @@ public final class FightEffects {
                     case THRUST -> thrust(brush.facing(effect.yaw(), effect.pitch(), 0), effect, t, left);
                     case SLAM -> slam(brush, effect, t, left);
                     case GLINT -> glint(brush.towards(screen), effect, t, left);
-                    case HIT, HEAVY_HIT -> hit(brush.towards(screen), effect, t, left, seen.hashCode());
-                    case PARRY -> parry(brush.towards(screen), effect, t, left);
+                    case HIT, HEAVY_HIT -> hit(brush.towards(screen).before(mine ? 0.7F : 1), effect, t, left, seen.hashCode());
+                    case PARRY -> parry(brush.towards(screen).before(mine ? 0.4F : 1), effect, t, left);
                     case VANISH -> vanish(brush.facing(yaw(screen), 0, 0), effect, t, left);
                 }
             }

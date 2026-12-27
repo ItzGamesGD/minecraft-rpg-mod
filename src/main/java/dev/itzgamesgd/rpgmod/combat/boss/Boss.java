@@ -572,6 +572,11 @@ public final class Boss extends Monster implements Staggers, Fighter {
         gaugeBar.removeAllPlayers();
     }
 
+    @Override
+    public void makePoofParticles() {
+        Fighter.smoke(this);
+    }
+
     /** Everybody near feels that something has changed, or that it is over. */
     private void shock(float size, int color) {
         Effect.of(Effect.Kind.SLAM, this, position(), size, color).show((ServerLevel) level());

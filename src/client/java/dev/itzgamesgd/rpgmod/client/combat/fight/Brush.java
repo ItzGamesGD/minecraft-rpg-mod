@@ -21,6 +21,7 @@ final class Brush {
     private final Vector3f corner = new Vector3f();
     private final float[] corners = new float[16];
     private final double far;
+    private float nearer = 1;
     private int drawn;
 
     /** @param at where its middle is, seen from the camera */
@@ -45,6 +46,12 @@ final class Brush {
     /** From here on its middle is that much farther ahead. */
     Brush ahead(double blocks) {
         place.translate(0, 0, (float) blocks);
+        return this;
+    }
+
+    /** It looks the same, but nothing that is farther away than this share of its own distance can cover it. */
+    Brush before(float share) {
+        nearer = share;
         return this;
     }
 
@@ -73,7 +80,7 @@ final class Brush {
     private void vertex(int i, int color) {
         place.transformPosition(corners[4 * i], corners[4 * i + 1], corners[4 * i + 2], corner);
         float strength = Mth.clamp(corners[4 * i + 3], 0, 1) * Mth.clamp((corner.length() - BLIND) / (CLEAR - BLIND), 0, 1);
-        buffer.addVertex(pose, corner.x, corner.y, corner.z).setColor(color >> 16 & 255, color >> 8 & 255, color & 255, Math.round(255 * strength));
+        buffer.addVertex(pose, corner.x * nearer, corner.y * nearer, corner.z * nearer).setColor(color >> 16 & 255, color >> 8 & 255, color & 255, Math.round(255 * strength));
     }
 
     /** A thin ray flat on the screen, from one distance to another, widest near its beginning. */

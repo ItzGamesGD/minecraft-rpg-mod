@@ -518,10 +518,9 @@ public final class Goblin extends Monster implements Staggers, Fighter {
         else super.handleEntityEvent(event);
     }
 
-    /** Other mobs leave big white puffs, which hide everything from whoever runs on through them (decision 0082). */
     @Override
     public void makePoofParticles() {
-        for (int i = 0; i < 14; i++) level().addParticle(ParticleTypes.SMOKE, getRandomX(1), getY(0.6 * random.nextDouble()), getRandomZ(1), 0, 0.03, 0);
+        Fighter.smoke(this);
     }
 
     /** Whether it has started a swing whose blow has not landed yet. */

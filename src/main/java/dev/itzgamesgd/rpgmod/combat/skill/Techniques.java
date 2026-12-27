@@ -39,8 +39,8 @@ import net.minecraft.world.entity.monster.Enemy;
 public final class Techniques {
     private static final Identifier LAST_BLOW = RpgIds.id("last_blow");
     private static final int THIRD = 3;
-    /** Of what the sword leaves in the air. */
-    private static final int STEEL = 0xDCEBFF;
+    /** Of what the sword leaves in the air. Rather dark, because light adds up: a usual blow is seen many times, and the third one has to stand out. */
+    private static final int STEEL = 0x8CA2B6;
     /** A strike counts once the sword is this far recharged. Someone who breaks a block or clicks wildly strikes with less. */
     private static final float CHARGED = 0.6F;
     /** Ticks without a strike after which the count starts over. */

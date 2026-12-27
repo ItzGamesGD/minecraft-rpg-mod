@@ -50,14 +50,16 @@ class BossPlanTest {
         return json.getAsJsonObject("attacks").getAsJsonObject(name);
     }
 
+    private static List<String> all() throws IOException {
+        try (Stream<Path> files = Files.list(RESOURCES.resolve("data/rpgmod/bosses"))) {
+            return files.map(file -> file.getFileName().toString().replace(".json", "")).toList();
+        }
+    }
+
     @Test
     void everyBossHasOneAttackToParryAndOneToDodge() throws IOException {
-        List<Path> files;
-        try (Stream<Path> all = Files.list(RESOURCES.resolve("data/rpgmod/bosses"))) {
-            files = all.toList();
-        }
-        assertEquals(4, files.size());
-        for (Path file : files) answerable(file.getFileName().toString().replace(".json", ""));
+        assertEquals(4, all().size());
+        for (String boss : all()) answerable(boss);
     }
 
     private static void answerable(String boss) throws IOException {
@@ -111,13 +113,15 @@ class BossPlanTest {
         return plan.attacks().get(attack).attack().blows().getFirst();
     }
 
-    /** Decision 0082: every boss does something that no other does. */
+    /** Decision 0082: every boss does something that no other does. The knight of the training yard only teaches. */
     @Test
-    void noTwoBossesFightAlike() {
+    void noTwoBossesFightAlike() throws IOException {
         Map<String, Set<String>> own = new HashMap<>();
-        for (String boss : List.of("goblin_leader", "bandit_chief", "stone_mercenary")) {
-            own.put(boss, BossPlan.parse(file(boss)).attacks().values().stream().map(option -> option.attack().animation()).collect(Collectors.toSet()));
+        for (String boss : all()) {
+            BossPlan plan = BossPlan.parse(file(boss));
+            if (!plan.sparring()) own.put(boss, plan.attacks().values().stream().map(option -> option.attack().animation()).collect(Collectors.toSet()));
         }
+        assertTrue(own.size() >= 3, own::toString);
         own.forEach((boss, has) -> {
             Set<String> only = new HashSet<>(has);
             own.forEach((other, theirs) -> {
