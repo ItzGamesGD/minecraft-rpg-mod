@@ -11,6 +11,7 @@ import dev.itzgamesgd.rpgmod.combat.moves.MoveCues;
 import dev.itzgamesgd.rpgmod.combat.moves.MoveLessons;
 import dev.itzgamesgd.rpgmod.combat.moves.Staggers;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import java.util.ArrayList;
@@ -368,8 +369,8 @@ public final class Goblin extends Monster implements Staggers, Fighter {
         double wide = getBbWidth() * 0.5;
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE.defaultBlockState()), at.x, at.y, at.z, 120, wide, getBbHeight() * 0.3, wide, 0.25);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.AMETHYST_BLOCK.defaultBlockState()), at.x, at.y, at.z, 80, wide, getBbHeight() * 0.3, wide, 0.25);
-        level.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, getSoundSource(), 2, 0.5F);
-        level.playSound(null, getX(), getY(), getZ(), SoundEvents.DEEPSLATE_BREAK, getSoundSource(), 2, 0.6F);
+        RpgSounds.STONE.play(this, 2, 0.8);
+        RpgSounds.BROKEN.play(this, 1.5, 0.9);
         if (!isAlive()) return;
         stagger(Cause.PARRY, SHATTERED_TICKS, 1.5);
         level.players().stream().filter(player -> player.distanceTo(this) < 24)
@@ -470,6 +471,7 @@ public final class Goblin extends Monster implements Staggers, Fighter {
             other.addEffect(new MobEffectInstance(MobEffects.SPEED, RALLIED_TICKS, 1));
             other.heal(other.getMaxHealth() * RALLIED_HEALTH);
             MoveCues.RALLIED.play(other, 0.9);
+            other.playSound(kind.goblin() ? SoundEvents.PIGLIN_ANGRY : SoundEvents.VINDICATOR_AMBIENT, 0.9F, 1.3F);
             if (other.getTarget() == null && getTarget() != null) other.setTarget(getTarget());
         }
     }
@@ -491,7 +493,8 @@ public final class Goblin extends Monster implements Staggers, Fighter {
         bursting = source.getEntity() instanceof ServerPlayer;
         if (bursting) pattern().bursts().ifPresent(burst -> {
             new GroundMark(-1, false, position(), 0, (float) burst.reach(), 0, burst.after(), 0).show((ServerLevel) level());
-            level().playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, getSoundSource(), 1.4F, 0.8F);
+            // The ground around it is marked as before any blow that can only be dodged, and it is heard like one.
+            RpgSounds.WARNING_RED.play(this, 1, 1.15);
         });
     }
 
@@ -664,7 +667,7 @@ public final class Goblin extends Monster implements Staggers, Fighter {
         private void swing(LivingEntity target) {
             swung++;
             if (swung == pattern().strike()) {
-                playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.6F, 1.3F);
+                RpgSounds.SWING.play(Goblin.this, 0.8, 1.08);
                 if (reaches(target) && getSensing().hasLineOfSight(target)) strike((ServerLevel) level(), target);
                 else CombatMoves.current().whiffed(Goblin.this, target, pattern().reach());
             }
@@ -680,7 +683,8 @@ public final class Goblin extends Monster implements Staggers, Fighter {
             strikes++;
             level().broadcastEntityEvent(Goblin.this, SWING_EVENT);
             // In front of its face, where whoever it swings at is looking.
-            MoveCues.WARNING.play(Goblin.this, getEyePosition().add(getForward().multiply(1, 0, 1).normalize().scale(0.6)));
+            if (heavy()) Attacking.warn(Goblin.this, false);
+            else MoveCues.WARNING.play(Goblin.this, getEyePosition().add(getForward().multiply(1, 0, 1).normalize().scale(0.6)));
         }
     }
 }

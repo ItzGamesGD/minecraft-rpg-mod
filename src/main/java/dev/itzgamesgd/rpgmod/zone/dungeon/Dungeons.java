@@ -14,6 +14,7 @@ import dev.itzgamesgd.rpgmod.core.event.DungeonLost;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
+import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
 import dev.itzgamesgd.rpgmod.core.ui.Fades;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
@@ -292,10 +293,9 @@ public final class Dungeons implements DungeonLookup {
             change(player, before.clearedOnce(run.id));
             Optional<Component> first = before.times(run.id) == 0 ? Rules.apply(run.dungeon.first(), player) : Optional.empty();
             Component gained = Rules.apply(run.dungeon.rewards(), player).orElse(Component.empty());
-            Notices.large(player, Notice.Look.DONE, 100, Component.translatable("message.rpgmod.dungeon.cleared"), gained,
+            Notices.large(player, Notice.Look.DONE, 100, RpgSounds.DONE, Component.translatable("message.rpgmod.dungeon.cleared"), gained,
                     first.map(more -> Component.translatable("message.rpgmod.dungeon.first.line", more)).orElse(Component.empty()));
             Notices.card(player, Notice.Look.LESSON, Component.translatable("message.rpgmod.dungeon.linger", DungeonRun.LINGER_TICKS / 20), Component.translatable("message.rpgmod.dungeon.linger.gate"));
-            player.level().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.6F, 1.0F);
             RpgEvents.post(new DungeonCleared(player, run.id));
         }
     }

@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.combat.fight;
 
+import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.server.level.ServerLevel;
@@ -11,7 +12,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** What is seen of the players' own blows (decision 0082). */
+/** What is seen of the players' own blows (decision 0082), and heard when they land (decision 0083). */
 public final class FightLooks {
     /** A blow that takes this share of all somebody has, or is this many times the player's usual one, was a strong one. */
     private static final double SHARE = 0.25;
@@ -30,17 +31,26 @@ public final class FightLooks {
         PayloadTypeRegistry.clientboundPlay().register(GroundMark.TYPE, GroundMark.CODEC);
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, dealt, taken, blocked) -> met(entity, source, taken));
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> met(entity, source, entity.getMaxHealth()));
+        HitSounds.install();
     }
 
     private static void met(LivingEntity target, DamageSource source, float damage) {
-        if (damage <= 0 || !(target instanceof Enemy) || !(source.getDirectEntity() instanceof ServerPlayer player)) return;
+        if (damage <= 0 || !(source.getDirectEntity() instanceof ServerPlayer player)) return;
         boolean strong = damage >= target.getMaxHealth() * SHARE || damage >= player.getAttributeValue(Attributes.ATTACK_DAMAGE) * TIMES;
-        met(player, target, strong);
+        RpgSounds sound = strong ? RpgSounds.HIT_HEAVY : RpgSounds.HIT;
+        if (target instanceof Enemy) met(player, target, sound);
+        else HitSounds.met(player, target, sound);
     }
 
-    /** A player's blow has met an enemy. */
-    public static void met(ServerPlayer player, LivingEntity target, boolean strong) {
+    /**
+     * A player's blow has met an enemy.
+     *
+     * @param sound of which kind it was: {@link RpgSounds#HIT}, or a stronger one
+     */
+    public static void met(ServerPlayer player, LivingEntity target, RpgSounds sound) {
         if (!(target.level() instanceof ServerLevel level)) return;
+        HitSounds.met(player, target, sound);
+        boolean strong = sound != RpgSounds.HIT;
         // On its body, where whoever strikes it looks, on their side.
         AABB body = target.getBoundingBox();
         Vec3 eyes = player.getEyePosition();

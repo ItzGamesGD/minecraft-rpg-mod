@@ -8,6 +8,7 @@
     "BossHealthOverlayAccessor",
     "CameraShakeMixin",
     "InventoryScreenMixin",
+    "MusicManagerMixin",
     "RecipeToastMixin",
     "SwingStopMixin"
   ],

@@ -8,6 +8,7 @@ import dev.itzgamesgd.rpgmod.core.event.BlowAnswered;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -166,7 +167,7 @@ public final class CombatMoves {
         state.counterUsed();
         setCounter(player, 1);
         MoveCues.COUNTER.play(target, 0.6);
-        FightLooks.met(player, target, true);
+        FightLooks.met(player, target, RpgSounds.HIT_HEAVY);
         if (target instanceof Mob mob) stagger(Staggers.Cause.COUNTER, mob, player, rules(player).counter().staggerTicks(), 1);
     }
 

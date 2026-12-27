@@ -99,8 +99,9 @@ final class SkillCast {
                 case SkillPart.Wave wave -> fly(player, wave, i);
                 case SkillPart.Look look -> look(player, look);
                 case SkillPart.Cut cut -> FightLooks.cut(player, cut.area().angle() >= 360 ? 0.75 : 0.5, cut.area().reach(), cut.area().angle(), cut.tilt(), 0, cut.color());
+                // Never quite the same twice.
                 case SkillPart.Sound sound -> sound.event().ifPresent(event -> player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
-                        event, SoundSource.PLAYERS, (float) sound.volume(), (float) sound.pitch()));
+                        event, SoundSource.PLAYERS, (float) sound.volume(), (float) sound.pitch() * (0.97F + 0.06F * player.getRandom().nextFloat())));
             }
         }
         return ++tick <= Skill.ticks(parts);

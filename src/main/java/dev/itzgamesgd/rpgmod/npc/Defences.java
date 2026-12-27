@@ -8,6 +8,8 @@ import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.event.Defended;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
+import dev.itzgamesgd.rpgmod.core.sound.Music;
+import dev.itzgamesgd.rpgmod.core.sound.Soundtrack;
 import dev.itzgamesgd.rpgmod.core.ui.Fades;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
@@ -215,8 +217,15 @@ public final class Defences {
 
         private void enter(ServerPlayer player) {
             night.players.add(player);
+            hear(player);
             if (night.dark) dark(player);
             if (night.phase == Phase.FIGHT) count(player);
+        }
+
+        /** Nothing of the quiet music of the place in such a night, and something else once they come, until the last of them is down. */
+        private void hear(ServerPlayer player) {
+            boolean fight = night.phase == Phase.FIGHT || night.phase == Phase.WAITS && night.wave > 0;
+            Soundtrack.set(player, Soundtrack.Layer.EVENT, Optional.of(plan.music().filter(music -> fight).orElse(Music.SILENCE)));
         }
 
         /** Whoever fights one foe sees that one's own bar. */
@@ -229,6 +238,7 @@ public final class Defences {
                 if (player.isRemoved() || !player.isAlive() || !player.gameMode.isSurvival() || from(player) > LEAVES) lost(player);
             }
             if (night == null) return;
+            night.players.forEach(this::hear);
             night.into++;
             switch (night.phase) {
                 case BEGINS -> {
@@ -363,6 +373,7 @@ public final class Defences {
             if (night.phase == Phase.FIGHT) knows.add(player.getUUID());
             night.players.remove(player);
             night.bar.removePlayer(player);
+            Soundtrack.set(player, Soundtrack.Layer.EVENT, Optional.empty());
             // Whoever came for them comes for the next.
             if (first) raids.get().ifPresent(all -> all.callOff(player));
             if (night.players.isEmpty()) end();
@@ -376,6 +387,7 @@ public final class Defences {
         private void end() {
             if (!night.players.isEmpty()) raids.get().ifPresent(all -> all.callOff(night.players.getFirst()));
             night.bar.removeAllPlayers();
+            night.players.forEach(player -> Soundtrack.set(player, Soundtrack.Layer.EVENT, Optional.empty()));
             dismiss(false);
             night = null;
             Optional.ofNullable(guards.remove(id)).ifPresent(all -> all.forEach(Fighter::toPost));

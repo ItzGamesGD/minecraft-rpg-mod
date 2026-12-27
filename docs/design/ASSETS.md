@@ -10,7 +10,7 @@
 | 임시 | 스크립트가 만든 텍스처나 회색 모델이 있다 |
 | 완성 | 진짜 텍스처나 모델로 바꿨다 |
 
-새 id를 쓰기 시작하면 이 표에 한 줄을 더한다. 진짜 그림으로 바꾸면 같은 파일 이름으로 덮어쓰고 상태만 고친다. 바닐라(Mojang) 텍스처와 모델은 커밋하지 않는다.
+새 id를 쓰기 시작하면 이 표에 한 줄을 더한다. 진짜 그림으로 바꾸면 같은 파일 이름으로 덮어쓰고 상태만 고친다. 바닐라(Mojang) 텍스처, 모델, 소리는 커밋하지 않는다.
 
 ## 목록
 
@@ -56,11 +56,11 @@
 | `minecraft:hud/hotbar*` | 핫바 (`assets/minecraft/textures/gui/sprites/hud`) | 임시 | `tools/ui/build.py`가 그린 그림 | 게임의 핫바 그림을 대신함 (결정 0065) |
 | `minecraft:container/inventory` | 인벤토리 창 (`assets/minecraft/textures/gui/container`) | 임시 | `tools/ui/build.py`가 그린 그림 | 게임의 인벤토리 창 그림을 대신함 (결정 0066) |
 | `minecraft:container/generic_54`, `crafting_table` | 상자와 제작대 창 (`assets/minecraft/textures/gui/container`) | 임시 | `tools/ui/build.py`가 그린 그림 | 게임의 상자와 제작대 창 그림을 대신함 (결정 0074) |
-| `MoveCues`의 `WARNING`, `DODGE`, `DODGED`, `GUARD`, `PARRIED`, `COUNTER`, `DAZED`, `ROAR`, `BROKEN`, `FINISHED` | 소리와 이펙트 | 바닐라 대체 | 바닐라 소리와 파티클 | 회피, 패링, 공격 예고 (결정 0034), 보스 (결정 0038) |
+| `MoveCues`의 `WARNING`, `DODGE`, `DODGED`, `GUARD`, `PARRIED`, `COUNTER`, `DAZED`, `ROAR`, `BROKEN`, `FINISHED` | 이펙트 | 바닐라 대체 | 바닐라 파티클. 소리는 아래의 `combat.*` | 회피, 패링, 공격 예고 (결정 0034), 보스 (결정 0038) |
 | `Effect`의 `SLASH`, `WAVE`, `THRUST`, `SLAM`, `GLINT`, `HIT`, `HEAVY_HIT`, `PARRY`, `VANISH` | 이펙트 | 임시 | 그림 없이 코드로 그린 빛 (`client/combat/fight/FightEffects`) | 칼빛, 찌르기, 땅의 물결, 예고의 별, 타격, 패링, 사라짐 (결정 0082) |
 | `GroundMark` | 이펙트 | 임시 | 그림 없이 코드로 그린 붉은 줄과 원 | 막을 수 없는 공격이 닿을 땅 (결정 0082) |
 | 보스와 산적의 새 공격 동작 | 애니메이션 | 임시 | 사람 몸을 코드로 움직인 자세 (`client/combat/fight/Stances`) | 보스마다 다른 공격 (결정 0082) |
-| 산적 두목의 습격 | 소리와 이펙트 | 바닐라 대체 | 검이 튕기는 소리(모루), 순찰대의 뿔피리(염소 뿔) | 왕국으로 가는 길 (결정 0067) |
+| 산적 두목의 습격 | 소리 | 바닐라 대체 | 순찰대의 뿔피리(염소 뿔). 검이 튕기는 소리는 `combat.parry` | 왕국으로 가는 길 (결정 0067) |
 | 산적의 상자 | 블록 그림 | 바닐라 대체 | 상자 하나와 여는 소리. 편지와 보랏빛 돌은 글로만 나온다 | 산적의 공터 (결정 0068) |
 | `rpgmod:duelist` | 몹 (E1 정예) | 바닐라 대체 | 위더 스켈레톤 + 돌 검 | E1 전투 실험 (PR #7) |
 | `rpgmod:dash_slash` | 스킬 아이콘 | 바닐라 대체 | 아이콘 없음 | E1 전투 실험 (PR #7) |
@@ -68,5 +68,10 @@
 | `rpgmod:heavy_strike` | 스킬 아이콘 | 바닐라 대체 | 아이콘 없음 | 기사 스킬 (E1) |
 | `props`의 소품 40개 (수레 짐, 방어벽, 구멍, 수정, 게시판, 깃발 등) | 표시용 엔티티 | 임시 | `tools/props/build.py`가 바닐라 블록을 줄이고 돌려서 만든 것 | 이야기가 보이는 세계 (결정 0081) |
 | `peddler`, `peddler_robbed`, `hunter`, `hunter_hurt`, `patrolman_hurt`, `surveyor`, `courier` | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 행상, 사냥꾼, 다친 순찰대원, 조사원, 심부름꾼 (결정 0081) |
+| `combat.swing`, `swing_heavy`, `hit`, `hit_heavy`, `finisher`, `guard`, `parry`, `dodge`, `dodged`, `blocked`, `broken` | 소리 (`sounds/combat`) | 임시 | `tools/sounds/build.py`가 만든 소리 | 휘두르기, 타격, 막기, 회피 (결정 0083) |
+| `combat.warning_yellow`, `warning_red`, `smash`, `rise`, `heavy_step`, `vanish`, `axe_thrown`, `axe_caught` | 소리 (`sounds/combat`) | 임시 | `tools/sounds/build.py`가 만든 소리 | 공격의 예고, 보스의 공격 (결정 0083) |
+| `skill.dash`, `wave`, `gather`, `flames`, `blast`, `spark`, `thunder` | 소리 (`sounds/skill`) | 임시 | `tools/sounds/build.py`가 만든 소리 | 스킬과 룬, 검기 (결정 0083) |
+| `world.stone`, `quest.done`, `quest.level_up`, `ui.click` | 소리 (`sounds/world`, `quest`, `ui`) | 임시 | `tools/sounds/build.py`가 만든 소리 | 보랏빛 돌, 완료와 레벨 업의 가락, 버튼 (결정 0083) |
+| `music.village`, `music.kingdom`, `music.boss` | 음악 (`sounds/music`) | 임시 | `tools/sounds/build.py`가 만든 곡 | 숲속 마을, 왕국, 보스와 밤 습격 (결정 0083) |
 
 구조물 `.nbt`는 코드로 만들어지므로(결정 0015) 여기에 넣지 않는다.

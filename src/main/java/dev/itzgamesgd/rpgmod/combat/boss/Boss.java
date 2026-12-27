@@ -11,6 +11,8 @@ import dev.itzgamesgd.rpgmod.combat.moves.Staggers;
 import dev.itzgamesgd.rpgmod.core.event.BossFightLost;
 import dev.itzgamesgd.rpgmod.core.event.KillCredits;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
+import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
+import dev.itzgamesgd.rpgmod.core.sound.Soundtrack;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -31,7 +33,6 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
@@ -84,7 +85,20 @@ public final class Boss extends Monster implements Staggers, Fighter {
     private static final double STRAYS = 3;
 
     private final Bosses.Kind kind;
-    private final ServerBossEvent healthBar = new ServerBossEvent(UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
+    /** Whoever sees it hears the music of the fight as well. */
+    private final ServerBossEvent healthBar = new ServerBossEvent(UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS) {
+        @Override
+        public void addPlayer(ServerPlayer player) {
+            super.addPlayer(player);
+            Soundtrack.set(player, Soundtrack.Layer.BOSS, plan().music());
+        }
+
+        @Override
+        public void removePlayer(ServerPlayer player) {
+            super.removePlayer(player);
+            Soundtrack.set(player, Soundtrack.Layer.BOSS, Optional.empty());
+        }
+    };
     private final ServerBossEvent gaugeBar = new ServerBossEvent(UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
 
     /** Client only: since when it does what it does, in its own ticks. */
@@ -554,10 +568,6 @@ public final class Boss extends Monster implements Staggers, Fighter {
 
     // ---- the rest
 
-    private void sound(SoundEvent sound, float volume, float pitch) {
-        level().playSound(null, getX(), getY(), getZ(), sound, getSoundSource(), volume, pitch);
-    }
-
     @Override
     public void die(DamageSource source) {
         super.die(source);
@@ -587,8 +597,7 @@ public final class Boss extends Monster implements Staggers, Fighter {
         Vec3 at = position().add(0, getBbHeight() * 0.6, 0);
         level.sendParticles(STONE, at.x, at.y, at.z, 80, 0.5, 0.7, 0.5, 0.15);
         level.sendParticles(ParticleTypes.WITCH, at.x, at.y, at.z, 60, 0.6, 0.8, 0.6, 0);
-        sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 2, 0.5F);
-        sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 2, 0.5F);
+        RpgSounds.STONE.play(this, 2, 0.8);
     }
 
     /** The last blow strikes the violet stone in its chest (decision 0058). */
@@ -596,7 +605,7 @@ public final class Boss extends Monster implements Staggers, Fighter {
         Vec3 at = position().add(0, getBbHeight() * 0.6, 0).add(getForward().multiply(1, 0, 1).normalize().scale(0.4));
         level.sendParticles(STONE, at.x, at.y, at.z, 60, 0.25, 0.25, 0.25, 0.2);
         level.sendParticles(ParticleTypes.WITCH, at.x, at.y, at.z, 30, 0.4, 0.4, 0.4, 0);
-        sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 2, 0.6F);
+        RpgSounds.STONE.play(this, 2, 0.9);
     }
 
     @Override

@@ -9,6 +9,7 @@ import dev.itzgamesgd.rpgmod.core.data.Fields;
 import dev.itzgamesgd.rpgmod.core.data.Json;
 import dev.itzgamesgd.rpgmod.core.rule.Condition;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
+import dev.itzgamesgd.rpgmod.core.sound.Music;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,7 @@ import net.minecraft.resources.Identifier;
  *   "second_phase_at": 0.5,                  // of its health
  *   "arena": 14,                             // blocks around its spot that the fight stays in
  *   "weapon": "minecraft:iron_axe",          // optional: what it holds; "minecraft:air" if its model has a weapon already
+ *   "music": "rpgmod:music.boss",            // optional: what is heard for as long as its bars are seen
  *   "sparring": true,                        // optional: it only teaches. Nothing hurts it or opens it, and it has no bars
  *   "groggy": {"full": 100, "parry": 25, "counter": 20, "ticks": 80, "damage_taken": 1.5},
  *   "attacks": {
@@ -49,7 +51,7 @@ import net.minecraft.resources.Identifier;
  * }
  * }</pre>
  */
-public record BossPlan(double health, double healthPerExtraPlayer, double secondPhaseAt, int arena, Identifier weapon, boolean sparring, Groggy groggy,
+public record BossPlan(double health, double healthPerExtraPlayer, double secondPhaseAt, int arena, Identifier weapon, Optional<Music> music, boolean sparring, Groggy groggy,
                        Map<String, Option> attacks, Optional<Site> site) {
     /**
      * Where the boss comes out by itself (decision 0040).
@@ -97,7 +99,7 @@ public record BossPlan(double health, double healthPerExtraPlayer, double second
     private static final Identifier AXE = Identifier.withDefaultNamespace("iron_axe");
 
     /** What a boss without a readable file does: next to nothing, but it stands and can be beaten. */
-    static final BossPlan FALLBACK = new BossPlan(100, 0.5, 0.5, 14, AXE, false, new Groggy(100, 25, 20, 80, 1.5),
+    static final BossPlan FALLBACK = new BossPlan(100, 0.5, 0.5, 14, AXE, Optional.empty(), false, new Groggy(100, 25, 20, 80, 1.5),
             Map.of("sweep", new Option(new Attack("sweep", 28, List.of(new Blow(14, 14, Optional.empty(), Blow.Shape.ARC, 3.8, 130, 0, 4, true, false)), List.of()),
                     1, 1, 0, 3.6, 0, 20, Optional.empty())), Optional.empty());
 
@@ -122,6 +124,7 @@ public record BossPlan(double health, double healthPerExtraPlayer, double second
         }
         return new BossPlan(number(json, "health", 1, 1024), number(json, "health_per_extra_player", 0, 10), number(json, "second_phase_at", 0, 1),
                 whole(json, "arena", 4, 48), json.has("weapon") ? Identifier.parse(text(json, "weapon")) : AXE,
+                json.has("music") ? Optional.of(Music.round(Identifier.parse(text(json, "music")))) : Optional.empty(),
                 json.has("sparring") && json.get("sparring").getAsBoolean(), groggy, Map.copyOf(attacks), json.has("site") ? Optional.of(site(object(json, "site"))) : Optional.empty());
     }
 

@@ -9,6 +9,7 @@
     { "type": "strike", "ticks": 7, "reach": 1.8, "angle": 200, "damage": 1.5, "knockback": 0.2 },
     { "type": "look", "ticks": 6, "particle": "minecraft:cloud", "reach": 0.4, "angle": 180, "count": 2, "height": 0.2 },
     { "type": "cut", "at": 4, "reach": 3.4, "angle": 200, "tilt": 20, "color": "#E6F0FF" },
-    { "type": "sound", "sound": "minecraft:entity.player.attack.sweep", "volume": 1, "pitch": 0.8 }
+    { "type": "sound", "sound": "rpgmod:skill.dash", "volume": 1, "pitch": 1 },
+    { "type": "sound", "at": 4, "sound": "rpgmod:combat.swing_heavy", "volume": 1, "pitch": 1.1 }
   ]
 }

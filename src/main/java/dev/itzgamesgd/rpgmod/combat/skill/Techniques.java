@@ -7,6 +7,7 @@ import dev.itzgamesgd.rpgmod.core.WeaponLookup;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
+import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -122,7 +123,7 @@ public final class Techniques {
         state.finishing = Optional.empty();
         strengthen(player, 1);
         MoveCues.FINISHED.play(target, 0.6);
-        FightLooks.met(player, target, true);
+        FightLooks.met(player, target, RpgSounds.FINISHER);
     }
 
     /** The player has swung what is in their hand. The game reports it after the attack, if there was one. */
@@ -137,8 +138,12 @@ public final class Techniques {
         state.strikes = now - state.lastAt > FORGOTTEN ? 1 : state.strikes + 1;
         state.lastAt = now;
         boolean armed = ItemMarks.classWeapon(player.getMainHandItem()).isPresent();
-        if (armed) FightLooks.swing(player, state.strikes % 2 == 0, state.strikes < THIRD ? 2.8 : 3.4, state.strikes < THIRD ? 130 : 170, state.strikes < THIRD ? STEEL : FightLooks.GOLD);
-        if (state.strikes < THIRD) return;
+        boolean third = state.strikes == THIRD;
+        if (armed) {
+            FightLooks.swing(player, state.strikes % 2 == 0, third ? 3.4 : 2.8, third ? 170 : 130, third ? FightLooks.GOLD : STEEL);
+            (third ? RpgSounds.SWING_HEAVY : RpgSounds.SWING).play(player, 1, 1);
+        }
+        if (!third) return;
         state.strikes = 0;
         List<Technique.ThirdStrike> thirds = open(player).filter(Technique.ThirdStrike.class::isInstance).map(Technique.ThirdStrike.class::cast).toList();
         if (!thirds.isEmpty()) state.casts.add(SkillCast.blow(parts(thirds, false), parts(thirds, true), player.getAttributeValue(Attributes.ATTACK_DAMAGE), burns, hit.stream().map(Hit::target).toList()));

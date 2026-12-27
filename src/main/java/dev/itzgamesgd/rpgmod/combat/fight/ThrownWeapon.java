@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.combat.fight;
 
 import com.mojang.math.Axis;
 import com.mojang.math.Transformation;
+import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -9,7 +10,6 @@ import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -93,7 +93,7 @@ final class ThrownWeapon extends Display.ItemDisplay {
                 if (hangs-- > 0) return;
                 back = true;
                 met.clear();
-                level().playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RETURN, from.getSoundSource(), 1, 0.7F);
+                RpgSounds.AXE_THROWN.play((ServerLevel) level(), position(), from.getSoundSource(), 1.5, 0.9);
                 return;
             }
             gone += SPEED;
@@ -101,7 +101,7 @@ final class ThrownWeapon extends Display.ItemDisplay {
         } else {
             Vec3 home = hand().subtract(before);
             if (home.length() <= SPEED) {
-                level().playSound(null, getX(), getY(), getZ(), SoundEvents.ARMOR_EQUIP_IRON.value(), from.getSoundSource(), 1, 0.7F);
+                RpgSounds.AXE_CAUGHT.play(from, 1, 1);
                 end();
                 return;
             }

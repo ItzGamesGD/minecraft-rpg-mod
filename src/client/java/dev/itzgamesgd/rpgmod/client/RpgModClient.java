@@ -25,6 +25,7 @@ import dev.itzgamesgd.rpgmod.client.quest.QuestTracker;
 import dev.itzgamesgd.rpgmod.client.quest.RequestScreen;
 import dev.itzgamesgd.rpgmod.client.quest.StoryScreen;
 import dev.itzgamesgd.rpgmod.client.quest.TrackerArrow;
+import dev.itzgamesgd.rpgmod.client.sound.MusicPlayer;
 import dev.itzgamesgd.rpgmod.client.ui.ClientHuds;
 import dev.itzgamesgd.rpgmod.client.ui.ClientScreens;
 import dev.itzgamesgd.rpgmod.client.ui.FadeHud;
@@ -116,6 +117,7 @@ public final class RpgModClient implements ClientModInitializer {
         HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Skills.current().hud().id(), SkillHud.INSTANCE);
         BarrierWalls.install();
         FightEffects.install();
+        MusicPlayer.install();
         ClientHuds.register(QuestModule.quests().hud(), ObjectiveHud.INSTANCE::show);
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, QuestModule.quests().hud().id(), ObjectiveHud.INSTANCE);
         ClientHuds.register(NpcModule.speech(), SpeechHud.INSTANCE::show);

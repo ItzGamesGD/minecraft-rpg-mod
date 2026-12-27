@@ -12,6 +12,7 @@ import dev.itzgamesgd.rpgmod.core.event.BossFightLost;
 import dev.itzgamesgd.rpgmod.core.event.MobKilled;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.core.sound.Soundtrack;
 import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
 import java.util.ArrayList;
 import java.util.List;
@@ -64,6 +65,10 @@ public final class BossGameTests {
             level = ctx.getLevel();
             middle = ctx.absolutePos(new BlockPos(4, floor, 4));
             for (BlockPos at : BlockPos.betweenClosed(middle.offset(-8, -1, -8), middle.offset(8, -1, 8))) level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+            // Only the test's own chunks are awake, and which land that is differs from run to run. Whoever left it would stand still.
+            for (int x = -1; x <= 1; x++) {
+                for (int z = -2; z <= 2; z++) level.setChunkForced((middle.getX() >> 4) + x, (middle.getZ() >> 4) + z, true);
+            }
             // Nothing stands above the sky.
             ctx.assertTrue(level.getBlockState(middle.below()).is(Blocks.STONE), "there is no ground at " + middle);
             boss = Bosses.type(kind).spawn(level, middle, EntitySpawnReason.COMMAND);
@@ -186,6 +191,37 @@ public final class BossGameTests {
     @GameTest(maxTicks = 800)
     public void everyAttackOfTheMercenaryMeets(GameTestHelper ctx) {
         everyAttackMeets(ctx, 280, Bosses.Kind.STONE_MERCENARY, "sweep", "flurry", "feint", "behind", "stones", "following");
+    }
+
+    /** Decision 0083: whoever sees its bar hears its music, and nobody else. */
+    @GameTest(maxTicks = 100)
+    public void aBossHasItsMusic(GameTestHelper ctx) {
+        Fight fight = new Fight(ctx, 240);
+        ServerPlayer player = fight.join(6);
+        ctx.runAfterDelay(20, () -> {
+            ctx.assertTrue(fight.plan.music().isPresent() && Soundtrack.heard(player).equals(fight.plan.music()), "the music of the fight is " + Soundtrack.heard(player));
+            fight.put(player, 60);
+        });
+        ctx.runAfterDelay(30, () -> {
+            ctx.assertTrue(Soundtrack.heard(player).isEmpty(), "far away there is none, but " + Soundtrack.heard(player));
+            fight.put(player, 6);
+        });
+        ctx.runAfterDelay(40, () -> {
+            ctx.assertTrue(Soundtrack.heard(player).isPresent(), "back in the fight it is heard again");
+            fight.boss.discard();
+            ctx.assertTrue(Soundtrack.heard(player).isEmpty(), "without the boss there is none, but " + Soundtrack.heard(player));
+            fight.leave();
+        });
+    }
+
+    @GameTest(maxTicks = 100)
+    public void anExerciseHasNoMusic(GameTestHelper ctx) {
+        Fight fight = new Fight(ctx, 210, Bosses.Kind.SPARRING_KNIGHT);
+        ServerPlayer player = fight.join(6);
+        ctx.runAfterDelay(20, () -> {
+            ctx.assertTrue(fight.boss.fighting() && Soundtrack.heard(player).isEmpty(), "somebody who only teaches has none, but " + Soundtrack.heard(player));
+            fight.leave();
+        });
     }
 
     @GameTest(maxTicks = 600)

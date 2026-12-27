@@ -1,11 +1,14 @@
 package dev.itzgamesgd.rpgmod.client.ui;
 
+import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.InputWithModifiers;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -16,6 +19,8 @@ import net.minecraft.util.FormattedCharSequence;
  */
 public final class RpgButton extends AbstractButton {
     private static final int PADDING = 7;
+    /** As quiet as the game's own. */
+    private static final float CLICK = 0.4F;
 
     private final boolean card;
     private final Component note;
@@ -49,6 +54,11 @@ public final class RpgButton extends AbstractButton {
     public RpgButton enabled(boolean enabled) {
         active = enabled;
         return this;
+    }
+
+    @Override
+    public void playDownSound(SoundManager sounds) {
+        sounds.play(SimpleSoundInstance.forUI(RpgSounds.CLICK.event(), 1, CLICK));
     }
 
     @Override

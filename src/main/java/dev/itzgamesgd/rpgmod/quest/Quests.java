@@ -33,6 +33,7 @@ import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Effect;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
+import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
 import dev.itzgamesgd.rpgmod.core.ui.HudType;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
@@ -64,7 +65,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
@@ -384,20 +384,14 @@ public final class Quests implements StoryLookup {
         // A card waits until the conversation is closed, in which most of it is handed over.
         Rules.apply(now.stage().effects().stream().filter(happens).toList(), player).ifPresent(gained -> Notices.card(player, Notice.Look.DONE, Component.translatable("message.rpgmod.quest.gained"), gained));
         if (last) finish(player, quest);
-        else sound(player, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8F);
+        else if (!Notices.quiet(player)) player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.6F, 0.8F);
         show(player);
     }
 
     private static void finish(ServerPlayer player, Quest quest) {
         Component gained = Rules.apply(quest.rewards(), player).orElse(Component.empty());
         Component name = Component.translatable(quest.name());
-        Notices.large(player, Notice.Look.DONE, 90, Component.translatable("message.rpgmod.quest.finished"), name, gained);
-        sound(player, SoundEvents.PLAYER_LEVELUP, 1.0F);
-    }
-
-    private static void sound(ServerPlayer player, SoundEvent sound, float pitch) {
-        if (Notices.quiet(player)) return;
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, 0.6F, pitch);
+        Notices.large(player, Notice.Look.DONE, 90, RpgSounds.DONE, Component.translatable("message.rpgmod.quest.finished"), name, gained);
     }
 
     /** What the npc of the current stage says and takes. */

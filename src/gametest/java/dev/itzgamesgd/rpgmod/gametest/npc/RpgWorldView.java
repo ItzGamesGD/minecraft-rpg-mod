@@ -1,6 +1,8 @@
 package dev.itzgamesgd.rpgmod.gametest.npc;
 
 import dev.itzgamesgd.rpgmod.gametest.playloop.PlayLoopClientCapture;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Properties;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
@@ -13,12 +15,15 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Relative;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
+import net.minecraft.world.phys.Vec3;
 
 /** What the client tests that look around in the real 'RPG' world share. */
 public final class RpgWorldView {
+    private static final Map<Identifier, Integer> HEARD = new HashMap<>();
     static final int CHUNK_TIMEOUT = 20 * 240;
     /** The mod's own files, wherever the game runs. */
     static final String RESOURCES = System.getProperty("rpgmod.view.resources", "../../../src/main/resources");
@@ -52,6 +57,23 @@ public final class RpgWorldView {
     /** Shows the game in Korean, as its players see it. */
     public static void korean(ClientGameTestContext context) {
         PlayLoopClientCapture.useLanguage(context, "ko_kr");
+    }
+
+    /** Turns the music on, which tests leave off, and writes down when what is heard: milliseconds, sound, how far away. */
+    public static void listen(ClientGameTestContext context) {
+        context.runOnClient(c -> {
+            c.options.getSoundSourceOptionInstance(SoundSource.MUSIC).set(1.0);
+            c.getSoundManager().addListener((sound, event, range) -> {
+                HEARD.merge(sound.getIdentifier(), 1, Integer::sum);
+                System.out.printf("RPG_HEARD %d %s %.1f%n", System.nanoTime() / 1_000_000, sound.getIdentifier(),
+                        sound.isRelative() || c.player == null ? 0 : c.player.position().distanceTo(new Vec3(sound.getX(), sound.getY(), sound.getZ())));
+            });
+        });
+    }
+
+    /** How many times it has been heard since {@link #listen}; something that goes round is told of again and again. */
+    static int heard(ClientGameTestContext context, Identifier sound) {
+        return context.computeOnClient(c -> HEARD.getOrDefault(sound, 0));
     }
 
     /** Puts the player on the ground of a column. */

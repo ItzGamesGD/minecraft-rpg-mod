@@ -10,6 +10,7 @@
     { "type": "cut", "at": 5, "reach": 3.8, "angle": 220, "tilt": 20, "color": "#FF8A3C" },
     { "type": "look", "ticks": 8, "particle": "minecraft:flame", "reach": 0.6, "angle": 360, "count": 6, "height": 0.5 },
     { "type": "look", "at": 1, "ticks": 6, "particle": "minecraft:lava", "reach": 0.4, "angle": 360, "count": 1, "height": 0.2 },
-    { "type": "sound", "sound": "minecraft:entity.blaze.shoot", "volume": 0.8, "pitch": 1.1 }
+    { "type": "sound", "sound": "rpgmod:skill.dash", "volume": 0.8, "pitch": 0.9 },
+    { "type": "sound", "sound": "rpgmod:skill.flames", "volume": 1, "pitch": 0.95 }
   ]
 }

@@ -10,6 +10,7 @@
     { "type": "cut", "at": 3, "reach": 3.6, "angle": 110, "tilt": -24, "color": "#FF8A3C" },
     { "type": "look", "ticks": 5, "particle": "minecraft:flame", "reach": 0.8, "angle": 40, "count": 3, "height": 1 },
     { "type": "look", "at": 3, "particle": "minecraft:lava", "reach": 1.6, "angle": 30, "count": 4, "height": 0.8 },
-    { "type": "sound", "sound": "minecraft:item.firecharge.use", "volume": 0.7, "pitch": 1.3 }
+    { "type": "sound", "sound": "rpgmod:skill.dash", "volume": 0.8, "pitch": 1 },
+    { "type": "sound", "at": 3, "sound": "rpgmod:skill.flames", "volume": 1, "pitch": 1.15 }
   ]
 }
