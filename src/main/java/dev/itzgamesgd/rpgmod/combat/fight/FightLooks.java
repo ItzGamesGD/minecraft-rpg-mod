@@ -17,6 +17,8 @@ public final class FightLooks {
     private static final double SHARE = 0.25;
     private static final double TIMES = 1.35;
     private static final int WHITE = 0xFFFFFF;
+    /** Where the player's own blade goes, of all that it reaches: whoever is met by it stands farther in. */
+    private static final double BLADE = 0.58;
     public static final int GOLD = 0xFFDC82;
 
     private FightLooks() {
@@ -75,7 +77,7 @@ public final class FightLooks {
      */
     public static void cut(ServerPlayer player, double below, double reach, double degrees, double tilt, double pitch, int color) {
         new Effect(Effect.Kind.SLASH, player.getId(), player.getId(), player.getEyePosition().add(0, -below, 0), player.getYRot(), (float) pitch, (float) tilt,
-                (float) reach, (float) degrees, color).show(player.level());
+                (float) (BLADE * reach), (float) degrees, color).show(player.level());
     }
 
     /**

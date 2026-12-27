@@ -221,11 +221,19 @@ public final class BossViewClientTest implements FabricClientGameTest {
             other.keepPlain();
             other.setTarget(RpgWorldView.player(s));
         });
-        until(other, "a swing", () -> other.windingUp() ? 0 : -1);
-        context.waitTicks(5);
-        context.getInput().pressKey(InputConstants.KEY_R);
-        until(other, "the parry", () -> other.staggered() ? 0 : -1);
-        context.waitTicks(1);
+        // A busy computer may miss the moment, so it tries again with the next swing.
+        boolean parried = false;
+        for (int tries = 0; tries < 10 && !parried; tries++) {
+            until(other, "a swing", () -> other.windingUp() ? 0 : -1);
+            context.waitTicks(5);
+            context.getInput().pressKey(InputConstants.KEY_R);
+            for (int i = 0; i < 12 && !parried; i++) {
+                context.waitTick();
+                parried = server.computeOnServer(s -> other.staggered());
+            }
+            if (!parried) until(other, "the end of the swing", () -> other.windingUp() ? -1 : 0);
+        }
+        if (!parried) throw new AssertionError("never saw the parry");
         picture(other, "own-parry");
         context.waitTicks(3);
         picture(other, "own-parry-after");

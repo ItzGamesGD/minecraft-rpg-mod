@@ -48,10 +48,12 @@ public final class Attacking {
     private static final BlockParticleOption STONE = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.AMETHYST_BLOCK.defaultBlockState());
     private static final int YELLOW = 0xFFC83C;
     private static final int RED = 0xFF3020;
+    /** How far a cut leans to one side, in degrees. */
+    private static final float SLANT = 32;
+    /** Of the stone that grows in people. */
+    public static final int VIOLET = 0xB070FF;
     /** It turns by this many degrees a tick at most while it raises its weapon. */
     private static final float TURN = 14;
-    /** Nearer than this to its target it does not move: one still wants to see what it does. */
-    private static final double CLOSE = 1.7;
     /** Whoever is this near to a body that runs past has slid out of its way. */
     private static final double BRUSHED = 1.6;
 
@@ -61,6 +63,8 @@ public final class Attacking {
     private final Strikes strikes;
     /** From when on each blow is fixed. */
     private final int[] fixed;
+    /** Nearer than this to its target it does not move: one still wants to see all of it, and the taller it is, the farther away. */
+    private final double close;
     /** Whether it is itself what people are hit by, so that it does not stop in front of them. */
     private final boolean runs;
     private int into;
@@ -79,6 +83,7 @@ public final class Attacking {
         this.attack = attack;
         this.style = style;
         this.strikes = strikes;
+        close = Math.max(1.7, 0.95 * mob.getBbHeight());
         circle = mob.position().add(ahead().scale(2));
         along = ahead();
         fixed = new int[attack.blows().size()];
@@ -238,7 +243,7 @@ public final class Attacking {
         if (gone == 0) stride = stride(step, target).scale(1.0 / ticks);
         else if (step.way() == Step.Way.FOLLOW && target != null) {
             Vec3 way = target.position().subtract(mob.position()).multiply(1, 0, 1);
-            stride = way.length() < CLOSE ? Vec3.ZERO : way.normalize().scale(step.blocks() / ticks);
+            stride = way.length() < close ? Vec3.ZERO : way.normalize().scale(step.blocks() / ticks);
         }
         Vec3 there = mob.position().add(stride.scale(1.5));
         boolean stays = !style.ground().test(there) || step.way() == Step.Way.AHEAD && !runs && target != null && near(target);
@@ -248,7 +253,7 @@ public final class Attacking {
     }
 
     private boolean near(LivingEntity target) {
-        return target.position().subtract(mob.position()).horizontalDistance() < CLOSE;
+        return target.position().subtract(mob.position()).horizontalDistance() < close;
     }
 
     private Vec3 stride(Step step, LivingEntity target) {
@@ -257,7 +262,7 @@ public final class Attacking {
         double far = way.length();
         if (far < 0.1) return Vec3.ZERO;
         if (step.way() == Step.Way.BACK) return way.scale(-step.blocks() / far);
-        return way.scale(Math.min(step.blocks(), Math.max(0, far - CLOSE)) / far);
+        return way.scale(Math.min(step.blocks(), Math.max(0, far - close)) / far);
     }
 
     /** Whoever runs into a wall has run into a wall. */
@@ -340,18 +345,19 @@ public final class Attacking {
             case ARC -> {
                 sound(SoundEvents.PLAYER_ATTACK_SWEEP, 1, 0.7F);
                 // One cut comes from the right, the next from the left.
-                float tilt = attack.strikes().indexOf(blow.at()) % 2 == 0 ? 14 : -14;
-                new Effect(Effect.Kind.SLASH, mob.getId(), mob.getId(), mob.position().add(0, mob.getBbHeight() * 0.5, 0), mob.getYRot(), 0, tilt, (float) blow.reach(), (float) blow.degrees(), style.color()).show(level);
+                float tilt = attack.strikes().indexOf(blow.at()) % 2 == 0 ? SLANT : -SLANT;
+                new Effect(Effect.Kind.SLASH, mob.getId(), mob.getId(), mob.position().add(0, mob.getBbHeight() * 0.6, 0), mob.getYRot(), 0, tilt,
+                        blade(blow), (float) blow.degrees(), style.color()).show(level);
             }
             case AROUND -> {
                 if (blow.damage() == 0) return;
                 sound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.2F, 0.6F);
-                new Effect(Effect.Kind.SLASH, mob.getId(), mob.getId(), mob.position().add(0, mob.getBbHeight() * 0.45, 0), mob.getYRot(), 0, 6, (float) blow.reach(), 360, style.color()).show(level);
+                new Effect(Effect.Kind.SLASH, mob.getId(), mob.getId(), mob.position().add(0, mob.getBbHeight() * 0.5, 0), mob.getYRot(), 0, 8, blade(blow), 360, style.color()).show(level);
             }
             case CIRCLE -> {
                 Vec3 at = circle;
                 sound(SoundEvents.MACE_SMASH_GROUND_HEAVY, 1, 0.9F);
-                Effect.of(Effect.Kind.SLAM, mob, at, blow.reach(), blow.stone() ? 0xB070FF : style.color()).show(level);
+                Effect.of(Effect.Kind.SLAM, mob, at, blow.reach(), blow.stone() ? VIOLET : style.color()).show(level);
                 if (blow.stone()) stones(level, at, blow.reach());
             }
             case LINE -> {
@@ -364,6 +370,12 @@ public final class Attacking {
             case BODY -> sound(SoundEvents.RAVAGER_STEP, 1.5F, 0.6F);
             case THROWN, RETURNS -> sound(SoundEvents.TRIDENT_THROW.value(), 1, 0.7F);
         }
+    }
+
+    /** How far from it a cut is seen: in front of whoever is nearest, or it would go by under their eyes. */
+    private float blade(Blow blow) {
+        double near = all.stream().mapToDouble(who -> who.position().subtract(mob.position()).horizontalDistance()).min().orElse(blow.reach());
+        return (float) Math.max(0.5 * mob.getBbHeight(), Math.min(0.42 * blow.reach(), near - 1));
     }
 
     /** Violet stone shoots out of the ground all along the line. */
@@ -390,6 +402,7 @@ public final class Attacking {
     private static void stone(ServerLevel level, Vec3 at, double wide) {
         level.sendParticles(STONE, at.x, at.y + 0.6, at.z, 5, wide, 0.5, wide, 0.12);
         level.sendParticles(ParticleTypes.WITCH, at.x, at.y + 0.3, at.z, 2, wide, 0.3, wide, 0);
-        StoneSpike.grow(level, at);
+        // Not right in front of somebody's eyes.
+        if (level.getNearestPlayer(at.x, at.y, at.z, 1.2, false) == null) StoneSpike.grow(level, at);
     }
 }

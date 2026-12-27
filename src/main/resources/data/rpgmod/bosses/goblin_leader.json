@@ -1,5 +1,5 @@
 {
-  "health": 300,
+  "health": 250,
   "health_per_extra_player": 0.6,
   "second_phase_at": 0,
   "arena": 18,
@@ -17,9 +17,9 @@
       "shape": "circle", "reach": 2.6, "damage": 5, "parryable": false
     },
     "charge": {
-      "weight": 5, "phase": 1, "range": 14, "again": 170, "rest": 12,
+      "weight": 5, "phase": 1, "range": 14, "again": 220, "rest": 12,
       "animation": "charge", "strikes": [{ "at": 41, "until": 61, "aims": 18 }], "length": 96,
-      "shape": "body", "width": 2.2, "damage": 5, "parryable": false,
+      "shape": "body", "width": 2.2, "damage": 4, "parryable": false,
       "moves": [
         { "from": 3, "to": 13, "way": "back", "blocks": 5, "height": 0.8 },
         { "from": 40, "to": 61, "way": "ahead", "blocks": 13 }

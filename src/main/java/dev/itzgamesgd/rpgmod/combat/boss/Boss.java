@@ -3,6 +3,8 @@ package dev.itzgamesgd.rpgmod.combat.boss;
 import dev.itzgamesgd.rpgmod.combat.fight.Action;
 import dev.itzgamesgd.rpgmod.combat.fight.Attacking;
 import dev.itzgamesgd.rpgmod.combat.fight.Blow;
+import dev.itzgamesgd.rpgmod.combat.fight.Effect;
+import dev.itzgamesgd.rpgmod.combat.fight.FightLooks;
 import dev.itzgamesgd.rpgmod.combat.fight.Fighter;
 import dev.itzgamesgd.rpgmod.combat.moves.MoveCues;
 import dev.itzgamesgd.rpgmod.combat.moves.Staggers;
@@ -417,6 +419,7 @@ public final class Boss extends Monster implements Staggers, Fighter {
             roarLeft = ROAR_TICKS;
             act(new Action(Action.ROAR, List.of(), ROAR_TICKS));
             MoveCues.ROAR.play(this, 0.8);
+            shock(4, kind == Bosses.Kind.STONE_MERCENARY ? Attacking.VIOLET : kind.color);
             entityData.set(CHANGED, true);
             if (kind == Bosses.Kind.STONE_MERCENARY) stoneGrows(level);
             plan.site().filter(site -> entityTags().contains(BossSites.TAG)).ifPresent(site -> BossSites.callMinions(this, plan, site));
@@ -561,10 +564,17 @@ public final class Boss extends Monster implements Staggers, Fighter {
         if (level().isClientSide() || !isDeadOrDying()) return;
         drop();
         act(Action.NONE);
-        if (kind == Bosses.Kind.GOBLIN_LEADER || kind == Bosses.Kind.STONE_MERCENARY) stoneBreaks((ServerLevel) level());
+        boolean stone = kind == Bosses.Kind.GOBLIN_LEADER || kind == Bosses.Kind.STONE_MERCENARY;
+        if (stone) stoneBreaks((ServerLevel) level());
+        if (kind != Bosses.Kind.SPARRING_KNIGHT) shock(5, stone ? Attacking.VIOLET : FightLooks.GOLD);
         dismissMinions();
         healthBar.removeAllPlayers();
         gaugeBar.removeAllPlayers();
+    }
+
+    /** Everybody near feels that something has changed, or that it is over. */
+    private void shock(float size, int color) {
+        Effect.of(Effect.Kind.SLAM, this, position(), size, color).show((ServerLevel) level());
     }
 
     /** He presses the violet stone to his chest, and it takes hold of him (decision 0072). */

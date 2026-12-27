@@ -98,7 +98,7 @@ final class SkillCast {
                 case SkillPart.Strike strike -> strike(player, strike, i);
                 case SkillPart.Wave wave -> fly(player, wave, i);
                 case SkillPart.Look look -> look(player, look);
-                case SkillPart.Cut cut -> FightLooks.cut(player, 0.5, cut.area().reach(), cut.area().angle(), cut.tilt(), 0, cut.color());
+                case SkillPart.Cut cut -> FightLooks.cut(player, cut.area().angle() >= 360 ? 0.75 : 0.5, cut.area().reach(), cut.area().angle(), cut.tilt(), 0, cut.color());
                 case SkillPart.Sound sound -> sound.event().ifPresent(event -> player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                         event, SoundSource.PLAYERS, (float) sound.volume(), (float) sound.pitch()));
             }

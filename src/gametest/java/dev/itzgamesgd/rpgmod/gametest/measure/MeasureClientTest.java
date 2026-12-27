@@ -266,7 +266,8 @@ public final class MeasureClientTest implements FabricClientGameTest {
                 } else context.waitTick();
                 continue;
             }
-            if (left > 0 && health <= most * 0.4 && now.into < 0 && !now.groggy) {
+            // What is left of an attack after its last blow is an opening to drink in, as long as a rest between two attacks.
+            if (left > 0 && health <= most * 0.4 && !now.groggy && (now.into < 0 || now.danger.until() > 24)) {
                 left--;
                 context.getInput().pressKey(InputConstants.KEY_2);
                 context.getInput().holdKeyFor(o -> o.keyUse, 19);

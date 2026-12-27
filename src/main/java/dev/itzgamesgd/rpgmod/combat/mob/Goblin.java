@@ -172,6 +172,8 @@ public final class Goblin extends Monster implements Staggers, Fighter {
     private final Map<Integer, Integer> readyAt = new HashMap<>();
     private int strikes;
     private boolean plain;
+    /** Whether stone breaks out of what is left of it. */
+    private boolean bursting;
     /** Client only: since when it does so, in its own ticks. */
     private int doingSince;
     private Action action = Action.NONE;
@@ -485,7 +487,9 @@ public final class Goblin extends Monster implements Staggers, Fighter {
         super.die(source);
         if (level().isClientSide() || !isDeadOrDying()) return;
         dropHabit();
-        if (source.getEntity() instanceof ServerPlayer) pattern().bursts().ifPresent(burst -> {
+        // Only where somebody has been warned.
+        bursting = source.getEntity() instanceof ServerPlayer;
+        if (bursting) pattern().bursts().ifPresent(burst -> {
             new GroundMark(-1, false, position(), 0, (float) burst.reach(), 0, burst.after(), 0).show((ServerLevel) level());
             level().playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, getSoundSource(), 1.4F, 0.8F);
         });
@@ -494,7 +498,7 @@ public final class Goblin extends Monster implements Staggers, Fighter {
     @Override
     protected void tickDeath() {
         super.tickDeath();
-        if (!(level() instanceof ServerLevel level) || !(getKillCredit() instanceof ServerPlayer)) return;
+        if (!bursting || !(level() instanceof ServerLevel level)) return;
         pattern().bursts().filter(burst -> deathTime == burst.after()).ifPresent(burst -> {
             Attacking.stones(level, position(), burst.reach());
             for (ServerPlayer player : level.players()) {
@@ -512,6 +516,12 @@ public final class Goblin extends Monster implements Staggers, Fighter {
         else if (event == SPOTTED_EVENT) hopping.start(tickCount);
         else if (event == STAGGER_EVENT) swinging.stop();
         else super.handleEntityEvent(event);
+    }
+
+    /** Other mobs leave big white puffs, which hide everything from whoever runs on through them (decision 0082). */
+    @Override
+    public void makePoofParticles() {
+        for (int i = 0; i < 14; i++) level().addParticle(ParticleTypes.SMOKE, getRandomX(1), getY(0.6 * random.nextDouble()), getRandomZ(1), 0, 0.03, 0);
     }
 
     /** Whether it has started a swing whose blow has not landed yet. */

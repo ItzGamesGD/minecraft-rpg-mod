@@ -59,12 +59,14 @@ public record Blow(int at, int until, Optional<Integer> aims, Shape shape, doubl
     static Blow parse(Fields fields, Fields usual) {
         int at = fields.whole("at", LEAST, Attack.LONGEST);
         Shape shape = Shape.parse(either(fields, usual, "shape"));
+        boolean parryable = either(fields, usual, "parryable").truth("parryable");
+        if (shape == Shape.ARC && !parryable) throw new IllegalArgumentException(fields.at("parryable") + " must be true for an arc: only circles and lines show on the ground");
         return new Blow(at, shape == Shape.BODY ? either(fields, usual, "until").whole("until", at, Attack.LONGEST) : at,
                 has(fields, usual, "aims") ? Optional.of(either(fields, usual, "aims").whole("aims", 0, Attack.LONGEST)) : Optional.empty(), shape,
                 shape == Shape.BODY ? 1 : either(fields, usual, "reach").number("reach", 0.5, 20),
                 shape == Shape.ARC ? either(fields, usual, "degrees").number("degrees", 10, 360) : 360,
                 shape.straight() ? either(fields, usual, "width").number("width", 0.5, 8) : 0,
-                either(fields, usual, "damage").number("damage", 0, 1000), either(fields, usual, "parryable").truth("parryable"),
+                either(fields, usual, "damage").number("damage", 0, 1000), parryable,
                 has(fields, usual, "stone") && either(fields, usual, "stone").truth("stone"));
     }
 

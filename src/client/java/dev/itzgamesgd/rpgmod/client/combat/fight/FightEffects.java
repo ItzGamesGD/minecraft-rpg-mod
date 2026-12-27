@@ -1,7 +1,12 @@
 package dev.itzgamesgd.rpgmod.client.combat.fight;
 
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import dev.itzgamesgd.rpgmod.combat.fight.Effect;
 import dev.itzgamesgd.rpgmod.combat.fight.GroundMark;
+import dev.itzgamesgd.rpgmod.core.RpgIds;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -13,7 +18,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
@@ -27,8 +34,10 @@ import org.joml.Quaternionf;
 /** Draws every {@link Effect} for the moment it lasts, and knows what time it is for the others here. */
 public final class FightEffects {
     private static final int WHITE = 0xFFFFFF;
-    /** Where a blade goes, of all that it reaches. */
-    private static final double BLADE = 0.58;
+    /** The light of the game's lightning, except that it hides nothing: what lies over each other here only becomes brighter. */
+    private static final RenderType LIGHT = RenderType.create("rpgmod_light", RenderSetup.builder(RenderPipelines.register(RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
+            .withLocation(RpgIds.id("pipeline/light")).withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
+            .withDepthStencilState(new DepthStencilState(DepthStencilState.DEFAULT.depthTest(), false)).build())).setOitPipelines(RenderPipelines.OIT_LIGHTNING).createRenderSetup());
 
     /** @param off from its owner to it, for one that goes with them */
     private record Seen(Effect effect, float since, Vec3 off) {
@@ -159,7 +168,7 @@ public final class FightEffects {
         if (SEEN.isEmpty()) return;
         List<Seen> all = List.copyOf(SEEN);
         float now = now();
-        context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.lightning(), (pose, buffer) -> {
+        context.submitNodeCollector().submitCustomGeometry(context.poseStack(), LIGHT, (pose, buffer) -> {
             for (Seen seen : all) {
                 Effect effect = seen.effect;
                 float t = now - seen.since;
@@ -190,16 +199,13 @@ public final class FightEffects {
         return (float) Math.toDegrees(Math.atan2(-ahead.x, ahead.z));
     }
 
-    /**
-     * A crescent that runs through the air, bright where the blade goes, wide in its middle and pointed at its ends. The
-     * blade goes a good deal nearer than it reaches: whoever is met by it stands farther in, and has to see it.
-     */
+    /** A crescent that runs through the air, bright where the blade goes, wide in its middle and pointed at its ends. */
     private static void slash(Brush brush, Effect effect, float t, float left) {
         // Below 0 it goes the other way around.
         float side = effect.tilt() < 0 ? -1 : 1;
         // All around somebody is a lot of it.
-        if (effect.spread() >= 360) left *= 0.6F;
-        crescent(brush, effect.color(), side * effect.spread() / 2 * Mth.DEG_TO_RAD, BLADE * effect.size(), Mth.clamp((t - 2) / 7, 0, 0.95F), Brush.out(t / 3), left);
+        if (effect.spread() >= 360) left *= 0.8F;
+        crescent(brush, effect.color(), side * effect.spread() / 2 * Mth.DEG_TO_RAD, effect.size(), Mth.clamp((t - 2) / 7, 0, 0.95F), Brush.out(t / 3), left);
     }
 
     /**
@@ -219,9 +225,9 @@ public final class FightEffects {
             // It is pointed at its head as well, wherever that is.
             double wa = (round ? 1 : Math.pow(Mth.sin(Mth.PI * a), 0.7)) * Math.sqrt(Math.min(1, (1 - before) / 0.2));
             double wb = (round ? 1 : Math.pow(Mth.sin(Mth.PI * b), 0.7)) * Math.sqrt(Math.min(1, (1 - after) / 0.2));
-            // What was drawn last is the brightest, or its middle if all of it is there.
-            double sa = (whole ? Mth.sin(Mth.PI * a) : before) * left;
-            double sb = (whole ? Mth.sin(Mth.PI * b) : after) * left;
+            // What was drawn last is the brightest, or its middle if all of it is there. Around somebody that is behind them, and the rest has to be seen as well.
+            double sa = (whole ? Mth.sin(Mth.PI * a) : round ? Math.sqrt(before) : before) * left;
+            double sb = (whole ? Mth.sin(Mth.PI * b) : round ? Math.sqrt(after) : after) * left;
             double xa = Math.sin((2 * a - 1) * half);
             double za = Math.cos((2 * a - 1) * half);
             double xb = Math.sin((2 * b - 1) * half);
@@ -306,6 +312,7 @@ public final class FightEffects {
         }
     }
 
+    /** Splinters of light from where it met. A strong one tears right through. A ring only a parry has. */
     private static void hit(Brush brush, Effect effect, float t, float left, int seed) {
         boolean strong = effect.kind() == Effect.Kind.HEAVY_HIT;
         Random random = new Random(seed);
@@ -318,7 +325,12 @@ public final class FightEffects {
             double far = size * (0.55 + 0.6 * random.nextDouble());
             brush.ray(angle, far * 0.75 * Brush.out((t - 0.5F) / 6), far * grown, 0.05 * size * left + 0.01, i % 3 == 0 ? WHITE : effect.color(), left);
         }
-        if (strong) brush.ring(size * (0.3 + 0.7 * Brush.out(t / 6)), 0.18 * left, effect.color(), 0.8 * left);
+        if (!strong) return;
+        double way = -0.6 + 1.2 * random.nextDouble();
+        for (int i = 0; i < 2; i++) {
+            brush.ray(way + i * Math.PI, 0, 1.7 * size * grown, 0.1 * size * left, effect.color(), left);
+            brush.ray(way + i * Math.PI, 0, 1.3 * size * grown, 0.04 * size * left, WHITE, left);
+        }
     }
 
     private static void parry(Brush brush, Effect effect, float t, float left) {

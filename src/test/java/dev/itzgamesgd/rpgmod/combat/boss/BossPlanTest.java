@@ -175,6 +175,8 @@ class BossPlanTest {
         refused(j -> attack(j, "sweep").addProperty("length", 14));
         refused(j -> attack(j, "sweep").remove("parryable"));
         refused(j -> attack(j, "sweep").remove("degrees"));
+        // Red ground must show where it falls.
+        refused(j -> attack(j, "sweep").addProperty("parryable", false));
         refused(j -> attack(j, "sweep").addProperty("from", 5));
         refused(j -> attack(j, "sweep").addProperty("colour", "red"));
         refused(j -> attack(j, "sweep").add("strikes", JsonParser.parseString("[{\"at\": 14, \"parryable\": 1}]")));

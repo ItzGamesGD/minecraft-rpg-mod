@@ -5,7 +5,7 @@
   "mixins": [
     "FoodDataMixin",
     "ServerGamePacketListenerImplMixin",
-    "SweepLookMixin"
+    "BlowLookMixin"
   ],
   "injectors": {
     "defaultRequire": 1

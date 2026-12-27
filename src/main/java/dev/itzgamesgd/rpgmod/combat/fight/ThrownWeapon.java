@@ -116,8 +116,7 @@ final class ThrownWeapon extends Display.ItemDisplay {
             if (met.contains(who.getUUID()) || !reached.contains(after) && reached.clip(before, after).isEmpty()) continue;
             met.add(who.getUUID());
             boolean hurt = strikes.strike(blow, who);
-            if (isRemoved() || hurt && blow.shape() == Blow.Shape.RETURNS) continue;
-            if (blow.shape() == Blow.Shape.RETURNS) continue;
+            if (isRemoved() || blow.shape() == Blow.Shape.RETURNS) continue;
             // It sticks, or has been struck out of the air.
             ((ServerLevel) level()).sendParticles(ParticleTypes.CRIT, after.x, after.y, after.z, hurt ? 4 : 12, 0.1, 0.1, 0.1, 0.2);
             end();

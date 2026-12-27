@@ -1,5 +1,5 @@
 {
-  "health": 480,
+  "health": 440,
   "health_per_extra_player": 0.5,
   "second_phase_at": 0.5,
   "arena": 14,
@@ -23,13 +23,13 @@
     "throw": {
       "weight": 4, "phase": 1, "range": 12, "again": 180, "rest": 14,
       "animation": "throw", "strikes": [30], "length": 66,
-      "shape": "returns", "reach": 11, "width": 1.4, "damage": 5, "parryable": false, "aims": 14,
+      "shape": "returns", "reach": 11, "width": 1.4, "damage": 4, "parryable": false, "aims": 14,
       "moves": [{ "from": 2, "to": 11, "way": "back", "blocks": 4, "height": 0.5 }]
     },
     "whirl": {
       "weight": 6, "phase": 2, "range": 6, "again": 300, "rest": 8,
       "animation": "whirl", "strikes": [24, 36, 48, 60, 72], "length": 126,
-      "shape": "around", "reach": 3.4, "damage": 3, "parryable": true,
+      "shape": "around", "reach": 3.4, "damage": 2.5, "parryable": true,
       "moves": [{ "from": 20, "to": 72, "way": "follow", "blocks": 9 }]
     }
   },
