@@ -14,7 +14,7 @@
     "flurry": {
       "weight": 3, "phase": 1, "range": 4, "rest": 20,
       "animation": "flurry",
-      "strikes": [12, 23, 34, { "at": 54, "shape": "line", "reach": 5.5, "width": 1.6, "damage": 6, "parryable": false, "aims": 10 }], "length": 84,
+      "strikes": [12, 23, 34, { "at": 54, "shape": "line", "reach": 5.5, "width": 1.6, "damage": 5, "parryable": false, "aims": 10 }], "length": 84,
       "shape": "arc", "reach": 4, "degrees": 120, "damage": 2.5, "parryable": true,
       "moves": [
         { "from": 14, "to": 21, "way": "target", "blocks": 1.6 },
@@ -25,13 +25,13 @@
     "feint": {
       "weight": 2, "phase": 1, "range": 4.5, "rest": 22,
       "animation": "feint", "strikes": [{ "at": 38, "aims": 7 }], "length": 60,
-      "shape": "arc", "reach": 4.2, "degrees": 130, "damage": 6, "parryable": true,
+      "shape": "arc", "reach": 4.2, "degrees": 130, "damage": 5, "parryable": true,
       "moves": [{ "from": 16, "to": 32, "way": "follow", "blocks": 5.5 }]
     },
     "behind": {
       "weight": 3, "phase": 1, "from": 2, "range": 11, "again": 140, "rest": 22,
       "animation": "behind", "strikes": [{ "at": 28, "aims": 8 }], "length": 48,
-      "shape": "arc", "reach": 3.8, "degrees": 150, "damage": 5, "parryable": true,
+      "shape": "arc", "reach": 3.8, "degrees": 150, "damage": 4.5, "parryable": true,
       "moves": [{ "from": 12, "way": "behind", "blocks": 2.2 }]
     },
     "stones": {
@@ -42,7 +42,7 @@
     "following": {
       "weight": 5, "phase": 2, "range": 14, "again": 260, "rest": 14,
       "animation": "conjure", "strikes": [26, 42, 58], "length": 98,
-      "shape": "circle", "reach": 2.3, "damage": 4.5, "parryable": false, "stone": true
+      "shape": "circle", "reach": 2.3, "damage": 4, "parryable": false, "stone": true
     }
   }
 }

@@ -265,11 +265,11 @@ public final class Attacking {
         return way.scale(Math.min(step.blocks(), Math.max(0, far - close)) / far);
     }
 
-    /** Whoever runs into a wall has run into a wall. */
+    /** Whoever runs people over runs into walls as well. A short lunge only stops there. */
     private void run() {
         BlockState ground = level().getBlockState(mob.getBlockPosBelowThatAffectsMyMovement());
         if (!ground.isAir()) level().sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), mob.getX(), mob.getY() + 0.1, mob.getZ(), 5, 0.4, 0.05, 0.4, 0.1);
-        if (!mob.horizontalCollision || mob.minorHorizontalCollision) return;
+        if (!runs || !mob.horizontalCollision || mob.minorHorizontalCollision) return;
         crashed = true;
         sound(SoundEvents.MACE_SMASH_GROUND, 1.2F, 0.8F);
         Effect.of(Effect.Kind.SLAM, mob, mob.position().add(along.scale(mob.getBbWidth())), 1.6, style.color()).show(level());

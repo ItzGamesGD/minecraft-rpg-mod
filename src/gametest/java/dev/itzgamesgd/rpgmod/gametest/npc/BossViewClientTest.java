@@ -143,7 +143,7 @@ public final class BossViewClientTest implements FabricClientGameTest {
     // ---- the others
 
     private void small() {
-        habit(Goblin.Kind.MOSSEAR, 4.5, 5, 12, 16, 20, 25);
+        habit(Goblin.Kind.MOSSEAR, 4.5, 5, 12, 16, 20, 25, 30);
         habit(Goblin.Kind.OLIVEEAR, 2, 9, 12, 18, 23);
         habit(Goblin.Kind.COINPOUCH, 2, 6, 15, 21);
         habit(Goblin.Kind.CAPTAIN, 6, 10, 30, 45);
@@ -214,6 +214,15 @@ public final class BossViewClientTest implements FabricClientGameTest {
             context.waitTicks(i / 3 + 1);
             picture(goblin, "own-swing-" + (i % 3 + 1) + "-after-" + (i / 3 + 1));
         }
+        // What is left of the fallen must not hide who comes next.
+        server.runOnServer(s -> goblin.setHealth(1));
+        context.waitTicks(15);
+        context.getInput().pressKey(options -> options.keyAttack);
+        until(goblin, "its fall", () -> goblin.isRemoved() ? 0 : -1);
+        context.waitTicks(2);
+        picture(goblin, "own-fallen");
+        context.waitTicks(4);
+        picture(goblin, "own-fallen-after");
         server.runOnServer(s -> RpgWorldView.command(s, "kill @e[type=!minecraft:player]"));
         context.waitTicks(30);
         Goblin other = spawn(Goblin.Kind.OLIVEEAR, 1);

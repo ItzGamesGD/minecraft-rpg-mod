@@ -6,7 +6,7 @@
     {
       "from": 2.4, "range": 5.5, "again": 110,
       "animation": "leap", "strikes": [{ "at": 14, "until": 23 }], "length": 38,
-      "shape": "body", "width": 1.6, "damage": 1.1, "parryable": true, "aims": 2,
+      "shape": "body", "width": 1.6, "damage": 0.8, "parryable": true, "aims": 2,
       "moves": [{ "from": 13, "to": 23, "way": "ahead", "blocks": 5, "height": 1.2 }]
     }
   ]

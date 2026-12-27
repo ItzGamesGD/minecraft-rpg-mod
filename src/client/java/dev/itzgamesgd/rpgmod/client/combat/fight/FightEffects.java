@@ -156,7 +156,6 @@ public final class FightEffects {
             BlockState ground = level.getBlockState(BlockPos.containing(x, y - 0.1, z));
             if (ground.isAir()) continue;
             level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, ground), x, y + 0.1, z, Math.cos(angle) * 0.2, 0.25 + 0.2 * level.getRandom().nextDouble(), Math.sin(angle) * 0.2);
-            if (i % 4 == 0) level.addParticle(ParticleTypes.POOF, x, y + 0.1, z, Math.cos(angle) * 0.06, 0.03, Math.sin(angle) * 0.06);
         }
     }
 
