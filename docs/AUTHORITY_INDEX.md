@@ -7,6 +7,7 @@ This file tells you which document is the current authority for a design questio
 | Question | Authority |
 |---|---|
 | What the mod is and how it is built (world structure, systems, data, phases) | [`design/DESIGN.md`](design/DESIGN.md) |
+| What the world is: its past, its peoples, what they want and believe, who knows what, and how lines are written from it (decision 0084) | [`design/WORLD.md`](design/WORLD.md) |
 | Why a choice was made, and whether it is settled | [`decisions/`](decisions/) (numbered records) |
 | How agents work in this repository | [`../AGENTS.md`](../AGENTS.md) (body on hold until the game concept is settled; follow `decisions/` meanwhile) |
 | Development and testing workflow | [`DEVELOPMENT_RULES.md`](DEVELOPMENT_RULES.md) |
@@ -14,7 +15,7 @@ This file tells you which document is the current authority for a design questio
 
 ## Rules
 
-- `DESIGN.md` is the single current design. When a decision changes the design, update `DESIGN.md` in the same PR and add the next numbered decision record.
+- `DESIGN.md` is the single current design; only the setting of the world is kept apart, in `WORLD.md` (decision 0084). When a decision changes either, update it in the same PR and add the next numbered decision record.
 - A decision record marked `확정` (settled) is authority until a later record supersedes it by number. A later record says which earlier record it replaces; the earlier record gets a one-line `Superseded by NNNN` note and is otherwise left as history.
 - If `DESIGN.md` and a settled decision record disagree, that is a conflict: stop and ask the owner. Do not pick the newer file by date.
 - "아직 정하지 않은 것" in `DESIGN.md` lists open questions. Nothing on that list may be decided by an agent.
@@ -30,7 +31,7 @@ This file tells you which document is the current authority for a design questio
 | 0002 | Same Minecraft / Fabric versions as MoreMinecrafts 0.1.0-alpha |
 | 0003 | One Gradle module, feature packages that meet only through `core` |
 | 0004 | Content is datapack JSON; code is the engine |
-| 0005 | One design document plus numbered decision records |
+| 0005 | One design document plus numbered decision records. The setting of the world is a second one (0084) |
 | 0006 | Phases and the fun gate |
 | 0007 | Claude Code session rules |
 | 0008 | MIT license and repository governance carried over from MoreMinecrafts |
@@ -106,3 +107,4 @@ This file tells you which document is the current authority for a design questio
 | 0081 | What the story tells of is seen in the world, a standing rule for new stories too. 29 `sights`, each for one stretch of the story (condition `rpgmod:story`) and only for that player: the merchant stands with cart and horse where he cannot leave, the attacked village has barricades, burnt spots and holes, carts are held at the kingdom's gate, stones spread and die, and what is over leaves something behind. Nothing appears or goes while it is looked at, no block changes, nobody speaks first, and the first road up to the village stays empty. A notice board at the guild, passers-by and NPCs say something else at every stage. Whoever fought beside the player at night goes home once the chief has thanked them. 40 `props` from `tools/props/build.py` |
 | 0082 | Bosses must not feel alike: each has at least two attacks no other boss has (`BossPlanTest`), and teaches something else: the goblin leader where to stand, the bandit chief how far away, the mercenary when. Dodging, parrying and skills work as before. Each kind of goblin and bandit has one habit besides its usual blow (`habits` and `bursts` in `mobs`), used only against those who can dodge and parry. A blow that cannot be parried shows on the ground first (red line or circle). Attacks are written the same way for bosses and mobs (`combat/fight`: `strikes`, `shape`, `moves`), which replaces the format of 0034 and 0038. Swings, hits, parries and skills are light drawn by code, placeholders until there are real effects; skills have a part `cut`. Longer attacks, less health: leader 250 (0058: 300), bandit chief 440 (0064: 480), mercenary 850 (0075: 900) |
 | 0083 | Own sounds and music, made by `tools/sounds/build.py` (chosen by the owner over free ones); no recordings, nothing of others, nothing of the game's. What can be parried and what can only be dodged sound different, whoever attacks. Whoever is hit is heard once per blow with the strongest of its sounds, at most three at a time; with the class weapon in hand the game's own attack sounds are silent. Voices, steps, doors, chests, horns, experience orbs, smithing and shops stay the game's own. Every sound but buttons and music has a subtitle. A jingle belongs to its notice and comes with it. Music: `music/<place>.json` for a place, `"music"` in `bosses` and `defences`; a boss goes before a night, a night before a place, and the game's own music makes room. How loud a sound is lies in its file |
+| 0084 | The setting of the world, in `design/WORLD.md`: read it before writing a story, a line or a place. One question runs through everything (a closed gate saves those inside; what of those left outside?), every land has a closed gate and the player is the one who knocks, with a letter. An empire dug up the violet stones 300 years ago, its emperor became the demon king; the stones and the crystals follow rules that new stories keep. The player was called from outside by the World Tree, as an answer to the young man's plea. What the game already tells stays as it is and gets a reason. Says who knows what and where the player finds out. Names for the kingdom and those met often. Nothing in the game changes yet |
