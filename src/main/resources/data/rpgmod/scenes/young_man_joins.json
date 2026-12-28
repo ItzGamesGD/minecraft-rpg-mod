@@ -123,14 +123,12 @@
       "when": {
         "type": "rpgmod:on_trail",
         "trail": "forest_road",
-        "from": 536,
-        "to": 584
+        "from": 520,
+        "to": 568
       },
       "after": 3,
       "toward": {
-        "trail": "forest_road",
-        "at": 568,
-        "side": -9
+        "sight": "wood_cutting"
       },
       "says": [
         "say.rpgmod.young_man.stumps"

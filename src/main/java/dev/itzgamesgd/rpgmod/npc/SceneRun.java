@@ -707,8 +707,8 @@ final class SceneRun {
     /** Sends them after the player, and again if they were lost before the story went on. */
     private void bring(ServerPlayer player, int now) {
         if (scene.brings().isEmpty() || figure == null || !pursuers(player).isEmpty()) return;
-        // Someone who tells of them looks that way before they come.
-        if (there && expects() && cameFrom.isEmpty()) cameFrom = behindThem(player);
+        // Someone who tells of them looks that way before they come. They would never catch up with whoever has gone past them.
+        if (there && expects() && cameFrom.filter(spot -> !arrival.past(player, spot)).isEmpty()) cameFrom = behindThem(player);
         if (now < bringAt) return;
         Optional<Vec3> from = cameFrom.filter(spot -> !expects() || !Ground.sees(player, spot)).or(() -> behindThem(player));
         cameFrom = Optional.empty();
@@ -787,8 +787,11 @@ final class SceneRun {
             Told.tell(player, what);
             words.addAll(moment.says());
             leaving = moment.leaves();
-            points = moment.toward().flatMap(toward -> toward.place().map(place -> spot(player, place, new Line.Spot(toward.x(), toward.z())))
-                    .orElseGet(() -> trails.column(player.level().getServer(), toward.trail().orElseThrow(), toward.x(), toward.z()).map(Vec3::atBottomCenterOf)));
+            points = moment.toward().flatMap(toward -> switch (toward) {
+                case Scene.Toward.Place at -> spot(player, at.place(), at.at());
+                case Scene.Toward.Road at -> trails.column(player.level().getServer(), at.trail(), at.at(), 0).map(Vec3::atBottomCenterOf);
+                case Scene.Toward.Seen at -> scenes.middle(at.sight());
+            });
             points.ifPresent(spot -> figure.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true));
             return;
         }

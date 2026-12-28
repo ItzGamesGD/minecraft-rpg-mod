@@ -42,6 +42,11 @@ public final class Scenes implements Npcs.Others {
 
         /** The same person there, to put in a word. */
         Optional<Mannequin> seen(ServerPlayer player, String person);
+
+        /** Where something to be seen has found its ground. */
+        default Optional<Vec3> middle(String sight) {
+            return Optional.empty();
+        }
     }
 
     final PlaceLookup places;
@@ -107,6 +112,10 @@ public final class Scenes implements Npcs.Others {
 
     Optional<Vec3> called(ServerPlayer player, String person, double near) {
         return elsewhere.stream().flatMap(other -> other.called(player, person, near).stream()).findFirst();
+    }
+
+    Optional<Vec3> middle(String sight) {
+        return elsewhere.stream().flatMap(other -> other.middle(sight).stream()).findFirst();
     }
 
     boolean fighting(ServerPlayer player) {

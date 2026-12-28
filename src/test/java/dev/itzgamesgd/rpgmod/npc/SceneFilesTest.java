@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Stream;
@@ -52,7 +53,14 @@ class SceneFilesTest {
                 case Scene.Move.Along along -> along.stays().stream().map(Scene.Start::place).toList();
             };
             named = Stream.concat(named.stream(), file.getValue().talks().stream().flatMap(talk -> talk.toward().stream())
-                    .flatMap(toward -> Stream.concat(toward.place().stream(), toward.trail().stream()))).toList();
+                    .flatMap(toward -> switch (toward) {
+                        case Scene.Toward.Place at -> Stream.of(at.place());
+                        case Scene.Toward.Road at -> Stream.of(at.trail());
+                        case Scene.Toward.Seen at -> {
+                            assertTrue(Files.exists(DATA.resolve("sights/" + at.sight() + ".json")), file.getKey() + " points at unknown " + at.sight());
+                            yield Stream.empty();
+                        }
+                    })).toList();
             for (String id : named) assertTrue(layout.contains("\"id\": \"" + id + "\""), file.getKey() + " names unknown " + id);
         }
     }
@@ -88,12 +96,14 @@ class SceneFilesTest {
     void someoneWhoGoesAlongTalksInPassing() {
         String along = "{\"person\": \"p\", \"move\": {\"type\": \"along\", \"stays\": [{\"place\": \"a\", \"blocks\": 60}]%s}, \"talks\": [%s]}";
         String asks = "{\"text\": \"b\", \"answers\": [{\"label\": \"yes\", \"says\": \"c\"}, {\"label\": \"no\", \"says\": \"d\"}]}";
-        Scene scene = Scene.parse(JsonParser.parseString(along.formatted(", \"hand\": \"minecraft:iron_sword\"", "{\"says\": [\"a\", " + asks + "]}, {\"after\": 0, \"toward\": {\"trail\": \"r\", \"at\": 7, \"side\": 3}, \"says\": \"e\"}")));
+        Scene scene = Scene.parse(JsonParser.parseString(along.formatted(", \"hand\": \"minecraft:iron_sword\"", "{\"says\": [\"a\", " + asks + "]}, {\"after\": 0, \"toward\": {\"sight\": \"r\"}, \"says\": \"e\"}")));
         assertEquals(1, ((Scene.Move.Along) scene.move()).power());
+        assertEquals(Optional.of(new Scene.Toward.Seen("r")), scene.talks().get(1).toward());
         assertEquals(List.of(8, 0), scene.talks().stream().map(Scene.Moment::after).toList());
         // Whoever is asked something is given the time to answer, and nobody talks on.
         for (String broken : List.of(along.formatted("", "{\"says\": [" + asks + ", \"a\"]}"), along.formatted("", "{}"), along.formatted(", \"power\": 0", ""),
-                along.formatted("", "{\"says\": \"a\", \"toward\": {\"at\": 3}}"), along.formatted("", "").replace("\"talks\"", "\"moving\""))) {
+                along.formatted("", "{\"says\": \"a\", \"toward\": {\"at\": 3}}"),
+                along.formatted("", "{\"says\": \"a\", \"toward\": {\"trail\": \"r\", \"place\": \"a\", \"at\": 3}}"), along.formatted("", "").replace("\"talks\"", "\"moving\""))) {
             assertThrows(IllegalArgumentException.class, () -> Scene.parse(JsonParser.parseString(broken)), broken);
         }
     }

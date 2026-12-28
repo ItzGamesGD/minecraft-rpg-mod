@@ -4,6 +4,7 @@ import dev.itzgamesgd.rpgmod.core.TrailLookup;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,10 +17,13 @@ final class Arrival {
     /** Looking for a way takes its time, so only so many of them at once, and others the next time. */
     private static final int WAYS = 4;
     private static final double BESIDE = 3;
+    /** Whoever is no farther from a road is on it. */
+    private static final double NEAR = 24;
 
     private final TrailLookup trails;
-    /** Which way along the road they come from, or 0 as long as they have not. */
+    /** Which way along which road they come from, or 0 as long as they have not. */
     private int side;
+    private String road = "";
     private int looked;
 
     Arrival(TrailLookup trails) {
@@ -81,7 +85,8 @@ final class Arrival {
     private List<Vec3> alongTheRoad(ServerPlayer player, int far, Optional<String> trail) {
         ServerLevel level = player.level();
         List<Vec3> spots = new ArrayList<>();
-        trail.ifPresent(road -> trails.along(level.getServer(), road, player.getX(), player.getZ(), 24).ifPresent(along -> {
+        trail.ifPresent(road -> trails.along(level.getServer(), road, player.getX(), player.getZ(), NEAR).ifPresent(along -> {
+            this.road = road;
             if (side == 0) {
                 Vec3 look = player.getForward();
                 Vec3 on = trails.column(level.getServer(), road, along + 8, 0).map(Vec3::atBottomCenterOf).orElse(player.position()).subtract(player.position());
@@ -95,6 +100,14 @@ final class Arrival {
             }
         }));
         return spots;
+    }
+
+    /** Whether the player has gone past that spot of the road, on their way to the side from which they come. */
+    boolean past(ServerPlayer player, Vec3 spot) {
+        if (side == 0) return false;
+        OptionalInt at = trails.along(player.level().getServer(), road, player.getX(), player.getZ(), NEAR);
+        OptionalInt there = trails.along(player.level().getServer(), road, spot.x, spot.z, NEAR);
+        return at.isPresent() && there.isPresent() && side * (there.getAsInt() - at.getAsInt()) <= 0;
     }
 
     private static List<Vec3> around(ServerPlayer player, int far) {

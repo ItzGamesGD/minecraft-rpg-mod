@@ -162,6 +162,7 @@ public final class RoadViewClientTest implements FabricClientGameTest {
         context.waitFor(c -> c.player != null && c.player.isAlive() && c.gui.screen() == null);
         context.waitTicks(20);
         say("back on their feet at " + along() + " of the road, the leader " + bossAway() + " blocks away");
+        // Someone who does not stop for what the young man says runs into it all the same.
         walk("the leader again", 0, 1400, () -> boss() != null && bossAway() < 8);
         say("the leader again at " + along() + " of the road");
         String goal = server.computeOnServer(s -> QuestModule.quests().objective(player(s)).orElseThrow().getString());
@@ -286,7 +287,7 @@ public final class RoadViewClientTest implements FabricClientGameTest {
             ticks += 5;
             hear();
         }
-        throw new AssertionError(what + ": not within " + most / 20 + " seconds, he is " + away() + " away and at " + manAlong() + ", the player at " + along() + ", stage " + stage() + ", loaded around them " + loaded() + " of 49 chunks");
+        throw new AssertionError(what + ": not within " + most / 20 + " seconds, he is " + away() + " away and at " + manAlong() + ", the player at " + along() + ", the leader " + bossAway() + " away, stage " + stage() + ", loaded around them " + loaded() + " of 49 chunks");
     }
 
     /** Notes every line as it begins, and how he goes. */

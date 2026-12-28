@@ -97,8 +97,7 @@
       "after": 1,
       "toward": {
         "trail": "forest_road",
-        "at": 640,
-        "side": 0
+        "at": 640
       },
       "says": [
         "say.rpgmod.young_man.traces"

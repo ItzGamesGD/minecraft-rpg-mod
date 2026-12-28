@@ -86,6 +86,9 @@ public final class QuestViewClientTest implements FabricClientGameTest {
         context.setScreen(() -> null);
         context.waitTicks(5);
         expect("5:0");
+        // The view has turned to the young man, who has put in a word.
+        go(-2, -8, 180);
+        context.waitTicks(10);
         talk("chief-again");
     }
 

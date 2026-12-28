@@ -71,6 +71,9 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
     /** The less of it one sees on the way past it, the rather another spot. One where most of it is hidden is the last resort. */
     private static final double HIDES = 30;
     private static final double HIDDEN = 500;
+    /** Two of them by a road that are nearer to each other would look like one, which costs that much. */
+    private static final double APART = 12;
+    private static final double CROWDED = 1000;
     /** From these spots along the road, before and behind it, it is to be seen. */
     private static final int[] SEEN_FROM = {-21, -14, -7, 0, 7, 14, 21};
     private static final double SOUND = 24;
@@ -671,6 +674,7 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
         Frame best = null;
         double least = Double.MAX_VALUE;
         int[] sides = beside.side() == 0 ? new int[] {0} : new int[] {1, -1};
+        List<Vec3> others = others(level, sight);
         // From where it should be outwards, so that few have to be looked at closely.
         for (int step = 0; step <= 2 * STRAYS; step++) {
             int along = step % 2 == 0 ? -step / 2 : (step + 1) / 2;
@@ -681,6 +685,7 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
                     Frame frame = Frame.beside(level, road, at, out, height(level, road.beside(at, out)), side < 0);
                     double rough = unevenness(frame, sight);
                     double cost = rough * 40 + Math.abs(along) + 1.5 * more + (side < 0 ? 12 : 0);
+                    if (others.stream().anyMatch(other -> other.subtract(frame.middle()).horizontalDistance() < APART)) cost += CROWDED;
                     if (rough > EVEN || cost >= least) continue;
                     if (side != 0) {
                         cost += 8 * Math.max(0, Math.abs(frame.middle().y - height(level, road.at(at))) - 1);
@@ -697,6 +702,19 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
         if (found.isEmpty()) LOGGER.warn("no room for {} beside {} at {}", id, beside.trail(), beside.at());
         frames.put(sight, found);
         return found;
+    }
+
+    /** Where the other sights by a road are, or are meant to be. */
+    private List<Vec3> others(ServerLevel level, Sight sight) {
+        List<Vec3> others = new ArrayList<>();
+        for (Sight other : sights.all().values()) {
+            Sight.Beside beside = other.where().road().orElse(null);
+            if (other == sight || beside == null) continue;
+            Optional<Frame> frame = frames.get(other);
+            if (frame == null) others.add(Road.of(trails, level.getServer(), beside.trail()).beside(beside.at(), beside.side()));
+            else frame.map(Frame::middle).ifPresent(others::add);
+        }
+        return others;
     }
 
     private static double height(ServerLevel level, Vec3 at) {
@@ -866,6 +884,7 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
     }
 
     /** The middle of a sight, once its part of the world has been seen. */
+    @Override
     public Optional<Vec3> middle(String id) {
         return sights.get(RpgIds.id(id)).flatMap(sight -> Optional.ofNullable(frames.get(sight)).flatMap(frame -> frame)).map(Frame::middle);
     }

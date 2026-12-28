@@ -1,6 +1,8 @@
 package dev.itzgamesgd.rpgmod.npc;
 
 import com.google.gson.JsonElement;
+import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.data.Fields;
 import dev.itzgamesgd.rpgmod.core.data.Json;
 import dev.itzgamesgd.rpgmod.core.interact.Saying;
@@ -85,15 +87,24 @@ public record Scene(String person, Move move, Optional<Brings> brings, List<Stri
     public record Moment(Optional<Condition> when, int after, Optional<Toward> toward, List<Saying> says, boolean leaves) {
     }
 
-    /** A spot in the plan of a place, or beside a road. */
-    public record Toward(Optional<String> place, Optional<String> trail, int x, int z) {
+    /**
+     * A spot in the plan of a place, {@code {"place": "forest_hunting", "at": [12, 37]}}, or on a road,
+     * {@code {"trail": "forest_road", "at": 640}}, or wherever something to be seen has found its ground,
+     * {@code {"sight": "wood_cutting"}}.
+     */
+    public sealed interface Toward {
+        record Place(String place, Line.Spot at) implements Toward {
+        }
+
+        record Road(String trail, int at) implements Toward {
+        }
+
+        record Seen(String sight) implements Toward {
+        }
+
         private static Toward parse(Fields fields) {
-            if (fields.has("place") == fields.has("trail")) throw new IllegalArgumentException(fields.at("place") + " or trail is needed");
-            Toward toward;
-            if (fields.has("place")) {
-                Line.Spot at = Line.Spot.parse(fields.get("at"), fields.at("at"));
-                toward = new Toward(Optional.of(fields.text("place")), Optional.empty(), at.x(), at.z());
-            } else toward = new Toward(Optional.empty(), Optional.of(fields.text("trail")), fields.whole("at", 0, 100000), fields.whole("side", -32, 32));
+            Toward toward = fields.has("sight") ? new Seen(fields.text("sight")) : fields.has("trail") ? new Road(fields.text("trail"), fields.whole("at", 0, 100000))
+                    : new Place(fields.text("place"), Line.Spot.parse(fields.get("at"), fields.at("at")));
             fields.end();
             return toward;
         }
@@ -182,6 +193,7 @@ public record Scene(String person, Move move, Optional<Brings> brings, List<Stri
         }
         for (Moment moment : talks) {
             moment.when().ifPresent(when -> when.check(problem));
+            if (moment.toward().orElse(null) instanceof Toward.Seen seen && !DataFolders.has("sights", RpgIds.id(seen.sight()))) problem.accept("points at unknown sight " + seen.sight());
             moment.says().forEach(saying -> saying.check(problem));
         }
     }

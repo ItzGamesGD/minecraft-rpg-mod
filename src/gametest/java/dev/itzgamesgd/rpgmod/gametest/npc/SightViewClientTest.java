@@ -167,12 +167,12 @@ public final class SightViewClientTest implements FabricClientGameTest {
                     view("grave", "first_road.road", "forest_village", 11, -20, 12, -24, 0),
                     view("pond", "first_road.road", "forest_village", -5, -16, -9, -20, 0),
                     view("stumps_village", "first_road.road", "forest_road", 503, 1, 512, -8, 0).of("stumps_village"),
-                    view("wood_cutting", "first_road.road", "forest_road", 561, 0, 568, -9, 0).of("wood_cutting"),
+                    view("wood_cutting", "first_road.road", "forest_road", 545, 0, 552, -9, 0).of("wood_cutting"),
                     view("stumps_road", "first_road.road", "forest_road", 743, 0, 752, 9, 0).of("stumps_road"),
                     view("stumps_kingdom", "first_road.road", "forest_road", 837, 0, 846, -9, 0).of("stumps_kingdom"),
                     view("new_house", "first_road.road", "plains_town", -46, 8, -43, 13, 0),
-                    view("elf", "guild_start.request", "forest_road", 676, 0, 700, 12, 0).of("elf_watches").soon(690, 0, 6),
-                    view("elf_leaves", "guild_start.request", "forest_road", 676, 0, 700, 12, 0).of("elf_watches").soon(690, 0, 28),
+                    view("elf", "guild_start.request", "forest_road", 676, 0, 700, 12, 0).of("elf_watches").soon(694, 3, 6),
+                    view("elf_leaves", "guild_start.request", "forest_road", 676, 0, 700, 12, 0).of("elf_watches").soon(694, 3, 28),
                     view("clearing", "bandit_chief.back", "forest_clearing", 0, 5, -7, 2, 0),
                     view("clearing_near", "bandit_chief.back", "forest_clearing", -3, 6, -8, 3, 0),
                     view("splinters", "merchant_road.go", "forest_hideout", 1, -19, 1, -23, 0),
@@ -289,11 +289,27 @@ public final class SightViewClientTest implements FabricClientGameTest {
         Vec3 middle = NpcModule.sights().middle(view.sight).orElseThrow(() -> new AssertionError("no room for " + view.name));
         OptionalInt along = new RpgWorld().along(server, view.where, middle.x, middle.z, 32);
         if (along.isPresent()) {
-            look(player, ground(server, view.where, new int[] {along.getAsInt() + spot[0] - view.at[0], spot[1]}), middle);
+            look(player, byRoad(player, view.where, along.getAsInt() + spot[0] - view.at[0], spot[1], middle), middle);
             return;
         }
         BlockPos from = BlockPos.containing(middle).offset(column(server, view.where, spot[0], spot[1])).subtract(column(server, view.where, view.at[0], view.at[1]));
         look(player, clear(player, middle, from), middle);
+    }
+
+    /** That far along the road, or a few steps before or behind if more of it is to be seen from there. */
+    private static Vec3 byRoad(ServerPlayer player, String road, int at, int side, Vec3 middle) {
+        List<Vec3> marks = Stream.concat(Stream.of(middle), NpcModule.sights().figures(player).stream().map(Entity::position).filter(there -> there.distanceTo(middle) < 8)).toList();
+        Vec3 best = null;
+        long most = -1;
+        for (int step = 0; step < 13; step++) {
+            Vec3 there = ground(player.level().getServer(), road, new int[] {at + (step % 2 == 0 ? step / 2 : -(step + 1) / 2), side});
+            Vec3 eyes = there.add(0, player.getEyeHeight(), 0);
+            long seen = marks.stream().filter(mark -> player.level().clip(new ClipContext(eyes, mark.add(0, 1.2, 0), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS).count();
+            if (seen <= most) continue;
+            most = seen;
+            best = there;
+        }
+        return best;
     }
 
     /** As far from it as that spot, but on the first side from which no tree is in the way. */
