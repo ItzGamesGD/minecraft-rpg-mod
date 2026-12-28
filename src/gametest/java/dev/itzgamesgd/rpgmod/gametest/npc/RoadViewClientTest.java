@@ -115,20 +115,25 @@ public final class RoadViewClientTest implements FabricClientGameTest {
             say("he waits " + away() + " blocks away and says " + said());
             face();
             picture("waits");
+            // There are goblins by the road, and they may come before he has asked anything: he does not while they are near.
+            BooleanSupplier asks = () -> said().equals("say.rpgmod.young_man.from");
+            BooleanSupplier warns = () -> said().equals("say.rpgmod.young_man.danger");
+            walk("he asks something or sees the goblins", 0, 900, () -> asks.getAsBoolean() || warns.getAsBoolean());
+            boolean warned = warns.getAsBoolean();
+            if (warned) {
+                goblinsOfTheRoad();
+                walk("he asks something after the fight", 0, 400, asks);
+            }
             // Whoever stops for what he asks on the way answers him.
-            walk("he asks something", 0, 600, () -> said().equals("say.rpgmod.young_man.from"));
             face();
             picture("asks");
             StoryPlay play = new StoryPlay(context, server, this::picture);
             play.talkToHim("answers");
             play.close();
-            walk("he sees the goblins", 0, 900, () -> said().equals("say.rpgmod.young_man.danger"));
-            say("he stops at " + manAlong() + " of the road, with " + goblins() + " goblins near");
-            if (manAlong() > 262) throw new AssertionError("he runs into the goblins");
-            face();
-            picture("danger");
-            walk("the goblins of the road", 0, 400, () -> nearest() < 4);
-            kill(3);
+            if (!warned) {
+                walk("he sees the goblins", 0, 900, warns);
+                goblinsOfTheRoad();
+            }
             astray = 0;
             walk("the village", 0, 1200, () -> stage() == 4);
             say("the village, he is " + away() + " blocks away, and was up to " + astray + " from the middle of the road");
@@ -153,6 +158,16 @@ public final class RoadViewClientTest implements FabricClientGameTest {
             picture("home");
             System.out.println("RPG_ROADVIEW_COMPLETE after " + ticks / 20 + " seconds");
         }
+    }
+
+    /** He stops before them, and the player fells them. */
+    private void goblinsOfTheRoad() {
+        say("he stops at " + manAlong() + " of the road, with " + goblins() + " goblins near");
+        if (manAlong() > 262) throw new AssertionError("he runs into the goblins");
+        face();
+        picture("danger");
+        walk("the goblins of the road", 0, 400, () -> nearest() < 4);
+        kill(3);
     }
 
     /** Decision 0058: the leader comes last. Someone who falls to it finds it again, and its end cracks the sword. */
