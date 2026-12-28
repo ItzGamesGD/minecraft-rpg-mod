@@ -69,11 +69,11 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
     private static final int OUT = 5;
     private static final double EVEN = 1.6;
     /** The less of it one sees on the way past it, the rather another spot. One where most of it is hidden is the last resort. */
-    private static final double HIDES = 30;
+    private static final double HIDES = 60;
     private static final double HIDDEN = 500;
-    /** Two of them by a road that are nearer to each other would look like one, which costs that much. */
+    /** Two of them by a road that are nearer to each other would look like one, which costs that much: less than one nobody sees. */
     private static final double APART = 12;
-    private static final double CROWDED = 1000;
+    private static final double CROWDED = 200;
     /** From these spots along the road, before and behind it, it is to be seen. */
     private static final int[] SEEN_FROM = {-21, -14, -7, 0, 7, 14, 21};
     private static final double SOUND = 24;
@@ -732,7 +732,7 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
             Vec3 eyes = there.add(0, height(frame.level(), there) + 1.6, 0);
             for (Vec3 mark : marks) if (Ground.hides(frame.level(), eyes, mark)) hidden++;
         }
-        double share = (double) hidden / (SEEN_FROM.length * marks.size());
+        double share = (double) hidden / (SEEN_FROM.length * Math.max(1, marks.size()));
         return HIDES * share + (share > 0.5 ? HIDDEN : 0);
     }
 

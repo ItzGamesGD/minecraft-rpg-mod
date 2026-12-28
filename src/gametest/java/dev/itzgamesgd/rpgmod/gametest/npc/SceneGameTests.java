@@ -187,9 +187,9 @@ public final class SceneGameTests {
                     ctx.assertTrue(touch(player, man), "nobody can talk with him");
                     NpcModule.npcs().answer(player, 0);
                     ctx.assertTrue(PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID()).unlocks().contains("answered"), "the answer means nothing");
-                    ctx.assertTrue(!man.getCustomName().getString().contains("("), "he still waits for it");
                     ctx.assertTrue(!heard.contains("never before"), "he talks on over his own question");
                 })
+                .thenExecuteAfter(2, () -> ctx.assertTrue(!scenes().figure(player).orElseThrow().getCustomName().getString().contains("("), "he still waits for it"))
                 // Nobody tells the same thing twice, even to someone who has been away.
                 .thenWaitUntil(() -> ctx.assertTrue(said(player).equals("never before"), "he says " + said(player)))
                 .thenExecute(() -> {

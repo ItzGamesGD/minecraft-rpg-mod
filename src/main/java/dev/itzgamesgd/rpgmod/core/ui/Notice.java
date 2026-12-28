@@ -13,7 +13,7 @@ import net.minecraft.resources.Identifier;
  * Something that has just happened, shown for a while.
  *
  * @param large in the middle of the screen, one after the other; otherwise a card at the right edge
- * @param ticks how long it stays
+ * @param ticks how long it stays; with none it takes back whatever has this title ({@link Notices#takeBack})
  * @param sound what is heard as it comes, so that two of them do not sound at once either
  */
 public record Notice(Look look, boolean large, Component title, List<Component> lines, int ticks, Optional<Identifier> sound) {

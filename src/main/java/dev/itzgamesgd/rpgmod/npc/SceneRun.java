@@ -34,6 +34,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -295,7 +296,6 @@ final class SceneRun {
         figure.setItemSlot(EquipmentSlot.MAINHAND, along.flatMap(Scene.Move.Along::hand).flatMap(BuiltInRegistries.ITEM::getOptional).map(ItemStack::new).orElse(ItemStack.EMPTY));
         figure.setItemSlot(EquipmentSlot.OFFHAND, along.flatMap(Scene.Move.Along::carries).map(Keepsakes::stack)
                 .orElseGet(() -> along.filter(Scene.Move.Along::shield).isPresent() ? new ItemStack(Items.SHIELD) : ItemStack.EMPTY));
-        figure.setCustomName(name());
     }
 
     /** Someone who goes along says why, but only once. */
@@ -318,6 +318,7 @@ final class SceneRun {
         if (figure != null && (figure.isRemoved() || figure.level() != player.level() || figure.distanceTo(player) > (along().isPresent() ? LAGS : LOST))) vanish();
         if (scene == null) {
             if (figure == null) return true;
+            tag(player);
             stand(player, false);
             if (now >= partAt || figure.distanceTo(player) > 24 || !Ground.sees(player, figure.position())) vanish();
             return figure == null;
@@ -332,8 +333,9 @@ final class SceneRun {
         if (begins() && over && now >= speakAt) say(scene.moving(), false, now);
         if (begins()) stand(player, false);
         else if (npcs.talksWith(player, figure)) {
-            // Nobody walks on while they talk with each other.
+            // Nobody walks on while they talk with each other, or hides behind a shield.
             way.stop();
+            fighter.ifPresent(Fighter::rest);
             stand(player, false);
         } else switch (scene.move()) {
             case Scene.Move.Come come -> runTo(player, plans, now);
@@ -349,6 +351,7 @@ final class SceneRun {
         if (plans) bring(player, now);
         talk(player, now);
         chat(player, plans, now);
+        tag(player);
         if (now >= toldAt) {
             toldAt = Integer.MAX_VALUE;
             RpgEvents.post(new SceneTold(player, id));
@@ -378,7 +381,6 @@ final class SceneRun {
         figure.setCustomNameVisible(true);
         figure.snapTo(spot.x, spot.y, spot.z, 0, 0);
         equip(player);
-        tag();
         float facing = there && scene.move() instanceof Scene.Move.Go go ? yaw(player, go) : Figures.toward(figure, player.getX(), player.getZ());
         figure.setYRot(facing);
         figure.setYHeadRot(facing);
@@ -443,7 +445,12 @@ final class SceneRun {
 
     /** Where whoever they tell of comes from: the side they themselves came from. */
     private Optional<Vec3> behindThem(ServerPlayer player) {
-        return scene.move() instanceof Scene.Move.Come come ? arrival.fromThere(player, come.far(), come.trail()) : arrival.fromThere(player, 24, Optional.empty());
+        return scene.move() instanceof Scene.Move.Come come ? arrival.fromThere(player, come.far(), come.trail(), biggest()) : arrival.fromThere(player, 24, Optional.empty(), biggest());
+    }
+
+    /** Whoever of them needs the most room: under the trees not everybody gets through where a person does. */
+    private EntityType<?> biggest() {
+        return scene.brings().orElseThrow().mobs().stream().<EntityType<?>>map(BuiltInRegistries.ENTITY_TYPE::getValue).max(Comparator.comparingDouble(EntityType::getHeight)).orElse(Ground.PERSON);
     }
 
     // ---- how they go
@@ -710,7 +717,7 @@ final class SceneRun {
         // Someone who tells of them looks that way before they come. They would never catch up with whoever has gone past them.
         if (there && expects() && cameFrom.filter(spot -> !arrival.past(player, spot)).isEmpty()) cameFrom = behindThem(player);
         if (now < bringAt) return;
-        Optional<Vec3> from = cameFrom.filter(spot -> !expects() || !Ground.sees(player, spot)).or(() -> behindThem(player));
+        Optional<Vec3> from = cameFrom.filter(spot -> !expects() || !Ground.sees(player, spot)).filter(spot -> Arrival.straight(player, spot, biggest())).or(() -> behindThem(player));
         cameFrom = Optional.empty();
         from.ifPresent(spot -> {
             raids.get().ifPresent(all -> all.send(player, scene.brings().get().mobs(), spot));
@@ -736,9 +743,10 @@ final class SceneRun {
         return Component.translatable(Saying.name(person));
     }
 
-    /** Above their head stands who they are, and whether they wait for an answer. */
-    private void tag() {
-        if (figure != null) figure.setCustomName(asked.isEmpty() ? name() : Component.translatable("npc.rpgmod.asks", name()).withStyle(ChatFormatting.YELLOW));
+    /** Above their head stands who they are, and whether they wait for an answer: no longer when the two talk. */
+    private void tag(ServerPlayer player) {
+        boolean asks = asked.isPresent() && !npcs.talksWith(player, figure);
+        figure.setCustomName(asks ? Component.translatable("npc.rpgmod.asks", name()).withStyle(ChatFormatting.YELLOW) : name());
     }
 
     private void talk(ServerPlayer player, int now) {
@@ -805,7 +813,6 @@ final class SceneRun {
         last = Optional.of(text);
         if (!asks) return;
         asked = Optional.of(saying);
-        tag();
     }
 
     /** The player has come up to them: for what the story has them say, for what they have asked, or only to talk. False if there is nothing. */
@@ -817,10 +824,7 @@ final class SceneRun {
             return true;
         }
         if (asked.filter(saying -> saying.fits(player)).isPresent()) {
-            npcs.question(player, partner, asked.get(), () -> {
-                asked = Optional.empty();
-                tag();
-            });
+            npcs.question(player, partner, asked.get(), () -> asked = Optional.empty());
             return true;
         }
         // Someone who is about to say something, or in a hurry, says that again.

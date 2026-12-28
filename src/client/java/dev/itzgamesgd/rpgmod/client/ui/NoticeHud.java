@@ -80,7 +80,8 @@ public final class NoticeHud implements HudElement {
             return;
         }
         Notice news = notice.get();
-        if (!news.large()) small.add(news);
+        if (news.ticks() <= 0) takeBack(news.title().getString());
+        else if (!news.large()) small.add(news);
         else if (news.look() != Notice.Look.DANGER) large.add(news);
         else {
             // What is dangerous is so now. What it covers comes again, unless it could be read already.
@@ -88,6 +89,18 @@ public final class NoticeHud implements HudElement {
             large.addFirst(news);
             banner = null;
         }
+    }
+
+    /** No longer so: it goes at once, or does not come at all. */
+    private void takeBack(String title) {
+        large.removeIf(waits -> waits.title().getString().equals(title));
+        small.removeIf(waits -> waits.title().getString().equals(title));
+        if (banner != null) banner = goes(banner, title);
+        cards.replaceAll(card -> goes(card, title));
+    }
+
+    private Shown goes(Shown shown, String title) {
+        return shown.left(clock) > GOING && shown.notice.title().getString().equals(title) ? new Shown(shown.notice, clock + GOING - shown.notice.ticks() * 50L) : shown;
     }
 
     /** Everything on the screen or still to come, the large one first, for tests. */

@@ -320,6 +320,7 @@ public final class StoneViewClientTest implements FabricClientGameTest {
         picture("paid-back");
         server.runOnServer(s -> ZoneModule.dungeons().leave(player(s)));
         context.waitFor(c -> c.gui.screen() == null && c.level.dimension() != Dungeons.DIMENSION, RpgWorldView.CHUNK_TIMEOUT);
+        until("nobody outside is told when they are brought out", 60, () -> !context.computeOnClient(c -> NoticeHud.INSTANCE.shown().toString()).contains("message.rpgmod.dungeon.linger"));
         play.listen("dark", "undercroft_again.report", 20 * 90);
         RpgWorldView.go(server, connection, town.column(-23, 24), 0, town.yaw(90), 2);
         talk("guild_clerk");

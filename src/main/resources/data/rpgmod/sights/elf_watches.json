@@ -1,5 +1,5 @@
 {
-  "trail": "forest_road", "at": 700, "side": 12,
+  "trail": "forest_road", "at": 709, "side": 12,
   "when": {"type": "rpgmod:story", "from": "guild_start.request"},
   "people": {
     "elf": {

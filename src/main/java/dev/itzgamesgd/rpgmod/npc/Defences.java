@@ -480,7 +480,7 @@ public final class Defences implements Scenes.Elsewhere {
         return server.getPlayerList().getPlayers().stream().anyMatch(player -> story.get().flatMap(s -> s.watch(player)).filter(watch -> watch.defence().equals(place.id)).isPresent());
     }
 
-    /** Whoever has stood by the place goes on with the story once nobody's needs them there. */
+    /** Whoever has stood by the place goes on with the story once nobody needs them there. */
     @Override
     public Optional<Vec3> called(ServerPlayer player, String person, double near) {
         return one(player, person, near).filter(found -> found.getKey().night == null && !needed(player.level().getServer(), found.getKey())).map(found -> {

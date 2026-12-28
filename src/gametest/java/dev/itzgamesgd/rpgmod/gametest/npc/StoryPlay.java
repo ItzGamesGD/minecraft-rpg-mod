@@ -5,6 +5,7 @@ import dev.itzgamesgd.rpgmod.client.ui.RpgButton;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import dev.itzgamesgd.rpgmod.npc.NpcModule;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
+import dev.itzgamesgd.rpgmod.zone.dungeon.DungeonGate;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
@@ -14,14 +15,20 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerCon
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** What the picture tests that play the story share: where in it the player is, the young man, and a talk from its first page to its last. */
 final class StoryPlay {
     private static final int PAGES = 20;
+    /** Nanoseconds in which a new page takes no answer yet. */
+    private static final long QUICK = 500_000_000;
 
     private final ClientGameTestContext context;
     private final TestDedicatedServerContext server;
@@ -48,14 +55,17 @@ final class StoryPlay {
             List<String> on = on();
             if (on.isEmpty()) return;
             Component before = page();
+            long turned = System.nanoTime();
             ScreenClicks.click(context, on.getFirst());
             context.waitFor(c -> c.gui.screen() instanceof DialogueScreen talk && !talk.words().equals(before), 40);
             if (on().size() < 2) continue;
-            // Whoever clicks on without looking has not answered yet.
+            // Whoever clicks on without looking has not answered yet. On a slow computer it is no quick click any more.
             Component asked = page();
+            if (System.nanoTime() - turned > QUICK / 2) continue;
             ScreenClicks.click(context, on().getFirst());
+            boolean quick = System.nanoTime() - turned < QUICK;
             context.waitTicks(4);
-            if (!page().equals(asked)) throw new AssertionError("a click too quick answers " + asked.getString());
+            if (quick && !page().equals(asked)) throw new AssertionError("a click too quick answers " + asked.getString());
         }
         throw new AssertionError(who + " never comes to an end");
     }
@@ -100,6 +110,10 @@ final class StoryPlay {
             context.getInput().pressKey(options -> options.keyUse);
             context.waitTicks(20);
         }
+        // Above his head it no longer says that he waits for an answer.
+        String called = server.computeOnServer(s -> ((TranslatableContents) man(RpgWorldView.player(s)).getCustomName().getContents()).getKey());
+        if (called.equals("npc.rpgmod.asks")) throw new AssertionError("he still calls for an answer while they talk");
+        if (server.computeOnServer(s -> man(RpgWorldView.player(s)).isUsingItem())) throw new AssertionError("he hides behind his shield while they talk");
         hear(name);
     }
 
@@ -110,7 +124,10 @@ final class StoryPlay {
             Mannequin man = man(player);
             if (man == null) return null;
             Vec3 off = player.position().subtract(man.position()).multiply(1, 0, 1);
-            Vec3 at = man.position().add((off.length() < 0.1 ? new Vec3(0, 0, 1) : off.normalize()).scale(far));
+            Vec3 to = (off.length() < 0.1 ? new Vec3(0, 0, 1) : off.normalize()).scale(far);
+            // Inside a gate one would see nothing but its violet light.
+            for (int turn = 0; turn < 8 && inGate(player.level(), man.position().add(to)); turn++) to = to.yRot(Mth.PI / 4);
+            Vec3 at = man.position().add(to);
             BlockPos column = BlockPos.containing(at);
             int y = player.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ());
             float yaw = (float) Math.toDegrees(Math.atan2(at.x - man.getX(), man.getZ() - at.z));
@@ -125,6 +142,10 @@ final class StoryPlay {
             c.player.setXRot(10);
         });
         context.waitTicks(2);
+    }
+
+    private static boolean inGate(ServerLevel level, Vec3 at) {
+        return level.getEntities((Entity) null, new AABB(at, at).inflate(1.5), part -> DungeonGate.idOf(part).isPresent()).stream().findAny().isPresent();
     }
 
     /** What is said over somebody's head to this player now, by its key. */

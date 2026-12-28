@@ -288,6 +288,8 @@ public final class Dungeons implements DungeonLookup {
     /** Everything in the last room is down: everyone there gets their part. */
     void won(DungeonRun run, List<ServerPlayer> players) {
         for (ServerPlayer player : players) {
+            // Before the news of what they get, which takes a while.
+            Notices.card(player, Notice.Look.LESSON, DungeonRun.lingers(), Component.translatable("message.rpgmod.dungeon.linger.gate"));
             DungeonRecord before = record(player);
             // Counted first, so that nothing the rewards set off can bring the first ones twice.
             change(player, before.clearedOnce(run.id));
@@ -295,7 +297,6 @@ public final class Dungeons implements DungeonLookup {
             Component gained = Rules.apply(run.dungeon.rewards(), player).orElse(Component.empty());
             Notices.large(player, Notice.Look.DONE, 100, RpgSounds.DONE, Component.translatable("message.rpgmod.dungeon.cleared"), gained,
                     first.map(more -> Component.translatable("message.rpgmod.dungeon.first.line", more)).orElse(Component.empty()));
-            Notices.card(player, Notice.Look.LESSON, Component.translatable("message.rpgmod.dungeon.linger", DungeonRun.LINGER_TICKS / 20), Component.translatable("message.rpgmod.dungeon.linger.gate"));
             RpgEvents.post(new DungeonCleared(player, run.id));
         }
     }

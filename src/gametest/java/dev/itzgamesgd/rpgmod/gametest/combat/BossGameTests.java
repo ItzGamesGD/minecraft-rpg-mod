@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.gametest.combat;
 
+import dev.itzgamesgd.rpgmod.RpgMod;
 import dev.itzgamesgd.rpgmod.combat.boss.Boss;
 import dev.itzgamesgd.rpgmod.combat.boss.BossPlan;
 import dev.itzgamesgd.rpgmod.combat.boss.Bosses;
@@ -8,6 +9,8 @@ import dev.itzgamesgd.rpgmod.combat.fight.Blow;
 import dev.itzgamesgd.rpgmod.combat.moves.CombatMoves;
 import dev.itzgamesgd.rpgmod.combat.moves.MoveLessons;
 import dev.itzgamesgd.rpgmod.combat.moves.MovePress;
+import dev.itzgamesgd.rpgmod.core.RaidLookup;
+import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.event.BossFightLost;
 import dev.itzgamesgd.rpgmod.core.event.MobKilled;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
@@ -28,6 +31,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Decision 0038: the bandit chief against players on a real server, in the numbers of its file. A fight reaches further
@@ -463,6 +467,40 @@ public final class BossGameTests {
 
     private static int stones(Fight fight) {
         return fight.level.getEntitiesOfClass(Display.BlockDisplay.class, fight.boss.getBoundingBox().inflate(14), Entity::isAlive).size();
+    }
+
+    /** Decision 0085: whoever is sent after somebody who walks on goes after them. It does not wait where they were when it came. */
+    @GameTest(maxTicks = 420)
+    public void whoeverIsSentAfterSomebodyComesUpToThem(GameTestHelper ctx) {
+        ServerLevel level = ctx.getLevel();
+        BlockPos middle = ctx.absolutePos(new BlockPos(4, 225, 4));
+        List<BlockPos> floor = BlockPos.betweenClosedStream(middle.offset(-1, -1, -40), middle.offset(1, -1, 40)).map(BlockPos::immutable).toList();
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -3; z <= 3; z++) level.setChunkForced((middle.getX() >> 4) + x, (middle.getZ() >> 4) + z, true);
+        }
+        floor.forEach(at -> level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState()));
+        ServerPlayer player = SurvivalPlayer.join(ctx);
+        PlayerProfiles.of(level.getServer()).reset(player.getUUID());
+        Vec3 at = Vec3.atBottomCenterOf(middle);
+        player.snapTo(at.x, at.y, at.z + 36);
+        RaidLookup raids = RpgMod.services().find(RaidLookup.class).orElseThrow();
+        ctx.startSequence()
+                .thenExecuteAfter(20, () -> raids.send(player, List.of(RpgIds.id("goblin_leader")), at.add(0, 0, 6)))
+                .thenExecuteAfter(30, () -> {
+                    ctx.assertTrue(raids.standing(player).size() == 1, "nobody came");
+                    // They have gone on, out of the ground on which it would have fought them.
+                    player.snapTo(at.x, at.y, at.z - 34);
+                })
+                .thenWaitUntil(() -> {
+                    double away = raids.standing(player).getFirst().distanceTo(player);
+                    ctx.assertTrue(away < 12, "it is still " + Math.round(away) + " blocks away");
+                })
+                .thenExecute(() -> {
+                    raids.callOff(player);
+                    level.getServer().getPlayerList().remove(player);
+                    floor.forEach(block -> level.setBlockAndUpdate(block, Blocks.AIR.defaultBlockState()));
+                })
+                .thenSucceed();
     }
 
     @GameTest(maxTicks = 400)

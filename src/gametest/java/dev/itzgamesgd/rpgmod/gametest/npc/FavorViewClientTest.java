@@ -9,6 +9,7 @@ import dev.itzgamesgd.rpgmod.quest.RequestsView;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
@@ -21,9 +22,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.VegetationBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -84,7 +89,14 @@ public final class FavorViewClientTest implements FabricClientGameTest {
             else {
                 goUpTo(step);
                 context.getInput().pressKey(options -> options.keyUse);
-                if (step.contains("/")) talk(name);
+                if (step.contains("/")) {
+                    context.waitTicks(20);
+                    if (context.computeOnClient(c -> c.gui.screen() == null)) {
+                        picture(name + "-no-answer");
+                        throw new AssertionError(step + " does not answer a click that meets " + context.computeOnClient(c -> c.hitResult instanceof EntityHitResult hit ? hit.getEntity() + "" : c.hitResult instanceof BlockHitResult hit ? c.level.getBlockState(hit.getBlockPos()) + " at " + hit.getBlockPos() : "nothing"));
+                    }
+                    talk(name);
+                }
                 else {
                     context.waitTicks(40);
                     picture(name + "-found");
@@ -139,23 +151,36 @@ public final class FavorViewClientTest implements FabricClientGameTest {
         return player.level().getEntitiesOfClass(Interaction.class, new AABB(column(player, what)).inflate(3, 16, 3), touch -> touch.broadcastToPlayer(player)).stream().findFirst().orElse(null);
     }
 
-    /** Within reach, rather from the front, where one can stand and nothing is in between. */
+    /** Within reach, rather from the front, where one can stand and there is nothing in between but plants. */
     private static void before(ServerPlayer player, Entity who) {
         ServerLevel level = player.level();
-        Vec3 middle = who.getBoundingBox().getCenter();
+        Vec3 aim = who.position().add(0, who.getBbHeight() * (who instanceof Interaction ? 0.5 : 0.65), 0);
         for (double far : new double[] {2.2, 1.7}) for (int turn = 0; turn < 24; turn++) {
             Vec3 way = Vec3.directionFromRotation(0, who.getYRot() + (turn % 2 == 0 ? turn : -turn - 1) * 7.5F).scale(far);
             for (double up = 1.5; up >= -1.5; up -= 0.0625) {
                 Vec3 at = who.position().add(way).add(0, up, 0);
                 AABB there = player.getDimensions(Pose.STANDING).makeBoundingBox(at);
                 if (!level.noCollision(player, there) || level.noCollision(player, there.move(0, -0.07, 0))) continue;
-                Vec3 eyes = at.add(0, player.getEyeHeight(Pose.STANDING), 0), look = middle.subtract(eyes);
-                if (level.clip(new ClipContext(eyes, middle, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS) break;
+                Vec3 eyes = at.add(0, player.getEyeHeight(Pose.STANDING), 0), look = aim.subtract(eyes);
+                if (!meets(player, eyes, aim, who)) break;
                 player.teleportTo(level, at.x, at.y, at.z, Set.of(), (float) Math.toDegrees(Math.atan2(-look.x, look.z)), (float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance())), true);
                 return;
             }
         }
         throw new AssertionError("no room before " + who);
+    }
+
+    /** Whether a click from there ends at them, and one that is a little off too. Plants are not in its way. */
+    private static boolean meets(ServerPlayer player, Vec3 eyes, Vec3 aim, Entity who) {
+        Vec3 aside = aim.subtract(eyes).cross(new Vec3(0, 1, 0)).normalize().scale(0.12), up = new Vec3(0, 0.12, 0);
+        return Stream.of(aim, aim.add(aside), aim.subtract(aside), aim.add(up), aim.subtract(up)).allMatch(to -> {
+            boolean free = BlockGetter.traverseBlocks(eyes, to, player.level(), (level, at) -> {
+                BlockState state = level.getBlockState(at);
+                return state.getBlock() instanceof VegetationBlock || state.getShape(level, at).clip(eyes, to, at) == null ? null : false;
+            }, level -> true);
+            EntityHitResult first = ProjectileUtil.getEntityHitResult(player, eyes, to, new AABB(eyes, to).inflate(1), one -> one.isPickable() && one.broadcastToPlayer(player), eyes.distanceToSqr(to));
+            return free && first != null && first.getEntity() == who;
+        });
     }
 
     private void picture(String name) {

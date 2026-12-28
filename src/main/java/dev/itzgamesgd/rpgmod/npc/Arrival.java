@@ -8,6 +8,7 @@ import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
 
 /** Looks for where someone of the story turns up around a player, who is not to see them appear (decision 0057). */
@@ -16,9 +17,15 @@ final class Arrival {
     private static final int PATIENCE = 4;
     /** Looking for a way takes its time, so only so many of them at once, and others the next time. */
     private static final int WAYS = 4;
+    /** After so many times whoever needs more room than a person has to do without: better they stand there than nowhere. */
+    private static final int ENOUGH = 16;
+    /** A way so much longer than straight across leads around something. */
+    private static final double AROUND = 1.3;
     private static final double BESIDE = 3;
     /** Whoever is no farther from a road is on it. */
     private static final double NEAR = 24;
+    /** Nobody jumps out right in front of the player: a spot on the road that is nearer to them counts as passed. */
+    private static final int SOON = 12;
 
     private final TrailLookup trails;
     /** Which way along which road they come from, or 0 as long as they have not. */
@@ -66,20 +73,23 @@ final class Arrival {
             }
         }
         looked++;
-        return withAWay(player, spots);
+        return withAWay(player, spots, Ground.PERSON, false);
     }
 
     /** Somewhere the player does not see, from where there is a way to them: along the road, or else in front of them. */
     Optional<Vec3> outOfSight(ServerPlayer player, int far, Optional<String> trail) {
         List<Vec3> spots = new ArrayList<>(alongTheRoad(player, far, trail));
         spots.addAll(around(player, far));
-        return reachable(player, spots);
+        looked++;
+        return withAWay(player, looked < PATIENCE ? hidden(player, spots) : spots, Ground.PERSON, false);
     }
 
-    /** The same for those who come after them: always the side they themselves came from, as long as there is a road. */
-    Optional<Vec3> fromThere(ServerPlayer player, int far, Optional<String> trail) {
-        List<Vec3> spots = alongTheRoad(player, far, trail);
-        return reachable(player, spots.isEmpty() ? around(player, far) : spots);
+    /** The same for those who come after them: always the side they themselves came from, as long as there is a road, and rather straight. */
+    Optional<Vec3> fromThere(ServerPlayer player, int far, Optional<String> trail, EntityType<?> who) {
+        List<Vec3> road = alongTheRoad(player, far, trail);
+        List<Vec3> spots = road.isEmpty() ? around(player, far) : road;
+        looked++;
+        return withAWay(player, looked < 2 * PATIENCE ? hidden(player, spots) : spots, looked < ENOUGH ? who : Ground.PERSON, looked <= PATIENCE);
     }
 
     private List<Vec3> alongTheRoad(ServerPlayer player, int far, Optional<String> trail) {
@@ -102,12 +112,12 @@ final class Arrival {
         return spots;
     }
 
-    /** Whether the player has gone past that spot of the road, on their way to the side from which they come. */
+    /** Whether the player has as good as gone past that spot of the road, on their way to the side from which they come. */
     boolean past(ServerPlayer player, Vec3 spot) {
         if (side == 0) return false;
         OptionalInt at = trails.along(player.level().getServer(), road, player.getX(), player.getZ(), NEAR);
         OptionalInt there = trails.along(player.level().getServer(), road, spot.x, spot.z, NEAR);
-        return at.isPresent() && there.isPresent() && side * (there.getAsInt() - at.getAsInt()) <= 0;
+        return at.isPresent() && there.isPresent() && side * (there.getAsInt() - at.getAsInt()) < SOON;
     }
 
     private static List<Vec3> around(ServerPlayer player, int far) {
@@ -121,15 +131,22 @@ final class Arrival {
         return spots;
     }
 
-    private Optional<Vec3> reachable(ServerPlayer player, List<Vec3> spots) {
-        boolean anywhere = ++looked >= PATIENCE;
-        return withAWay(player, anywhere ? spots : spots.stream().filter(spot -> !Ground.sees(player, spot)).toList());
+    private static List<Vec3> hidden(ServerPlayer player, List<Vec3> spots) {
+        return spots.stream().filter(spot -> !Ground.sees(player, spot)).toList();
     }
 
-    private Optional<Vec3> withAWay(ServerPlayer player, List<Vec3> spots) {
+    /** Whether one of these gets from there to the player without a wide turn: before its end whoever goes on would be past them. */
+    static boolean straight(ServerPlayer player, Vec3 spot, EntityType<?> who) {
+        Ground.Way way = Ground.way(player.level(), spot, player.position(), who);
+        return way.whole() && way.steps().size() <= AROUND * spot.distanceTo(player.position());
+    }
+
+    private Optional<Vec3> withAWay(ServerPlayer player, List<Vec3> spots, EntityType<?> who, boolean straight) {
         for (int i = 0; i < Math.min(WAYS, spots.size()); i++) {
             Vec3 spot = spots.get(((looked - 1) * WAYS + i) % spots.size());
-            if (Ground.way(player.level(), spot, player.position()).whole()) return Optional.of(spot);
+            if (!(straight ? straight(player, spot, who) : Ground.way(player.level(), spot, player.position(), who).whole())) continue;
+            again();
+            return Optional.of(spot);
         }
         return Optional.empty();
     }

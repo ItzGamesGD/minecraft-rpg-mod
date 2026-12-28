@@ -1,5 +1,5 @@
 {
-  "trail": "forest_road", "at": 846, "side": -9,
+  "trail": "forest_road", "at": 864, "side": -9,
   "things": [
     {"prop": "stumps", "at": [0, -2.6], "yaw": 10},
     {"prop": "stumps", "at": [-0.8, 2.6], "yaw": 160}
