@@ -1,11 +1,14 @@
 package dev.itzgamesgd.rpgmod.npc;
 
 import com.google.gson.JsonElement;
+import dev.itzgamesgd.rpgmod.core.FindLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.TrailLookup;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
+import dev.itzgamesgd.rpgmod.core.event.LookedInto;
+import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.rule.Condition;
 import dev.itzgamesgd.rpgmod.core.ui.Fades;
 import java.util.ArrayList;
@@ -23,6 +26,7 @@ import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -30,6 +34,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.core.Holder;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
@@ -50,7 +55,7 @@ import org.slf4j.LoggerFactory;
  * Shows every player what their own story has done to the world (decision 0081), see {@link Sight}. What is far away comes
  * and goes unseen; near a player nothing does while they look at it.
  */
-public final class Sights implements Scenes.Elsewhere, Npcs.Others {
+public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
     private static final Logger LOGGER = LoggerFactory.getLogger(RpgIds.MOD_ID + "/sights");
     private static final int CHECK_EVERY_TICKS = 10;
     /** From how far something is there, and until when. People and blocks are not drawn from farther than 64 blocks. */
@@ -71,6 +76,12 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others {
     /** From these spots along the road, before and behind it, it is to be seen. */
     private static final int[] SEEN_FROM = {-14, -7, 0, 7, 14};
     private static final double SOUND = 24;
+    /** From how far bits in the air can be made out. */
+    private static final double DRIFTS = 40;
+    /** How high the name of what one can look into stands over it, and how wide and high it is to the hand. */
+    private static final double NAME = 1.3;
+    private static final float WIDE = 1.6F;
+    private static final float HIGH = 1.2F;
 
     // ---- one thing of what a player sees
 
@@ -148,13 +159,16 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others {
     }
 
     private final class ThingPiece extends Piece {
+        /** The file it belongs to. */
+        private final String id;
         private final Sight.Thing thing;
         private final Vec3 at;
         private final float yaw;
         private final List<Entity> parts = new ArrayList<>();
 
-        private ThingPiece(Sight.Thing thing, Frame frame) {
+        private ThingPiece(String id, Sight.Thing thing, Frame frame) {
             super(thing.when());
+            this.id = id;
             this.thing = thing;
             at = frame.at(thing.at()).add(0, thing.up(), 0);
             yaw = frame.yaw(thing.yaw());
@@ -189,7 +203,31 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others {
                 words.snapTo(face.x, face.y, face.z, yaw, 0);
                 parts.add(words);
             });
+            thing.find().ifPresent(name -> {
+                Shown.Words over = Shown.Words.over(player.level(), only, Component.translatable(name));
+                over.snapTo(at.x, at.y + NAME, at.z, 0, 0);
+                parts.add(over);
+                Shown.Touch touch = new Shown.Touch(player.level(), only, WIDE, HIGH);
+                touch.snapTo(at.x, at.y, at.z, 0, 0);
+                parts.add(touch);
+            });
             parts.forEach(player.level()::addFreshEntity);
+        }
+
+        @Override
+        void tick(ServerPlayer player, int now) {
+            Sight.Drift drift = thing.drift().orElse(null);
+            if (drift == null || !super.there || now % drift.every() != 0 || player.distanceToSqr(at) > DRIFTS * DRIFTS) return;
+            RandomSource random = player.getRandom();
+            drift.particle().ifPresent(bits -> player.level().sendParticles(player, bits, true, false, at.x + (2 * random.nextDouble() - 1) * drift.wide(), at.y + random.nextDouble() * 0.5,
+                    at.z + (2 * random.nextDouble() - 1) * drift.wide(), 1, 0, 0, 0, 0));
+        }
+
+        @Override
+        boolean touched(ServerPlayer player, Entity entity) {
+            if (thing.find().isEmpty() || !(entity instanceof Shown.Touch) || !parts.contains(entity)) return false;
+            RpgEvents.post(new LookedInto(player, id));
+            return true;
         }
 
         @Override
@@ -418,7 +456,7 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others {
 
         private Showing(Identifier id, Sight sight, Frame frame, MinecraftServer server) {
             this.sight = sight;
-            for (Sight.Thing thing : sight.things()) pieces.add(new ThingPiece(thing, frame));
+            for (Sight.Thing thing : sight.things()) pieces.add(new ThingPiece(id.getPath(), thing, frame));
             sight.people().forEach((name, person) -> {
                 PersonPiece piece = new PersonPiece(id.getPath() + "/" + name, person, frame);
                 pieces.add(piece);
@@ -512,6 +550,7 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others {
         if (where.place().isPresent()) return places.anchor(server, where.place().get()).flatMap(anchor -> {
             Act.Spot ground = where.ground().orElse(new Act.Spot(0, 0));
             BlockPos column = anchor.column((int) ground.x(), (int) ground.z());
+            if (where.strays() > 0) return around(level, sight, column, anchor.yaw(0));
             if (!level.isPositionEntityTicking(column)) return Optional.empty();
             Frame frame = Frame.of(level, anchor, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ()), where.ground().isPresent());
             frames.put(sight, Optional.of(frame));
@@ -522,12 +561,37 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others {
         return trails.column(server, sight.carts().values().iterator().next().trail(), 0, 0).map(start -> new Frame(level, Vec3.atBottomCenterOf(start), 0, false, false));
     }
 
+    /** Whether everything around is there to be looked at. */
+    private static boolean loaded(ServerLevel level, BlockPos column) {
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) if (!level.isPositionEntityTicking(column.offset(x * 16, 0, z * 16))) return false;
+        return true;
+    }
+
+    /** Out in the wild: near that spot, where the ground is most even. There always is such a place, so that nobody looks for it in vain. */
+    private Optional<Frame> around(ServerLevel level, Sight sight, BlockPos column, float turn) {
+        if (!loaded(level, column)) return Optional.empty();
+        int strays = sight.where().strays();
+        Frame best = null;
+        double least = Double.MAX_VALUE;
+        for (int x = -strays; x <= strays; x++) for (int z = -strays; z <= strays; z++) {
+            double far = Math.hypot(x, z);
+            if (far > strays || far >= least) continue;
+            Vec3 there = Vec3.atBottomCenterOf(column.offset(x, 0, z));
+            Frame frame = new Frame(level, there.with(Direction.Axis.Y, height(level, there)), turn, false, false);
+            double cost = unevenness(frame, sight) * 40 + far;
+            if (cost >= least) continue;
+            least = cost;
+            best = frame;
+        }
+        Optional<Frame> found = Optional.of(best);
+        frames.put(sight, found);
+        return found;
+    }
+
     /** Beside a road: the nearest spot around, rather on its own side, with room for all of it on even ground and in sight of whoever comes along. */
     private Optional<Frame> beside(ServerLevel level, Identifier id, Sight sight, Sight.Beside beside) {
         BlockPos column = trails.column(level.getServer(), beside.trail(), beside.at(), 0).orElse(null);
-        if (column == null) return Optional.empty();
-        // All of what may be looked at has to be there.
-        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) if (!level.isPositionEntityTicking(column.offset(x * 16, 0, z * 16))) return Optional.empty();
+        if (column == null || !loaded(level, column)) return Optional.empty();
         Road road = Road.of(trails, level.getServer(), beside.trail());
         Frame best = null;
         double least = Double.MAX_VALUE;
@@ -579,6 +643,7 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others {
     private static double unevenness(Frame frame, Sight sight) {
         double worst = 0;
         for (Sight.Thing thing : sight.things()) {
+            if (thing.drift().isPresent()) continue;
             Vec3 at = frame.at(thing.at());
             for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) worst = Math.max(worst, off(frame, at.x + x, at.z + z));
         }
@@ -643,12 +708,31 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others {
     @Override
     public Optional<BlockPos> column(ServerPlayer player, String id) {
         if (person(id).isEmpty()) return Optional.empty();
-        Sight sight = sights.get(file(id).orElseThrow()).orElseThrow();
-        // Before anyone has been near, they are known to be somewhere.
-        return there(player, id).map(piece -> BlockPos.containing(piece.at()))
-                .or(() -> Optional.ofNullable(frames.get(sight)).flatMap(frame -> frame).map(frame -> BlockPos.containing(frame.at(person(id).orElseThrow().at()))))
-                .or(() -> sight.where().place().flatMap(place -> places.anchor(player.level().getServer(), place)).map(anchor -> anchor.column((int) person(id).orElseThrow().at().x(), (int) person(id).orElseThrow().at().z())))
-                .or(() -> sight.where().road().flatMap(road -> trails.column(player.level().getServer(), road.trail(), road.at(), road.side())));
+        return there(player, id).map(piece -> BlockPos.containing(piece.at())).or(() -> column(player, sights.get(file(id).orElseThrow()).orElseThrow(), person(id).orElseThrow().at()));
+    }
+
+    /** Where in the world that spot of it is, or about where as long as nobody has been near. */
+    private Optional<BlockPos> column(ServerPlayer player, Sight sight, Act.Spot at) {
+        Sight.Where where = sight.where();
+        Act.Spot from = where.built().isPresent() ? new Act.Spot(0, 0) : where.ground().orElse(new Act.Spot(0, 0));
+        return Optional.ofNullable(frames.get(sight)).flatMap(frame -> frame).map(frame -> BlockPos.containing(frame.at(at)))
+                .or(() -> where.place().flatMap(place -> places.anchor(player.level().getServer(), place)).map(anchor -> anchor.column((int) (from.x() + at.x()), (int) (from.z() + at.z()))))
+                .or(() -> where.road().flatMap(road -> trails.column(player.level().getServer(), road.trail(), road.at(), road.side())));
+    }
+
+    /** The one thing to look into in a sight of that name. */
+    private Optional<Sight.Thing> thing(String find) {
+        return sights.get(RpgIds.id(find)).flatMap(sight -> sight.things().stream().filter(thing -> thing.find().isPresent()).findFirst());
+    }
+
+    @Override
+    public boolean known(String find) {
+        return thing(find).isPresent();
+    }
+
+    @Override
+    public Optional<BlockPos> where(ServerPlayer player, String find) {
+        return thing(find).flatMap(thing -> column(player, sights.get(RpgIds.id(find)).orElseThrow(), thing.at()));
     }
 
     @Override

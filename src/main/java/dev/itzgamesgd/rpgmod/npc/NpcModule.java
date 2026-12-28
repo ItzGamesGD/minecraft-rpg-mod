@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.npc;
 
 import dev.itzgamesgd.rpgmod.core.EscortLookup;
+import dev.itzgamesgd.rpgmod.core.FindLookup;
 import dev.itzgamesgd.rpgmod.core.NpcLookup;
 import dev.itzgamesgd.rpgmod.core.CombatLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
@@ -71,6 +72,7 @@ public final class NpcModule implements RpgModule {
         rides.from(story::leaves);
         views.unless(story::has);
         services.register(NpcLookup.class, people);
+        services.register(FindLookup.class, views);
         services.register(VoiceLookup.class, words);
         services.register(EscortLookup.class, rides);
         ServerTickEvents.END_SERVER_TICK.register(server -> {

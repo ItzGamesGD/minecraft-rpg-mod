@@ -53,6 +53,7 @@ class TownsfolkFilesTest {
             element.getAsJsonObject().remove("when");
             element.getAsJsonObject().remove("greets");
             element.getAsJsonObject().remove("joins");
+            element.getAsJsonObject().remove("calls");
             element.getAsJsonObject().entrySet().forEach(e -> withoutConditions(e.getValue()));
         }
         return element;

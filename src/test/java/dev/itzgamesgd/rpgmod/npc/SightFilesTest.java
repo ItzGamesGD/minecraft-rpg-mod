@@ -152,7 +152,7 @@ class SightFilesTest {
         Map<String, JsonObject> raw = all("sights");
         Map<String, Sight> sights = sights();
         TreeSet<String> wrong = new TreeSet<>();
-        for (String place : sights.values().stream().flatMap(sight -> sight.where().place().stream()).distinct().toList()) {
+        for (String place : sights.values().stream().flatMap(sight -> sight.where().built().stream()).distinct().toList()) {
             List<Body> always = new ArrayList<>();
             List<List<Vec3>> lanes = new ArrayList<>();
             for (Map.Entry<String, JsonObject> town : all("townsfolk").entrySet()) {
@@ -183,7 +183,7 @@ class SightFilesTest {
                 if (!scene.isEmpty() && SceneFilesTest.scenes().get(scene).move() instanceof Scene.Move.Go go && go.place().equals(place)) bodies.add(new Body(scene, plan(go.at().x(), go.at().z())));
                 for (Map.Entry<String, Sight> file : sights.entrySet()) {
                     Sight sight = file.getValue();
-                    if (!sight.where().place().equals(java.util.Optional.of(place)) || !story.holds(raw.get(file.getKey()), now)) continue;
+                    if (!sight.where().built().equals(java.util.Optional.of(place)) || !story.holds(raw.get(file.getKey()), now)) continue;
                     for (int i = 0; i < sight.things().size(); i++) {
                         if (story.holds(raw.get(file.getKey()).getAsJsonArray("things").get(i).getAsJsonObject(), now)) {
                             walls.addAll(walls(file.getKey() + " " + sight.things().get(i).at(), sight.things().get(i)));
@@ -230,8 +230,8 @@ class SightFilesTest {
         TreeSet<String> wrong = new TreeSet<>();
         for (Map.Entry<String, Sight> file : sights().entrySet()) {
             Sight sight = file.getValue();
-            if (sight.where().place().isEmpty()) continue;
-            Map<Vec3, String> blocks = PlaceBlocks.of(sight.where().place().get());
+            if (sight.where().built().isEmpty()) continue;
+            Map<Vec3, String> blocks = PlaceBlocks.of(sight.where().built().get());
             int street = sight.where().ground().map(ground -> street(blocks, plan(ground))).orElse(1);
             double edge = blocks.keySet().stream().mapToDouble(at -> Math.abs(at.z)).max().orElseThrow() - 1;
             for (Sight.Thing thing : sight.things()) for (Wall wall : walls(file.getKey() + " " + thing.at(), thing)) {
@@ -273,7 +273,7 @@ class SightFilesTest {
     void whatIsNamedAndWrittenIsInBothLanguages() throws IOException {
         TreeSet<String> words = new TreeSet<>();
         for (Sight sight : sights().values()) {
-            sight.things().stream().flatMap(thing -> thing.text().stream()).forEach(words::add);
+            sight.things().stream().flatMap(thing -> Stream.concat(thing.text().stream(), thing.find().stream())).forEach(words::add);
             sight.people().values().stream().flatMap(person -> Stream.concat(person.name().stream(), person.who().stream())).forEach(words::add);
             sight.carts().values().stream().flatMap(cart -> cart.who().stream()).forEach(words::add);
             for (Sight.Traveller cart : sight.carts().values()) {
@@ -308,6 +308,8 @@ class SightFilesTest {
         for (String broken : List.of(sight.formatted(person.formatted(", \"says\": [\"x\"]")), sight.formatted(person.formatted(", \"does\": [{\"go\": [1, 1], \"wait\": 2}]")),
                 sight.formatted(person.formatted(", \"pose\": \"flies\"")), sight.formatted(person.formatted(", \"name\": \"n\", \"who\": \"w\"")), "{\"place\": \"p\"}",
                 "{\"people\": {\"a\": " + person.formatted("") + "}}", "{\"place\": \"p\", \"things\": [{\"at\": [0, 0]}]}", "{\"place\": \"p\", \"things\": [{\"prop\": \"x\", \"horse\": \"white\", \"at\": [0, 0]}]}",
+                "{\"trail\": \"t\", \"at\": 3, \"side\": 4, \"strays\": 9, \"things\": [{\"prop\": \"x\", \"at\": [0, 0]}]}", "{\"place\": \"p\", \"things\": [{\"horse\": \"white\", \"at\": [0, 0], \"find\": \"f\"}]}",
+                "{\"place\": \"p\", \"things\": [{\"prop\": \"x\", \"at\": [0, 0], \"find\": \"f\"}, {\"prop\": \"x\", \"at\": [9, 0], \"find\": \"f\"}]}",
                 "{\"carts\": {\"a\": {\"trail\": \"t\", \"from\": 3, \"to\": 9, \"props\": [\"cart\"], \"horse\": \"white\", \"skin\": \"s\"}}}")) {
             assertThrows(IllegalArgumentException.class, () -> Sight.parse(JsonParser.parseString(broken)), broken);
         }

@@ -25,12 +25,13 @@ import java.util.Set;
  * }</pre>
  *
  * <p>A favor is somebody's own story, there only once (decision 0085). Instead of a goal it has the one who {@code asks}, by
- * their name, and {@code stages} like those of a quest, which may have effects. The last is a talk with whoever pays.
+ * their name, and {@code stages} like those of a quest, which may have effects. In the first they ask for it, whether the
+ * player has seen it on the board or only comes by; the last is a talk with whoever pays.
  */
 record Request(String name, Optional<String> asks, List<Quest.Stage> stages, Optional<Condition> when, List<Effect> rewards) {
     /** What happens out there. The others belong to a conversation or a story. */
     private static final Set<String> GOALS = Set.of(Quest.MOB_KILLED, Quest.PLACE_ENTERED, Quest.DUNGEON_CLEARED);
-    private static final Set<String> FAVORS = Set.of(Quest.MOB_KILLED, Quest.PLACE_ENTERED, Quest.TALKED_TO, Quest.SEARCHED);
+    private static final Set<String> FAVORS = Set.of(Quest.AGREED, Quest.MOB_KILLED, Quest.PLACE_ENTERED, Quest.TALKED_TO, Quest.SEARCHED);
 
     static Request parse(JsonElement element) {
         Fields fields = Fields.of(element, "request");
@@ -40,6 +41,9 @@ record Request(String name, Optional<String> asks, List<Quest.Stage> stages, Opt
         else for (JsonElement one : fields.list("stages")) stages.add(stage(one, "stage " + (stages.size() + 1), FAVORS));
         if (asks.isEmpty() && !stages.getFirst().effects().isEmpty()) throw new IllegalArgumentException("a goal has no effects");
         if (asks.isPresent() && (stages.isEmpty() || !stages.getLast().event().equals(Quest.TALKED_TO))) throw new IllegalArgumentException("the last stage is a talk with whoever pays");
+        for (Quest.Stage stage : stages) {
+            if (asks.isPresent() && stage.event().equals(Quest.AGREED) != (stage == stages.getFirst())) throw new IllegalArgumentException("a favor is asked for in its first stage, and only there");
+        }
         List<Effect> rewards = Rules.effects(fields.list("rewards"), fields.at("rewards"));
         if (rewards.isEmpty()) throw new IllegalArgumentException("a request without rewards");
         Request request = new Request(fields.text("name"), asks, List.copyOf(stages),
@@ -58,6 +62,11 @@ record Request(String name, Optional<String> asks, List<Quest.Stage> stages, Opt
     /** Whether it is somebody's own story. */
     boolean favor() {
         return asks.isPresent();
+    }
+
+    /** Whether that is who asks for it. */
+    boolean askedBy(String npc) {
+        return stages.getFirst().waitsFor(Quest.AGREED, "npc", npc);
     }
 
     /** The stage someone is at who has done so many. A file that lost some leaves them at its last one. */

@@ -64,8 +64,13 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
     static final String DEFENDED = "rpgmod:defended";
     /** The player has seen a cart safely along its road: a file of {@code escorts} (decision 0071). */
     static final String ESCORTED = "rpgmod:escorted";
-    /** The player has looked into something: a file of {@code finds}. */
+    /** The player has looked into something: a file of {@code finds}, or a sight with something to look into. */
     static final String SEARCHED = "rpgmod:searched";
+    /**
+     * The player has agreed to what somebody asks of them: they say {@code ask}, {@code offer} is the yes, and {@code done} what
+     * they say to it. Only a favor begins like this (decision 0085): the main path is never turned down.
+     */
+    static final String AGREED = "rpgmod:agreed";
     /** The player has gone along with somebody: they say {@code ask}, and {@code offer} is the answer that leaves at once (decision 0079). */
     static final String SET_OUT = "rpgmod:set_out";
     /** Not something that happens: the stage's {@code when} holds, however long it has. */
@@ -96,6 +101,7 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
             Map.entry(SCENE_TOLD, new Kind(Set.of("scene"), false, Set.of())),
             Map.entry(AMBUSHED, new Kind(Set.of("ambush"), false, Set.of())),
             Map.entry(SET_OUT, new Kind(Set.of("npc"), false, Set.of(ASK, OFFER))),
+            Map.entry(AGREED, new Kind(Set.of("npc"), false, Set.of(ASK, OFFER, DONE))),
             // What was in it.
             Map.entry(SEARCHED, new Kind(Set.of("find"), false, Set.of(DONE))),
             // The npc the stage points to says it until then. Without one there is nobody to say it.
@@ -179,6 +185,7 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
         }
         List<Stage> stages = new ArrayList<>();
         for (JsonElement entry : json.getAsJsonArray("stages")) stages.add(stage(entry, "stage " + (stages.size() + 1)));
+        if (stages.stream().anyMatch(stage -> stage.event().equals(AGREED))) throw new IllegalArgumentException("nobody is asked whether they go on with a quest");
         return new Quest(Json.integer(json.get("order"), "order"), text(json, "name", "the file"), stages,
                 effects(json, "rewards", "rewards"));
     }
@@ -279,7 +286,7 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
             // It is shown in large words, with one line below.
             if (event.equals(SEARCHED) && all.size() > 2) throw new IllegalArgumentException(where + ".lines." + field + " has room for two lines");
             // The answer to handing something over is one.
-            if (event.equals(DELIVERED) && !field.equals(ASK) && all.size() > 1) throw new IllegalArgumentException(where + ".lines." + field + " is only one line");
+            if (Set.of(DELIVERED, AGREED).contains(event) && !field.equals(ASK) && all.size() > 1) throw new IllegalArgumentException(where + ".lines." + field + " is only one line");
             read.put(field, all);
         }
         return read;

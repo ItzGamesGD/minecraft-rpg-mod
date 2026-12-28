@@ -36,8 +36,9 @@ import net.minecraft.sounds.SoundSource;
 
 /**
  * The guild's requests (decision 0054): three on the board, one at a time, reported to the clerk who gave them. One of the
- * three is a favor if somebody has one to ask (decision 0085): whoever takes it goes to them. For operators, {@code /rpgmod request finish <players>} does what is asked and {@code /rpgmod request new <players>}
- * changes the board.
+ * three is a favor if somebody has one to ask (decision 0085): whoever takes it goes to them, and whoever meets them first
+ * can take it there. For operators, {@code /rpgmod request finish <players>} does what is asked and
+ * {@code /rpgmod request new <players>} changes the board.
  */
 public final class Requests {
     /** The npc with the board. */
@@ -65,12 +66,14 @@ public final class Requests {
             @Override
             public List<Saying> opening(ServerPlayer player, String npc) {
                 if (npc.equals(CLERK) && ready(player)) return List.of(Saying.of("dialogue.rpgmod.guild_clerk.ready"));
+                Optional<String> asked = asked(player, npc);
+                if (asked.isPresent()) return file(asked.get()).orElseThrow().at(0).sayings(Quest.ASK);
                 return stage(player).filter(stage -> stage.waitsFor(Quest.TALKED_TO, "npc", npc)).map(stage -> stage.sayings(Quest.DONE)).orElse(List.of());
             }
 
             @Override
             public Optional<Talks.Offer> offer(ServerPlayer player, String npc) {
-                return Optional.empty();
+                return asked(player, npc).map(favor -> new Talks.Offer(file(favor).orElseThrow().at(0).said(Quest.OFFER).getFirst(), helper -> agree(helper, favor, npc)));
             }
         });
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> commands(dispatcher));
@@ -133,6 +136,26 @@ public final class Requests {
     /** Whether the player is at this one, and at that stage of it if one is named. */
     boolean at(ServerPlayer player, String request, Optional<String> stage) {
         return board(player).taken().equals(request) && (stage.isEmpty() || stage(player).filter(now -> now.name().equals(stage.get())).isPresent());
+    }
+
+    /** The favor this somebody asks of the player: the one they have taken for it, or one they could take right there. */
+    private Optional<String> asked(ServerPlayer player, String npc) {
+        RequestBoard board = board(player);
+        if (taken(player).isPresent()) return Optional.of(board.taken()).filter(id -> board.stage() == 0 && file(id).orElseThrow().askedBy(npc));
+        return files.all().keySet().stream().map(Identifier::getPath).filter(id -> file(id).orElseThrow().askedBy(npc) && open(player, id)).findFirst();
+    }
+
+    /** They say they will do it. Time has passed since they were asked. */
+    private Optional<Component> agree(ServerPlayer player, String favor, String npc) {
+        if (!asked(player, npc).equals(Optional.of(favor))) return Optional.empty();
+        if (taken(player).isEmpty()) put(player, board(player).taking(favor));
+        count(player, 1);
+        return file(favor).orElseThrow().at(0).said(Quest.DONE).stream().findFirst();
+    }
+
+    /** Whether somebody still waits for the player to take this up. */
+    boolean waits(ServerPlayer player, String favor) {
+        return favor(favor) && !board(player).taken().equals(favor) && open(player, favor);
     }
 
     /** Whether the player has done somebody this favor. */

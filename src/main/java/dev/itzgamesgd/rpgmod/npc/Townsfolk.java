@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -38,7 +39,6 @@ import net.minecraft.world.scores.Team;
  * They are there only while someone is near and are never saved, so a changed file or town leaves nobody behind.
  */
 public final class Townsfolk implements Npcs.Others {
-    /** Someone without a name has nothing to be asked. */
     /** What people have to talk about who have no name: only what the story gives them. */
     static final Dialogue NOTHING = new Dialogue(List.of(), List.of());
     private static final int CHECK_EVERY_TICKS = 20;
@@ -54,6 +54,9 @@ public final class Townsfolk implements Npcs.Others {
     private static final double KNOWN = 8;
     private static final int WAVES_TICKS = 34;
     private static final int WAVES_EVERY = 9;
+    /** From how far somebody is called over, and how long until they are called again. */
+    private static final double CALLED = 11;
+    private static final int CALLS_EVERY = 300;
     private static final String TEAM = "rpgmod.townsfolk";
 
     private static final class Figure extends Mannequin {
@@ -114,6 +117,8 @@ public final class Townsfolk implements Npcs.Others {
         private int wavesUntil = Integer.MIN_VALUE;
         /** Whom they have waved at, and for what. */
         private final Set<String> greeted = new HashSet<>();
+        /** Who was called over, and until when that will do. */
+        private final Map<UUID, Integer> called = new HashMap<>();
         private int waited;
 
         private Resident(String id, Town.Person who, Settlement home) {
@@ -174,7 +179,7 @@ public final class Townsfolk implements Npcs.Others {
 
         private void tick(int now) {
             if (figure == null || figure.isRemoved()) return;
-            if (now % 10 == 0 && now >= speaksUntil && !home.town.greets().isEmpty() && figure.getRandom().nextInt(3) == 0) greet(now);
+            if (now % 10 == 0 && now >= speaksUntil && figure.getRandom().nextInt(3) == 0) greet(now);
             if (now < wavesUntil && (wavesUntil - now) % WAVES_EVERY == 0) figure.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
             if (now < speaksUntil) {
                 points.ifPresentOrElse(this::face, () -> look(route == null ? yaw : figure.getYRot()));
@@ -198,20 +203,31 @@ public final class Townsfolk implements Npcs.Others {
             figure.setYHeadRot(facing);
         }
 
-        /** Waves at someone who has done something for the town, if they come from the front. */
+        /** Waves at someone who has done something for the town or could do something for them, if they come from the front. */
         private void greet(int now) {
             for (ServerPlayer player : home.level.players()) {
-                if (player.distanceToSqr(figure) > KNOWN * KNOWN || Math.abs(Mth.wrapDegrees(Figures.toward(figure, player.getX(), player.getZ()) - figure.getYRot())) > 80) continue;
+                double far = player.distanceToSqr(figure);
+                if (far > CALLED * CALLED || Math.abs(Mth.wrapDegrees(Figures.toward(figure, player.getX(), player.getZ()) - figure.getYRot())) > 80) continue;
+                if (now >= called.getOrDefault(player.getUUID(), 0) && who.calls().filter(calls -> calls.test(player)).isPresent()) {
+                    called.put(player.getUUID(), now + CALLS_EVERY);
+                    wave(now, player);
+                    return;
+                }
+                if (far > KNOWN * KNOWN) continue;
                 for (int i = home.town.greets().size() - 1; i >= 0; i--) {
                     if (greeted.contains(player.getUUID() + "/" + i) || !home.town.greets().get(i).test(player)) continue;
                     // What came before is old by now.
                     for (int j = 0; j <= i; j++) greeted.add(player.getUUID() + "/" + j);
-                    speaksUntil = now + WAVES_TICKS;
-                    wavesUntil = now + WAVES_TICKS;
-                    points = Optional.of(player.position());
+                    wave(now, player);
                     return;
                 }
             }
+        }
+
+        private void wave(int now, ServerPlayer player) {
+            speaksUntil = now + WAVES_TICKS;
+            wavesUntil = now + WAVES_TICKS;
+            points = Optional.of(player.position());
         }
 
         private void look(float body) {
@@ -300,7 +316,10 @@ public final class Townsfolk implements Npcs.Others {
     private final DataFolder<Town> towns = DataFolders.register("townsfolk", (id, json) -> Town.parse(json), (files, problem) ->
             files.forEach((file, town) -> {
                 town.greets().forEach(condition -> condition.check(text -> problem.accept(file + " greets " + text)));
-                town.people().forEach((name, person) -> person.says().forEach(line -> line.check(text -> problem.accept(file + " " + name + " " + text))));
+                town.people().forEach((name, person) -> {
+                    person.calls().ifPresent(calls -> calls.check(text -> problem.accept(file + " " + name + " calls " + text)));
+                    person.says().forEach(line -> line.check(text -> problem.accept(file + " " + name + " " + text)));
+                });
             }));
     private final Map<Identifier, Settlement> settled = new HashMap<>();
     /** Places whose people are inside. */

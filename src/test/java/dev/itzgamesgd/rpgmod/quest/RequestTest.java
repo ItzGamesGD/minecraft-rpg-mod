@@ -50,13 +50,15 @@ class RequestTest {
     @Test
     void aFavorGoesFromOneStageToTheNextAndEndsWithWhoeverPays() {
         String talk = "{\"text\": \"a.%s\", \"target\": {\"npc\": \"x\"}, \"event\": \"rpgmod:talked_to\", \"match\": {\"npc\": \"x\"}, \"lines\": {\"done\": \"d\"}}";
+        String asks = "{\"text\": \"a.first\", \"target\": {\"npc\": \"x\"}, \"event\": \"rpgmod:agreed\", \"match\": {\"npc\": \"x\"}, \"lines\": {\"ask\": \"a\", \"offer\": \"o\", \"done\": \"d\"}}";
         String kill = "{\"text\": \"a.kill\", \"target\": \"p\", \"event\": \"rpgmod:mob_killed\", \"match\": {\"mob\": \"a:b\"}, \"count\": 2}";
         String favor = "{\"name\": \"n\", \"asks\": \"who\", \"stages\": [%s], \"rewards\": [{\"type\": \"rpgmod:give_money\", \"amount\": 5}]}";
-        Request request = parse(favor.formatted(talk.formatted("first") + "," + kill + "," + talk.formatted("last")));
-        assertTrue(request.favor());
+        Request request = parse(favor.formatted(asks + "," + kill + "," + talk.formatted("last")));
+        assertTrue(request.favor() && request.askedBy("x") && !request.askedBy("y"));
         assertEquals("kill", request.at(1).name());
         assertEquals("last", request.at(9).name());
-        for (String broken : new String[] {talk.formatted("first") + "," + kill, "", talk.formatted("first").replace("\"lines\"", "\"scene\": \"s\", \"lines\"")}) {
+        for (String broken : new String[] {asks + "," + kill, "", asks + "," + talk.formatted("last").replace("\"lines\"", "\"scene\": \"s\", \"lines\""), talk.formatted("last"),
+                asks + "," + asks + "," + talk.formatted("last")}) {
             assertThrows(IllegalArgumentException.class, () -> parse(favor.formatted(broken)), broken);
         }
         assertThrows(IllegalArgumentException.class, () -> parse(GOOD.replace("\"name\"", "\"asks\": \"who\", \"name\"")), "a favor has stages");

@@ -6,6 +6,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.itzgamesgd.rpgmod.core.CombatLookup;
 import dev.itzgamesgd.rpgmod.core.DungeonLookup;
 import dev.itzgamesgd.rpgmod.core.EscortLookup;
+import dev.itzgamesgd.rpgmod.core.FindLookup;
 import dev.itzgamesgd.rpgmod.core.HuntLookup;
 import dev.itzgamesgd.rpgmod.core.NpcLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
@@ -118,7 +119,7 @@ public final class Quests implements StoryLookup {
     /** Who is about to leave with somebody, and at which tick it is dark. */
     private final Map<UUID, Integer> leaving = new HashMap<>();
 
-    Quests(PlaceLookup places, TrailLookup trails, NpcLookup npcs, DungeonLookup dungeons, EscortLookup escorts, Supplier<Optional<HuntLookup>> hunts, Supplier<Optional<CombatLookup>> combat,
+    Quests(PlaceLookup places, TrailLookup trails, NpcLookup npcs, FindLookup shown, DungeonLookup dungeons, EscortLookup escorts, Supplier<Optional<HuntLookup>> hunts, Supplier<Optional<CombatLookup>> combat,
            Supplier<Optional<StartLookup>> start) {
         this.places = places;
         this.trails = trails;
@@ -127,7 +128,7 @@ public final class Quests implements StoryLookup {
         this.escorts = escorts;
         this.hunts = hunts;
         this.combat = combat;
-        finds = new Finds(places, this::searched);
+        finds = new Finds(places, shown, this::searched);
         menu = new StoryMenu(this, places, start);
     }
 
@@ -218,9 +219,10 @@ public final class Quests implements StoryLookup {
         if (stage.target() instanceof Quest.Target.Escort(String at) && !DataFolders.has("escorts", RpgIds.id(at))) problem.accept("points to unknown escort " + at);
         String ambush = stage.match().get("ambush");
         if (ambush != null && !DataFolders.has("ambushes", RpgIds.id(ambush))) problem.accept("waits for unknown ambush " + ambush);
-        if (stage.target() instanceof Quest.Target.Find(String at) && !DataFolders.has("finds", RpgIds.id(at))) problem.accept("points to unknown find " + at);
+        Finds finds = QuestModule.quests().finds;
+        if (stage.target() instanceof Quest.Target.Find(String at) && !finds.knows(at)) problem.accept("points to unknown find " + at);
         String find = stage.match().get("find");
-        if (find != null && !DataFolders.has("finds", RpgIds.id(find))) problem.accept("waits for unknown find " + find);
+        if (find != null && !finds.knows(find)) problem.accept("waits for unknown find " + find);
         String mob = stage.match().get("mob");
         if (mob != null && !mob.startsWith("#") && !BuiltInRegistries.ENTITY_TYPE.containsKey(Identifier.parse(mob))) problem.accept("waits for unknown mob " + mob);
     }
@@ -586,7 +588,7 @@ public final class Quests implements StoryLookup {
             case Quest.Target.Place(String id) -> places.anchor(server, id).map(at -> at.column(0, 0));
             case Quest.Target.Npc(String id) -> npcs.column(player, id);
             case Quest.Target.Dungeon(String id) -> dungeons.gate(server, id);
-            case Quest.Target.Find(String id) -> finds.column(server, id);
+            case Quest.Target.Find(String id) -> finds.column(player, id);
             case Quest.Target.Escort(String id) -> escorts.where(player, id);
             case Quest.Target.Trail(String id, int at) -> trails.column(server, id, at, 0);
         };

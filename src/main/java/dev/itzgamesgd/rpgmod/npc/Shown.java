@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.animal.equine.Variant;
 import net.minecraft.world.entity.decoration.Mannequin;
@@ -114,6 +115,29 @@ final class Shown {
         }
     }
 
+    /** What the hand meets. */
+    static final class Touch extends Interaction {
+        private final Optional<UUID> only;
+
+        Touch(ServerLevel level, Optional<UUID> only, float width, float height) {
+            super(EntityTypes.INTERACTION, level);
+            this.only = only;
+            setWidth(width);
+            setHeight(height);
+            setResponse(true);
+        }
+
+        @Override
+        public boolean broadcastToPlayer(ServerPlayer player) {
+            return to(only, player) && super.broadcastToPlayer(player);
+        }
+
+        @Override
+        public boolean shouldBeSaved() {
+            return false;
+        }
+    }
+
     /** Words written on something. */
     static final class Words extends Display.TextDisplay {
         private final Optional<UUID> only;
@@ -125,6 +149,14 @@ final class Shown {
             setBackgroundColor(0);
             setLineWidth(1000);
             setTransformation(new Transformation(null, null, new Vector3f(size), null));
+        }
+
+        /** The name of something, over it: it faces whoever looks. */
+        static Words over(ServerLevel level, Optional<UUID> only, Component name) {
+            Words words = new Words(level, only, name, 1);
+            words.setBackgroundColor(INITIAL_BACKGROUND);
+            words.setBillboardConstraints(BillboardConstraints.CENTER);
+            return words;
         }
 
         @Override

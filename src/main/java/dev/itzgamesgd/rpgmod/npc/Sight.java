@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 
@@ -25,13 +26,18 @@ import net.minecraft.resources.Identifier;
  * {
  *   "place": "forest_village", "ground": [0, 22],     // in the plan of what is built there; everything on the level of that spot,
  *                                                     // or on the ground where it stands if left out
+ *   "strays": 14,                                     // optional, out in the wild: the plan is that of the spot with the most even
+ *                                                     // ground up to so many blocks from "ground" (decision 0085)
  *   "trail": "forest_road", "at": 566, "side": 6,     // or beside a road, near there wherever the ground allows it; then the plan
  *                                                     // is as if the road ran north from there
  *   "when": {"type": "rpgmod:story", "from": "undercroft.wake", "until": "merchant_road.ask"},   // see Rules
  *   "things": [
  *     {"prop": "cart", "at": [3, -20], "yaw": 180, "up": 0, "when": {...}},     // a file of props
+ *     {"prop": "bow", "at": [0, 0], "find": "find.rpgmod.bow"},                 // with this over it, to be looked into: a stage waits for it by
+ *                                                                               // the name of this file. Only one of them in a sight
  *     {"horse": "brown", "at": [3, -23.3], "yaw": 180},
- *     {"text": "sight.rpgmod.x", "at": [5, -20], "yaw": 180, "up": 1.4, "size": 0.5}         // written on a board there
+ *     {"text": "sight.rpgmod.x", "at": [5, -20], "yaw": 180, "up": 1.4, "size": 0.5},        // written on a board there
+ *     {"drift": "minecraft:yellow_poplar_leaves", "at": [0, 0], "up": 5, "wide": 3, "every": 8}   // a bit of it every so many ticks, up to so far around
  *   ],
  *   "people": {
  *     "merchant": {
@@ -54,15 +60,30 @@ import net.minecraft.resources.Identifier;
  */
 record Sight(Where where, Optional<Condition> when, List<Thing> things, Map<String, Person> people, Map<String, Traveller> carts) {
     /** One of a place, a road, or nothing if there are only carts. */
-    record Where(Optional<String> place, Optional<Act.Spot> ground, Optional<Beside> road) {
+    record Where(Optional<String> place, Optional<Act.Spot> ground, int strays, Optional<Beside> road) {
+        /** The place in whose plan everything stands, if it does. */
+        Optional<String> built() {
+            return place.filter(id -> strays == 0);
+        }
     }
 
     /** @param side blocks to the right of whoever goes along the road, or to the left if negative */
     record Beside(String trail, int at, int side) {
     }
 
-    /** Something put together, a horse or words: one of the three. */
-    record Thing(Optional<Identifier> prop, Optional<String> horse, Optional<String> text, double size, Act.Spot at, double up, float yaw, Optional<Condition> when) {
+    /**
+     * Something put together, a horse, words or something in the air: one of the four.
+     *
+     * @param find what stands over it, if one can look into it
+     */
+    record Thing(Optional<Identifier> prop, Optional<String> horse, Optional<String> text, Optional<Drift> drift, double size, Act.Spot at, double up, float yaw, Optional<Condition> when, Optional<String> find) {
+    }
+
+    /** @param bits a kind of particle without any more to it */
+    record Drift(Identifier bits, double wide, int every) {
+        Optional<SimpleParticleType> particle() {
+            return BuiltInRegistries.PARTICLE_TYPE.getOptional(bits).filter(SimpleParticleType.class::isInstance).map(SimpleParticleType.class::cast);
+        }
     }
 
     record Person(Optional<String> name, Optional<String> who, Act.Spot at, double up, float yaw, boolean sits, Act.Pose pose, String skin, Optional<Identifier> hand, boolean shield, boolean child,
@@ -80,13 +101,16 @@ record Sight(Where where, Optional<Condition> when, List<Thing> things, Map<Stri
         Fields fields = Fields.of(element, "sight");
         if (fields.has("place") && fields.has("trail")) throw new IllegalArgumentException("a sight is either at a place or beside a trail");
         Optional<Beside> road = fields.has("trail") ? Optional.of(new Beside(fields.text("trail"), fields.whole("at", 0, 100000), fields.whole("side", -32, 32))) : Optional.empty();
-        Where where = new Where(fields.optionalText("place"), fields.has("ground") ? Optional.of(Act.Spot.parse(fields.get("ground"), "ground")) : Optional.empty(), road);
+        Where where = new Where(fields.optionalText("place"), fields.has("ground") ? Optional.of(Act.Spot.parse(fields.get("ground"), "ground")) : Optional.empty(),
+                fields.has("strays") ? fields.whole("strays", 1, 24) : 0, road);
+        if (where.strays > 0 && (where.place.isEmpty() || where.ground.isEmpty())) throw new IllegalArgumentException("strays needs a place and a ground to stray from");
         List<Thing> things = new ArrayList<>();
         if (fields.has("things")) for (JsonElement one : fields.list("things")) things.add(thing(Fields.of(one, "things[" + things.size() + "]")));
         Sight sight = new Sight(where, when(fields), List.copyOf(things), all(fields, "people", Sight::person), all(fields, "carts", Sight::traveller));
         fields.end();
         if (where.place.isEmpty() && road.isEmpty() && (!things.isEmpty() || !sight.people.isEmpty())) throw new IllegalArgumentException("a sight needs a place or a trail");
         if (things.isEmpty() && sight.people.isEmpty() && sight.carts.isEmpty()) throw new IllegalArgumentException("a sight needs something to be seen");
+        if (things.stream().filter(thing -> thing.find.isPresent()).count() > 1) throw new IllegalArgumentException("a sight has only one thing to look into");
         return sight;
     }
 
@@ -121,9 +145,14 @@ record Sight(Where where, Optional<Condition> when, List<Thing> things, Map<Stri
     private static Thing thing(Fields fields) {
         Optional<Identifier> prop = fields.optionalText("prop").map(RpgIds::id);
         Optional<String> horse = fields.optionalText("horse"), text = fields.optionalText("text");
-        if (prop.stream().count() + horse.stream().count() + text.stream().count() != 1) throw new IllegalArgumentException(fields.at("prop") + ", horse or text is needed, and only one of them");
-        Thing thing = new Thing(prop, horse, text, fields.has("size") ? fields.number("size", 0.1, 8) : 1, Act.Spot.parse(fields.get("at"), fields.at("at")), up(fields), yaw(fields), when(fields));
+        Optional<Drift> drift = fields.optionalText("drift").map(bits -> new Drift(Identifier.parse(bits), fields.number("wide", 0, 16), fields.whole("every", 1, 1200)));
+        if (prop.stream().count() + horse.stream().count() + text.stream().count() + drift.stream().count() != 1) {
+            throw new IllegalArgumentException(fields.at("prop") + ", horse, text or drift is needed, and only one of them");
+        }
+        Thing thing = new Thing(prop, horse, text, drift, fields.has("size") ? fields.number("size", 0.1, 8) : 1, Act.Spot.parse(fields.get("at"), fields.at("at")), up(fields), yaw(fields), when(fields),
+                fields.optionalText("find"));
         fields.end();
+        if (thing.find.isPresent() && prop.isEmpty()) throw new IllegalArgumentException(fields.at("find") + " needs a prop to look into");
         return thing;
     }
 
@@ -162,6 +191,7 @@ record Sight(Where where, Optional<Condition> when, List<Thing> things, Map<Stri
         for (Thing thing : things) {
             thing.prop.filter(prop -> !DataFolders.has("props", prop)).ifPresent(prop -> problem.accept("shows unknown prop " + prop));
             thing.horse.ifPresent(horse -> horse(horse, problem));
+            thing.drift.filter(drift -> drift.particle().isEmpty()).ifPresent(drift -> problem.accept("lets unknown bits drift, " + drift.bits));
             thing.when.ifPresent(condition -> condition.check(problem));
         }
         people.forEach((name, person) -> {

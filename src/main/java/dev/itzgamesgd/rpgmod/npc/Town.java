@@ -26,6 +26,7 @@ import net.minecraft.resources.Identifier;
  *       "up": 0.5, "sits": true,          // on a chair: how far above the street, and sitting
  *       "skin": "townsman", "hand": "minecraft:bread", "child": false,
  *       "who": "townsfolk.rpgmod.herbalist",       // optional: what stands above their words instead of the town's own word for its people
+ *       "calls": {"type": "rpgmod:favor_open", ...},    // optional: they wave at whoever comes by while it is so (decision 0085)
  *       "says": ["say.rpgmod.baker.0", {"text": ..., "when": ..., "toward": ...}]     // see Line
  *     },
  *     "walker": {"walk": [[3, 80], [3, 26]], "speed": 0.1, "skin": ...}   // there and back, or round if it ends where it starts
@@ -37,9 +38,10 @@ record Town(String place, Line.Spot ground, List<Condition> greets, Map<String, 
     /**
      * @param walk   where they go; someone who stays has only their own spot in it
      * @param called what stands above their words, if not what everyone here is called
+     * @param calls  when they have something to ask of whoever comes by
      */
     record Person(List<Line.Spot> walk, double speed, float yaw, double up, boolean sits, boolean child, String skin,
-                  Optional<Identifier> hand, Optional<String> called, List<Line> says) {
+                  Optional<Identifier> hand, Optional<String> called, Optional<Condition> calls, List<Line> says) {
         boolean walks() {
             return walk.size() > 1;
         }
@@ -58,6 +60,7 @@ record Town(String place, Line.Spot ground, List<Condition> greets, Map<String, 
                     !walks && fields.has("yaw") ? (float) fields.number("yaw", -360, 360) : 0,
                     !walks && fields.has("up") ? fields.number("up", 0, 32) : 0, !walks && yes(fields, "sits"), yes(fields, "child"),
                     fields.text("skin"), fields.optionalText("hand").map(Identifier::parse), fields.optionalText("who"),
+                    fields.has("calls") ? Optional.of(Rules.condition(fields.get("calls"), fields.at("calls"))) : Optional.empty(),
                     fields.has("says") ? Line.parse(fields.list("says"), fields.at("says")) : List.of());
             fields.end();
             return person;
