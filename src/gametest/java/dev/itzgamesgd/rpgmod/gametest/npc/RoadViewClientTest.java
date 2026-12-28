@@ -105,9 +105,7 @@ public final class RoadViewClientTest implements FabricClientGameTest {
             leader(connection);
 
             // Whoever goes on while he still speaks of the crack is not left alone, and hears the rest.
-            int on = manAlong() + 38;
-            BlockPos ahead = server.computeOnServer(s -> new RpgWorld().column(s, ROAD, on, 0).orElseThrow());
-            RpgWorldView.go(server, connection, ahead, 0, 0, 4);
+            RpgWorldView.go(server, connection, road(manAlong() + 38), 0, 0, 4);
             say("the player is " + away() + " blocks ahead of him");
             until("he comes after the player", 300, () -> away() < 14);
             until("he says what to do about it", 300, () -> said().equals("say.rpgmod.young_man.crack.1"));
@@ -159,8 +157,7 @@ public final class RoadViewClientTest implements FabricClientGameTest {
 
     /** Decision 0058: the leader comes last. Someone who falls to it finds it again, and its end cracks the sword. */
     private void leader(TestDedicatedServerConnection connection) {
-        BlockPos road = server.computeOnServer(s -> new RpgWorld().column(s, ROAD, 110, 0).orElseThrow());
-        RpgWorldView.go(server, connection, road, 0, 0, 4);
+        RpgWorldView.go(server, connection, road(110), 0, 0, 4);
         until("the leader comes", 400, () -> boss() != null);
         say("the leader is there, " + bossAway() + " blocks away");
         until("the leader is near", 300, () -> bossAway() < 7);
@@ -186,9 +183,7 @@ public final class RoadViewClientTest implements FabricClientGameTest {
         picture("leader-again");
         // Whoever runs off is followed.
         until("the fight is on", 200, () -> server.computeOnServer(s -> boss(s).orElseThrow().fighting()));
-        int farther = along() + 50;
-        BlockPos off = server.computeOnServer(s -> new RpgWorld().column(s, ROAD, farther, 0).orElseThrow());
-        RpgWorldView.go(server, connection, off, 0, 0, 4);
+        RpgWorldView.go(server, connection, road(along() + 50), 0, 0, 4);
         until("the leader follows", 1200, () -> bossAway() < 7);
         say("the leader has followed to " + along() + " of the road");
         expect(2);
@@ -299,6 +294,12 @@ public final class RoadViewClientTest implements FabricClientGameTest {
         s.overworld().getChunk(column.getX() >> 4, column.getZ() >> 4);
         BlockState top = s.overworld().getBlockState(s.overworld().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, column).below());
         return top.getFluidState().isEmpty() && !top.is(BlockTags.LOGS) && !top.is(BlockTags.LEAVES);
+    }
+
+    /** The first spot of the road from there on where one stands on the ground. */
+    private BlockPos road(int from) {
+        return server.computeOnServer(s -> IntStream.range(0, 20).mapToObj(i -> new RpgWorld().column(s, ROAD, from + i, 0).orElseThrow())
+                .filter(at -> onTheGround(s, at)).findFirst().orElseThrow());
     }
 
     private void picture(String what) {
