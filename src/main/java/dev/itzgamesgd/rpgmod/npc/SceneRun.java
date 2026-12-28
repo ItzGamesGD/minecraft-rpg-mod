@@ -144,8 +144,9 @@ final class SceneRun {
     private final Walker way = new Walker();
     private boolean there;
     private boolean waits;
-    /** Whether they have said what comes before they go. */
+    /** Whether they have said what comes before they go, and whether they say it on the way, after a player who has gone on already. */
     private boolean begun;
+    private boolean hurries;
     /** Where they turned up or hear someone come from, or empty once their pursuers have come from there. */
     private Optional<Vec3> cameFrom = Optional.empty();
     private int bringAt;
@@ -264,6 +265,7 @@ final class SceneRun {
         cameFrom = Optional.empty();
         brought = false;
         begun = false;
+        hurries = false;
         arrival.again();
         toldAt = Integer.MAX_VALUE;
         partAt = now + 200;
@@ -331,7 +333,7 @@ final class SceneRun {
             come(player, spot.get(), now);
         }
         if (begins() && over && now >= speakAt) say(scene.moving(), false, now);
-        if (begins()) stand(player, false);
+        if (begins() && !(scene.move() instanceof Scene.Move.Lead && (hurries || figure.distanceTo(player) > BEHIND))) stand(player, false);
         else if (npcs.talksWith(player, figure)) {
             // Nobody walks on while they talk with each other, or hides behind a shield.
             way.stop();
@@ -504,8 +506,9 @@ final class SceneRun {
                 if (next == 0) speakAt = now;
             }
             // What they have to say comes before calling the player.
-            else if (waits && (over || lines != scene.moving())) say(scene.waiting(), true, now);
+            else if (waits && !begins() && (over || lines != scene.moving())) say(scene.waiting(), true, now);
             if (!waits) {
+                hurries = true;
                 if (at + 2 >= lead.to()) {
                     there = true;
                     say(scene.there(), false, now);

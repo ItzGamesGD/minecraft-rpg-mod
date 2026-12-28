@@ -104,11 +104,13 @@ public final class RoadViewClientTest implements FabricClientGameTest {
             expect(2);
             leader(connection);
 
-            // Back to where he leads from, which is farther on if the leader has come after the player.
-            int leads = man() == null ? 170 : Math.max(170, manAlong());
-            BlockPos back = server.computeOnServer(s -> new RpgWorld().column(s, ROAD, leads, 0).orElseThrow());
-            RpgWorldView.go(server, connection, back, 0, 0, 4);
-            until("he is there to lead", 300, () -> man() != null && away() < 45);
+            // Whoever goes on while he still speaks of the crack is not left alone, and hears the rest.
+            int on = manAlong() + 38;
+            BlockPos ahead = server.computeOnServer(s -> new RpgWorld().column(s, ROAD, on, 0).orElseThrow());
+            RpgWorldView.go(server, connection, ahead, 0, 0, 4);
+            say("the player is " + away() + " blocks ahead of him");
+            until("he comes after the player", 300, () -> away() < 14);
+            until("he says what to do about it", 300, () -> said().equals("say.rpgmod.young_man.crack.1"));
             say("he leads from " + away() + " blocks away");
             // Someone who stands still is waited for and called.
             until("he waits", 900, () -> said().startsWith("say.rpgmod.young_man.waits"));
