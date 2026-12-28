@@ -51,6 +51,19 @@ public final class DungeonGameTests {
         }
     }
 
+    private static DungeonRun run(ServerPlayer player) {
+        return dungeons().run(player).orElseThrow();
+    }
+
+    /**
+     * The tests here run side by side and share the one dungeon, and whoever comes along joins the group that waits there
+     * first. So a test that is about coming along does that in a tick in which no other test has a group waiting.
+     */
+    private static void nobodyWaits(GameTestHelper ctx, ServerPlayer player) {
+        List<String> waiting = dungeons().view(player, ID).waiting();
+        ctx.assertTrue(waiting.isEmpty(), "somebody still waits at the gate, " + waiting);
+    }
+
     /** Puts the player into the middle of a room. Players here do not fall or walk, and nobody hurts them. */
     private static void stand(ServerPlayer player, int room) {
         DungeonRun run = dungeons().run(player).orElseThrow();
@@ -77,42 +90,48 @@ public final class DungeonGameTests {
         ServerPlayer player = join(ctx);
         ServerPlayer friend = join(ctx);
         ServerPlayer late = join(ctx);
-        Dungeons.Outcome first = dungeons().enter(player, ID, false);
-        ctx.assertTrue(first == Dungeons.Outcome.DONE, "someone goes in, but " + first);
-        ctx.assertTrue(player.level().dimension() == Dungeons.DIMENSION, "and is in the dungeon");
-        ctx.assertTrue(dungeons().view(friend, ID).waiting().equals(List.of(player.getGameProfile().name())), "the gate says who waits");
-        ctx.assertTrue(dungeons().enter(friend, ID, true) == Dungeons.Outcome.DONE, "a friend comes along");
-        DungeonRun run = dungeons().run(player).orElseThrow();
-        ctx.assertTrue(dungeons().run(friend).orElseThrow() == run, "into the same rooms");
-        ServerLevel level = player.level();
+        ServerLevel level = ctx.getLevel().getServer().getLevel(Dungeons.DIMENSION);
         ctx.startSequence()
+                .thenWaitUntil(() -> nobodyWaits(ctx, friend))
+                .thenExecute(() -> {
+                    Dungeons.Outcome first = dungeons().enter(player, ID, false);
+                    ctx.assertTrue(first == Dungeons.Outcome.DONE, "someone goes in, but " + first);
+                    ctx.assertTrue(player.level() == level, "and is in the dungeon");
+                    ctx.assertTrue(dungeons().view(friend, ID).waiting().equals(List.of(player.getGameProfile().name())), "the gate says who waits");
+                    ctx.assertTrue(dungeons().enter(friend, ID, true) == Dungeons.Outcome.DONE, "a friend comes along");
+                    ctx.assertTrue(run(friend) == run(player), "into the same rooms");
+                })
                 .thenExecuteAfter(10, () -> {
+                    DungeonRun run = run(player);
                     ctx.assertTrue(run.room() == 1 && run.mobs().isEmpty() && run.open(), "nothing happens in the way in");
                     ctx.assertTrue(level.getBlockState(run.middle(1).offset(0, 1, -12)).is(Blocks.IRON_BARS), "the hall is barred at the far end");
                     ctx.assertTrue(level.getBlockState(run.middle(0).offset(0, 1, -9)).isAir(), "and open at the near one");
                     ctx.assertTrue(level.getBlockState(run.middle(2).below()).isSolid(), "the last room is there");
                     stand(player, 1);
                 })
-                .thenExecuteAfter(5, () -> {
-                    ctx.assertTrue(run.mobs().size() == 3, "the first wave has 3, not " + run.mobs().size());
+                .thenExecuteAfter(5, () -> ctx.assertTrue(run(player).mobs().size() == 3, "the first wave has 3, not " + run(player).mobs().size()))
+                .thenWaitUntil(() -> nobodyWaits(ctx, late))
+                .thenExecute(() -> {
                     ctx.assertTrue(dungeons().enter(late, ID, true) == Dungeons.Outcome.BEGUN, "nobody comes along once it has begun");
-                    run.slay(level);
+                    run(player).slay(level);
                 })
                 .thenExecuteAfter(5, () -> {
+                    DungeonRun run = run(player);
                     ctx.assertTrue(run.mobs().size() == 4 && run.room() == 1, "the second wave has 4, not " + run.mobs().size());
                     ctx.assertTrue(level.getBlockState(run.middle(1).offset(0, 1, -12)).is(Blocks.IRON_BARS), "the door is still barred");
                     run.slay(level);
                 })
                 .thenExecuteAfter(5, () -> {
+                    DungeonRun run = run(player);
                     ctx.assertTrue(run.room() == 2 && level.getBlockState(run.middle(1).offset(0, 1, -12)).isAir(), "the door opens");
                     dungeons().leave(friend);
                     ctx.assertTrue(friend.level() != level && dungeons().run(friend).isEmpty(), "one may leave");
                     stand(player, 2);
                 })
-                .thenExecuteAfter(5, () -> run.slay(level))
-                .thenExecuteAfter(5, () -> run.slay(level))
+                .thenExecuteAfter(5, () -> run(player).slay(level))
+                .thenExecuteAfter(5, () -> run(player).slay(level))
                 .thenExecuteAfter(5, () -> {
-                    ctx.assertTrue(run.won(), "that was the last of them");
+                    ctx.assertTrue(run(player).won(), "that was the last of them");
                     ctx.assertTrue(Dungeons.record(player).times(ID) == 1 && Dungeons.record(friend).times(ID) == 0, "it counts for who was there");
                     ctx.assertTrue(CLEARED.stream().filter(player.getUUID()::equals).count() == 1 && !CLEARED.contains(friend.getUUID()), "and is told once");
                     ctx.assertTrue(PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID()).money("gold") >= 550, "with the first reward and the usual one");
@@ -179,19 +198,23 @@ public final class DungeonGameTests {
         ServerPlayer friend = join(ctx);
         PlayerProfiles.of(ctx.getLevel().getServer()).update(player.getUUID(), p -> p.withClass("swordsman"));
         QuestSkips.to(player, "undercroft", 1);
-        dungeons().enter(player, ID, false);
-        dungeons().enter(friend, ID, true);
-        DungeonRun run = dungeons().run(player).orElseThrow();
-        ServerLevel level = player.level();
+        ServerLevel level = ctx.getLevel().getServer().getLevel(Dungeons.DIMENSION);
         ctx.startSequence()
+                .thenWaitUntil(() -> nobodyWaits(ctx, friend))
+                .thenExecute(() -> {
+                    dungeons().enter(player, ID, false);
+                    dungeons().enter(friend, ID, true);
+                    ctx.assertTrue(run(friend) == run(player), "they go in together");
+                })
                 .thenExecuteAfter(10, () -> stand(player, 1))
-                .thenExecuteAfter(5, () -> run.slay(level))
-                .thenExecuteAfter(5, () -> run.slay(level))
+                .thenExecuteAfter(5, () -> run(player).slay(level))
+                .thenExecuteAfter(5, () -> run(player).slay(level))
                 .thenExecuteAfter(5, () -> {
                     stand(player, 2);
                     stand(friend, 2);
                 })
                 .thenExecuteAfter(5, () -> {
+                    DungeonRun run = run(player);
                     ctx.assertTrue(run.mobs().size() == 1 && run.mobs().getFirst() instanceof Goblin goblin && goblin.kind() == Goblin.Kind.STONECLAD, "there is one, " + run.mobs());
                     fall(ctx, friend);
                     ctx.assertTrue(QuestModule.quests().current(player).orElseThrow().index() == 1, "it is not over for the other");
