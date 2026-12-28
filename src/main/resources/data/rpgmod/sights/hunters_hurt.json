@@ -17,16 +17,21 @@
       "says": ["say.rpgmod.hunters_hurt.friend.0"]
     },
     "hunter": {
-      "who": "sight.rpgmod.who.hunter", "at": [-13.6, 25.7], "up": 0.2, "yaw": 180, "sits": true, "skin": "hunter_hurt",
+      "who": "sight.rpgmod.who.hunter", "at": [-13.6, 25.7], "up": 0.2, "yaw": 180, "sits": true, "skin": "hunter_hurt", "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:favor_done", "request": "hunters_bow"}},
       "calls": {"type": "rpgmod:favor_open", "request": "hunters_bow"},
       "does": [{"wait": 100}, {"look": [-17, 25]}, {"feels": "sad"}, {"wait": 120}],
       "says": [
         {"text": "say.rpgmod.hunters_hurt.hunter.2", "when": {"type": "rpgmod:favor_open", "request": "hunters_bow"}},
         {"text": "say.rpgmod.hunters_hurt.hunter.3", "when": {"type": "rpgmod:request_at", "request": "hunters_bow"}},
-        {"text": "say.rpgmod.hunters_hurt.hunter.4", "when": {"type": "rpgmod:favor_done", "request": "hunters_bow"}},
+        {"text": "say.rpgmod.hunters_hurt.hunter.5", "when": {"type": "rpgmod:favor_done", "request": "hunters_bow"}},
         {"text": "say.rpgmod.hunters_hurt.hunter.1", "when": {"type": "rpgmod:all_of", "conditions": [{"type": "rpgmod:story", "from": "spreading_stones.report"}, {"type": "rpgmod:not", "condition": {"type": "rpgmod:favor_done", "request": "hunters_bow"}}]}},
         {"text": "say.rpgmod.hunters_hurt.hunter.0", "when": {"type": "rpgmod:story", "until": "spreading_stones.report"}}
       ]
+    },
+    "relieved": {
+      "who": "sight.rpgmod.who.hunter", "at": [-13.6, 25.7], "up": 0.2, "yaw": 180, "sits": true, "skin": "hunter_hurt", "after": "hunter", "when": {"type": "rpgmod:favor_done", "request": "hunters_bow"},
+      "does": [{"wait": 100}, {"look": [-17, 25.7]}, {"wait": 80}, {"look": [-11.9, 25.8]}, {"wait": 60}],
+      "says": ["say.rpgmod.hunters_hurt.hunter.4"]
     },
     "priest": {
       "who": "sight.rpgmod.who.priest", "at": [-15.8, 24.6], "yaw": 40, "pose": "crouches", "skin": "priest", "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:favor_done", "request": "hunters_bow"}},

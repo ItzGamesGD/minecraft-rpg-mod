@@ -5,6 +5,7 @@ import dev.itzgamesgd.rpgmod.client.ui.RpgButton;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import dev.itzgamesgd.rpgmod.npc.NpcModule;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
+import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -44,18 +45,30 @@ final class StoryPlay {
         for (int page = 1; page <= PAGES; page++) {
             context.waitTicks(60);
             picture.accept(who + "-" + page);
-            String on = on();
+            List<String> on = on();
             if (on.isEmpty()) return;
-            ScreenClicks.click(context, on);
+            Component before = page();
+            ScreenClicks.click(context, on.getFirst());
+            context.waitFor(c -> c.gui.screen() instanceof DialogueScreen talk && !talk.words().equals(before), 40);
+            if (on().size() < 2) continue;
+            // Whoever clicks on without looking has not answered yet.
+            Component asked = page();
+            ScreenClicks.click(context, on().getFirst());
+            context.waitTicks(4);
+            if (!page().equals(asked)) throw new AssertionError("a click too quick answers " + asked.getString());
         }
         throw new AssertionError(who + " never comes to an end");
     }
 
-    /** What leads to the next page: the button for it, or the first answer. */
-    private String on() {
+    private Component page() {
+        return context.computeOnClient(c -> ((DialogueScreen) c.gui.screen()).words());
+    }
+
+    /** What leads to the next page: the button for it, or the answers. */
+    private List<String> on() {
         return context.computeOnClient(c -> c.gui.screen().children().stream().filter(RpgButton.class::isInstance).map(button -> ((RpgButton) button).getMessage())
                 .filter(text -> text.getContents() instanceof TranslatableContents says && (says.getKey().equals("dialogue.rpgmod.next") || says.getKey().startsWith("answer.rpgmod.")))
-                .findFirst().map(Component::getString).orElse(""));
+                .map(Component::getString).toList());
     }
 
     void close() {
@@ -68,9 +81,20 @@ final class StoryPlay {
         return NpcModule.scenes().figure(player).orElse(null);
     }
 
+    /** Him as he is there now, from that far. */
+    void look(String name, double far) {
+        await();
+        beside(far);
+        picture.accept(name);
+    }
+
+    private void await() {
+        until("he is there", 600, () -> server.computeOnServer(s -> man(RpgWorldView.player(s)) != null));
+    }
+
     /** Goes up to him and talks with him, up to his last page. */
     void talkToHim(String name) {
-        until("he is there", 600, () -> server.computeOnServer(s -> man(RpgWorldView.player(s)) != null));
+        await();
         for (int i = 0; i < 10 && context.computeOnClient(c -> c.gui.screen() == null); i++) {
             beside(2);
             context.getInput().pressKey(options -> options.keyUse);

@@ -276,6 +276,8 @@ public final class StoneViewClientTest implements FabricClientGameTest {
             if (tick() - began > 20 * 200) throw new AssertionError("it takes too long");
         }
         say("one pack took " + (tick() - began) / 20 + " seconds, " + blows + " blows and " + potions + " potions, the player has " + server.computeOnServer(s -> Math.round(player(s).getHealth() / player(s).getMaxHealth() * 100)) + "% left");
+        // What he has in his hand is to be seen before anybody asks for it.
+        play.look("young-man-holds", 3.5);
         // One pack is enough to see it. He has something to say afterwards.
         server.runOnServer(s -> QuestSkips.to(player(s), "spreading_stones.stone"));
         dialogue("young-man-stone");

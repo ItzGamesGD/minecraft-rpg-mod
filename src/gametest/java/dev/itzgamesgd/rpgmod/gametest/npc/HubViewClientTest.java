@@ -102,7 +102,8 @@ public final class HubViewClientTest implements FabricClientGameTest {
             context.waitTicks(10);
             context.takeScreenshot("hubview-11-seller-talk");
             ScreenClicks.click(context, "물약은 언제 마시면 좋나요?");
-            context.waitTicks(10);
+            // A click right after the page has turned is none.
+            context.waitTicks(20);
             context.takeScreenshot("hubview-12-seller-answer");
             ScreenClicks.click(context, "물약을 살게요");
             context.waitFor(c -> c.gui.screen() instanceof ShopScreen);

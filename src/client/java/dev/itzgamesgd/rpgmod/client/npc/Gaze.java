@@ -7,13 +7,19 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Turns the view to whoever begins to talk where the player does not see them, at their back for instance (decision 0085).
- * They come to be a little left of the middle, with no answers in front of them. Whoever is in sight already is left there.
+ * Turns the view to whoever begins to talk where the player does not see them, at their back for instance, or behind the
+ * window or the answers (decision 0085). They come to be a little left of the middle, with nothing in front of them. Whoever
+ * is seen well already is left there.
  */
 final class Gaze {
-    /** Degrees from the middle of the view within which one is seen well, to the sides and up and down. */
-    private static final float WIDE = 36;
-    private static final float HIGH = 24;
+    /**
+     * Degrees from the middle of the view within which one is seen well. The answers begin right of it and the window a little
+     * below it, so on these sides it is only as far as somebody can be who has just been clicked on.
+     */
+    private static final float LEFT = 36;
+    private static final float RIGHT = 9;
+    private static final float UP = 24;
+    private static final float DOWN = 8;
     private static final float ASIDE = 9;
     private static final float ABOVE = 5;
     private static final float LEAST_MILLIS = 350;
@@ -31,7 +37,7 @@ final class Gaze {
         Vec3 to = who.getEyePosition().subtract(player.getEyePosition());
         float off = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-to.x, to.z)) - player.getYRot());
         float under = (float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance())) - player.getXRot();
-        if (Math.abs(off) <= WIDE && Math.abs(under) <= HIGH) return;
+        if (off >= -LEFT && off <= RIGHT && under >= -UP && under <= DOWN) return;
         yaw = player.getYRot();
         pitch = player.getXRot();
         turn = off + ASIDE;

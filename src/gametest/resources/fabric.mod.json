@@ -65,6 +65,7 @@
       "dev.itzgamesgd.rpgmod.gametest.npc.HubViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.TownsfolkViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.SightViewClientTest",
+      "dev.itzgamesgd.rpgmod.gametest.npc.FavorViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.TrainingViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.RequestViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.StoryViewClientTest",
