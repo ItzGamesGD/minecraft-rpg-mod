@@ -1,8 +1,8 @@
 package dev.itzgamesgd.rpgmod.npc;
 
 import com.google.gson.JsonElement;
-import dev.itzgamesgd.rpgmod.core.NpcLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
+import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import java.util.ArrayList;
@@ -37,7 +37,9 @@ import net.minecraft.world.scores.Team;
  * The people without a name who fill the towns (decision 0061): they stand, sit or walk about and say a line when spoken to.
  * They are there only while someone is near and are never saved, so a changed file or town leaves nobody behind.
  */
-public final class Townsfolk {
+public final class Townsfolk implements Npcs.Others {
+    /** Someone without a name has nothing to be asked. */
+    private static final Dialogue NOTHING = new Dialogue(List.of(), List.of());
     private static final int CHECK_EVERY_TICKS = 20;
     /** How near someone has to be for a figure to come, and how far for it to go. */
     private static final double COME = 64;
@@ -231,8 +233,16 @@ public final class Townsfolk {
             figure.setYHeadRot(figure.getYRot());
         }
 
+        private String name() {
+            return home.id + "/" + id;
+        }
+
+        private Npcs.Partner partner() {
+            return new Npcs.Partner(name(), figure, who.called().<Component>map(Component::translatable).orElse(Component.translatable("townsfolk.rpgmod." + home.id)), NOTHING);
+        }
+
         private Speech.Voice voice() {
-            return new Speech.Voice(home.id + "/" + id, figure, Component.translatable("townsfolk.rpgmod." + home.id), who.says(), line -> {
+            return new Speech.Voice(name(), figure, who.called().<Component>map(Component::translatable).orElse(Component.translatable("townsfolk.rpgmod." + home.id)), who.says(), line -> {
                 speaksUntil = home.level.getServer().getTickCount() + 60;
                 points = line.toward().flatMap(home::there);
                 if (points.isPresent()) figure.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
@@ -284,7 +294,7 @@ public final class Townsfolk {
     }
 
     private final PlaceLookup places;
-    private final NpcLookup npcs;
+    private final Npcs npcs;
     private final Speech speech;
     private final DataFolder<Town> towns = DataFolders.register("townsfolk", (id, json) -> Town.parse(json), (files, problem) ->
             files.forEach((file, town) -> {
@@ -297,7 +307,7 @@ public final class Townsfolk {
     /** Set up by tests, away from any place. */
     private final List<Settlement> camps = new ArrayList<>();
 
-    Townsfolk(PlaceLookup places, NpcLookup npcs, Speech speech) {
+    Townsfolk(PlaceLookup places, Npcs npcs, Speech speech) {
         this.places = places;
         this.npcs = npcs;
         this.speech = speech;
@@ -344,10 +354,42 @@ public final class Townsfolk {
         return Stream.concat(settled.values().stream(), camps.stream()).flatMap(settlement -> settlement.residents.stream());
     }
 
-    /** Someone touched it. False if it is none of them, or has nothing to say. */
+    /** Someone touched it: they say what the story has them say, or one line. False if it is none of them, or has nothing to say. */
     public boolean touched(ServerPlayer player, Entity entity) {
         return residents().filter(resident -> resident.figure == entity).findFirst()
-                .flatMap(resident -> speech.answer(player, resident.voice())).isPresent();
+                .filter(resident -> npcs.discuss(player, resident.partner()) || speech.answer(player, resident.voice()).isPresent()).isPresent();
+    }
+
+    // ---- by the name of their file and their own, like forest_village/herbalist (decision 0085)
+
+    private Optional<Resident> resident(String id) {
+        return residents().filter(resident -> resident.name().equals(id)).findFirst();
+    }
+
+    @Override
+    public boolean knows(String id) {
+        int cut = id.indexOf('/');
+        return cut > 0 && towns.get(RpgIds.id(id.substring(0, cut))).filter(town -> town.people().containsKey(id.substring(cut + 1))).isPresent();
+    }
+
+    @Override
+    public Optional<Npcs.Partner> partner(ServerPlayer player, String id) {
+        return resident(id).filter(resident -> resident.figure != null).map(Resident::partner);
+    }
+
+    @Override
+    public Optional<BlockPos> column(ServerPlayer player, String id) {
+        if (!knows(id)) return Optional.empty();
+        Town town = towns.get(RpgIds.id(id.substring(0, id.indexOf('/')))).orElseThrow();
+        Line.Spot spot = town.people().get(id.substring(id.indexOf('/') + 1)).walk().getFirst();
+        // Before anyone has been near, they are known to be somewhere.
+        return resident(id).map(resident -> BlockPos.containing(resident.at()))
+                .or(() -> places.anchor(player.level().getServer(), town.place()).map(anchor -> anchor.column(spot.x(), spot.z())));
+    }
+
+    @Override
+    public Optional<Mannequin> beside(ServerPlayer player, String person) {
+        return resident(person).map(resident -> resident.figure);
     }
 
     void clear() {

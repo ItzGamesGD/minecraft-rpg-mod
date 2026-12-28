@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.itzgamesgd.rpgmod.core.interact.Saying;
 import dev.itzgamesgd.rpgmod.PlaceBlocks;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -67,6 +68,11 @@ class TownsfolkFilesTest {
         }
         for (Scene scene : SceneFilesTest.scenes().values()) {
             Stream.of(scene.first(), scene.moving(), scene.waiting(), scene.danger(), scene.there()).flatMap(List::stream).forEach(line -> lines.put(line, ""));
+            // Answers and names are written elsewhere.
+            scene.talks().stream().flatMap(talk -> talk.says().stream()).flatMap(Saying::keys).filter(key -> key.startsWith("say.")).forEach(line -> lines.put(line, ""));
+        }
+        try (Stream<Path> companions = Files.list(DATA.resolve("companions"))) {
+            for (Path companion : companions.toList()) Companion.parse(read(companion)).reacts().values().forEach(says -> says.forEach(line -> lines.put(line.text(), "")));
         }
         try (Stream<Path> defences = Files.list(DATA.resolve("defences"))) {
             for (Path defence : defences.toList()) {

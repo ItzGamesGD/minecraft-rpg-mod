@@ -27,6 +27,7 @@ import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.event.SceneBegun;
 import dev.itzgamesgd.rpgmod.core.event.SceneTold;
 import dev.itzgamesgd.rpgmod.core.event.TalkedTo;
+import dev.itzgamesgd.rpgmod.core.interact.Saying;
 import dev.itzgamesgd.rpgmod.core.interact.Talks;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
@@ -127,7 +128,11 @@ public final class Quests implements StoryLookup {
     }
 
     void install() {
-        RpgEvents.listen(PlaceEntered.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.PLACE_ENTERED, "place", e.place())));
+        RpgEvents.listen(PlaceEntered.class, e -> {
+            happened(e.player(), stage -> stage.waitsFor(Quest.PLACE_ENTERED, "place", e.place()));
+            // Whoever has walked there themselves is not taken along any more.
+            current(e.player()).filter(now -> now.stage().walks().equals(Optional.of(e.place()))).ifPresent(now -> end(e.player(), now, effect -> !(effect instanceof Trip)));
+        });
         RpgEvents.listen(RegionEntered.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.REGION_ENTERED, "region", e.region())));
         RpgEvents.listen(TalkedTo.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.TALKED_TO, "npc", e.npc())));
         RpgEvents.listen(DungeonCleared.class, e -> happened(e.player(), stage -> stage.waitsFor(Quest.DUNGEON_CLEARED, "dungeon", e.dungeon())));
@@ -189,9 +194,11 @@ public final class Quests implements StoryLookup {
 
     /** Reports what a stage names that does not exist. */
     static void checkGoal(Quest.Stage stage, Consumer<String> problem) {
+        NpcLookup npcs = QuestModule.quests().npcs;
         String npc = stage.match().get("npc");
-        if (npc != null && !DataFolders.has("npcs", RpgIds.id(npc))) problem.accept("waits for unknown npc " + npc);
-        if (stage.target() instanceof Quest.Target.Npc(String at) && !DataFolders.has("npcs", RpgIds.id(at))) problem.accept("points to unknown npc " + at);
+        if (npc != null && !npcs.knows(npc)) problem.accept("waits for unknown npc " + npc);
+        if (stage.target() instanceof Quest.Target.Npc(String at) && !npcs.knows(at)) problem.accept("points to unknown npc " + at);
+        stage.lines().values().stream().flatMap(List::stream).forEach(saying -> saying.check(problem));
         if (stage.target() instanceof Quest.Target.Dungeon(String at) && !DataFolders.has("dungeons", RpgIds.id(at))) problem.accept("points to unknown dungeon " + at);
         String material = stage.match().get("material");
         if (material != null && !Materials.exists(material)) problem.accept("asks for unknown material " + material);
@@ -341,9 +348,9 @@ public final class Quests implements StoryLookup {
     /** Whether something was in it for the player. */
     private boolean searched(ServerPlayer player, String find) {
         Current now = current(player).filter(at -> at.stage().waitsFor(Quest.SEARCHED, "find", find)).orElse(null);
-        if (now == null) return false;
-        List<Component> said = now.stage().said(Quest.DONE);
-        complete(player, now);
+        List<Component> said = now == null ? requests.searched(player, find).orElse(null) : now.stage().said(Quest.DONE);
+        if (said == null) return false;
+        if (now != null) complete(player, now);
         player.level().playSound(null, player.blockPosition(), SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 0.8F, 1.0F);
         Notices.large(player, Notice.Look.DONE, 120, said.getFirst(), said.stream().skip(1).toArray(Component[]::new));
         return true;
@@ -397,12 +404,12 @@ public final class Quests implements StoryLookup {
     /** What the npc of the current stage says and takes. */
     private final class QuestTalk implements Talks.Topic {
         @Override
-        public List<Component> opening(ServerPlayer player, String npc) {
+        public List<Saying> opening(ServerPlayer player, String npc) {
             Quest.Stage stage = current(player).map(Current::stage).orElse(null);
             if (stage == null) return List.of();
-            if (stage.waitsFor(Quest.TALKED_TO, "npc", npc)) return stage.said(Quest.DONE);
-            if (stage.waitsFor(Quest.DELIVERED, "npc", npc) || stage.waitsFor(Quest.SET_OUT, "npc", npc)) return stage.said(Quest.ASK);
-            if (stage.event().equals(Quest.CONDITION) && stage.target().equals(new Quest.Target.Npc(npc))) return stage.said(Quest.ASK);
+            if (stage.waitsFor(Quest.TALKED_TO, "npc", npc)) return stage.sayings(Quest.DONE);
+            if (stage.waitsFor(Quest.DELIVERED, "npc", npc) || stage.waitsFor(Quest.SET_OUT, "npc", npc)) return stage.sayings(Quest.ASK);
+            if (stage.event().equals(Quest.CONDITION) && stage.target().equals(new Quest.Target.Npc(npc))) return stage.sayings(Quest.ASK);
             return List.of();
         }
 
@@ -534,7 +541,8 @@ public final class Quests implements StoryLookup {
     }
 
     private Optional<BlockPos> spot(ServerPlayer player, Quest.Target target, Optional<Quest.Stage> stage) {
-        return column(player, target).map(at -> stage.flatMap(goal -> hunted(player, goal, at).or(() -> traced(player, goal, at))).orElse(at));
+        // Someone who goes along is on their way to the player if they are not to be seen.
+        return column(player, target).or(() -> target instanceof Quest.Target.Npc(String id) && npcs.knows(id) ? Optional.of(player.blockPosition()) : Optional.empty()).map(at -> stage.flatMap(goal -> hunted(player, goal, at).or(() -> traced(player, goal, at))).orElse(at));
     }
 
     /** Where what the stage wants killed is, rather than a spot on the road near it (decision 0043). */
@@ -572,7 +580,7 @@ public final class Quests implements StoryLookup {
         MinecraftServer server = player.level().getServer();
         return switch (target) {
             case Quest.Target.Place(String id) -> places.anchor(server, id).map(at -> at.column(0, 0));
-            case Quest.Target.Npc(String id) -> npcs.column(server, id);
+            case Quest.Target.Npc(String id) -> npcs.column(player, id);
             case Quest.Target.Dungeon(String id) -> dungeons.gate(server, id);
             case Quest.Target.Find(String id) -> finds.column(server, id);
             case Quest.Target.Escort(String id) -> escorts.where(player, id);

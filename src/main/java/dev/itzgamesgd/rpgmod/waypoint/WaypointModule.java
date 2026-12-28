@@ -7,6 +7,8 @@ import dev.itzgamesgd.rpgmod.core.RpgServices;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import java.util.Optional;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -32,7 +34,12 @@ public final class WaypointModule implements RpgModule {
         Rules.condition("rpgmod:waypoint_found", fields -> new WaypointFound(network, fields.text("waypoint")));
         ServerTickEvents.END_SERVER_TICK.register(network::tick);
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> network.register(dispatcher));
-        ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> network.forgetWindow(listener.getPlayer().getUUID()));
+        ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> network.forget(listener.getPlayer().getUUID()));
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+            if (entity instanceof ServerPlayer player) network.fell(player);
+        });
+        // The story, which may want them somewhere else, listens after this.
+        ServerPlayerEvents.AFTER_RESPAWN.register((before, player, alive) -> network.respawned(player));
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
             // Tags are not sent to clients, so only the server can tell what this is.
             if (hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer server)) return InteractionResult.PASS;

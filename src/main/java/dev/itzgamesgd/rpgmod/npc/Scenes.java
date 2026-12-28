@@ -12,37 +12,52 @@ import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.event.SceneBegun;
 import dev.itzgamesgd.rpgmod.core.event.SceneTold;
+import dev.itzgamesgd.rpgmod.core.interact.Saying;
+import dev.itzgamesgd.rpgmod.core.ui.Fades;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Deque;
+import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Plays the {@link Scene}s (decision 0057): the person of the story who turns up around a player, runs, waits and talks.
- * Everyone has their own, which nobody else sees and which is never saved. Whoever is lost turns up again further on, so
- * nothing can go wrong for good.
+ * Plays the {@link Scene}s (decision 0057): the person of the story who turns up around a player, runs, waits and talks, or
+ * goes about with them (decision 0085). Everyone has their own, which nobody else sees and which is never saved. Whoever is
+ * lost turns up again further on, so nothing can go wrong for good.
  */
-public final class Scenes {
+public final class Scenes implements Npcs.Others {
     private static final int PLAN_EVERY_TICKS = 10;
     /** Blocks per tick: a frightened run, a little slower than a player who sprints, and one to catch up. */
     private static final double RUN = 0.24;
@@ -63,13 +78,45 @@ public final class Scenes {
     private static final int BREATH = 30;
     private static final int GAP = 20;
     private static final int TOLD = 20;
+    /** Someone who goes along walks this far ahead of the player and this far beside them, where they are seen, and comes closer from this far. */
+    private static final double AHEAD = 4;
+    private static final double ABREAST = 2.2;
+    private static final double FOLLOWS = 5;
+    private static final double BESIDE = 3;
+    /** The fastest they are, to catch up with someone who dashes on. */
+    private static final double SPRINT = 0.42;
+    /** Farther behind than this, or when they have found no way so many times, they turn up again nearer. */
+    private static final double LAGS = 38;
+    private static final int STUCK = 8;
+    /** How near the player whoever attacks them is taken on, and from how much health on somebody is too strong. */
+    private static final double HELPS = 14;
+    private static final float STRONG = 60;
+    /** How far they keep from that one. */
+    private static final double CLEAR = 9;
+    /** The player is nearly down with less than this share of their health. */
+    private static final float NEARLY = 0.35F;
+    /** A fight that took this long is worth a word. */
+    private static final int A_FIGHT = 60;
+    /** Someone who falls is carried this far away, back along the way they came, of which so many seconds are remembered. */
+    private static final double CARRIED = 32;
+    private static final int REMEMBERS = 120;
+    /** Once they can see again. */
+    private static final int WAKES = 45;
+    /** From how near words said in passing are for the player. */
+    private static final double PASSING = 16;
+    /** This near they stand still while they point at something or are talked with. */
+    private static final double STANDS = 10;
+    /** What is remembered as told once someone who goes along has joined. */
+    private static final String THERE = "/there";
 
     /** Someone only one player sees. */
-    private static final class Figure extends Mannequin {
+    private static final class Figure extends Fighter.Figure {
         private final UUID watcher;
+        /** Whether they fight, and can be fought. */
+        private boolean fights;
 
         private Figure(ServerPlayer watcher) {
-            super(net.minecraft.world.entity.EntityTypes.MANNEQUIN, watcher.level());
+            super(watcher.level());
             this.watcher = watcher.getUUID();
         }
 
@@ -79,28 +126,49 @@ public final class Scenes {
         }
 
         @Override
-        public boolean shouldBeSaved() {
-            return false;
+        public boolean canBeSeenAsEnemy() {
+            return fights;
         }
+
+        @Override
+        public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+            return fights && super.hurtServer(level, source, amount);
+        }
+    }
+
+    /** Where else a person of the story is to be seen. */
+    interface Elsewhere {
+        /** They leave what they are at there to go with this player, if they are no farther away. Where they stood. */
+        Optional<Vec3> called(ServerPlayer player, String person, double near);
+
+        /** The same person there, to put in a word. */
+        Optional<Mannequin> seen(ServerPlayer player, String person);
     }
 
     private final PlaceLookup places;
     private final TrailLookup trails;
+    private final Npcs npcs;
     private final Speech speech;
+    private Elsewhere elsewhere;
     /** Asked for each time: quests and combat start after the npcs do. */
     private final Supplier<Optional<StoryLookup>> story;
     private final Supplier<Optional<RaidLookup>> raids;
     private final Supplier<Optional<CombatLookup>> combat;
     private final DataFolder<Scene> scenes = DataFolders.register("scenes", (id, json) -> Scene.parse(json), (files, problem) ->
             files.forEach((file, scene) -> scene.check(text -> problem.accept(file + " " + text))));
+    private final DataFolder<Companion> companions = DataFolders.register("companions", (id, json) -> Companion.parse(json), (files, problem) ->
+            files.forEach((file, companion) -> companion.check(text -> problem.accept(file + " " + text))));
     private final Map<UUID, Act> acts = new HashMap<>();
+    /** Where whoever has fallen is carried to by the one who was with them. */
+    private final Map<UUID, Vec3> carried = new HashMap<>();
     /** Set up by tests, whatever the player's quest says. */
     private final Map<UUID, Scene> staged = new HashMap<>();
 
-    Scenes(PlaceLookup places, TrailLookup trails, Speech speech, Supplier<Optional<StoryLookup>> story, Supplier<Optional<RaidLookup>> raids,
+    Scenes(PlaceLookup places, TrailLookup trails, Npcs npcs, Speech speech, Supplier<Optional<StoryLookup>> story, Supplier<Optional<RaidLookup>> raids,
            Supplier<Optional<CombatLookup>> combat) {
         this.places = places;
         this.trails = trails;
+        this.npcs = npcs;
         this.speech = speech;
         this.story = story;
         this.raids = raids;
@@ -129,19 +197,100 @@ public final class Scenes {
 
     void clear() {
         acts.clear();
+        carried.clear();
         staged.clear();
     }
 
-    /** Someone touched it: whoever has just said something says it again. False if it is none of them. */
+    /** Says who else may have one of the people at the moment. */
+    void ask(Elsewhere other) {
+        elsewhere = other;
+    }
+
+    private boolean fighting(ServerPlayer player) {
+        return combat.get().filter(fights -> fights.fighting(player)).isPresent();
+    }
+
+    /** Someone touched it: one can talk with whom one knows, and anybody else says again what they have just said. False if it is none of them. */
     boolean touched(ServerPlayer player, Entity entity) {
         Act act = acts.get(player.getUUID());
         if (act == null || act.figure != entity) return false;
-        act.last.ifPresent(line -> {
-            // A window in the middle of a fight, perhaps from a blow gone astray, would cost health.
-            if (combat.get().filter(fights -> fights.fighting(player)).isPresent()) speech.show(player, act.figure, act.name(), line);
-            else speech.answer(player, act.figure, act.name(), line);
-        });
+        // A window in the middle of a fight, perhaps from a blow gone astray, would cost health.
+        if (fighting(player)) act.last.ifPresent(line -> speech.show(player, act.figure, act.name(), line));
+        else if (!act.talkWith(player)) act.last.ifPresent(line -> speech.answer(player, act.figure, act.name(), line));
         return true;
+    }
+
+    // ---- whom one knows
+
+    private Optional<Act> with(ServerPlayer player, String person) {
+        return Optional.ofNullable(acts.get(player.getUUID())).filter(act -> act.figure != null && act.person.equals(person));
+    }
+
+    /** Whether this person is around this player, and so nowhere else for them. */
+    boolean has(ServerPlayer player, String person) {
+        return with(player, person).isPresent();
+    }
+
+    /** This person is needed elsewhere: they leave the player's side, and are not seen in two places. */
+    void release(ServerPlayer player, String person) {
+        with(player, person).ifPresent(Act::vanish);
+    }
+
+    @Override
+    public boolean knows(String id) {
+        return companions.get(RpgIds.id(id)).isPresent();
+    }
+
+    @Override
+    public Optional<Npcs.Partner> partner(ServerPlayer player, String id) {
+        return with(player, id).flatMap(act -> companions.get(RpgIds.id(id)).flatMap(companion -> npcs.dialogue(companion.dialogue()))
+                .map(dialogue -> new Npcs.Partner(id, act.figure, Component.translatable(Saying.name(id)), dialogue)));
+    }
+
+    @Override
+    public Optional<BlockPos> column(ServerPlayer player, String id) {
+        return with(player, id).map(act -> act.figure.blockPosition());
+    }
+
+    @Override
+    public Optional<Mannequin> beside(ServerPlayer player, String person) {
+        return with(player, person).<Mannequin>map(act -> act.figure).or(() -> elsewhere.seen(player, person));
+    }
+
+    /** Something has happened to this player for which whoever goes along with them has a word. */
+    void happened(ServerPlayer player, Companion.On on) {
+        Act act = acts.get(player.getUUID());
+        if (act != null && act.along().isPresent()) act.react(player, on, player.level().getServer().getTickCount());
+    }
+
+    /** Whoever was too strong for them is beaten. */
+    void beaten(ServerPlayer player, Mob mob) {
+        if (mob.getMaxHealth() >= STRONG) happened(player, Companion.On.BEATEN);
+    }
+
+    /** The player falls: whom they know and have beside them takes them away from there. */
+    void fell(ServerPlayer player) {
+        Act act = acts.get(player.getUUID());
+        if (act == null || act.figure == null || !knows(act.person) || act.figure.distanceTo(player) > LAGS) return;
+        act.safe(player).ifPresent(spot -> carried.put(player.getUUID(), spot));
+    }
+
+    /** And wakes up there. */
+    void respawned(ServerPlayer player) {
+        Vec3 spot = carried.remove(player.getUUID());
+        Act act = acts.get(player.getUUID());
+        ServerLevel level = player.level().getServer().overworld();
+        if (spot == null || act == null || player.level() != level) return;
+        level.getChunk(BlockPos.containing(spot));
+        raids.get().ifPresent(all -> all.callOff(player));
+        // See Defences.respawned.
+        player.snapTo(spot.x, spot.y, spot.z, player.getYRot(), 0);
+        player.teleportTo(level, spot.x, spot.y, spot.z, Set.of(), player.getYRot(), 0, true);
+        player.setHealth(player.getMaxHealth());
+        player.resetFallDistance();
+        Fades.show(player, 0, 30, 40);
+        act.wakes = true;
+        act.vanish();
     }
 
     /** The person who is there for this player. */
@@ -186,6 +335,8 @@ public final class Scenes {
         private boolean brought;
         private int looked;
         private int partAt;
+        /** How far they were from the player when they last looked for the way. */
+        private double lastAway;
         private List<String> lines = List.of();
         /** Whether all of them are said, as if there are none. */
         private boolean over = true;
@@ -196,6 +347,26 @@ public final class Scenes {
         private int toldAt = Integer.MAX_VALUE;
         private Optional<Component> last = Optional.empty();
 
+        /** What is left to say of something said in passing, and what they have asked the player and got no answer to. */
+        private final Deque<Saying> words = new ArrayDeque<>();
+        private Optional<Saying> asked = Optional.empty();
+        private Optional<Vec3> points = Optional.empty();
+        private final Map<Companion.On, Integer> rests = new EnumMap<>(Companion.On.class);
+        /** Someone who goes along: how they fight, whom, who is too strong for them, and since when there is somebody. */
+        private Optional<Fighter> fighter = Optional.empty();
+        private List<Mob> foes = List.of();
+        private Optional<Mob> strong = Optional.empty();
+        private int foughtSince = -1;
+        private int stuck;
+        /** Whether the player is about to wake up beside them, and when they say something about it. */
+        private boolean wakes;
+        private int wokeAt = Integer.MAX_VALUE;
+        /** Where the player goes to: how far in a tick, evened out. */
+        private Vec3 pace = Vec3.ZERO;
+        private Vec3 was = Vec3.ZERO;
+        /** Where the player was while nobody was after them, once a second, the latest last. */
+        private final Deque<Vec3> steps = new ArrayDeque<>();
+
         private void vanish() {
             if (figure != null) figure.discard();
             figure = null;
@@ -203,6 +374,12 @@ public final class Scenes {
             there = false;
             waits = false;
             looked = 0;
+            fighter = Optional.empty();
+            stuck = 0;
+        }
+
+        private Optional<Scene.Move.Along> along() {
+            return scene != null && scene.move() instanceof Scene.Move.Along along ? Optional.of(along) : Optional.empty();
         }
 
         /** The story goes on. The same person goes on from where they are. */
@@ -218,15 +395,42 @@ public final class Scenes {
             looked = 0;
             toldAt = Integer.MAX_VALUE;
             partAt = now + 200;
+            words.clear();
+            asked = Optional.empty();
+            points = Optional.empty();
             // Whoever is with the player already need not come.
-            there = same && figure != null && scene.move() instanceof Scene.Move.Come && there && figure.distanceTo(player) < CLOSE;
+            there = same && figure != null && (scene.move() instanceof Scene.Move.Come && there && figure.distanceTo(player) < CLOSE
+                    || scene.move() instanceof Scene.Move.Along && figure.distanceTo(player) < PASSING);
             if (scene == null) return;
             if (!same) vanish();
             person = scene.person();
             bringsLater(now);
             if (figure == null) return;
-            say(there ? scene.there() : opening(), false, now);
+            equip(player);
+            if (along().isPresent()) {
+                if (there) meet(player, scene.first(), now);
+                else say(List.of(), false, now);
+            } else say(there ? scene.there() : opening(), false, now);
             speakAt = Math.max(speakAt, now + BREATH);
+        }
+
+        /** What they fight with, if they do in this scene, and nothing otherwise. */
+        private void equip(ServerPlayer player) {
+            Optional<Scene.Move.Along> along = along();
+            figure.fights = along.flatMap(Scene.Move.Along::hand).isPresent();
+            fighter = figure.fights ? Optional.of(Fighter.helper(figure, player, along.get().power()).hold(HELPS)) : Optional.empty();
+            figure.setItemSlot(EquipmentSlot.MAINHAND, along.flatMap(Scene.Move.Along::hand).flatMap(BuiltInRegistries.ITEM::getOptional).map(ItemStack::new).orElse(ItemStack.EMPTY));
+            figure.setItemSlot(EquipmentSlot.OFFHAND, along.filter(Scene.Move.Along::shield).isPresent() ? new ItemStack(Items.SHIELD) : ItemStack.EMPTY);
+            figure.setCustomName(name());
+        }
+
+        /** Someone who goes along says why, but only once. */
+        private void meet(ServerPlayer player, List<String> lines, int now) {
+            String what = id + (lines == scene.first() ? "/first" : THERE);
+            boolean said = lines.isEmpty() || Told.has(player, what);
+            say(said ? List.of() : lines, false, now);
+            if (said) toldAt = now + TOLD;
+            else Told.tell(player, what);
         }
 
         /** Those who are told of wait for that line. */
@@ -236,7 +440,8 @@ public final class Scenes {
 
         /** Returns whether nothing is left to do. */
         private boolean tick(ServerPlayer player, int now) {
-            if (figure != null && (figure.isRemoved() || figure.level() != player.level() || figure.distanceTo(player) > LOST)) vanish();
+            follow(player, now);
+            if (figure != null && (figure.isRemoved() || figure.level() != player.level() || figure.distanceTo(player) > (along().isPresent() ? LAGS : LOST))) vanish();
             if (scene == null) {
                 if (figure == null) return true;
                 stand(player, false);
@@ -252,13 +457,24 @@ public final class Scenes {
             }
             if (begins() && over && now >= speakAt) say(scene.moving(), false, now);
             if (begins()) stand(player, false);
-            else switch (scene.move()) {
+            else if (npcs.talksWith(player, figure)) {
+                // Nobody walks on while they talk with each other.
+                way.stop();
+                stand(player, false);
+            } else switch (scene.move()) {
                 case Scene.Move.Come come -> runTo(player, plans, now);
                 case Scene.Move.Lead lead -> lead(player, lead, plans, now);
                 case Scene.Move.Go go -> goTo(player, go, plans, now);
+                case Scene.Move.Along along -> goAlong(player, along, plans, now);
+            }
+            if (figure == null) return false;
+            if (now >= wokeAt) {
+                wokeAt = Integer.MAX_VALUE;
+                react(player, Companion.On.FELL, now);
             }
             if (plans) bring(player, now);
             talk(player, now);
+            chat(player, plans, now);
             if (now >= toldAt) {
                 toldAt = Integer.MAX_VALUE;
                 RpgEvents.post(new SceneTold(player, id));
@@ -274,7 +490,7 @@ public final class Scenes {
 
         /** Whether they still have to say what comes before they go. */
         private boolean begins() {
-            return !scene.first().isEmpty() && lines == scene.first();
+            return along().isEmpty() && !scene.first().isEmpty() && lines == scene.first();
         }
 
         /** Whether they tell of somebody who is not there yet. */
@@ -284,10 +500,11 @@ public final class Scenes {
 
         private void come(ServerPlayer player, Vec3 spot, int now) {
             figure = new Figure(player);
-            Figures.dress(figure, Optional.of(person), Optional.empty(), false);
-            figure.setCustomName(Component.translatable("npc.rpgmod." + person));
+            Figures.dress(figure, Optional.of(companions.get(RpgIds.id(person)).flatMap(Companion::skin).orElse(person)), Optional.empty(), false);
             figure.setCustomNameVisible(true);
             figure.snapTo(spot.x, spot.y, spot.z, 0, 0);
+            equip(player);
+            tag();
             float facing = there && scene.move() instanceof Scene.Move.Go go ? yaw(player, go) : Figures.toward(figure, player.getX(), player.getZ());
             figure.setYRot(facing);
             figure.setYHeadRot(facing);
@@ -296,8 +513,15 @@ public final class Scenes {
             cameFrom = Optional.of(spot);
             brought = false;
             bringsLater(now);
-            say(there ? List.of() : opening(), false, now);
+            if (along().isPresent()) {
+                // Nobody is pushed aside by them.
+                Townsfolk.letPass(figure);
+                say(List.of(), false, now);
+            } else say(there ? List.of() : opening(), false, now);
             RpgEvents.post(new SceneBegun(player, id));
+            if (!wakes) return;
+            wakes = false;
+            wokeAt = now + WAKES;
         }
 
         // ---- where they turn up
@@ -327,7 +551,44 @@ public final class Scenes {
                     there = spot.isPresent();
                     yield spot;
                 }
+                case Scene.Move.Along along -> {
+                    if (staysOut(player, along) || along.joins().filter(when -> !when.test(player)).isPresent() && !Told.has(player, id + THERE)) yield Optional.empty();
+                    yield elsewhere.called(player, person, LAGS).or(() -> Fades.dark(player) ? next(player) : Optional.empty()).or(() -> behind(player));
+                }
             };
+        }
+
+        /** Beside the player, who does not see how they get there. */
+        private Optional<Vec3> next(ServerPlayer player) {
+            for (int turn : new int[] {35, -35, 70, -70, 110, -110, 180}) {
+                Vec3 to = player.position().add(Vec3.directionFromRotation(0, player.getYRot() + turn).scale(BESIDE));
+                Optional<Vec3> at = Ground.at(player.level(), BlockPos.containing(to), player.getY()).filter(spot -> Math.abs(spot.y - player.getY()) < 2);
+                if (at.isPresent()) return at;
+            }
+            return Optional.empty();
+        }
+
+        /** Behind the player, where they do not look, with a way to them. */
+        private Optional<Vec3> behind(ServerPlayer player) {
+            List<Vec3> spots = new ArrayList<>();
+            for (int far = 13; far <= 19; far += 3) {
+                for (int turn : new int[] {180, 155, -155, 130, -130, 105, -105}) {
+                    Vec3 to = player.position().add(Vec3.directionFromRotation(0, player.getYRot() + turn).scale(far));
+                    Ground.at(player.level(), BlockPos.containing(to), player.getY()).filter(spot -> !Sights.notices(player, spot)).ifPresent(spots::add);
+                }
+            }
+            looked++;
+            for (int i = 0; i < Math.min(WAYS, spots.size()); i++) {
+                Vec3 spot = spots.get(((looked - 1) * WAYS + i) % spots.size());
+                if (Ground.way(player.level(), spot, player.position()).whole()) return Optional.of(spot);
+            }
+            return Optional.empty();
+        }
+
+        /** Whether the player is where they do not go along. */
+        private boolean staysOut(ServerPlayer player, Scene.Move.Along along) {
+            return along.stays().stream().anyMatch(stay -> places.anchor(player.level().getServer(), stay.place())
+                    .filter(at -> Math.hypot(player.getX() - at.x(), player.getZ() - at.z()) < stay.blocks()).isPresent());
         }
 
         /** The ground of such a spot, if it is there and one can stand on it. */
@@ -417,6 +678,12 @@ public final class Scenes {
         private void lead(ServerPlayer player, Scene.Move.Lead lead, boolean plans, int now) {
             ServerLevel level = player.level();
             double away = figure.distanceTo(player);
+            // Nobody can answer someone who runs on.
+            if (asked.isPresent() && now < busy) {
+                way.stop();
+                stand(player, false);
+                return;
+            }
             if (plans && !there) {
                 int at = trails.along(level.getServer(), lead.trail(), figure.getX(), figure.getZ(), 200).orElse(0);
                 int behind = at - trails.along(level.getServer(), lead.trail(), player.getX(), player.getZ(), 200).orElse(at);
@@ -471,6 +738,153 @@ public final class Scenes {
             }
         }
 
+        // ---- someone who goes along (decision 0085)
+
+        /** Remembers how the player moves and where they were safe. */
+        private void follow(ServerPlayer player, int now) {
+            Vec3 at = player.position();
+            Vec3 step = at.subtract(was).multiply(1, 0, 1);
+            was = at;
+            if (step.length() < 2) pace = pace.scale(0.85).add(step.scale(0.15));
+            if (now % 20 != 0 || player.level() != player.level().getServer().overworld() || !stands(player)) return;
+            if (!steps.isEmpty() && steps.getLast().distanceTo(at) < 2 || !after(player, 24).isEmpty()) return;
+            // Whoever was somewhere else altogether is not carried back there.
+            if (!steps.isEmpty() && steps.getLast().distanceTo(at) > 24) steps.clear();
+            steps.addLast(at);
+            if (steps.size() > REMEMBERS) steps.removeFirst();
+        }
+
+        /** On firm ground, whatever the player's own game says. */
+        private static boolean stands(ServerPlayer player) {
+            return !player.isInWater() && !player.level().noCollision(player, player.getBoundingBox().move(0, -0.6, 0));
+        }
+
+        /** Where whoever has fallen here is out of danger: far enough back along the way they came. */
+        private Optional<Vec3> safe(ServerPlayer player) {
+            Vec3 best = null;
+            for (Iterator<Vec3> back = steps.descendingIterator(); back.hasNext(); ) {
+                best = back.next();
+                if (best.distanceTo(player.position()) >= CARRIED) break;
+            }
+            return Optional.ofNullable(best).filter(spot -> spot.distanceTo(player.position()) >= CARRIED / 2);
+        }
+
+        /** All who are after the player or this one. */
+        private List<Mob> after(ServerPlayer player, double near) {
+            return player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(near, 8, near), mob -> mob instanceof Enemy && mob.isAlive()
+                    && (mob.getTarget() == player || figure != null && mob.getTarget() == figure));
+        }
+
+        private void goAlong(ServerPlayer player, Scene.Move.Along along, boolean plans, int now) {
+            double away = figure.distanceTo(player);
+            if (!there && away < FOLLOWS) {
+                there = true;
+                way.stop();
+                meet(player, scene.there(), now);
+            }
+            if (plans) {
+                List<Mob> all = after(player, HELPS + 6);
+                foes = all.stream().filter(mob -> mob.getMaxHealth() < STRONG).toList();
+                Optional<Mob> now2 = all.stream().filter(mob -> mob.getMaxHealth() >= STRONG).findFirst();
+                if (strong.isEmpty() && now2.isPresent()) react(player, Companion.On.STRONG, now);
+                strong = now2;
+                fought(player, all.isEmpty(), now);
+            }
+            if (along.power() > 1 && now % 5 == 0) shine(player);
+            boolean busy = fighter.filter(Fighter::fighting).isPresent();
+            if (fighter.isPresent() && there && (busy || !foes.isEmpty())) {
+                way.stop();
+                fighter.get().tick(now, foes, List.of(), Optional.of(player));
+                return;
+            }
+            if (strong.isPresent()) {
+                keepClear(player, strong.get(), plans);
+                return;
+            }
+            if (staysOut(player, along)) {
+                way.stop();
+                stand(player, false);
+                if (there && plans) react(player, Companion.On.STAYS, now);
+                return;
+            }
+            if (points.isPresent() && now < busyUntil() && away < STANDS) {
+                way.stop();
+                figure.setYRot(Mth.approachDegrees(figure.getYRot(), Figures.toward(figure, points.get().x, points.get().z), 20));
+                figure.setYHeadRot(figure.getYRot());
+                return;
+            }
+            keepUp(player, plans, away);
+        }
+
+        private int busyUntil() {
+            return words.isEmpty() ? busy : Integer.MAX_VALUE;
+        }
+
+        /** Whether a fight has begun or is over. */
+        private void fought(ServerPlayer player, boolean calm, int now) {
+            if (!calm) {
+                if (foughtSince < 0) foughtSince = now;
+                if (player.getHealth() < player.getMaxHealth() * NEARLY && react(player, Companion.On.HURT, now)) {
+                    // One of them comes over.
+                    foes.stream().filter(mob -> mob.getTarget() == player).findFirst().ifPresent(mob -> mob.setTarget(figure));
+                }
+                return;
+            }
+            if (foughtSince >= 0 && now - foughtSince > A_FIGHT && now >= busy) react(player, Companion.On.WON, now);
+            foughtSince = -1;
+        }
+
+        /** The light of the violet stone on someone who has one. */
+        private void shine(ServerPlayer player) {
+            Vec3 hand = figure.position().add(Vec3.directionFromRotation(0, figure.getYRot() + 60).scale(0.45)).add(0, 0.8, 0);
+            player.level().sendParticles(player, ParticleTypes.WITCH, false, false, hand.x, hand.y, hand.z, 2, 0.08, 0.15, 0.08, 0);
+        }
+
+        /** Out of the way of someone too strong, but there. */
+        private void keepClear(ServerPlayer player, Mob from, boolean plans) {
+            double near = figure.distanceTo(from);
+            if (plans && way.idle()) {
+                Vec3 off = figure.position().subtract(from.position()).multiply(1, 0, 1);
+                Vec3 out = off.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : off.normalize();
+                if (near < CLEAR) Ground.at(player.level(), BlockPos.containing(figure.position().add(out.scale(6))), figure.getY()).ifPresent(this::plan);
+                else if (near > 2 * CLEAR) plan(from.position().add(out.scale(CLEAR + 3)));
+            }
+            if (way.walk(figure, near < CLEAR ? HURRY : RUN)) return;
+            figure.setPose(Pose.STANDING);
+            figure.setYRot(Mth.approachDegrees(figure.getYRot(), Figures.toward(figure, from.getX(), from.getZ()), 20));
+            figure.setYHeadRot(figure.getYRot());
+        }
+
+        /** Beside the player and a little ahead, where they see them; and up to them once they stand. */
+        private void keepUp(ServerPlayer player, boolean plans, double away) {
+            double fast = pace.length();
+            boolean moves = fast > 0.06;
+            Vec3 on = moves ? pace.normalize() : Vec3.ZERO;
+            Vec3 off = figure.position().subtract(player.position()).multiply(1, 0, 1);
+            double ahead = off.dot(on);
+            if (plans && (moves || away > FOLLOWS)) {
+                // On the side on which they are already.
+                double side = off.x * -on.z + off.z * on.x >= 0 ? ABREAST : -ABREAST;
+                Vec3 to = player.position().add(on.scale(AHEAD + 8 * fast)).add(-on.z * side, 0, on.x * side);
+                Optional<Vec3> beside = !moves ? Optional.empty() : Ground.at(player.level(), BlockPos.containing(to), player.getY()).filter(spot -> Math.abs(spot.y - player.getY()) < 4);
+                way.stop();
+                beside.ifPresent(this::plan);
+                if (way.idle()) plan(player.position());
+                boolean lost = way.idle() || away > 12 && away >= lastAway;
+                stuck = lost ? stuck + 1 : 0;
+                lastAway = away;
+            }
+            if (!moves && away <= BESIDE) way.stop();
+            if (stuck > STUCK && !Sights.notices(player, figure.position())) {
+                vanish();
+                return;
+            }
+            // As fast as the player, and faster until they are beside them.
+            double speed = moves ? Mth.clamp(fast + (ahead < 1 ? 0.1 : ahead < AHEAD ? 0.03 : -0.05), 0.08, SPRINT) : RUN;
+            if (away > 12) speed = SPRINT;
+            if (!way.walk(figure, speed) && !moves) stand(player, false);
+        }
+
         private float yaw(ServerPlayer player, Scene.Move.Go go) {
             return places.anchor(player.level().getServer(), go.place()).map(at -> at.yaw(go.yaw())).orElse(go.yaw());
         }
@@ -522,7 +936,12 @@ public final class Scenes {
         }
 
         private Component name() {
-            return Component.translatable("npc.rpgmod." + person);
+            return Component.translatable(Saying.name(person));
+        }
+
+        /** Above their head stands who they are, and whether they wait for an answer. */
+        private void tag() {
+            if (figure != null) figure.setCustomName(asked.isEmpty() ? name() : Component.translatable("npc.rpgmod.asks", name()).withStyle(ChatFormatting.YELLOW));
         }
 
         private void talk(ServerPlayer player, int now) {
@@ -535,11 +954,82 @@ public final class Scenes {
             Component text = Component.translatable(lines.get(next));
             speakAt = busy = speech.show(player, figure, name(), text) + GAP;
             last = Optional.of(text);
-            boolean arrived = !scene.there().isEmpty() && lines == scene.there();
+            boolean arrived = !scene.there().isEmpty() && lines == scene.there() || along().isPresent() && lines == scene.first();
             if (waits && lines == scene.waiting() || arrived && expects() && cameFrom.isPresent()) figure.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
             if (arrived && expects() && scene.brings().get().with().get() == next) bringAt = now + scene.brings().get().after();
             over = ++next >= lines.size();
             if (arrived && over) toldAt = now + TOLD;
+        }
+
+        /** Something in passing, when all is calm: what comes next of it, or the first thing that fits now. */
+        private void chat(ServerPlayer player, boolean plans, int now) {
+            boolean leads = scene.move() instanceof Scene.Move.Lead && !waits;
+            if (scene.talks().isEmpty() || !over || now < speakAt || !there && !leads || figure.distanceTo(player) > PASSING) return;
+            if (!foes.isEmpty() || strong.isPresent() || fighting(player)) return;
+            if (RpgScreens.anyOpen(player)) {
+                speakAt = now + GAP;
+                return;
+            }
+            if (!words.isEmpty()) {
+                Saying next = words.poll();
+                Optional<Mannequin> speaker = next.by().isEmpty() ? Optional.of(figure) : npcs.beside(player, next.by().get());
+                if (speaker.isPresent() && next.fits(player)) utter(player, speaker.get(), next);
+                return;
+            }
+            if (!plans) return;
+            for (int i = 0; i < scene.talks().size(); i++) {
+                Scene.Moment moment = scene.talks().get(i);
+                String what = id + "/" + i;
+                if (now - busy < moment.after() * 20 || Told.has(player, what) || moment.when().filter(when -> !when.test(player)).isPresent()) continue;
+                Told.tell(player, what);
+                words.addAll(moment.says());
+                points = moment.toward().flatMap(toward -> toward.place().map(place -> spot(player, place, new Line.Spot(toward.x(), toward.z())))
+                        .orElseGet(() -> trails.column(player.level().getServer(), toward.trail().orElseThrow(), toward.x(), toward.z()).map(Vec3::atBottomCenterOf)));
+                points.ifPresent(spot -> figure.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true));
+                return;
+            }
+        }
+
+        private void utter(ServerPlayer player, Mannequin speaker, Saying saying) {
+            Component text = Component.translatable(saying.text());
+            Component name = saying.by().<Component>map(person -> Component.translatable(Saying.name(person))).orElse(name());
+            boolean asks = !saying.answers().isEmpty();
+            speakAt = busy = (asks ? speech.ask(player, speaker, name, text) : speech.show(player, speaker, name, text)) + GAP;
+            last = Optional.of(text);
+            if (!asks) return;
+            asked = Optional.of(saying);
+            tag();
+        }
+
+        /** The player has come up to them: for what the story has them say, for what they have asked, or only to talk. False if there is nothing. */
+        private boolean talkWith(ServerPlayer player) {
+            Npcs.Partner partner = partner(player, person).orElse(null);
+            if (partner == null) return false;
+            if (npcs.discuss(player, partner)) {
+                words.clear();
+                return true;
+            }
+            if (asked.filter(saying -> saying.fits(player)).isPresent()) {
+                npcs.question(player, partner, asked.get(), () -> {
+                    asked = Optional.empty();
+                    tag();
+                });
+                return true;
+            }
+            // Someone who is about to say something, or in a hurry, says that again.
+            return along().isPresent() && over && words.isEmpty() && npcs.talk(player, person);
+        }
+
+        /** They say a word for this, unless they have just done so. */
+        private boolean react(ServerPlayer player, Companion.On on, int now) {
+            if (figure == null || now < rests.getOrDefault(on, 0) || figure.distanceTo(player) > PASSING && on != Companion.On.STAYS || RpgScreens.anyOpen(player)) return false;
+            Optional<Line> line = companions.get(RpgIds.id(person)).flatMap(companion -> speech.pick(player, person + "/" + on, companion.reacts(on)));
+            if (line.isEmpty()) return false;
+            rests.put(on, now + on.rests);
+            Component text = line.get().to(player);
+            speakAt = busy = speech.show(player, figure, name(), text) + GAP;
+            last = Optional.of(text);
+            return true;
         }
     }
 }

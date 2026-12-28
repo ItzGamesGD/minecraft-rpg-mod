@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
@@ -49,7 +50,7 @@ import org.slf4j.LoggerFactory;
  * Shows every player what their own story has done to the world (decision 0081), see {@link Sight}. What is far away comes
  * and goes unseen; near a player nothing does while they look at it.
  */
-public final class Sights {
+public final class Sights implements Scenes.Elsewhere {
     private static final Logger LOGGER = LoggerFactory.getLogger(RpgIds.MOD_ID + "/sights");
     private static final int CHECK_EVERY_TICKS = 10;
     /** From how far something is there, and until when. People and blocks are not drawn from farther than 64 blocks. */
@@ -102,6 +103,11 @@ public final class Sights {
             return false;
         }
 
+        /** Whether it is somewhere else for this player. */
+        boolean away(ServerPlayer player) {
+            return false;
+        }
+
         Stream<Mannequin> figures() {
             return Stream.empty();
         }
@@ -117,7 +123,7 @@ public final class Sights {
                 leave();
                 there = false;
             }
-            boolean wanted = near && !done && holds.getAsBoolean() && (when.isEmpty() || when.get().test(player));
+            boolean wanted = near && !done && holds.getAsBoolean() && (when.isEmpty() || when.get().test(player)) && !away(player);
             if (wanted == there || near && !arrives && notices(player, at)) return;
             there = wanted;
             if (wanted) come(player);
@@ -258,6 +264,11 @@ public final class Sights {
         @Override
         boolean lost() {
             return figure.isRemoved();
+        }
+
+        @Override
+        boolean away(ServerPlayer player) {
+            return with.test(player, who.skin());
         }
 
         @Override
@@ -436,6 +447,8 @@ public final class Sights {
     private final DataFolder<Prop> props;
     private final DataFolder<Sight> sights = DataFolders.register("sights", (id, json) -> Sight.parse(json), (files, problem) ->
             files.forEach((file, sight) -> sight.check(text -> problem.accept(file + " " + text))));
+    /** Whether someone of the story, by their picture, goes about with a player at the moment. */
+    private BiPredicate<ServerPlayer, String> with = (player, person) -> false;
     private final Map<UUID, Viewer> viewers = new HashMap<>();
     /** Where each sight is, once its part of the world has been seen. Empty if there is no room for it. */
     private final Map<Sight, Optional<Frame>> frames = new IdentityHashMap<>();
@@ -568,6 +581,29 @@ public final class Sights {
     }
 
     // ---- for others
+
+    void unless(BiPredicate<ServerPlayer, String> with) {
+        this.with = with;
+    }
+
+    private Stream<Piece> shown(ServerPlayer player, String person) {
+        return Stream.ofNullable(viewers.get(player.getUUID())).flatMap(viewer -> viewer.showings.values().stream()).flatMap(showing -> showing.pieces.stream())
+                .filter(piece -> piece.there && piece instanceof PersonPiece one && one.who.skin().equals(person));
+    }
+
+    @Override
+    public Optional<Vec3> called(ServerPlayer player, String person, double near) {
+        return shown(player, person).filter(piece -> piece.at().distanceTo(player.position()) < near).findFirst().map(piece -> {
+            Vec3 at = piece.at();
+            piece.end();
+            return at;
+        });
+    }
+
+    @Override
+    public Optional<Mannequin> seen(ServerPlayer player, String person) {
+        return shown(player, person).flatMap(Piece::figures).findFirst();
+    }
 
     /** Someone touched it. False if it is nothing of this player's, or has nothing to say. */
     public boolean touched(ServerPlayer player, Entity entity) {

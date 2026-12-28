@@ -15,7 +15,7 @@ public final class RpgContent {
             "hunting",
             "waypoints",
             "npcs",
-            "townsfolk", "scenes", "defences", "escorts", "sights", "props",
+            "townsfolk", "scenes", "companions", "defences", "escorts", "sights", "props",
             "dialogues",
             "quests", "requests", "finds", "dungeons", "training", "dummies",
             "currencies",

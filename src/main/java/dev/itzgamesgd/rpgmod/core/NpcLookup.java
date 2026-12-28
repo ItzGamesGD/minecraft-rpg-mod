@@ -13,6 +13,12 @@ public interface NpcLookup {
     /** The column someone stands on. The height is the caller's to find. */
     Optional<BlockPos> column(MinecraftServer server, String npcId);
 
+    /** The same as this player finds them: someone of the story is wherever this player's own one is (decision 0085). */
+    Optional<BlockPos> column(ServerPlayer player, String npcId);
+
+    /** Whether there can be someone of that id to talk with. */
+    boolean knows(String npcId);
+
     /** Has someone next to the player speak to them, as if they had been asked. False if they are not there. */
     boolean talk(ServerPlayer player, String npcId);
 }

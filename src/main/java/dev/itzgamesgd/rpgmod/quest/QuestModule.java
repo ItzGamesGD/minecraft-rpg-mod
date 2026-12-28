@@ -33,6 +33,8 @@ public final class QuestModule implements RpgModule {
         Rules.condition("rpgmod:story", InStory::parse);
         Rules.condition("rpgmod:requests_done", fields -> new RequestsDone(fields.whole("count", 1, 1000)));
         Rules.condition("rpgmod:request_taken", fields -> new RequestTaken());
+        Rules.condition("rpgmod:request_at", AtRequest::parse);
+        Rules.condition("rpgmod:favor_done", fields -> new FavorDone(fields.text("request")));
     }
 
     /** The installed quests, for the client and tests. */

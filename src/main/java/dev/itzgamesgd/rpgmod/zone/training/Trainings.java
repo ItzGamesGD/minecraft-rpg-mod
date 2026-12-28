@@ -7,6 +7,7 @@ import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.event.BlowAnswered;
 import dev.itzgamesgd.rpgmod.core.event.KillCredits;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
+import dev.itzgamesgd.rpgmod.core.interact.Saying;
 import dev.itzgamesgd.rpgmod.core.interact.Talks;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
@@ -78,7 +79,7 @@ public final class Trainings {
         Trainings all = new Trainings(npcs);
         Talks.register(new Talks.Topic() {
             @Override
-            public List<Component> opening(ServerPlayer player, String npc) {
+            public List<Saying> opening(ServerPlayer player, String npc) {
                 return List.of();
             }
 

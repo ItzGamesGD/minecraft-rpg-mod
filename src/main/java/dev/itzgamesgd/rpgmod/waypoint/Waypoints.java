@@ -72,6 +72,8 @@ public final class Waypoints {
     private final ScreenType<WaypointsView> screen = RpgScreens.register(RpgIds.id("waypoints"), WaypointsView.CODEC, this::pressed);
     /** Which one each player's window was opened at. */
     private final Map<UUID, String> open = new HashMap<>();
+    /** Where someone has fallen in the open. */
+    private final Map<UUID, Vec3> fallen = new HashMap<>();
 
     Waypoints(PlaceLookup places, Supplier<Optional<CombatLookup>> combat) {
         this.places = places;
@@ -190,17 +192,42 @@ public final class Waypoints {
         Optional<PlaceLookup.Anchor> there = places.anchor(server, goal.place());
         if (here.isEmpty() || there.isEmpty()) return Outcome.UNKNOWN;
         if (player.level() != level || !near(player, ground(level, here.get()), REACH)) return Outcome.TOO_FAR;
-        // Two steps ahead of it, in the plan: yaw 0 looks south, which is z.
-        double ahead = Math.toRadians(goal.yaw());
-        BlockPos column = there.get().column(goal.dx() - (int) Math.round(2 * Math.sin(ahead)), goal.dz() + (int) Math.round(2 * Math.cos(ahead)));
-        level.getChunk(column);
-        BlockPos spot = ground(level, column);
+        BlockPos spot = before(level, goal, there.get());
         leave(level, player);
         player.stopRiding();
         player.teleportTo(level, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, Set.of(), there.get().yaw(goal.yaw()), 0, true);
         player.resetFallDistance();
         leave(level, player);
         return Outcome.DONE;
+    }
+
+    /** Two steps ahead of it, in the plan: yaw 0 looks south, which is z. */
+    private static BlockPos before(ServerLevel level, Waypoint waypoint, PlaceLookup.Anchor place) {
+        double ahead = Math.toRadians(waypoint.yaw());
+        BlockPos column = place.column(waypoint.dx() - (int) Math.round(2 * Math.sin(ahead)), waypoint.dz() + (int) Math.round(2 * Math.cos(ahead)));
+        level.getChunk(column);
+        return ground(level, column);
+    }
+
+    // ---- whoever falls (decision 0085)
+
+    void fell(ServerPlayer player) {
+        if (player.level() == player.level().getServer().overworld()) fallen.put(player.getUUID(), player.position());
+    }
+
+    /** Wakes up by the nearest one they know. Whoever has to be somewhere else is taken there after this. */
+    void respawned(ServerPlayer player) {
+        Vec3 at = fallen.remove(player.getUUID());
+        ServerLevel level = player.level().getServer().overworld();
+        if (at == null || player.level() != level) return;
+        found(player).stream().flatMap(id -> waypoint(id).stream()).min(Comparator.comparingDouble(one -> column(level.getServer(), one).map(column -> Vec3.atBottomCenterOf(column).subtract(at).horizontalDistance())
+                .orElse(Double.MAX_VALUE))).ifPresent(nearest -> places.anchor(level.getServer(), nearest.place()).ifPresent(place -> {
+            BlockPos spot = before(level, nearest, place);
+            // The connection still belongs to who fell, see the npc feature's Defences: the teleport alone would come too late for it.
+            player.snapTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, place.yaw(nearest.yaw()), 0);
+            player.teleportTo(level, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, Set.of(), place.yaw(nearest.yaw()), 0, true);
+            player.resetFallDistance();
+        }));
     }
 
     private Optional<Waypoint> waypoint(String id) {
@@ -213,8 +240,9 @@ public final class Waypoints {
         level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_TELEPORT, SoundSource.PLAYERS, 0.5F, 1.3F);
     }
 
-    void forgetWindow(UUID player) {
+    void forget(UUID player) {
         open.remove(player);
+        fallen.remove(player);
     }
 
     /** {@code /rpgmod waypoint find <players> <id|all>} and {@code forget <players>}, for operators. */

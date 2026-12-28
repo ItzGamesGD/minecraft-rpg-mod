@@ -27,6 +27,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -98,7 +99,7 @@ public final class Escorts implements EscortLookup {
         private final Comers comers;
         private final Cart cart;
         private final ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
-        private final Deque<String> lines = new ArrayDeque<>();
+        private final Deque<Escort.Spoken> lines = new ArrayDeque<>();
         private final Set<Escort.Word> told = new HashSet<>();
         private final List<Entity> trunk = new ArrayList<>();
         private Phase phase = Phase.WAITS;
@@ -174,7 +175,7 @@ public final class Escorts implements EscortLookup {
         // ---- what is said
 
         private void say(String text) {
-            lines.add(text);
+            lines.add(new Escort.Spoken(text, Optional.empty()));
         }
 
         private void hush() {
@@ -184,8 +185,15 @@ public final class Escorts implements EscortLookup {
 
         private void talk(int now) {
             if (lines.isEmpty() || now < speakAt) return;
-            Component text = Component.translatable(lines.poll());
-            for (ServerPlayer player : players) speakAt = speech.show(player, cart.driver(), cart.driver().getDisplayName(), text) - 15;
+            Escort.Spoken next = lines.poll();
+            // Whoever runs after the thief has nothing more to say here.
+            LivingEntity speaker = next.by().isEmpty() ? cart.driver() : guard(next.by().get()).map(Fighter::figure).orElse(null);
+            if (speaker == null) return;
+            for (ServerPlayer player : players) speakAt = speech.show(player, speaker, speaker.getDisplayName(), Component.translatable(next.text())) - 15;
+        }
+
+        private Optional<Fighter> guard(String skin) {
+            return IntStream.range(0, guards.size()).filter(i -> plan.guards().get(i).looks().skin().equals(skin)).mapToObj(guards::get).findFirst();
         }
 
         // ---- every tick
@@ -261,7 +269,7 @@ public final class Escorts implements EscortLookup {
             bar.addPlayer(player);
             name(0);
             if (phase != Phase.WAITS) return;
-            plan.greets().forEach(this::say);
+            lines.addAll(plan.greets());
             afoot.ifPresent(driver -> driver.play(GETS_ON, false));
             turn(Phase.GREETS);
         }
@@ -287,7 +295,7 @@ public final class Escorts implements EscortLookup {
                 say(plan.calls());
                 callAt = now + CALL_EVERY;
             }
-            for (Escort.Word word : plan.words()) if (at >= word.at() && at < word.at() + 8 && told.add(word)) say(word.says());
+            for (Escort.Word word : plan.words()) if (at >= word.at() && at < word.at() + 8 && told.add(word)) lines.add(word.says());
             if (next < plan.attacks().size() && at >= plan.attacks().get(next).at()) attack(plan.attacks().get(next));
             else if (at >= plan.to()) {
                 players.forEach(player -> Fades.show(player, DARKENS, BLACK, LIGHTENS));
@@ -299,7 +307,7 @@ public final class Escorts implements EscortLookup {
 
         private void attack(Escort.Attack attack) {
             hush();
-            say(attack.begins());
+            lines.addAll(attack.begins());
             cart.horse().playSound(SoundEvents.HORSE_ANGRY, 1, 1);
             if (attack.blocked()) block();
             comers.plan(attack.parties().stream().map(party -> new Comers.Party(() -> spot(party.from()), () -> Optional.of(cart.driver().position()), party.mobs())).toList());
@@ -335,7 +343,7 @@ public final class Escorts implements EscortLookup {
                 return;
             }
             if (thief.isPresent()) return;
-            say(attack.won());
+            lines.addAll(attack.won());
             comers.clear();
             cart.mend();
             name(0);

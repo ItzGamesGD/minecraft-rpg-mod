@@ -1,0 +1,12 @@
+{
+  "text": [
+    "dialogue.rpgmod.young_man.hello.0",
+    "dialogue.rpgmod.young_man.hello.1"
+  ],
+  "options": [
+    {
+      "label": "dialogue.rpgmod.young_man.strong",
+      "say": "dialogue.rpgmod.young_man.strong.say"
+    }
+  ]
+}

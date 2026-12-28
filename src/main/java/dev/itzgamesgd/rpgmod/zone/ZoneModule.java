@@ -102,6 +102,7 @@ public final class ZoneModule implements RpgModule {
         services.register(RegionLookup.class, world);
         services.register(PlaceLookup.class, world);
         services.register(TrailLookup.class, world);
+        Whereabouts.register(world, world);
         ServerLifecycleEvents.SERVER_STARTED.register(server -> RpgWorld.layout(server).ifPresent(layout -> {
             if (server.overworld().getGameTime() == 0L) {
                 startAt(server.overworld(), layout.start(), layout.startYaw());

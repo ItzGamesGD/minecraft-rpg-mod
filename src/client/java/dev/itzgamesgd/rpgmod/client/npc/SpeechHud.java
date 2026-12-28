@@ -12,6 +12,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.LivingEntity;
@@ -80,7 +81,7 @@ public final class SpeechHud implements HudElement {
     }
 
     private int height(Font font, int width) {
-        return Math.max(faced() ? PORTRAIT : 0, LINE + 2 + lines(font, width).size() * LINE) + 2 * PADDING;
+        return Math.max(faced() ? PORTRAIT : 0, LINE + 2 + (lines(font, width).size() + said.orElseThrow().answers().size()) * LINE) + 2 * PADDING;
     }
 
     @Override
@@ -101,6 +102,11 @@ public final class SpeechHud implements HudElement {
         int line = y + PADDING + LINE + 3;
         for (FormattedCharSequence part : lines(font, width)) {
             graphics.text(font, part, left, line, RpgStyle.TEXT);
+            line += LINE;
+        }
+        // How to answer them.
+        for (Component hint : said.get().answers()) {
+            graphics.text(font, hint, x + width - PADDING - font.width(hint), line, RpgStyle.TEXT_QUIET);
             line += LINE;
         }
     }

@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.npc;
 
+import dev.itzgamesgd.rpgmod.core.event.KillCredits;
 import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
 import java.util.Comparator;
 import java.util.List;
@@ -8,6 +9,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -55,11 +57,11 @@ final class Fighter {
     }
 
     /** Can be fought, unlike the other figures, but not brought down. */
-    static final class Figure extends Mannequin {
+    static class Figure extends Mannequin {
         private int flinches;
         private Vec3 pushed = Vec3.ZERO;
 
-        private Figure(ServerLevel level) {
+        Figure(ServerLevel level) {
             super(EntityTypes.MANNEQUIN, level);
         }
 
@@ -99,6 +101,10 @@ final class Fighter {
     private LivingEntity foe;
     private int into;
     private int strafe = 1;
+    /** Whom they help, if it is one player: what they hurt counts for that one. */
+    private Optional<ServerPlayer> helps = Optional.empty();
+    /** How much harder than usual they strike. */
+    private double power = 1;
 
     /** Someone who runs about. They join the world at their post. */
     static Fighter come(ServerLevel level, Vec3 post, float yaw, Looks looks) {
@@ -116,6 +122,14 @@ final class Fighter {
     /** An npc who strikes at what comes near. */
     static Fighter npc(Mannequin figure) {
         return new Fighter(figure, Optional.empty(), figure.getYRot());
+    }
+
+    /** Someone who goes about with this player and stands by them (decision 0085). */
+    static Fighter helper(Figure figure, ServerPlayer player, double power) {
+        Fighter fighter = new Fighter(figure, Optional.of(figure.position()), figure.getYRot());
+        fighter.helps = Optional.of(player);
+        fighter.power = power;
+        return fighter;
     }
 
     private Fighter(Mannequin figure, Optional<Vec3> post, float yaw) {
@@ -173,7 +187,8 @@ final class Fighter {
         return post.map(at -> at.distanceTo(figure.position())).orElse(0.0);
     }
 
-    private void rest() {
+    /** They let go of whoever they are at. */
+    void rest() {
         foe = null;
         into = 0;
         lower();
@@ -285,11 +300,15 @@ final class Fighter {
 
     private void strike() {
         ServerLevel level = (ServerLevel) figure.level();
-        boolean nearly = foe.getHealth() <= foe.getMaxHealth() * NEARLY;
+        // Someone with more strength than is good for them does not hold back.
+        boolean nearly = power <= 1 && foe.getHealth() <= foe.getMaxHealth() * NEARLY;
         // It must not stand between the player's own blow and them.
         int cooldown = foe.damageCooldownTime;
         foe.damageCooldownTime = 0;
-        foe.hurtServer(level, level.damageSources().mobAttack(figure), nearly ? SCRATCH : DAMAGE);
+        helps.ifPresent(player -> {
+            if (foe instanceof Mob mob) KillCredits.helped(mob, player);
+        });
+        foe.hurtServer(level, level.damageSources().mobAttack(figure), nearly ? SCRATCH : (float) (DAMAGE * power));
         foe.damageCooldownTime = Math.min(cooldown, foe.damageCooldownTime);
         Vec3 at = foe.position().add(0, foe.getBbHeight() * 0.6, 0);
         level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 4, 0.2, 0.2, 0.2, 0.1);
