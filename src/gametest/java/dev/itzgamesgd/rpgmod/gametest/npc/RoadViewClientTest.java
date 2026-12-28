@@ -150,7 +150,9 @@ public final class RoadViewClientTest implements FabricClientGameTest {
             picture("gift");
             // After him: nobody is home for someone who stays that far away.
             RpgWorldView.go(server, connection, village.column(0, 36), 0, village.yaw(180), 4);
-            until("he gets home", 900, () -> server.computeOnServer(s -> NpcModule.scenes().arrived(player(s))));
+            BlockPos home = village.column(0, -10);
+            until("he gets home", 900, () -> server.computeOnServer(s -> NpcModule.scenes().arrived(player(s)))
+                    && man() instanceof Vec3 at && Math.hypot(at.x - home.getX(), at.z - home.getZ()) < 4);
             say("home, " + server.computeOnServer(s -> NpcModule.scenes().figure(player(s)).orElseThrow().position()));
             RpgWorldView.go(server, connection, village.column(1, -5), 0, village.yaw(180), 4);
             context.waitTicks(100);
