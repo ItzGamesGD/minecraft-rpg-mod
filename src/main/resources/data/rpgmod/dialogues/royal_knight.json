@@ -17,6 +17,7 @@
     {
       "label": "dialogue.rpgmod.royal_knight.goblins",
       "say": "dialogue.rpgmod.royal_knight.goblins.say"
-    }
+    },
+    {"label": "dialogue.rpgmod.royal_knight.old_days", "say": "dialogue.rpgmod.royal_knight.old_days.say"}
   ]
 }

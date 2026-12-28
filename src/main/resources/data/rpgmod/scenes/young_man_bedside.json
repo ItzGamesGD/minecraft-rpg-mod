@@ -1,0 +1,12 @@
+{
+  "person": "young_man",
+  "move": {
+    "type": "go",
+    "place": "plains_town",
+    "at": [
+      -26,
+      22
+    ],
+    "yaw": -56
+  }
+}

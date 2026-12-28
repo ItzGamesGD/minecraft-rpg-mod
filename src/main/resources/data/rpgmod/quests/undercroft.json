@@ -35,7 +35,8 @@
       "event": "rpgmod:dungeon_lost",
       "match": {
         "dungeon": "goblin_undercroft"
-      }
+      },
+      "scene": "young_man_ruin"
     },
     {
       "text": "quest.rpgmod.undercroft.wake",
@@ -48,9 +49,13 @@
       },
       "lines": {
         "done": [
-          "quest.rpgmod.undercroft.wake.done.0",
+          {
+            "text": "quest.rpgmod.undercroft.wake.done.0",
+            "by": "young_man"
+          },
           "quest.rpgmod.undercroft.wake.done.1",
-          "quest.rpgmod.undercroft.wake.done.2"
+          "quest.rpgmod.undercroft.wake.done.2",
+          "quest.rpgmod.undercroft.wake.done.3"
         ]
       },
       "speaks_first": true,
@@ -64,7 +69,8 @@
           "material": "steel",
           "amount": 10
         }
-      ]
+      ],
+      "scene": "young_man_bedside"
     },
     {
       "text": "quest.rpgmod.undercroft.smith",
@@ -82,7 +88,8 @@
           "quest.rpgmod.undercroft.smith.done.2",
           "quest.rpgmod.undercroft.smith.done.3"
         ]
-      }
+      },
+      "scene": "young_man_goes"
     }
   ],
   "rewards": [

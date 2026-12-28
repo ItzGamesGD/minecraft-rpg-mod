@@ -1,0 +1,15 @@
+{
+  "trail": "forest_road", "at": 552, "side": -9,
+  "things": [
+    {"prop": "stumps", "at": [-0.6, -2.4], "yaw": 100},
+    {"prop": "log_pile", "at": [1.2, 2.8], "yaw": 90}
+  ],
+  "people": {
+    "woodcutter": {
+      "who": "townsfolk.rpgmod.forest_village", "at": [-1.4, 0.6], "yaw": 180, "skin": "townsfolk_man_green", "hand": "minecraft:iron_axe",
+      "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:story", "from": "merchant_road.ride", "until": "merchant_road.merchant"}},
+      "does": [{"look": [-0.6, -2.4]}, {"swing": 5, "every": 14, "breaks": "minecraft:oak_log"}, {"wait": 50}, {"look": [1.2, 2.8]}, {"wait": 60}],
+      "says": ["say.rpgmod.wood_cutting.woodcutter.0"]
+    }
+  }
+}

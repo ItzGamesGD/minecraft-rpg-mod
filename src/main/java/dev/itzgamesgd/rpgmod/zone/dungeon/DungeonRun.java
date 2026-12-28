@@ -240,6 +240,12 @@ public final class DungeonRun {
     void leave(ServerPlayer player) {
         members.remove(player.getUUID());
         bar.removePlayer(player);
+        if (won) Notices.takeBack(player, lingers());
+    }
+
+    /** What everybody is told once it is won, until they are out. */
+    static Component lingers() {
+        return Component.translatable("message.rpgmod.dungeon.linger", LINGER_TICKS / 20);
     }
 
     /** Takes away all it brought. The rooms stay until the next run in this slot puts up its own. */

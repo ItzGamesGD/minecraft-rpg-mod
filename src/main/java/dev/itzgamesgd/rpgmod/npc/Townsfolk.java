@@ -1,8 +1,8 @@
 package dev.itzgamesgd.rpgmod.npc;
 
 import com.google.gson.JsonElement;
-import dev.itzgamesgd.rpgmod.core.NpcLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
+import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import java.util.ArrayList;
@@ -37,7 +37,9 @@ import net.minecraft.world.scores.Team;
  * The people without a name who fill the towns (decision 0061): they stand, sit or walk about and say a line when spoken to.
  * They are there only while someone is near and are never saved, so a changed file or town leaves nobody behind.
  */
-public final class Townsfolk {
+public final class Townsfolk implements Npcs.Others {
+    /** What people have to talk about who have no name: only what the story gives them. */
+    static final Dialogue NOTHING = new Dialogue(List.of(), List.of());
     private static final int CHECK_EVERY_TICKS = 20;
     /** How near someone has to be for a figure to come, and how far for it to go. */
     private static final double COME = 64;
@@ -47,10 +49,8 @@ public final class Townsfolk {
     private static final double IN_THE_WAY = 1.8;
     /** After waiting this long they squeeze past. */
     private static final int PATIENCE = 60;
-    /** From how far whoever is known here is waved at, how long and how often. */
+    /** From how far whoever is known here is waved at. */
     private static final double KNOWN = 8;
-    private static final int WAVES_TICKS = 34;
-    private static final int WAVES_EVERY = 9;
     private static final String TEAM = "rpgmod.townsfolk";
 
     private static final class Figure extends Mannequin {
@@ -111,12 +111,14 @@ public final class Townsfolk {
         private int wavesUntil = Integer.MIN_VALUE;
         /** Whom they have waved at, and for what. */
         private final Set<String> greeted = new HashSet<>();
+        private final Caller caller;
         private int waited;
 
         private Resident(String id, Town.Person who, Settlement home) {
             this.id = id;
             this.who = who;
             this.home = home;
+            this.caller = new Caller(who.calls(), false);
             List<Vec3> way = who.walk().stream().map(home::at).toList();
             this.spot = way.getFirst().add(0, who.up(), 0);
             this.yaw = home.anchor.yaw(who.yaw());
@@ -165,14 +167,16 @@ public final class Townsfolk {
         private void leave() {
             if (figure != null) figure.discard();
             if (seat != null) seat.discard();
+            caller.leave();
             figure = null;
             seat = null;
         }
 
         private void tick(int now) {
             if (figure == null || figure.isRemoved()) return;
-            if (now % 10 == 0 && now >= speaksUntil && !home.town.greets().isEmpty() && figure.getRandom().nextInt(3) == 0) greet(now);
-            if (now < wavesUntil && (wavesUntil - now) % WAVES_EVERY == 0) figure.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
+            caller.tick(figure, home.level.players(), now);
+            if (now % 10 == 0 && now >= speaksUntil && figure.getRandom().nextInt(3) == 0) greet(now);
+            Caller.wave(figure, now, wavesUntil);
             if (now < speaksUntil) {
                 points.ifPresentOrElse(this::face, () -> look(route == null ? yaw : figure.getYRot()));
                 return;
@@ -195,20 +199,28 @@ public final class Townsfolk {
             figure.setYHeadRot(facing);
         }
 
-        /** Waves at someone who has done something for the town, if they come from the front. */
+        /** Waves at someone who has done something for the town or could do something for them, if they come from the front. */
         private void greet(int now) {
             for (ServerPlayer player : home.level.players()) {
-                if (player.distanceToSqr(figure) > KNOWN * KNOWN || Math.abs(Mth.wrapDegrees(Figures.toward(figure, player.getX(), player.getZ()) - figure.getYRot())) > 80) continue;
+                if (caller.calls(figure, player, now)) {
+                    wave(now, player);
+                    return;
+                }
+                if (!Caller.comesBy(figure, player, KNOWN)) continue;
                 for (int i = home.town.greets().size() - 1; i >= 0; i--) {
                     if (greeted.contains(player.getUUID() + "/" + i) || !home.town.greets().get(i).test(player)) continue;
                     // What came before is old by now.
                     for (int j = 0; j <= i; j++) greeted.add(player.getUUID() + "/" + j);
-                    speaksUntil = now + WAVES_TICKS;
-                    wavesUntil = now + WAVES_TICKS;
-                    points = Optional.of(player.position());
+                    wave(now, player);
                     return;
                 }
             }
+        }
+
+        private void wave(int now, ServerPlayer player) {
+            speaksUntil = now + Caller.WAVES_TICKS;
+            wavesUntil = speaksUntil;
+            points = Optional.of(player.position());
         }
 
         private void look(float body) {
@@ -231,8 +243,16 @@ public final class Townsfolk {
             figure.setYHeadRot(figure.getYRot());
         }
 
+        private String name() {
+            return home.id + "/" + id;
+        }
+
+        private Npcs.Partner partner() {
+            return new Npcs.Partner(name(), figure, who.called().<Component>map(Component::translatable).orElse(Component.translatable("townsfolk.rpgmod." + home.id)), NOTHING);
+        }
+
         private Speech.Voice voice() {
-            return new Speech.Voice(home.id + "/" + id, figure, Component.translatable("townsfolk.rpgmod." + home.id), who.says(), line -> {
+            return new Speech.Voice(name(), figure, who.called().<Component>map(Component::translatable).orElse(Component.translatable("townsfolk.rpgmod." + home.id)), who.says(), line -> {
                 speaksUntil = home.level.getServer().getTickCount() + 60;
                 points = line.toward().flatMap(home::there);
                 if (points.isPresent()) figure.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
@@ -284,12 +304,15 @@ public final class Townsfolk {
     }
 
     private final PlaceLookup places;
-    private final NpcLookup npcs;
+    private final Npcs npcs;
     private final Speech speech;
     private final DataFolder<Town> towns = DataFolders.register("townsfolk", (id, json) -> Town.parse(json), (files, problem) ->
             files.forEach((file, town) -> {
                 town.greets().forEach(condition -> condition.check(text -> problem.accept(file + " greets " + text)));
-                town.people().forEach((name, person) -> person.says().forEach(line -> line.check(text -> problem.accept(file + " " + name + " " + text))));
+                town.people().forEach((name, person) -> {
+                    person.calls().ifPresent(calls -> calls.check(text -> problem.accept(file + " " + name + " calls " + text)));
+                    person.says().forEach(line -> line.check(text -> problem.accept(file + " " + name + " " + text)));
+                });
             }));
     private final Map<Identifier, Settlement> settled = new HashMap<>();
     /** Places whose people are inside. */
@@ -297,7 +320,7 @@ public final class Townsfolk {
     /** Set up by tests, away from any place. */
     private final List<Settlement> camps = new ArrayList<>();
 
-    Townsfolk(PlaceLookup places, NpcLookup npcs, Speech speech) {
+    Townsfolk(PlaceLookup places, Npcs npcs, Speech speech) {
         this.places = places;
         this.npcs = npcs;
         this.speech = speech;
@@ -344,10 +367,42 @@ public final class Townsfolk {
         return Stream.concat(settled.values().stream(), camps.stream()).flatMap(settlement -> settlement.residents.stream());
     }
 
-    /** Someone touched it. False if it is none of them, or has nothing to say. */
+    /** Someone touched it: they say what the story has them say, or one line. False if it is none of them, or has nothing to say. */
     public boolean touched(ServerPlayer player, Entity entity) {
         return residents().filter(resident -> resident.figure == entity).findFirst()
-                .flatMap(resident -> speech.answer(player, resident.voice())).isPresent();
+                .filter(resident -> npcs.discuss(player, resident.partner()) || speech.answer(player, resident.voice()).isPresent()).isPresent();
+    }
+
+    // ---- by the name of their file and their own, like forest_village/herbalist (decision 0085)
+
+    private Optional<Resident> resident(String id) {
+        return residents().filter(resident -> resident.name().equals(id)).findFirst();
+    }
+
+    @Override
+    public boolean knows(String id) {
+        int cut = id.indexOf('/');
+        return cut > 0 && towns.get(RpgIds.id(id.substring(0, cut))).filter(town -> town.people().containsKey(id.substring(cut + 1))).isPresent();
+    }
+
+    @Override
+    public Optional<Npcs.Partner> partner(ServerPlayer player, String id) {
+        return resident(id).filter(resident -> resident.figure != null).map(Resident::partner);
+    }
+
+    @Override
+    public Optional<BlockPos> column(ServerPlayer player, String id) {
+        if (!knows(id)) return Optional.empty();
+        Town town = towns.get(RpgIds.id(id.substring(0, id.indexOf('/')))).orElseThrow();
+        Line.Spot spot = town.people().get(id.substring(id.indexOf('/') + 1)).walk().getFirst();
+        // Before anyone has been near, they are known to be somewhere.
+        return resident(id).map(resident -> BlockPos.containing(resident.at()))
+                .or(() -> places.anchor(player.level().getServer(), town.place()).map(anchor -> anchor.column(spot.x(), spot.z())));
+    }
+
+    @Override
+    public Optional<Mannequin> beside(ServerPlayer player, String person) {
+        return resident(person).map(resident -> resident.figure);
     }
 
     void clear() {

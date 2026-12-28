@@ -5,6 +5,7 @@ import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.event.KillCredits;
+import dev.itzgamesgd.rpgmod.core.interact.Undergrowth;
 import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Keepsakes;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
@@ -37,6 +38,7 @@ public final class RpgMod implements ModInitializer {
         Supplies.install();
         Keepsakes.install();
         KillCredits.install();
+        Undergrowth.install();
         UnlockCommands.install();
         RpgScreens.install();
         RpgHuds.install();

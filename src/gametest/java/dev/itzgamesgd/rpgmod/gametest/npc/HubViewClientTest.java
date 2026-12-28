@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
@@ -42,7 +43,7 @@ public final class HubViewClientTest implements FabricClientGameTest {
                 return new RpgWorld().anchor(s, "plains_town").orElseThrow();
             });
             RpgWorldView.go(context, server, connection, village.column(0, 22), village.yaw(180));
-            stone(context, server);
+            stone(context, server, village.column(0, 3));
             RpgWorldView.shot(context, connection, "hubview-01-village");
             found(server, Set.of());
             RpgWorldView.go(context, server, connection, village.column(0, 10), village.yaw(180));
@@ -50,7 +51,7 @@ public final class HubViewClientTest implements FabricClientGameTest {
             context.takeScreenshot("hubview-02-found");
             found(server, Set.of("forest_village"));
             RpgWorldView.go(context, server, connection, town.column(0, 34), town.yaw(180));
-            stone(context, server);
+            stone(context, server, town.column(0, 20));
             RpgWorldView.shot(context, connection, "hubview-03-kingdom");
             RpgWorldView.go(context, server, connection, town.column(0, 24), town.yaw(180));
             context.waitTicks(80);
@@ -75,6 +76,7 @@ public final class HubViewClientTest implements FabricClientGameTest {
             BlockPos back = town.column(0, 18);
             context.waitFor(c -> Math.hypot(c.player.getX() - back.getX() - 0.5, c.player.getZ() - back.getZ() - 0.5) < 1.5, CHUNK_TIMEOUT);
             RpgWorldView.shot(context, connection, "hubview-06-back");
+            fall(context, server, connection, village);
             RpgWorldView.go(context, server, connection, town.column(3, 22), town.yaw(-90));
             context.waitTicks(50);
             RpgWorldView.shot(context, connection, "hubview-07-banker");
@@ -100,7 +102,8 @@ public final class HubViewClientTest implements FabricClientGameTest {
             context.waitTicks(10);
             context.takeScreenshot("hubview-11-seller-talk");
             ScreenClicks.click(context, "물약은 언제 마시면 좋나요?");
-            context.waitTicks(10);
+            // A click right after the page has turned is none.
+            context.waitTicks(20);
             context.takeScreenshot("hubview-12-seller-answer");
             ScreenClicks.click(context, "물약을 살게요");
             context.waitFor(c -> c.gui.screen() instanceof ShopScreen);
@@ -115,17 +118,35 @@ public final class HubViewClientTest implements FabricClientGameTest {
         }
     }
 
+    /** Decision 0085: whoever falls out there wakes up by the nearest waypoint they have found, not where they began. */
+    private static void fall(ClientGameTestContext context, TestDedicatedServerContext server, TestDedicatedServerConnection connection, PlaceLookup.Anchor village) {
+        PlaceLookup.Anchor woods = server.computeOnServer(s -> new RpgWorld().anchor(s, "forest_hunting").orElseThrow());
+        RpgWorldView.go(context, server, connection, woods.column(-20, 30), 0);
+        server.runOnServer(s -> {
+            RpgWorldView.player(s).setGameMode(GameType.SURVIVAL);
+            RpgWorldView.command(s, "kill @a");
+        });
+        context.waitFor(c -> c.gui.screen() instanceof DeathScreen, 200);
+        context.waitTicks(30);
+        context.runOnClient(c -> c.player.respawn());
+        context.waitFor(c -> c.gui.screen() == null && c.player.isAlive(), 200);
+        BlockPos awake = village.column(0, 1);
+        context.waitFor(c -> Math.hypot(c.player.getX() - awake.getX() - 0.5, c.player.getZ() - awake.getZ() - 0.5) < 1.5, CHUNK_TIMEOUT);
+        RpgWorldView.shot(context, connection, "hubview-06-awake");
+        server.runOnServer(s -> RpgWorldView.player(s).setGameMode(GameType.CREATIVE));
+    }
+
     private static void use(ClientGameTestContext context) {
         context.getInput().pressKey(options -> options.keyUse);
     }
 
-    /** Waits until the crystal is there, and that there is only one. What the townsfolk sit on is a display as well. */
-    private static void stone(ClientGameTestContext context, TestDedicatedServerContext server) {
+    /** Waits until the crystal is there, and that there is only one. Much else in a town is a display as well. */
+    private static void stone(ClientGameTestContext context, TestDedicatedServerContext server, BlockPos column) {
         for (int i = 0; i < CHUNK_TIMEOUT / 20; i++) {
             context.waitTicks(20);
             int parts = server.computeOnServer(s -> {
                 int count = 0;
-                for (Entity entity : RpgWorldView.player(s).level().getAllEntities()) if (entity instanceof Display.BlockDisplay && !entity.isVehicle() && entity.distanceTo(RpgWorldView.player(s)) < 40) count++;
+                for (Entity entity : RpgWorldView.player(s).level().getAllEntities()) if (part(entity, column)) count++;
                 return count;
             });
             if (parts == 5) {
@@ -133,7 +154,7 @@ public final class HubViewClientTest implements FabricClientGameTest {
                 int seen = context.computeOnClient(c -> {
                     int drawn = 0;
                     for (Entity entity : c.level.entitiesForRendering()) {
-                        if (entity instanceof Display.BlockDisplay block && block.blockRenderState() != null && !block.blockRenderState().blockState().isAir()) drawn++;
+                        if (part(entity, column) && ((Display.BlockDisplay) entity).blockRenderState() != null && !((Display.BlockDisplay) entity).blockRenderState().blockState().isAir()) drawn++;
                     }
                     return drawn;
                 });
@@ -143,6 +164,10 @@ public final class HubViewClientTest implements FabricClientGameTest {
             if (parts > 5) throw new AssertionError(parts + " blocks in one waypoint");
         }
         throw new AssertionError("there is no waypoint");
+    }
+
+    private static boolean part(Entity entity, BlockPos column) {
+        return entity instanceof Display.BlockDisplay && !entity.isVehicle() && Math.hypot(entity.getX() - column.getX() - 0.5, entity.getZ() - column.getZ() - 0.5) < 2;
     }
 
     private static void found(TestDedicatedServerContext server, Set<String> expected) {

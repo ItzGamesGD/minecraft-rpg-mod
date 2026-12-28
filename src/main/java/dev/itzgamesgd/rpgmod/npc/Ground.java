@@ -8,21 +8,29 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Where someone of the story can stand and walk (decision 0057). */
 final class Ground {
     /** How much higher or lower than that a spot may be. */
     private static final int SLOPE = 14;
     private static final double LONGEST = 128;
+    /** As tall as a person, and there in a peaceful world too. */
+    static final EntityType<?> PERSON = EntityTypes.WANDERING_TRADER;
 
     private Ground() {
     }
@@ -50,13 +58,27 @@ final class Ground {
         return false;
     }
 
+    /** Whether something is in the way of these eyes, and be it only flowers as high as a person. */
+    static boolean hides(ServerLevel level, Vec3 eyes, Vec3 spot) {
+        return BlockGetter.traverseBlocks(eyes, spot, level, (blocks, at) -> {
+            BlockState state = blocks.getBlockState(at);
+            VoxelShape shape = state.getBlock() instanceof DoublePlantBlock ? Shapes.block() : state.getCollisionShape(blocks, at);
+            return shape.clip(eyes, spot, at) == null ? null : true;
+        }, blocks -> false);
+    }
+
     /** @param whole whether it leads all the way */
     record Way(List<Vec3> steps, boolean whole) {
     }
 
-    /** The way on foot. The game only finds ways for mobs, so one that never joins the world looks for it: as tall as a person, and there in a peaceful world too. */
+    /** The way on foot for a person. */
     static Way way(ServerLevel level, Vec3 from, Vec3 to) {
-        Mob scout = EntityTypes.WANDERING_TRADER.create(level, EntitySpawnReason.EVENT);
+        return way(level, from, to, PERSON);
+    }
+
+    /** The way for one of these, who may need more room. The game only finds ways for mobs, so one that never joins the world looks for it. */
+    static Way way(ServerLevel level, Vec3 from, Vec3 to, EntityType<?> walker) {
+        if (!(walker.create(level, EntitySpawnReason.EVENT) instanceof Mob scout)) return new Way(List.of(), false);
         scout.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(LONGEST);
         scout.snapTo(from.x, from.y, from.z, 0, 0);
         scout.setOnGround(true);

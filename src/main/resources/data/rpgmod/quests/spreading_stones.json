@@ -5,18 +5,10 @@
   "stages": [
     {
       "text": "quest.rpgmod.spreading_stones.ask",
-      "target": {
-        "npc": "guild_clerk"
-      },
-      "event": "rpgmod:talked_to",
+      "target": "plains_town",
+      "event": "rpgmod:scene_told",
       "match": {
-        "npc": "guild_clerk"
-      },
-      "lines": {
-        "done": [
-          "quest.rpgmod.spreading_stones.ask.done.0",
-          "quest.rpgmod.spreading_stones.ask.done.1"
-        ]
+        "scene": "young_man_alarm"
       }
     },
     {
@@ -26,7 +18,79 @@
       "match": {
         "mob": "rpgmod:stonetouched_goblin"
       },
-      "count": 8
+      "count": 8,
+      "scene": "young_man_shines"
+    },
+    {
+      "text": "quest.rpgmod.spreading_stones.stone",
+      "target": {
+        "npc": "young_man"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "young_man"
+      },
+      "lines": {
+        "done": [
+          {
+            "text": "quest.rpgmod.spreading_stones.stone.done.0",
+            "answers": [
+              {
+                "label": "answer.rpgmod.spreading_stones.stone.done.0.hand",
+                "says": "quest.rpgmod.spreading_stones.stone.done.0.hand"
+              },
+              {
+                "label": "answer.rpgmod.spreading_stones.stone.done.0.strange",
+                "says": "quest.rpgmod.spreading_stones.stone.done.0.strange"
+              }
+            ]
+          },
+          "quest.rpgmod.spreading_stones.stone.done.1",
+          {
+            "text": "quest.rpgmod.spreading_stones.stone.done.2",
+            "when": {
+              "type": "rpgmod:unlocked",
+              "unlock": "told_practice"
+            }
+          },
+          {
+            "text": "quest.rpgmod.spreading_stones.stone.done.3",
+            "when": {
+              "type": "rpgmod:unlocked",
+              "unlock": "told_together"
+            }
+          },
+          {
+            "text": "quest.rpgmod.spreading_stones.stone.done.4",
+            "when": {
+              "type": "rpgmod:unlocked",
+              "unlock": "told_weak"
+            }
+          },
+          "quest.rpgmod.spreading_stones.stone.done.5",
+          {
+            "text": "quest.rpgmod.spreading_stones.stone.done.6",
+            "answers": [
+              {
+                "label": "answer.rpgmod.spreading_stones.stone.done.6.yourself",
+                "says": "quest.rpgmod.spreading_stones.stone.done.6.yourself"
+              },
+              {
+                "label": "answer.rpgmod.spreading_stones.stone.done.6.together",
+                "says": "quest.rpgmod.spreading_stones.stone.done.6.together"
+              }
+            ]
+          }
+        ]
+      },
+      "speaks_first": true,
+      "effects": [
+        {
+          "type": "rpgmod:give_keepsake",
+          "keepsake": "violet_stone"
+        }
+      ],
+      "scene": "young_man_shines"
     },
     {
       "text": "quest.rpgmod.spreading_stones.report",
@@ -39,11 +103,23 @@
       },
       "lines": {
         "done": [
-          "quest.rpgmod.spreading_stones.report.done.0",
+          {
+            "text": "quest.rpgmod.spreading_stones.report.done.0",
+            "by": "young_man"
+          },
           "quest.rpgmod.spreading_stones.report.done.1",
-          "quest.rpgmod.spreading_stones.report.done.2"
+          "quest.rpgmod.spreading_stones.report.done.2",
+          "quest.rpgmod.spreading_stones.report.done.3",
+          "quest.rpgmod.spreading_stones.report.done.4"
         ]
-      }
+      },
+      "effects": [
+        {
+          "type": "rpgmod:take_keepsake",
+          "keepsake": "violet_stone"
+        }
+      ],
+      "scene": "young_man_tells"
     }
   ],
   "rewards": [

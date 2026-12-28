@@ -33,8 +33,8 @@ final class Actor {
 
     private final Mannequin figure;
     private final Frame frame;
-    /** Sits on something, and only turns the head. */
-    private final boolean seated;
+    /** Sits on something, and only turns the head until they get up. */
+    private boolean seated;
     private final Walker walker = new Walker();
     private List<Act> acts = List.of();
     private boolean again;
@@ -48,6 +48,7 @@ final class Actor {
     private int heldUntil = Integer.MIN_VALUE;
     private Optional<Vec3> turned = Optional.empty();
     private boolean gone;
+    private boolean vanished;
 
     Actor(Mannequin figure, Frame frame, boolean seated, Act.Pose pose) {
         this.figure = figure;
@@ -79,6 +80,11 @@ final class Actor {
     /** Has said that they are not to be seen any more. */
     boolean gone() {
         return gone;
+    }
+
+    /** And that nobody has to look away first. */
+    boolean vanished() {
+        return vanished;
     }
 
     /** They speak to someone: until then they stand still, turned to a spot if there is one. */
@@ -116,13 +122,21 @@ final class Actor {
     private void begin(Act act, Optional<ServerPlayer> watcher) {
         switch (act) {
             case Act.Go go -> {
+                rise();
                 figure.setPose(Pose.STANDING);
                 walker.go(figure, frame.at(go.to()));
             }
-            case Act.Take take -> take(take.pose());
+            case Act.Take take -> {
+                if (take.pose() == Act.Pose.STANDS) rise();
+                take(take.pose());
+            }
             case Act.Feel feel -> feel(feel.mood(), watcher);
             case Act.Rustle rustle -> rustle(frame.at(rustle.at()), watcher);
-            case Act.Gone ignored -> gone = true;
+            case Act.Gone goes -> {
+                gone = true;
+                vanished = goes.leaves();
+                if (vanished) swirl(watcher);
+            }
             case Act.Hop ignored -> floor = figure.getY();
             default -> { }
         }
@@ -163,6 +177,13 @@ final class Actor {
                 return false;
             }
         }
+    }
+
+    private void rise() {
+        if (!seated) return;
+        seated = false;
+        figure.stopRiding();
+        figure.snapTo(figure.getX(), frame.height(figure.getX(), figure.getZ()), figure.getZ(), facing, 0);
     }
 
     /** Whoever lies has their head where they would look standing. The game draws them turned the other way round. */
@@ -227,6 +248,13 @@ final class Actor {
     private void rustle(Vec3 at, Optional<ServerPlayer> watcher) {
         particles(watcher, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.OAK_LEAVES.defaultBlockState()), at.add(0, 0.8, 0), 30, 0.5, 0.5, 0.05);
         sound(watcher, Holder.direct(SoundEvents.AZALEA_LEAVES_BREAK), at, 1.2F, 0.7F);
+    }
+
+    private void swirl(Optional<ServerPlayer> watcher) {
+        Vec3 at = figure.position().add(0, 1, 0);
+        particles(watcher, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.OAK_LEAVES.defaultBlockState()), at, 70, 0.3, 0.55, 0.12);
+        particles(watcher, ParticleTypes.YELLOW_POPLAR_LEAVES, at.add(0, 0.6, 0), 14, 0.45, 0.5, 0);
+        sound(watcher, Holder.direct(SoundEvents.AZALEA_LEAVES_BREAK), at, 1.4F, 1.3F);
     }
 
     /** From the ground a step before them. */

@@ -50,6 +50,11 @@ public final class KillCredits {
         HURT_BY.remove(mob);
     }
 
+    /** Someone who stands by this player has hurt it: the player has a part in it. */
+    public static void helped(Mob mob, ServerPlayer player) {
+        HURT_BY.computeIfAbsent(mob, m -> new LinkedHashSet<>()).add(player.getUUID());
+    }
+
     /** The source's owner, so an arrow counts for the archer. */
     private static void remember(Mob mob, DamageSource source) {
         if (source.getEntity() instanceof ServerPlayer player) {

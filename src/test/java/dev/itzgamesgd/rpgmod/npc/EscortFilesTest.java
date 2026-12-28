@@ -27,10 +27,10 @@ class EscortFilesTest {
         return found;
     }
 
-    /** All that its driver says. */
+    /** All that is said on the way. */
     static List<String> words(Escort escort) {
-        return Stream.of(escort.greets().stream(), Stream.of(escort.calls(), escort.breaks()), escort.words().stream().map(Escort.Word::says),
-                escort.attacks().stream().flatMap(attack -> Stream.concat(Stream.of(attack.begins(), attack.won()), attack.thief().stream().map(Escort.Thief::says)))).flatMap(s -> s).toList();
+        return Stream.of(escort.spoken().map(Escort.Spoken::text), Stream.of(escort.calls(), escort.breaks()), escort.attacks().stream().flatMap(attack -> attack.thief().stream()).map(Escort.Thief::says))
+                .flatMap(all -> all).toList();
     }
 
     @Test
@@ -68,5 +68,18 @@ class EscortFilesTest {
         for (String broken : List.of(attack.formatted(30) + "," + attack.formatted(20), attack.formatted(10), attack.formatted(50), attack.formatted(20).replace("\"a:b\"", ""))) {
             assertThrows(IllegalArgumentException.class, () -> Escort.parse(JsonParser.parseString(file.formatted(broken))), broken);
         }
+    }
+
+    @Test
+    void whoeverGoesAlongCanSpeak() {
+        String file = """
+                {"trail": "t", "from": 10, "to": 50, "cart": ["c"], "driver": {"name": "n", "skin": "s", "horse": "brown"}, "holds": 5, "greets": ["g", {"says": "g2", "by": "friend"}], "calls": "c", "breaks": "b",
+                 "guards": [{"name": "f", "skin": "%s", "hand": "a:b", "shield": false, "at": [1, 2]}], "words": [{"at": 15, "says": "w", "by": "friend"}],
+                 "attacks": [{"at": 20, "begins": "b", "won": ["w1", {"says": "w2", "by": "friend"}], "parties": [{"from": [9, -4], "mobs": ["a:b"]}]}],
+                 "arrives": {"place": "p", "at": [0, 0], "yaw": 0, "cart": [1, 1], "cart_yaw": 0}}""";
+        Escort escort = Escort.parse(JsonParser.parseString(file.formatted("friend")));
+        assertEquals(List.of("g", "g2", "w", "b", "w1", "w2", "c", "b"), words(escort));
+        assertEquals(List.of("g2", "w", "w2"), escort.spoken().filter(spoken -> spoken.by().equals(java.util.Optional.of("friend"))).map(Escort.Spoken::text).toList());
+        assertThrows(IllegalArgumentException.class, () -> Escort.parse(JsonParser.parseString(file.formatted("stranger"))), "nobody of that name goes along");
     }
 }

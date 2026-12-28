@@ -6,16 +6,23 @@ import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.npc.NpcModule;
 import dev.itzgamesgd.rpgmod.npc.Npcs;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 
 /** Decision 0026: the smith on a real server. */
 public final class NpcGameTests {
@@ -69,6 +76,34 @@ public final class NpcGameTests {
             remove(ctx, at);
             ctx.succeed();
         });
+    }
+
+    /** Decision 0085: grass grows where it likes, and a click that ends there would never reach him. */
+    @GameTest
+    public void whoeverStandsInTheGrassCanBeTalkedWith(GameTestHelper ctx) {
+        ServerPlayer player = player(ctx);
+        BlockPos at = ctx.absolutePos(new BlockPos(1, 2, 1)), between = at.south();
+        ctx.getLevel().setBlockAndUpdate(between.below(), Blocks.GRASS_BLOCK.defaultBlockState());
+        ctx.getLevel().setBlockAndUpdate(between, Blocks.SHORT_GRASS.defaultBlockState());
+        var figure = NpcModule.npcs().spawn(ctx.getLevel(), SMITH, at, 0).orElseThrow();
+        BlockHitResult knees = ctx.getLevel().clip(new ClipContext(player.getEyePosition(), figure.position().add(0, 0.5, 0.3), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+        ctx.assertTrue(knees.getType() == HitResult.Type.BLOCK && knees.getBlockPos().equals(between), "a look at his knees meets the grass, not " + knees.getBlockPos());
+        ctx.assertTrue(click(player, knees), "the click goes on to him");
+        // Not past him, and not through a wall.
+        BlockHitResult sky = new BlockHitResult(player.getEyePosition().add(0, 0.5, -0.5), Direction.SOUTH, between, false);
+        ctx.assertTrue(!click(player, sky), "nobody is up there");
+        ctx.getLevel().setBlockAndUpdate(between, Blocks.STONE.defaultBlockState());
+        ctx.assertTrue(!click(player, new BlockHitResult(knees.getLocation(), Direction.SOUTH, between, false)), "a wall is no plant");
+        ctx.getLevel().setBlockAndUpdate(between.south().below(), Blocks.GRASS_BLOCK.defaultBlockState());
+        ctx.getLevel().setBlockAndUpdate(between.south(), Blocks.SHORT_GRASS.defaultBlockState());
+        ctx.assertTrue(!click(player, new BlockHitResult(knees.getLocation(), Direction.SOUTH, between.south(), false)), "he is behind a wall");
+        figure.discard();
+        ctx.getLevel().getServer().getPlayerList().remove(player);
+        ctx.succeed();
+    }
+
+    private static boolean click(ServerPlayer player, BlockHitResult hit) {
+        return UseBlockCallback.EVENT.invoker().interact(player, player.level(), InteractionHand.MAIN_HAND, hit).consumesAction();
     }
 
     @GameTest

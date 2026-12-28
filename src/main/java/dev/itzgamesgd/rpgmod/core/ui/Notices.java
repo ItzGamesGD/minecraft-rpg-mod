@@ -61,6 +61,11 @@ public final class Notices {
         send(player, new Notice(look, false, title, List.of(lines), Mth.clamp(80 + 3 * letters, 100, 280), Optional.empty()));
     }
 
+    /** What this told is no longer so: it goes, and does not come if it still waits for its turn. */
+    public static void takeBack(ServerPlayer player, Component title) {
+        RpgHuds.show(player, TYPE, Optional.of(new Notice(Notice.Look.LESSON, false, title, List.of(), 0, Optional.empty())));
+    }
+
     private static void send(ServerPlayer player, Notice notice) {
         if (!quiet(player)) RpgHuds.show(player, TYPE, Optional.of(notice));
     }

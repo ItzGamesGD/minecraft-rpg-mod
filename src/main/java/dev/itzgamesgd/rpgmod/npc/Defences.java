@@ -50,7 +50,7 @@ import net.minecraft.world.phys.Vec3;
  * Whoever falls wakes in the middle of the place, and the night begins once more. One with an opening is a scene first
  * (decision 0072): the players are put where they listen in, and the fight begins with the last word.
  */
-public final class Defences {
+public final class Defences implements Scenes.Elsewhere {
     private static final int EVERY_TICKS = 20;
     /** How far from their posts its people go to meet someone. */
     private static final double HOLDS = 14;
@@ -59,6 +59,8 @@ public final class Defences {
     private static final double GO = 120;
     /** This far from the middle a night is over for whoever walks away. */
     private static final double LEAVES = 84;
+    /** This near someone is there to put in a word. */
+    private static final double PRESENT = 24;
     /** Between the last word with somebody and the first of the night. */
     private static final int BREATH = 50;
     /** Whoever has just got up again gets this long. */
@@ -464,6 +466,33 @@ public final class Defences {
 
     private static Speech.Voice voice(Held place, String name, Fighter fighter) {
         return new Speech.Voice(place.id + "/" + name, fighter.figure(), Component.translatable(place.plan.people().get(name).name()), place.plan.people().get(name).says(), line -> { });
+    }
+
+    /** Who of the people has that look and is this near. */
+    private Optional<Map.Entry<Held, String>> one(ServerPlayer player, String person, double near) {
+        return held.values().stream().flatMap(place -> place.people.entrySet().stream()
+                .filter(one -> place.plan.people().get(one.getKey()).skin().equals(person) && !one.getValue().figure().isRemoved()
+                        && one.getValue().figure().level() == player.level() && one.getValue().figure().distanceTo(player) < near)
+                .map(one -> Map.entry(place, one.getKey()))).findFirst();
+    }
+
+    private boolean needed(MinecraftServer server, Held place) {
+        return server.getPlayerList().getPlayers().stream().anyMatch(player -> story.get().flatMap(s -> s.watch(player)).filter(watch -> watch.defence().equals(place.id)).isPresent());
+    }
+
+    /** Whoever has stood by the place goes on with the story once nobody needs them there. */
+    @Override
+    public Optional<Vec3> called(ServerPlayer player, String person, double near) {
+        return one(player, person, near).filter(found -> found.getKey().night == null && !needed(player.level().getServer(), found.getKey())).map(found -> {
+            Mannequin figure = found.getKey().people.remove(found.getValue()).figure();
+            figure.discard();
+            return figure.position();
+        });
+    }
+
+    @Override
+    public Optional<Mannequin> seen(ServerPlayer player, String person) {
+        return one(player, person, PRESENT).map(found -> found.getKey().people.get(found.getValue()).figure());
     }
 
     /** Someone touched it. False if it is none of them, or has nothing to say. */

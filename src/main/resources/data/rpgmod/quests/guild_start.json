@@ -69,7 +69,8 @@
       },
       "lines": {
         "ask": "quest.rpgmod.guild_start.take.ask"
-      }
+      },
+      "scene": "young_man_joins"
     },
     {
       "text": "quest.rpgmod.guild_start.waypoint",
@@ -78,7 +79,8 @@
       "when": {
         "type": "rpgmod:waypoint_found",
         "waypoint": "goblin_ground"
-      }
+      },
+      "scene": "young_man_joins"
     },
     {
       "text": "quest.rpgmod.guild_start.request",
@@ -92,7 +94,8 @@
       },
       "lines": {
         "ask": "quest.rpgmod.guild_start.request.ask"
-      }
+      },
+      "scene": "young_man_joins"
     },
     {
       "text": "quest.rpgmod.guild_start.stronger",

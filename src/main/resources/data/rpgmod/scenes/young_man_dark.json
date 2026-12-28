@@ -1,0 +1,13 @@
+{
+  "person": "young_man",
+  "move": {
+    "type": "along",
+    "hand": "minecraft:iron_sword",
+    "shield": true
+  },
+  "there": [
+    "say.rpgmod.young_man.dark.0",
+    "say.rpgmod.young_man.dark.1",
+    "say.rpgmod.young_man.dark.2"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "place": "forest_clearing",
+  "when": {"type": "rpgmod:story", "from": "bandit_chief.back", "until": "bandit_chief.report"},
+  "things": [
+    {"prop": "cart", "at": [-9.4, 0.4], "yaw": 90},
+    {"prop": "cart_load", "at": [-9.4, 0.4], "yaw": 90},
+    {"horse": "brown", "at": [-12.7, 0.4], "yaw": 90}
+  ],
+  "people": {
+    "patrolman": {
+      "name": "npc.rpgmod.patrolman", "at": [-7, -1.8], "yaw": -70, "skin": "city_guard", "hand": "minecraft:iron_spear", "shield": true,
+      "does": [{"look": "player"}, {"wait": 80}, {"look": [-9.4, 0.4]}, {"wait": 60}],
+      "meets": {"within": 20, "does": [{"look": "player"}, {"hop": 1}, {"swing": 3, "every": 9}, {"wait": 40}]},
+      "says": ["say.rpgmod.clearing_patrol.patrolman.0"]
+    },
+    "second": {
+      "name": "npc.rpgmod.patrolman", "at": [-4.6, 3], "yaw": 70, "skin": "city_guard", "hand": "minecraft:iron_spear", "shield": true,
+      "does": [{"look": [-7.4, 4]}, {"wait": 140}, {"look": "player"}, {"wait": 40}],
+      "says": ["say.rpgmod.clearing_patrol.second.0"]
+    },
+    "bandit": {
+      "who": "sight.rpgmod.who.bandit", "at": [-7.8, 3.6], "yaw": -100, "sits": true, "skin": "bandit_bound",
+      "does": [{"look": [-4.6, 3]}, {"feels": "angry"}, {"wait": 160}],
+      "says": ["say.rpgmod.clearing_patrol.bandit.0"]
+    },
+    "other": {
+      "who": "sight.rpgmod.who.bandit", "at": [-7.2, 5], "yaw": -120, "sits": true, "skin": "bandit_bound",
+      "does": [{"wait": 100}, {"feels": "sad"}, {"wait": 90}],
+      "says": ["say.rpgmod.clearing_patrol.other.0"]
+    }
+  }
+}

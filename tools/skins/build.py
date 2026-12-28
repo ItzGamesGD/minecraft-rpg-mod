@@ -617,6 +617,86 @@ def peddler(robbed=False):
     return s
 
 
+def child(seed, costume, **looks):
+    """One of the children who play at beating the demon king (decision 0085). They dress up with whatever there is at home."""
+    s = citizen(seed, legs="brown", sleeves=5, **looks)
+    if costume == "elf":
+        # A cloak, a wreath of leaves and ears of paper.
+        s.fill("jacket", "green", (0, 10), ("back", "right", "left"), 2.6)
+        s.rows("jacket", "front", 0, ["gg    gg", "g GGGG g", "g      g"], {"g": ("green", 2.8), "G": ("green", 3.6)})
+        for side in SIDES:
+            s.rows("hat", side, 0, ["g gg g g", "GgGGgGgG", " G  G  G"], {"g": ("green", 4), "G": ("green", 3)})
+        for side in ("right", "left"):
+            s.rows("hat", side, 2, ["  w     ", "  ww    ", "  www   ", "   ww   "] if side == "right" else ["     w  ", "    ww  ", "   www  ", "   ww   "], {"w": ("pale", 4)})
+    elif costume == "dwarf":
+        # A cooking pot for a helmet and a beard of wool.
+        s.fill("hat", "steel", None, ("top",), 3.0)
+        for side in SIDES:
+            s.fill("hat", "steel", (0, 1), (side,), 2.6)
+            s.ring("hat", 2, "steel", 3.8, (side,))
+        beard = {"w": ("white", 3.2), "W": ("white", 4), "g": ("gray", 3)}
+        s.rows("hat", "front", 5, ["w wwww w", "wwWggWww", "wWwwwwWw"], beard)
+        s.rows("jacket", "front", 0, [" wWwwWw ", " wwWWww ", "  wWWw  ", "  gwwg  ", "   wg   "], beard)
+        s.ring("jacket", 8, "leather", 2.6)
+        s.rows("jacket", "front", 8, ["   GG   "], {"G": ("gold", 3.6)})
+    elif costume == "demon":
+        # Mother's dark shawl, horns of paper and a frown drawn with coal.
+        for side in ("back", "right", "left"):
+            s.fill("jacket", "violet", (0, 11), (side,), 1.8)
+        s.rows("jacket", "front", 0, ["vvvvvvvv", "v      v", "v      v"], {"v": ("violet", 2.4)})
+        for leg in s.limbs("pants"):
+            s.fill(leg, "violet", (0, 4), ("back",), 1.5)
+        for side in SIDES:
+            s.ring("hat", 1, "violet", 2.6, (side,))
+        s.rows("hat", "front", 0, ["wW    Ww", "vWv  vWv", " w    w "], {"w": ("white", 2.6), "W": ("white", 4), "v": ("violet", 2.6)})
+        s.rows("head", "front", 3, [" k    k ", "  k  k  "], {"k": ("black", 1)})
+    else:
+        # Everybody's hero: a red cape and a band around the head.
+        s.fill("jacket", "crimson", (0, 11), ("back",), 2.8)
+        s.rows("jacket", "front", 0, ["cc    cc", " c    c "], {"c": ("crimson", 3)})
+        for leg in s.limbs("pants"):
+            s.fill(leg, "crimson", (0, 3), ("back",), 2.4)
+        for side in SIDES:
+            s.ring("hat", 2, "gold", 3.2, (side,))
+        s.rows("hat", "front", 2, ["   GG   "], {"G": ("blue", 4)})
+        s.rows("jacket", "front", 3, ["  ssss  ", "  sSSs  ", "  ssss  ", "   ss   "], {"s": ("steel", 2.6), "S": ("gold", 3.4)})
+    return s
+
+
+RED, BUN, SMALL = (dict(top="olive", hair="red_hair", eye="green"), dict(top="blue", hair="black", eye="brown", style="bun", dress=True), dict(top="gray", hair="brown", eye="brown", skin="tan"))
+
+
+def elf_watcher():
+    """Whoever looks out from between the trees and is gone (decision 0085)."""
+    s = citizen(97, "green", "dark_leather", skin="pale", hair="gold", eye="green", style="long", hat="hood", belt="leather", sleeves=10)
+    # The face lies in the shade of the hood, with fair hair on both sides of it.
+    s.rows("head", "front", 0, ["ssssssss", "ssssssss", "hsssssh "], {"s": ("pale", 0.4), "h": ("gold", 2)})
+    s.rows("hat", "front", 0, ["gggggggg", "gGGGGGGg", "g      g", "gh    hg", "gh    hg", "gh    hg", "gh    hg", "ggh  hgg"], {"g": ("green", 1.6), "G": ("green", 2.4), "h": ("gold", 3)})
+    for side in ("right", "left", "back"):
+        s.fill("jacket", "green", (0, 11), (side,), 1.8)
+    s.rows("jacket", "front", 0, ["gghGGhgg", "gGhssGgg", "gg h  gg", "gg    gg", "gg    gg", "gg    gg", "gg    gg", "gg    gg", "gg    gg", "gg    gg", "gg    gg", "gg    gg"],
+           {"g": ("green", 1.8), "G": ("green", 2.8), "h": ("gold", 2.6), "s": ("steel", 4)})
+    for leg, x in zip(s.limbs("pants"), ((0, 1), (2, 3))):
+        s.fill(leg, "green", (0, 10), ("back", "right", "left"), 1.6)
+        s.fill(leg, "green", (0, 10), ("front",), 1.6, columns=x)
+        s.ring(leg, 10, "olive", 2.6)
+    # Leaves sewn onto it.
+    for side, x, y in (("back", 2, 3), ("back", 5, 5), ("back", 3, 8), ("right", 1, 4), ("left", 2, 7), ("back", 6, 9)):
+        s.dot("jacket", side, x, y, "green", 4)
+        s.dot("jacket", side, x, y + 1, "olive", 3)
+    return s
+
+
+def bandit_bound():
+    """One of those the patrol has caught (decision 0085)."""
+    s = bandit()
+    for y in (4, 6):
+        s.ring("jacket", y, "linen", 3.4 if y == 4 else 2.8)
+        for arm in s.limbs("sleeve"):
+            s.ring(arm, y, "linen", 3.4 if y == 4 else 2.8)
+    return s
+
+
 PEOPLE = {"royal_smith": smith, "royal_banker": royal_banker, "guild_clerk": guild_clerk, "city_guard": city_guard,
           "village_chief": village_chief, "village_farmer": village_farmer, "knight": knight, "priest": priest}
 # The chief's son (decision 0057), who was out for wood.
@@ -629,6 +709,11 @@ PEOPLE["potion_seller"] = lambda: citizen(77, "green", "linen", hair="black", st
 # Whom the story sends into the world (decision 0081).
 PEOPLE |= {"hunter": hunter, "hunter_hurt": lambda: hunter(True), "patrolman_hurt": patrolman_hurt, "courier": courier, "peddler": peddler, "peddler_robbed": lambda: peddler(True)}
 PEOPLE["surveyor"] = lambda: citizen(92, "linen", "dark_leather", skin="pale", hair="black", eye="olive", vest="green", hat="green", belt="gold", sleeves=8)
+# Whom one gets to know by a favor (decision 0085): three children, each as whatever they are playing, and who is looking for them.
+PEOPLE |= {"child_elf": lambda: child(100, "elf", **RED), "child_dwarf": lambda: child(101, "dwarf", **BUN), "child_demon": lambda: child(102, "demon", **SMALL),
+           "child_elf_small": lambda: child(102, "elf", **SMALL), "child_demon_red": lambda: child(100, "demon", **RED), "child_human": lambda: child(100, "human", **RED),
+           "mother": lambda: citizen(95, "slate", "linen", hair="brown", style="bun", eye="brown", vest="crimson", apron="linen", dress=True, sleeves=6),
+           "elf_watcher": elf_watcher, "bandit_bound": bandit_bound}
 # Those without a name (decision 0061).
 PEOPLE |= {f"townsfolk_{name}": lambda look=look: citizen(**look) for name, look in {
     "baker": dict(seed=40, top="linen", legs="brown", hair="red_hair", apron="white", hat="white", sleeves=5),

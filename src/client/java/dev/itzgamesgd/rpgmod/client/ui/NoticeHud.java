@@ -8,6 +8,7 @@ import java.util.Deque;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.ToIntFunction;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -42,6 +43,8 @@ public final class NoticeHud implements HudElement {
     private final Deque<Notice> large = new ArrayDeque<>();
     private final Deque<Notice> small = new ArrayDeque<>();
     private final List<Shown> cards = new ArrayList<>();
+    /** The upper edge of what is drawn below the cards: the words of whoever speaks. */
+    private ToIntFunction<GuiGraphicsExtractor> below = GuiGraphicsExtractor::guiHeight;
     private Shown banner;
     /** Milliseconds during which news could be seen: it stands still behind a window. */
     private long clock;
@@ -62,6 +65,11 @@ public final class NoticeHud implements HudElement {
     private NoticeHud() {
     }
 
+    /** Called once when the client starts, by whoever draws below the cards: they end above that. */
+    public void endAbove(ToIntFunction<GuiGraphicsExtractor> top) {
+        below = top;
+    }
+
     /** One more, or with nothing, as when the player leaves, none at all any more. */
     public void show(Optional<Notice> notice) {
         if (notice.isEmpty()) {
@@ -72,7 +80,8 @@ public final class NoticeHud implements HudElement {
             return;
         }
         Notice news = notice.get();
-        if (!news.large()) small.add(news);
+        if (news.ticks() <= 0) takeBack(news.title().getString());
+        else if (!news.large()) small.add(news);
         else if (news.look() != Notice.Look.DANGER) large.add(news);
         else {
             // What is dangerous is so now. What it covers comes again, unless it could be read already.
@@ -80,6 +89,18 @@ public final class NoticeHud implements HudElement {
             large.addFirst(news);
             banner = null;
         }
+    }
+
+    /** No longer so: it goes at once, or does not come at all. */
+    private void takeBack(String title) {
+        large.removeIf(waits -> waits.title().getString().equals(title));
+        small.removeIf(waits -> waits.title().getString().equals(title));
+        if (banner != null) banner = goes(banner, title);
+        cards.replaceAll(card -> goes(card, title));
+    }
+
+    private Shown goes(Shown shown, String title) {
+        return shown.left(clock) > GOING && shown.notice.title().getString().equals(title) ? new Shown(shown.notice, clock + GOING - shown.notice.ticks() * 50L) : shown;
     }
 
     /** Everything on the screen or still to come, the large one first, for tests. */
@@ -122,14 +143,23 @@ public final class NoticeHud implements HudElement {
         if (banner != null) banner(graphics, minecraft.font, banner.notice, banner.there(now));
 
         for (Iterator<Shown> all = cards.iterator(); all.hasNext(); ) if (all.next().left(now) <= 0) all.remove();
-        int end = CARDS_TOP;
-        for (Shown card : cards) end += height(minecraft.font, width(graphics), card.notice) + 4;
+        int most = Math.min(graphics.guiHeight() - CARDS_BOTTOM, below.applyAsInt(graphics)) - CARDS_TOP;
+        int high = 0;
+        for (Shown card : cards) high += height(minecraft.font, width(graphics), card.notice) + 4;
+        // Someone has begun to speak below them. What makes room comes again, unless it could be read already.
+        while (cards.size() > 1 && high > most) {
+            Shown last = cards.removeLast();
+            high -= height(minecraft.font, width(graphics), last.notice) + 4;
+            if (last.left(now) > last.notice.ticks() * 25L) small.addFirst(last.notice.again());
+        }
         while (cards.size() < CARDS && !small.isEmpty()) {
-            end += height(minecraft.font, width(graphics), small.peek()) + 4;
-            if (!cards.isEmpty() && end > graphics.guiHeight() - CARDS_BOTTOM) break;
+            int more = height(minecraft.font, width(graphics), small.peek()) + 4;
+            if (!cards.isEmpty() && high + more > most) break;
+            high += more;
             cards.add(comes(small.poll(), now));
         }
-        int y = CARDS_TOP;
+        // On a small screen even one may be too high for the room left. It begins further up then, where only a banner would be in its way.
+        int y = CARDS_TOP - (banner == null ? Math.max(0, high - most) : 0);
         for (Shown card : cards) y += card(graphics, minecraft.font, card.notice, y, card.there(now)) + 4;
     }
 

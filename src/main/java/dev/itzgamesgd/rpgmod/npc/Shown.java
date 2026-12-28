@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.animal.equine.Variant;
 import net.minecraft.world.entity.decoration.Mannequin;
@@ -114,17 +115,57 @@ final class Shown {
         }
     }
 
+    /** What the hand meets. */
+    static final class Touch extends Interaction {
+        private final Optional<UUID> only;
+
+        Touch(ServerLevel level, Optional<UUID> only, float width, float height) {
+            super(EntityTypes.INTERACTION, level);
+            this.only = only;
+            setWidth(width);
+            setHeight(height);
+            setResponse(true);
+        }
+
+        @Override
+        public boolean broadcastToPlayer(ServerPlayer player) {
+            return to(only, player) && super.broadcastToPlayer(player);
+        }
+
+        @Override
+        public boolean shouldBeSaved() {
+            return false;
+        }
+    }
+
     /** Words written on something. */
     static final class Words extends Display.TextDisplay {
         private final Optional<UUID> only;
+        private final float size;
 
         Words(ServerLevel level, Optional<UUID> only, Component text, float size) {
             super(EntityTypes.TEXT_DISPLAY, level);
             this.only = only;
+            this.size = size;
             setText(text);
             setBackgroundColor(0);
             setLineWidth(1000);
             setTransformation(new Transformation(null, null, new Vector3f(size), null));
+        }
+
+        /** Something over somebody or something: it faces whoever looks. */
+        static Words over(ServerLevel level, Optional<UUID> only, Component text, float size) {
+            Words words = new Words(level, only, text, size);
+            words.setBackgroundColor(INITIAL_BACKGROUND);
+            words.setBillboardConstraints(BillboardConstraints.CENTER);
+            return words;
+        }
+
+        /** Glides to so far over its spot within these ticks. */
+        void rise(float height, int ticks) {
+            setTransformationInterpolationDelay(0);
+            setTransformationInterpolationDuration(ticks);
+            setTransformation(new Transformation(new Vector3f(0, height, 0), null, new Vector3f(size), null));
         }
 
         @Override

@@ -1,0 +1,68 @@
+{
+  "person": "young_man",
+  "move": {
+    "type": "along",
+    "hand": "minecraft:iron_sword",
+    "shield": true,
+    "stays": [
+      {
+        "place": "plains_town",
+        "blocks": 100
+      }
+    ]
+  },
+  "there": [
+    "say.rpgmod.young_man.again.0",
+    "say.rpgmod.young_man.again.1"
+  ],
+  "talks": [
+    {
+      "when": {
+        "type": "rpgmod:near",
+        "place": "forest_hunting",
+        "blocks": 60
+      },
+      "after": 12,
+      "toward": {
+        "place": "forest_hunting",
+        "at": [
+          2,
+          46
+        ]
+      },
+      "says": [
+        "say.rpgmod.young_man.again.leaves"
+      ]
+    },
+    {
+      "after": 40,
+      "says": [
+        {
+          "text": "say.rpgmod.young_man.again.home",
+          "answers": [
+            {
+              "label": "answer.rpgmod.young_man.again.home.not_yet",
+              "says": "say.rpgmod.young_man.again.home.not_yet"
+            },
+            {
+              "label": "answer.rpgmod.young_man.again.home.here",
+              "says": "say.rpgmod.young_man.again.home.here"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "after": 50,
+      "says": [
+        "say.rpgmod.young_man.again.elf"
+      ]
+    },
+    {
+      "after": 70,
+      "says": [
+        "say.rpgmod.young_man.again.three"
+      ]
+    }
+  ]
+}

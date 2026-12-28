@@ -1,0 +1,7 @@
+{
+  "place": "forest_stones",
+  "when": {"type": "rpgmod:any_of", "conditions": [{"type": "rpgmod:request_at", "request": "old_promise", "stage": "stele"}, {"type": "rpgmod:request_at", "request": "old_promise", "stage": "chisel"}]},
+  "things": [
+    {"prop": "old_chisel", "at": [-10.6, 6.8], "yaw": 150, "find": {"text": "find.rpgmod.old_chisel", "when": {"type": "rpgmod:request_at", "request": "old_promise", "stage": "chisel"}}}
+  ]
+}

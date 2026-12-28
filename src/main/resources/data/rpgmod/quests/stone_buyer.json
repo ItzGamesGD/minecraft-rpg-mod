@@ -17,13 +17,18 @@
           "quest.rpgmod.stone_buyer.merchant.done.0",
           "quest.rpgmod.stone_buyer.merchant.done.1",
           "quest.rpgmod.stone_buyer.merchant.done.2",
-          "quest.rpgmod.stone_buyer.merchant.done.3"
+          "quest.rpgmod.stone_buyer.merchant.done.3",
+          "quest.rpgmod.stone_buyer.merchant.done.4"
         ]
       },
       "effects": [
         {
           "type": "rpgmod:take_keepsake",
           "keepsake": "bandit_ledger"
+        },
+        {
+          "type": "rpgmod:give_money",
+          "amount": 1200
         }
       ]
     },
@@ -79,29 +84,30 @@
           "type": "rpgmod:travel",
           "place": "plains_town",
           "at": [
-            -12,
-            24
+            5,
+            64
           ],
-          "yaw": 90
+          "yaw": -72
         }
       ]
     },
     {
-      "text": "quest.rpgmod.stone_buyer.report",
+      "text": "quest.rpgmod.stone_buyer.pay",
       "target": {
-        "npc": "guild_clerk"
+        "npc": "merchant"
       },
       "event": "rpgmod:talked_to",
       "match": {
-        "npc": "guild_clerk"
+        "npc": "merchant"
       },
       "lines": {
         "done": [
-          "quest.rpgmod.stone_buyer.report.done.0",
-          "quest.rpgmod.stone_buyer.report.done.1",
-          "quest.rpgmod.stone_buyer.report.done.2"
+          "quest.rpgmod.stone_buyer.pay.done.0",
+          "quest.rpgmod.stone_buyer.pay.done.1",
+          "quest.rpgmod.stone_buyer.pay.done.2"
         ]
       },
+      "speaks_first": true,
       "effects": [
         {
           "type": "rpgmod:give_money",
@@ -132,8 +138,7 @@
         "done": [
           "quest.rpgmod.stone_buyer.smith.done.0",
           "quest.rpgmod.stone_buyer.smith.done.1",
-          "quest.rpgmod.stone_buyer.smith.done.2",
-          "quest.rpgmod.stone_buyer.smith.done.3"
+          "quest.rpgmod.stone_buyer.smith.done.2"
         ]
       }
     }

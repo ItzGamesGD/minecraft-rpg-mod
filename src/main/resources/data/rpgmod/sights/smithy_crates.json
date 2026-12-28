@@ -1,0 +1,6 @@
+{
+  "place": "plains_town", "ground": [0, 34],
+  "things": [
+    {"prop": "crates", "at": [-47, -16.2], "yaw": 0}
+  ]
+}

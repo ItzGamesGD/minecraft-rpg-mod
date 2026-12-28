@@ -5,7 +5,8 @@
     {"prop": "tent", "at": [7.4, 34.4], "yaw": 20},
     {"prop": "camp_fire_out", "at": [10.6, 35.6], "yaw": 0},
     {"prop": "crates", "at": [15, 34.4], "yaw": 190},
-    {"prop": "crystals_small", "at": [9.4, 36.6], "yaw": 40},
-    {"prop": "crystals", "at": [13.2, 36], "yaw": 110}
+    {"prop": "crystals_small", "at": [9.4, 36.6], "yaw": 40, "when": {"type": "rpgmod:story", "until": "undercroft_again.outside"}},
+    {"prop": "crystals", "at": [13.2, 36], "yaw": 110, "when": {"type": "rpgmod:story", "until": "undercroft_again.outside"}},
+    {"prop": "crystals_dead", "at": [13.2, 36], "yaw": 110, "when": {"type": "rpgmod:story", "from": "undercroft_again.outside"}}
   ]
 }

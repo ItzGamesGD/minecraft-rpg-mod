@@ -1,0 +1,15 @@
+{
+  "person": "young_man",
+  "move": {
+    "type": "along"
+  },
+  "talks": [
+    {
+      "after": 1,
+      "says": [
+        "say.rpgmod.young_man.goes"
+      ],
+      "leaves": true
+    }
+  ]
+}

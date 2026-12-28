@@ -1,0 +1,7 @@
+{
+  "place": "forest_hideout",
+  "when": {"type": "rpgmod:story", "from": "merchant_road.go", "until": "undercroft_again.report"},
+  "things": [
+    {"prop": "stone_splinters", "at": [1, -23.4], "yaw": 20}
+  ]
+}

@@ -12,6 +12,7 @@ import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
+import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
@@ -21,11 +22,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -79,7 +83,8 @@ public final class RoadViewClientTest implements FabricClientGameTest {
             picture("arrives");
 
             // Off into the woods before it is over: he comes again, wherever that is.
-            BlockPos woods = server.computeOnServer(s -> new RpgWorld().column(s, ROAD, 170, 110).orElseThrow());
+            BlockPos woods = server.computeOnServer(s -> IntStream.range(0, 20).mapToObj(i -> new RpgWorld().column(s, ROAD, 170 + 2 * i, 110).orElseThrow())
+                    .filter(at -> onTheGround(s, at)).findFirst().orElseThrow());
             RpgWorldView.go(server, connection, woods, 0, 90, 4);
             context.waitTicks(20);
             until("he comes again in the woods", 400, () -> man() != null && away() < 60);
@@ -99,24 +104,36 @@ public final class RoadViewClientTest implements FabricClientGameTest {
             expect(2);
             leader(connection);
 
-            // Back to where he leads from, which is farther on if the leader has come after the player.
-            int leads = man() == null ? 170 : Math.max(170, manAlong());
-            BlockPos back = server.computeOnServer(s -> new RpgWorld().column(s, ROAD, leads, 0).orElseThrow());
-            RpgWorldView.go(server, connection, back, 0, 0, 4);
-            until("he is there to lead", 300, () -> man() != null && away() < 45);
+            // Whoever goes on while he still speaks of the crack is not left alone, and hears the rest.
+            RpgWorldView.go(server, connection, road(manAlong() + 38), 0, 0, 4);
+            say("the player is " + away() + " blocks ahead of him");
+            until("he comes after the player", 300, () -> away() < 14);
+            until("he says what to do about it", 300, () -> said().equals("say.rpgmod.young_man.crack.1"));
             say("he leads from " + away() + " blocks away");
             // Someone who stands still is waited for and called.
             until("he waits", 900, () -> said().startsWith("say.rpgmod.young_man.waits"));
             say("he waits " + away() + " blocks away and says " + said());
             face();
             picture("waits");
-            walk("he sees the goblins", 0, 900, () -> said().equals("say.rpgmod.young_man.danger"));
-            say("he stops at " + manAlong() + " of the road, with " + goblins() + " goblins near");
-            if (manAlong() > 262) throw new AssertionError("he runs into the goblins");
+            // There are goblins by the road, and they may come before he has asked anything: he does not while they are near.
+            BooleanSupplier asks = () -> said().equals("say.rpgmod.young_man.from");
+            BooleanSupplier warns = () -> said().equals("say.rpgmod.young_man.danger");
+            walk("he asks something or sees the goblins", 0, 900, () -> asks.getAsBoolean() || warns.getAsBoolean());
+            boolean warned = warns.getAsBoolean();
+            if (warned) {
+                goblinsOfTheRoad();
+                walk("he asks something after the fight", 0, 400, asks);
+            }
+            // Whoever stops for what he asks on the way answers him.
             face();
-            picture("danger");
-            walk("the goblins of the road", 0, 400, () -> nearest() < 4);
-            kill(3);
+            picture("asks");
+            StoryPlay play = new StoryPlay(context, server, this::picture);
+            play.talkToHim("answers");
+            play.close();
+            if (!warned) {
+                walk("he sees the goblins", 0, 900, warns);
+                goblinsOfTheRoad();
+            }
             astray = 0;
             walk("the village", 0, 1200, () -> stage() == 4);
             say("the village, he is " + away() + " blocks away, and was up to " + astray + " from the middle of the road");
@@ -133,7 +150,9 @@ public final class RoadViewClientTest implements FabricClientGameTest {
             picture("gift");
             // After him: nobody is home for someone who stays that far away.
             RpgWorldView.go(server, connection, village.column(0, 36), 0, village.yaw(180), 4);
-            until("he gets home", 900, () -> server.computeOnServer(s -> NpcModule.scenes().arrived(player(s))));
+            BlockPos home = village.column(0, -10);
+            until("he gets home", 900, () -> server.computeOnServer(s -> NpcModule.scenes().arrived(player(s)))
+                    && man() instanceof Vec3 at && Math.hypot(at.x - home.getX(), at.z - home.getZ()) < 4);
             say("home, " + server.computeOnServer(s -> NpcModule.scenes().figure(player(s)).orElseThrow().position()));
             RpgWorldView.go(server, connection, village.column(1, -5), 0, village.yaw(180), 4);
             context.waitTicks(100);
@@ -143,10 +162,19 @@ public final class RoadViewClientTest implements FabricClientGameTest {
         }
     }
 
+    /** He stops before them, and the player fells them. */
+    private void goblinsOfTheRoad() {
+        say("he stops at " + manAlong() + " of the road, with " + goblins() + " goblins near");
+        if (manAlong() > 262) throw new AssertionError("he runs into the goblins");
+        face();
+        picture("danger");
+        walk("the goblins of the road", 0, 400, () -> nearest() < 4);
+        kill(3);
+    }
+
     /** Decision 0058: the leader comes last. Someone who falls to it finds it again, and its end cracks the sword. */
     private void leader(TestDedicatedServerConnection connection) {
-        BlockPos road = server.computeOnServer(s -> new RpgWorld().column(s, ROAD, 110, 0).orElseThrow());
-        RpgWorldView.go(server, connection, road, 0, 0, 4);
+        RpgWorldView.go(server, connection, road(110), 0, 0, 4);
         until("the leader comes", 400, () -> boss() != null);
         say("the leader is there, " + bossAway() + " blocks away");
         until("the leader is near", 300, () -> bossAway() < 7);
@@ -162,7 +190,8 @@ public final class RoadViewClientTest implements FabricClientGameTest {
         context.waitFor(c -> c.player != null && c.player.isAlive() && c.gui.screen() == null);
         context.waitTicks(20);
         say("back on their feet at " + along() + " of the road, the leader " + bossAway() + " blocks away");
-        walk("the leader again", 0, 1400, () -> boss() != null && bossAway() < 8);
+        // Someone who does not stop for what the young man says runs into it all the same.
+        walk("the leader again", 0, 1400, () -> boss() != null && (bossAway() < 8 || strikes()));
         say("the leader again at " + along() + " of the road");
         String goal = server.computeOnServer(s -> QuestModule.quests().objective(player(s)).orElseThrow().getString());
         say("the goal is " + goal);
@@ -171,9 +200,7 @@ public final class RoadViewClientTest implements FabricClientGameTest {
         picture("leader-again");
         // Whoever runs off is followed.
         until("the fight is on", 200, () -> server.computeOnServer(s -> boss(s).orElseThrow().fighting()));
-        int farther = along() + 50;
-        BlockPos off = server.computeOnServer(s -> new RpgWorld().column(s, ROAD, farther, 0).orElseThrow());
-        RpgWorldView.go(server, connection, off, 0, 0, 4);
+        RpgWorldView.go(server, connection, road(along() + 50), 0, 0, 4);
         until("the leader follows", 1200, () -> bossAway() < 7);
         say("the leader has followed to " + along() + " of the road");
         expect(2);
@@ -197,6 +224,11 @@ public final class RoadViewClientTest implements FabricClientGameTest {
 
     private int bossAway() {
         return server.computeOnServer(s -> boss(s).map(boss -> Math.round(boss.distanceTo(player(s)))).orElse(999));
+    }
+
+    /** Whether it has begun to attack, which it does from some way off. */
+    private boolean strikes() {
+        return server.computeOnServer(s -> boss(s).filter(boss -> !boss.attackName().isEmpty()).isPresent());
     }
 
     private void faceBoss() {
@@ -274,6 +306,19 @@ public final class RoadViewClientTest implements FabricClientGameTest {
         context.waitTicks(2);
     }
 
+    /** Whether one stands on the ground there, and not up in a tree, to which there is no way: they grow at other spots every time. */
+    private static boolean onTheGround(MinecraftServer s, BlockPos column) {
+        s.overworld().getChunk(column.getX() >> 4, column.getZ() >> 4);
+        BlockState top = s.overworld().getBlockState(s.overworld().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, column).below());
+        return top.getFluidState().isEmpty() && !top.is(BlockTags.LOGS) && !top.is(BlockTags.LEAVES);
+    }
+
+    /** The first spot of the road from there on where one stands on the ground. */
+    private BlockPos road(int from) {
+        return server.computeOnServer(s -> IntStream.range(0, 20).mapToObj(i -> new RpgWorld().column(s, ROAD, from + i, 0).orElseThrow())
+                .filter(at -> onTheGround(s, at)).findFirst().orElseThrow());
+    }
+
     private void picture(String what) {
         context.runOnClient(c -> c.gui.toastManager().clear());
         context.takeScreenshot("roadview-%02d-%s".formatted(shot++, what));
@@ -286,7 +331,8 @@ public final class RoadViewClientTest implements FabricClientGameTest {
             ticks += 5;
             hear();
         }
-        throw new AssertionError(what + ": not within " + most / 20 + " seconds, he is " + away() + " away and at " + manAlong() + ", the player at " + along() + ", stage " + stage() + ", loaded around them " + loaded() + " of 49 chunks");
+        throw new AssertionError(what + ": not within " + most / 20 + " seconds, he is " + away() + " away and at " + manAlong() + ", the player at " + along() + ", the leader " + bossAway() + " away, stage " + stage() + ", loaded around them " + loaded() + " of 49 chunks, on "
+                + server.computeOnServer(s -> player(s).blockPosition().toShortString() + " " + s.overworld().getBlockState(player(s).blockPosition().below())));
     }
 
     /** Notes every line as it begins, and how he goes. */

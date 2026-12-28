@@ -3,6 +3,7 @@ package dev.itzgamesgd.rpgmod.quest;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.itzgamesgd.rpgmod.core.data.Json;
+import dev.itzgamesgd.rpgmod.core.interact.Saying;
 import dev.itzgamesgd.rpgmod.core.rule.Condition;
 import dev.itzgamesgd.rpgmod.core.rule.Effect;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
@@ -32,10 +33,11 @@ import net.minecraft.network.chat.Component;
  *       "event": "rpgmod:delivered",                     // what the stage waits for, see KINDS
  *       "match": {"npc": "village_farmer", "material": "iron_scrap"},
  *       "count": 3,                                      // how many; only for kills, deliveries and dungeons, 1 if left out
- *       "lines": {"ask": "...", "lacking": "...", "done": "..."},   // or a list, said one after the other
+ *       "lines": {"ask": "...", "lacking": "...", "done": "..."},   // or a list, said one after the other; in a talk each may be a Saying with answers
  *       "effects": [{"type": "rpgmod:unlock", "unlock": "bandit_request"}], // optional: what happens when the stage ends, see Rules
  *       "again": "quest.rpgmod.bandit_chief.again",      // optional, kills, defences and escorts only: the line after a fight was lost
  *       "traces": {"trail": "forest_road", "from": 660, "at": 620},   // optional: splinters of violet stone along a road, and from there to the target (decisions 0071, 0079)
+ *       "walks": "plains_town",                          // optional, setting out only: whoever enters that place on foot has no need to go along (decision 0085)
  *       "speaks_first": true,                            // optional, talks only: whoever is still beside them need not ask (decision 0068)
  *       "scene": "chased_man" }                          // optional: who of the story is around meanwhile, a file of scenes (decision 0057)
  *   ],
@@ -62,8 +64,13 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
     static final String DEFENDED = "rpgmod:defended";
     /** The player has seen a cart safely along its road: a file of {@code escorts} (decision 0071). */
     static final String ESCORTED = "rpgmod:escorted";
-    /** The player has looked into something: a file of {@code finds}. */
+    /** The player has looked into something: a file of {@code finds}, or a sight with something to look into. */
     static final String SEARCHED = "rpgmod:searched";
+    /**
+     * The player has agreed to what somebody asks of them: they say {@code ask}, {@code offer} is the yes, and {@code done} what
+     * they say to it. Only a favor begins like this (decision 0085): the main path is never turned down.
+     */
+    static final String AGREED = "rpgmod:agreed";
     /** The player has gone along with somebody: they say {@code ask}, and {@code offer} is the answer that leaves at once (decision 0079). */
     static final String SET_OUT = "rpgmod:set_out";
     /** Not something that happens: the stage's {@code when} holds, however long it has. */
@@ -94,6 +101,7 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
             Map.entry(SCENE_TOLD, new Kind(Set.of("scene"), false, Set.of())),
             Map.entry(AMBUSHED, new Kind(Set.of("ambush"), false, Set.of())),
             Map.entry(SET_OUT, new Kind(Set.of("npc"), false, Set.of(ASK, OFFER))),
+            Map.entry(AGREED, new Kind(Set.of("npc"), false, Set.of(ASK, OFFER, DONE))),
             // What was in it.
             Map.entry(SEARCHED, new Kind(Set.of("find"), false, Set.of(DONE))),
             // The npc the stage points to says it until then. Without one there is nobody to say it.
@@ -126,8 +134,8 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
     record Traces(Target.Trail from, Target.Trail turns) {
     }
 
-    public record Stage(String text, Target target, String event, Map<String, String> match, int count, Map<String, List<String>> lines,
-                        Optional<Condition> when, List<Effect> effects, Optional<String> again, Optional<String> scene, boolean speaksFirst, Optional<Traces> traces) {
+    public record Stage(String text, Target target, String event, Map<String, String> match, int count, Map<String, List<Saying>> lines,
+                        Optional<Condition> when, List<Effect> effects, Optional<String> again, Optional<String> scene, boolean speaksFirst, Optional<Traces> traces, Optional<String> walks) {
         public Stage {
             effects = List.copyOf(effects);
             match = Map.copyOf(match);
@@ -145,8 +153,13 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
         }
 
         /** What the npc says then, one after the other. */
+        List<Saying> sayings(String which) {
+            return lines.getOrDefault(which, List.of());
+        }
+
+        /** The same where it is nothing but words. */
         List<Component> said(String which) {
-            return lines.getOrDefault(which, List.of()).stream().<Component>map(Component::translatable).toList();
+            return sayings(which).stream().<Component>map(saying -> Component.translatable(saying.text())).toList();
         }
     }
 
@@ -172,6 +185,7 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
         }
         List<Stage> stages = new ArrayList<>();
         for (JsonElement entry : json.getAsJsonArray("stages")) stages.add(stage(entry, "stage " + (stages.size() + 1)));
+        if (stages.stream().anyMatch(stage -> stage.event().equals(AGREED))) throw new IllegalArgumentException("nobody is asked whether they go on with a quest");
         return new Quest(Json.integer(json.get("order"), "order"), text(json, "name", "the file"), stages,
                 effects(json, "rewards", "rewards"));
     }
@@ -179,7 +193,7 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
     /** Also what a guild request asks for (decision 0054). */
     static Stage stage(JsonElement element, String where) {
         JsonObject json = object(element, where);
-        only(json, Set.of("text", "target", "event", "match", "count", "lines", "when", "effects", "again", "scene", "speaks_first", "traces"), where);
+        only(json, Set.of("text", "target", "event", "match", "count", "lines", "when", "effects", "again", "scene", "speaks_first", "traces", "walks"), where);
         String event = text(json, "event", where);
         Kind kind = KINDS.get(event);
         if (kind == null) throw new IllegalArgumentException(where + " waits for unknown event " + event);
@@ -188,6 +202,7 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
         if (event.equals(CONDITION) != json.has("when")) throw new IllegalArgumentException(where + ": when belongs to " + CONDITION + " and only there");
         if (Set.of(SCENE_BEGUN, SCENE_TOLD).contains(event) && json.has("scene")) throw new IllegalArgumentException(where + ": the scene it waits for is the one that is on");
         if (!event.equals(TALKED_TO) && json.has("speaks_first")) throw new IllegalArgumentException(where + ": speaks_first belongs to " + TALKED_TO + " and only there");
+        if (!event.equals(SET_OUT) && json.has("walks")) throw new IllegalArgumentException(where + ": walks belongs to " + SET_OUT + " and only there");
         Map<String, String> match = exactly(json, "match", kind.match, where);
         if (event.equals(DEFENDED) && !match.get("night").matches("[1-9]")) throw new IllegalArgumentException(where + ".match.night must be from 1 to 9");
         Target target = target(json, where);
@@ -198,7 +213,8 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
                 json.has("again") ? Optional.of(text(json, "again", where)) : Optional.empty(),
                 json.has("scene") ? Optional.of(text(json, "scene", where)) : Optional.ofNullable(match.get("scene")),
                 json.has("speaks_first") && json.get("speaks_first").getAsBoolean(),
-                json.has("traces") ? Optional.of(traces(object(json.get("traces"), where + ".traces"), where + ".traces")) : Optional.empty());
+                json.has("traces") ? Optional.of(traces(object(json.get("traces"), where + ".traces"), where + ".traces")) : Optional.empty(),
+                json.has("walks") ? Optional.of(text(json, "walks", where)) : Optional.empty());
     }
 
     private static Target target(JsonObject stage, String where) {
@@ -258,25 +274,20 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
         return inner;
     }
 
-    private static Map<String, List<String>> lines(JsonObject json, String event, Set<String> fields, String where) {
+    private static Map<String, List<Saying>> lines(JsonObject json, String event, Set<String> fields, String where) {
         JsonObject inner = inner(json, "lines", fields, where);
-        Map<String, List<String>> read = new HashMap<>();
+        Map<String, List<Saying>> read = new HashMap<>();
         for (String field : fields) {
-            if (!inner.get(field).isJsonArray()) {
-                read.put(field, List.of(text(inner, field, where + ".lines")));
-                continue;
-            }
-            List<String> all = new ArrayList<>();
-            for (JsonElement line : inner.getAsJsonArray(field)) {
-                if (!line.isJsonPrimitive() || line.getAsString().isBlank()) throw new IllegalArgumentException(where + ".lines." + field + " must be texts");
-                all.add(line.getAsString());
-            }
-            if (all.isEmpty()) throw new IllegalArgumentException(where + ".lines." + field + " is empty");
+            List<Saying> all = Saying.parse(inner.get(field), where + ".lines." + field);
+            // Only somebody who is asked something waits for an answer.
+            boolean talks = field.equals(ASK) || event.equals(TALKED_TO);
+            if (!talks && !all.stream().allMatch(Saying::plain)) throw new IllegalArgumentException(where + ".lines." + field + " must be texts");
+            if (all.stream().noneMatch(Saying::always)) throw new IllegalArgumentException(where + ".lines." + field + " needs something without a condition");
             // It is shown in large words, with one line below.
             if (event.equals(SEARCHED) && all.size() > 2) throw new IllegalArgumentException(where + ".lines." + field + " has room for two lines");
             // The answer to handing something over is one.
-            if (event.equals(DELIVERED) && !field.equals(ASK) && all.size() > 1) throw new IllegalArgumentException(where + ".lines." + field + " is only one line");
-            read.put(field, List.copyOf(all));
+            if (Set.of(DELIVERED, AGREED).contains(event) && !field.equals(ASK) && all.size() > 1) throw new IllegalArgumentException(where + ".lines." + field + " is only one line");
+            read.put(field, all);
         }
         return read;
     }

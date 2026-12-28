@@ -39,9 +39,13 @@ import net.minecraft.world.phys.Vec3;
 final class Raids implements RaidLookup {
     /** On every one of them, so that one that was saved with its chunk is recognized. */
     private static final String TAG = "rpgmod.raid";
+    /** On a boss that was sent after somebody, until it has come up to them. */
+    private static final String COMES = "rpgmod.raid.comes";
     private static final int EVERY_TICKS = 20;
     private static final int STROLL = 6;
     private static final double HORN = 12;
+    /** From how near a boss begins. */
+    private static final double MEETS = 12;
     /** Those who storm a place may be at its other end. */
     private static final int STORMS = 160;
 
@@ -71,12 +75,18 @@ final class Raids implements RaidLookup {
                 boolean left = player == null || player.level() != mob.level() || player.distanceTo(mob) > (mob instanceof Goblin goblin && goblin.storms() ? STORMS : PackKeeper.LEAVES);
                 if (left && mob instanceof Boss boss) boss.leave();
                 else if (left) mob.discard();
-                // Someone who ran from it is followed: a boss fights around its home.
-                else if (mob instanceof Boss boss && !boss.fighting() && !Goblins.isSafe(player.level(), player.getX(), player.getZ())) boss.setHomeTo(player.blockPosition(), STROLL);
+                else if (mob instanceof Boss boss) follow(boss, player);
                 return left || !mob.isAlive();
             });
             return entry.getValue().isEmpty();
         });
+    }
+
+    /** A boss fights around its home. That goes along with whoever walks on before it has come up to them, and with whoever has run from it. */
+    private static void follow(Boss boss, ServerPlayer player) {
+        if (boss.distanceTo(player) < MEETS) boss.removeTag(COMES);
+        boolean follows = !boss.fighting() || boss.entityTags().contains(COMES);
+        if (follows && !Goblins.isSafe(player.level(), player.getX(), player.getZ())) boss.setHomeTo(player.blockPosition(), STROLL);
     }
 
     @Override
@@ -90,7 +100,9 @@ final class Raids implements RaidLookup {
         if (Goblins.isSafe(player.level(), player.getX(), player.getZ())) return;
         for (Mob mob : come(player, mobs, from, player.position(), false)) {
             mob.setTarget(player);
-            if (mob instanceof Boss) Notices.large(player, Notice.Look.DANGER, 80, mob.getDisplayName());
+            if (!(mob instanceof Boss)) continue;
+            mob.addTag(COMES);
+            Notices.large(player, Notice.Look.DANGER, 80, mob.getDisplayName());
         }
         if (standing(player).isEmpty()) return;
         // Heard from that side, however far off it is.

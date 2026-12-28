@@ -16,6 +16,11 @@
         {"text": "say.rpgmod.carts_travel.sacks.1", "when": {"type": "rpgmod:story", "from": "spreading_stones.ask", "until": "undercroft_again.report"}},
         "say.rpgmod.carts_travel.sacks.0"
       ]
+    },
+    "logs": {
+      "trail": "forest_road", "from": 572, "to": 668, "speed": 0.08, "side": 1.2, "props": ["cart", "cart_logs"], "horse": "black", "skin": "townsfolk_worker",
+      "who": "sight.rpgmod.who.driver",
+      "says": ["say.rpgmod.carts_travel.logs.0"]
     }
   }
 }

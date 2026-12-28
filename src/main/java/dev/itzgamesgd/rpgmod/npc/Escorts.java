@@ -26,7 +26,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -73,6 +76,8 @@ public final class Escorts implements EscortLookup {
     private static final int BEFORE = 22;
     private static final int CALL_EVERY = 200;
     private static final int AFTER_A_FIGHT = 40;
+    /** So many blocks further than planned while someone is still talking. */
+    private static final int AT_MOST_ON = 60;
     private static final int DARKENS = 25;
     private static final int BLACK = 25;
     private static final int LIGHTENS = 30;
@@ -98,7 +103,7 @@ public final class Escorts implements EscortLookup {
         private final Comers comers;
         private final Cart cart;
         private final ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
-        private final Deque<String> lines = new ArrayDeque<>();
+        private final Deque<Escort.Spoken> lines = new ArrayDeque<>();
         private final Set<Escort.Word> told = new HashSet<>();
         private final List<Entity> trunk = new ArrayList<>();
         private Phase phase = Phase.WAITS;
@@ -119,7 +124,7 @@ public final class Escorts implements EscortLookup {
         private Optional<Actor> afoot = Optional.empty();
         private boolean seen;
 
-        private Ride(String id, Escort plan, ServerLevel level, Road road, int next) {
+        private Ride(String id, Escort plan, ServerLevel level, Road road, int next, Function<String, Optional<Vec3>> from) {
             this.id = id;
             this.plan = plan;
             this.level = level;
@@ -132,7 +137,9 @@ public final class Escorts implements EscortLookup {
             // Whoever comes once more finds the load as it was left.
             if (plan.attacks().stream().limit(next).anyMatch(attack -> attack.thief().isPresent())) rob();
             int chasing = robbed && plan.guards().size() > 1 ? 1 : 0;
-            for (Escort.Guard guard : plan.guards().subList(0, plan.guards().size() - chasing)) guards.add(Fighter.come(level, post(guard), Road.yaw(road.ahead(at)), guard.looks()));
+            for (Escort.Guard guard : plan.guards().subList(0, plan.guards().size() - chasing)) {
+                guards.add(Fighter.come(level, from.apply(guard.looks().skin()).orElseGet(() -> post(guard)), Road.yaw(road.ahead(at)), guard.looks()));
+            }
             put();
             if (next > 0 || plan.waits().isEmpty()) return;
             Frame frame = Frame.beside(level, road, at, 0, footing.height(), false);
@@ -174,7 +181,7 @@ public final class Escorts implements EscortLookup {
         // ---- what is said
 
         private void say(String text) {
-            lines.add(text);
+            lines.add(new Escort.Spoken(text, Optional.empty()));
         }
 
         private void hush() {
@@ -184,8 +191,15 @@ public final class Escorts implements EscortLookup {
 
         private void talk(int now) {
             if (lines.isEmpty() || now < speakAt) return;
-            Component text = Component.translatable(lines.poll());
-            for (ServerPlayer player : players) speakAt = speech.show(player, cart.driver(), cart.driver().getDisplayName(), text) - 15;
+            Escort.Spoken next = lines.poll();
+            // Whoever runs after the thief has nothing more to say here.
+            LivingEntity speaker = next.by().isEmpty() ? cart.driver() : guard(next.by().get()).map(Fighter::figure).orElse(null);
+            if (speaker == null) return;
+            for (ServerPlayer player : players) speakAt = speech.show(player, speaker, speaker.getDisplayName(), Component.translatable(next.text())) - 15;
+        }
+
+        private Optional<Fighter> guard(String skin) {
+            return IntStream.range(0, guards.size()).filter(i -> plan.guards().get(i).looks().skin().equals(skin)).mapToObj(guards::get).findFirst();
         }
 
         // ---- every tick
@@ -261,7 +275,7 @@ public final class Escorts implements EscortLookup {
             bar.addPlayer(player);
             name(0);
             if (phase != Phase.WAITS) return;
-            plan.greets().forEach(this::say);
+            lines.addAll(plan.greets());
             afoot.ifPresent(driver -> driver.play(GETS_ON, false));
             turn(Phase.GREETS);
         }
@@ -287,9 +301,10 @@ public final class Escorts implements EscortLookup {
                 say(plan.calls());
                 callAt = now + CALL_EVERY;
             }
-            for (Escort.Word word : plan.words()) if (at >= word.at() && at < word.at() + 8 && told.add(word)) say(word.says());
+            for (Escort.Word word : plan.words()) if (at >= word.at() && at < word.at() + 8 && told.add(word)) lines.add(word.says());
             if (next < plan.attacks().size() && at >= plan.attacks().get(next).at()) attack(plan.attacks().get(next));
-            else if (at >= plan.to()) {
+            // Nobody is cut short: it goes on until all has been heard.
+            else if (at >= plan.to() && (lines.isEmpty() && now >= speakAt || at >= plan.to() + AT_MOST_ON)) {
                 players.forEach(player -> Fades.show(player, DARKENS, BLACK, LIGHTENS));
                 turn(Phase.LEAVES);
             }
@@ -299,7 +314,7 @@ public final class Escorts implements EscortLookup {
 
         private void attack(Escort.Attack attack) {
             hush();
-            say(attack.begins());
+            lines.addAll(attack.begins());
             cart.horse().playSound(SoundEvents.HORSE_ANGRY, 1, 1);
             if (attack.blocked()) block();
             comers.plan(attack.parties().stream().map(party -> new Comers.Party(() -> spot(party.from()), () -> Optional.of(cart.driver().position()), party.mobs())).toList());
@@ -335,7 +350,7 @@ public final class Escorts implements EscortLookup {
                 return;
             }
             if (thief.isPresent()) return;
-            say(attack.won());
+            lines.addAll(attack.won());
             comers.clear();
             cart.mend();
             name(0);
@@ -517,6 +532,8 @@ public final class Escorts implements EscortLookup {
     private final Map<UUID, Integer> resume = new HashMap<>();
     private final Map<UUID, Back> fallen = new HashMap<>();
     private final DataFolder<Prop> props;
+    /** Someone of the story who is with a player leaves them for this, from where they are. */
+    private BiFunction<ServerPlayer, String, Optional<Vec3>> with = (player, person) -> Optional.empty();
     /** What an older version of the mod had saved with the world. */
     private final List<Entity> strays = new ArrayList<>();
 
@@ -530,6 +547,10 @@ public final class Escorts implements EscortLookup {
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (entity.entityTags().stream().anyMatch(tag -> tag.startsWith("rpgmod.escort."))) strays.add(entity);
         });
+    }
+
+    void from(BiFunction<ServerPlayer, String, Optional<Vec3>> with) {
+        this.with = with;
     }
 
     private Cart cart(ServerLevel level, Escort plan, Vec3 at, float yaw, Cart.Driver driver) {
@@ -585,7 +606,7 @@ public final class Escorts implements EscortLookup {
         if (rides.stream().anyMatch(ride -> ride.id.equals(id) && ride.phase == Phase.WAITS && ride.next == next)) return;
         BlockPos start = trails.column(player.level().getServer(), plan.trail(), start(plan, next), 0).orElse(null);
         if (start == null || Math.hypot(start.getX() - player.getX(), start.getZ() - player.getZ()) > COME || !player.level().isPositionEntityTicking(start)) return;
-        rides.add(new Ride(id, plan, player.level(), Road.of(trails, player.level().getServer(), plan.trail()), next));
+        rides.add(new Ride(id, plan, player.level(), Road.of(trails, player.level().getServer(), plan.trail()), next, person -> with.apply(player, person)));
     }
 
     @Override
@@ -638,7 +659,7 @@ public final class Escorts implements EscortLookup {
     public void ride(ServerPlayer player, String id, JsonElement escort, Vec3 from, Vec3 ahead) {
         Escort plan = Escort.parse(escort);
         Vec3 way = ahead.normalize();
-        Ride ride = new Ride(id, plan, player.level(), along -> from.add(way.scale(along)), 0);
+        Ride ride = new Ride(id, plan, player.level(), along -> from.add(way.scale(along)), 0, person -> Optional.empty());
         rides.add(ride);
         ride.enter(player);
     }

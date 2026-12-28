@@ -1,0 +1,157 @@
+{
+  "name": "request.rpgmod.old_promise",
+  "asks": "townsfolk.rpgmod.old_guard",
+  "when": {
+    "type": "rpgmod:story",
+    "from": "stone_buyer.pay"
+  },
+  "stages": [
+    {
+      "text": "request.rpgmod.old_promise.old_man",
+      "target": {
+        "npc": "imperial_capital/guest_1"
+      },
+      "event": "rpgmod:agreed",
+      "match": {
+        "npc": "imperial_capital/guest_1"
+      },
+      "lines": {
+        "ask": [
+          "request.rpgmod.old_promise.old_man.ask.0",
+          {
+            "text": "request.rpgmod.old_promise.old_man.ask.1",
+            "answers": [
+              {
+                "label": "answer.rpgmod.old_promise.old_man.ask.1.elves",
+                "says": "request.rpgmod.old_promise.old_man.ask.1.elves"
+              },
+              {
+                "label": "answer.rpgmod.old_promise.old_man.ask.1.now",
+                "says": "request.rpgmod.old_promise.old_man.ask.1.now"
+              }
+            ]
+          }
+        ],
+        "offer": "request.rpgmod.old_promise.old_man.offer",
+        "done": "request.rpgmod.old_promise.old_man.done.0"
+      }
+    },
+    {
+      "text": "request.rpgmod.old_promise.stele",
+      "target": {
+        "find": "old_stele"
+      },
+      "event": "rpgmod:searched",
+      "match": {
+        "find": "old_stele"
+      },
+      "lines": {
+        "done": [
+          "request.rpgmod.old_promise.stele.done.0",
+          "request.rpgmod.old_promise.stele.done.1"
+        ]
+      }
+    },
+    {
+      "text": "request.rpgmod.old_promise.chisel",
+      "target": {
+        "find": "old_chisel"
+      },
+      "event": "rpgmod:searched",
+      "match": {
+        "find": "old_chisel"
+      },
+      "lines": {
+        "done": [
+          "request.rpgmod.old_promise.chisel.done.0",
+          "request.rpgmod.old_promise.chisel.done.1"
+        ]
+      }
+    },
+    {
+      "text": "request.rpgmod.old_promise.apprentice",
+      "target": {
+        "npc": "imperial_capital/apprentice"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "imperial_capital/apprentice"
+      },
+      "lines": {
+        "done": [
+          "request.rpgmod.old_promise.apprentice.done.0",
+          "request.rpgmod.old_promise.apprentice.done.1",
+          {
+            "text": "request.rpgmod.old_promise.apprentice.done.2",
+            "answers": [
+              {
+                "label": "answer.rpgmod.old_promise.apprentice.done.2.stele",
+                "says": "request.rpgmod.old_promise.apprentice.done.2.stele"
+              },
+              {
+                "label": "answer.rpgmod.old_promise.apprentice.done.2.grass",
+                "says": "request.rpgmod.old_promise.apprentice.done.2.grass"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "text": "request.rpgmod.old_promise.report",
+      "target": {
+        "npc": "imperial_capital/guest_1"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "imperial_capital/guest_1"
+      },
+      "lines": {
+        "done": [
+          {
+            "text": "request.rpgmod.old_promise.report.done.0",
+            "answers": [
+              {
+                "label": "answer.rpgmod.old_promise.report.done.0.truth",
+                "says": "request.rpgmod.old_promise.report.done.0.truth",
+                "effects": [
+                  {
+                    "type": "rpgmod:unlock",
+                    "unlock": "promise_told"
+                  }
+                ]
+              },
+              {
+                "label": "answer.rpgmod.old_promise.report.done.0.softly",
+                "says": "request.rpgmod.old_promise.report.done.0.softly",
+                "effects": [
+                  {
+                    "type": "rpgmod:unlock",
+                    "unlock": "promise_hidden"
+                  }
+                ]
+              }
+            ]
+          },
+          "request.rpgmod.old_promise.report.done.1",
+          "request.rpgmod.old_promise.report.done.2"
+        ]
+      }
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 150
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 800
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 25
+    }
+  ]
+}

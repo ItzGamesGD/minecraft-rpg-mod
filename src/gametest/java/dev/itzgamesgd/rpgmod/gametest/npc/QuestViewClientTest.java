@@ -4,11 +4,14 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.itzgamesgd.rpgmod.client.quest.ObjectiveHud;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import dev.itzgamesgd.rpgmod.npc.NpcModule;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BooleanSupplier;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -56,7 +59,11 @@ public final class QuestViewClientTest implements FabricClientGameTest {
                 });
                 village = server.computeOnServer(s -> new RpgWorld().anchor(s, "forest_village").orElseThrow());
                 go(0, 40, 180);
-                server.runOnServer(s -> QuestSkips.to(player(s), "first_road", 5));
+                // What the young man was answered on the way his father has heard from him.
+                server.runOnServer(s -> {
+                    QuestSkips.to(player(s), "first_road", 5);
+                    PlayerProfiles.of(s).update(player(s).getUUID(), profile -> profile.withUnlock("from_far"));
+                });
                 home();
                 letter();
             }
@@ -86,16 +93,20 @@ public final class QuestViewClientTest implements FabricClientGameTest {
         context.setScreen(() -> null);
         context.waitTicks(5);
         expect("5:0");
+        // The view has turned to the young man, who has put in a word.
+        go(-2, -8, 180);
+        context.waitTicks(10);
         talk("chief-again");
     }
 
+    /** The story goes on with the last page, not before. */
     private void letter() {
-        for (int page = 2; page <= 5; page++) {
-            expect("5:0");
-            next();
-            picture("letter-" + page);
-        }
-        expect("6:0");
+        List<String> pages = new ArrayList<>();
+        new StoryPlay(context, server, page -> {
+            pages.add(at());
+            picture(page);
+        }).hear("letter");
+        if (pages.size() < 7 || pages.indexOf("6:0") != pages.size() - 1) throw new AssertionError("page after page the story is at " + pages);
         context.setScreen(() -> null);
         context.waitTicks(30);
         if (letters() != 1) throw new AssertionError("there are " + letters() + " letters");
@@ -185,11 +196,6 @@ public final class QuestViewClientTest implements FabricClientGameTest {
         context.waitFor(c -> c.gui.screen() != null);
         context.waitTicks(50);
         picture(shot);
-    }
-
-    private void next() {
-        ScreenClicks.click(context, "다음");
-        context.waitTicks(50);
     }
 
     private void picture(String what) {

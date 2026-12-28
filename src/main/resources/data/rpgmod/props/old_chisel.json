@@ -1,0 +1,20 @@
+{
+  "parts": [
+    {"block": "minecraft:mossy_cobblestone", "size": [0.95, 0.28, 0.75], "at": [0, 0.12, 0], "turn": [14, 0, 0]},
+    {"block": "minecraft:stone", "size": [0.8, 0.06, 0.6], "at": [0, 0.28, 0], "turn": [14, 0, 0]},
+    {"block": "minecraft:stripped_dark_oak_log[axis=z]", "size": [0.1, 0.1, 0.26], "at": [-0.22, 0.37, -0.12], "turn": [62, 0, 0]},
+    {"block": "minecraft:exposed_cut_copper", "size": [0.055, 0.055, 0.46], "at": [0.09, 0.35, 0.05], "turn": [62, 0, 0]},
+    {"block": "minecraft:raw_iron_block", "size": [0.1, 0.03, 0.09], "at": [0.28, 0.345, 0.15], "turn": [62, 0, 0]},
+    {"block": "minecraft:dark_oak_log[axis=x]", "size": [0.34, 0.2, 0.2], "at": [0.12, 0.41, -0.24], "turn": [-24, 0, 0]},
+    {"block": "minecraft:stripped_dark_oak_log[axis=z]", "size": [0.06, 0.06, 0.5], "at": [0, 0.4, -0.48], "turn": [-24, 6, 0]},
+    {"block": "minecraft:calcite", "size": [0.091, 0.05, 0.063], "at": [0.143, 0.03, 0.973], "turn": [12.3, 8.7, 0]},
+    {"block": "minecraft:calcite", "size": [0.121, 0.05, 0.092], "at": [-0.73, 0.03, -0.029], "turn": [44.5, -8.6, 0]},
+    {"block": "minecraft:calcite", "size": [0.153, 0.05, 0.109], "at": [0.286, 0.03, -0.516], "turn": [46.8, -0.7, 0]},
+    {"block": "minecraft:stone", "size": [0.081, 0.05, 0.117], "at": [0.744, 0.03, -0.464], "turn": [34.8, 9.2, 0]},
+    {"block": "minecraft:calcite", "size": [0.146, 0.05, 0.095], "at": [0.449, 0.03, 0.361], "turn": [58.5, 11.2, 0]},
+    {"block": "minecraft:calcite", "size": [0.129, 0.05, 0.063], "at": [-0.535, 0.03, -0.301], "turn": [63.2, -9.9, 0]},
+    {"block": "minecraft:stone", "size": [0.101, 0.05, 0.085], "at": [0.483, 0.03, -0.581], "turn": [79, -10.2, 0]},
+    {"block": "minecraft:stone", "size": [0.147, 0.05, 0.126], "at": [0.053, 0.03, -0.592], "turn": [75.9, 0.1, 0]},
+    {"block": "minecraft:stone", "size": [0.126, 0.05, 0.065], "at": [0.199, 0.03, 0.584], "turn": [81.3, 0.2, 0]}
+  ]
+}

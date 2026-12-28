@@ -13,6 +13,7 @@
     "say.rpgmod.young_man.waits.1"
   ],
   "there": [
-    "say.rpgmod.young_man.farewell.1"
+    "say.rpgmod.young_man.farewell.1",
+    "say.rpgmod.young_man.farewell.2"
   ]
 }

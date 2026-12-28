@@ -1,0 +1,141 @@
+{
+  "name": "request.rpgmod.hide_and_seek",
+  "asks": "sight.rpgmod.who.mother",
+  "when": {
+    "type": "rpgmod:story",
+    "from": "undercroft.smith"
+  },
+  "stages": [
+    {
+      "text": "request.rpgmod.hide_and_seek.mother",
+      "target": {
+        "npc": "lost_children/mother"
+      },
+      "event": "rpgmod:agreed",
+      "match": {
+        "npc": "lost_children/mother"
+      },
+      "lines": {
+        "ask": [
+          "request.rpgmod.hide_and_seek.mother.ask.0",
+          {
+            "text": "request.rpgmod.hide_and_seek.mother.ask.1",
+            "answers": [
+              {
+                "label": "answer.rpgmod.hide_and_seek.mother.ask.1.game",
+                "says": "request.rpgmod.hide_and_seek.mother.ask.1.game"
+              },
+              {
+                "label": "answer.rpgmod.hide_and_seek.mother.ask.1.where",
+                "says": "request.rpgmod.hide_and_seek.mother.ask.1.where"
+              }
+            ]
+          }
+        ],
+        "offer": "request.rpgmod.hide_and_seek.mother.offer",
+        "done": "request.rpgmod.hide_and_seek.mother.done.0"
+      }
+    },
+    {
+      "text": "request.rpgmod.hide_and_seek.elf",
+      "target": {
+        "npc": "imperial_capital/gardener"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "lost_children/elf"
+      },
+      "lines": {
+        "done": [
+          "request.rpgmod.hide_and_seek.elf.done.0",
+          "request.rpgmod.hide_and_seek.elf.done.1",
+          "request.rpgmod.hide_and_seek.elf.done.2"
+        ]
+      }
+    },
+    {
+      "text": "request.rpgmod.hide_and_seek.dwarf",
+      "target": {
+        "npc": "imperial_capital/apprentice"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "lost_children/dwarf"
+      },
+      "lines": {
+        "done": [
+          "request.rpgmod.hide_and_seek.dwarf.done.0",
+          "request.rpgmod.hide_and_seek.dwarf.done.1",
+          "request.rpgmod.hide_and_seek.dwarf.done.2"
+        ]
+      }
+    },
+    {
+      "text": "request.rpgmod.hide_and_seek.demon",
+      "target": {
+        "npc": "imperial_capital/priest"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "lost_children/demon"
+      },
+      "lines": {
+        "done": [
+          {
+            "text": "request.rpgmod.hide_and_seek.demon.done.0",
+            "answers": [
+              {
+                "label": "answer.rpgmod.hide_and_seek.demon.done.0.play",
+                "says": "request.rpgmod.hide_and_seek.demon.done.0.play",
+                "effects": [
+                  {
+                    "type": "rpgmod:unlock",
+                    "unlock": "plays_demon_king"
+                  }
+                ]
+              },
+              {
+                "label": "answer.rpgmod.hide_and_seek.demon.done.0.need",
+                "says": "request.rpgmod.hide_and_seek.demon.done.0.need"
+              }
+            ]
+          },
+          "request.rpgmod.hide_and_seek.demon.done.1",
+          "request.rpgmod.hide_and_seek.demon.done.2"
+        ]
+      }
+    },
+    {
+      "text": "request.rpgmod.hide_and_seek.thanks",
+      "target": {
+        "npc": "lost_children/mother"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "lost_children/mother"
+      },
+      "lines": {
+        "done": [
+          "request.rpgmod.hide_and_seek.thanks.done.0",
+          "request.rpgmod.hide_and_seek.thanks.done.1",
+          "request.rpgmod.hide_and_seek.thanks.done.2"
+        ]
+      }
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 100
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 600
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 10
+    }
+  ]
+}

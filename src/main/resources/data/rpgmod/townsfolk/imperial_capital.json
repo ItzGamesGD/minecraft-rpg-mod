@@ -31,7 +31,8 @@
       "says": [
         {"text": "say.rpgmod.imperial_capital.potter.2", "when": {"type": "rpgmod:story", "from": "spreading_stones.ask", "until": "undercroft_again.report"}, "toward": [-15, 25]},
         "say.rpgmod.imperial_capital.potter.0",
-        "say.rpgmod.imperial_capital.potter.1"
+        "say.rpgmod.imperial_capital.potter.1",
+        "say.rpgmod.imperial_capital.potter.3"
       ]
     },
     "fishmonger": {
@@ -55,7 +56,8 @@
         {"text": "say.rpgmod.imperial_capital.florist.2", "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}},
         {"text": "say.rpgmod.imperial_capital.florist.3", "when": {"type": "rpgmod:story", "from": "spreading_stones.ask", "until": "undercroft_again.report"}},
         "say.rpgmod.imperial_capital.florist.0",
-        {"text": "say.rpgmod.imperial_capital.florist.1", "toward": [36, 0]}
+        {"text": "say.rpgmod.imperial_capital.florist.1", "toward": [36, 0]},
+        "say.rpgmod.imperial_capital.florist.4"
       ]
     },
     "customer_1": {
@@ -93,7 +95,13 @@
     },
     "guest_1": {
       "at": [-17, 10], "up": 0.5, "yaw": -90, "sits": true, "skin": "townsfolk_old_man",
+      "who": "townsfolk.rpgmod.old_guard",
+      "calls": {"type": "rpgmod:favor_open", "request": "old_promise"},
       "says": [
+        {"text": "say.rpgmod.imperial_capital.guest_1.4", "when": {"type": "rpgmod:favor_open", "request": "old_promise"}},
+        {"text": "say.rpgmod.imperial_capital.guest_1.5", "when": {"type": "rpgmod:request_at", "request": "old_promise"}},
+        {"text": "say.rpgmod.imperial_capital.guest_1.6", "when": {"type": "rpgmod:unlocked", "unlock": "promise_told"}},
+        {"text": "say.rpgmod.imperial_capital.guest_1.7", "when": {"type": "rpgmod:unlocked", "unlock": "promise_hidden"}},
         {"text": "say.rpgmod.imperial_capital.guest_1.2", "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}},
         {"text": "say.rpgmod.imperial_capital.guest_1.3", "when": {"type": "rpgmod:story", "from": "undercroft.smith", "until": "village_nights.thanks"}},
         {"text": "say.rpgmod.imperial_capital.guest_1.0", "toward": "royal_knight"},
@@ -120,18 +128,22 @@
     "guest_4": {
       "at": [17, 10], "up": 0.5, "yaw": 90, "sits": true, "skin": "townsfolk_man_red",
       "says": [
-        "say.rpgmod.imperial_capital.guest_4.0"
+        "say.rpgmod.imperial_capital.guest_4.0",
+        "say.rpgmod.imperial_capital.guest_4.1"
       ]
     },
     "apprentice": {
       "at": [-50, -12], "yaw": 90, "skin": "townsfolk_worker", "hand": "minecraft:iron_ingot",
+      "who": "townsfolk.rpgmod.apprentice",
       "says": [
+        {"text": "say.rpgmod.imperial_capital.apprentice.7", "when": {"type": "rpgmod:story", "from": "undercroft.ask"}},
+        {"text": "say.rpgmod.imperial_capital.apprentice.6", "when": {"type": "rpgmod:request_at", "request": "hide_and_seek", "stage": "dwarf"}, "toward": [-47, -16]},
         {"text": "say.rpgmod.imperial_capital.apprentice.3", "when": {"type": "rpgmod:story", "from": "undercroft_again.smith"}},
-        {"text": "say.rpgmod.imperial_capital.apprentice.4", "when": {"type": "rpgmod:story", "from": "merchant_road.clerk", "until": "breakthrough.highest"}, "toward": [-45, -8]},
+        {"text": "say.rpgmod.imperial_capital.apprentice.4", "when": {"type": "rpgmod:story", "from": "merchant_road.chaser", "until": "breakthrough.highest"}, "toward": [-45, -8]},
         {"text": "say.rpgmod.imperial_capital.apprentice.5", "when": {"type": "rpgmod:story", "from": "undercroft.smith", "until": "merchant_road.merchant"}},
         {"text": "say.rpgmod.imperial_capital.apprentice.0", "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:unlocked", "unlock": "weapon_smithed"}}, "toward": "royal_smith"},
         "say.rpgmod.imperial_capital.apprentice.1",
-        {"text": "say.rpgmod.imperial_capital.apprentice.2", "when": {"type": "rpgmod:story", "until": "merchant_road.clerk"}}
+        {"text": "say.rpgmod.imperial_capital.apprentice.2", "when": {"type": "rpgmod:story", "until": "merchant_road.chaser"}}
       ]
     },
     "soldier_1": {
@@ -162,16 +174,19 @@
       "says": [
         {"text": "say.rpgmod.imperial_capital.castle_guard_2.2", "when": {"type": "rpgmod:story", "from": "spreading_stones.ask", "until": "undercroft_again.report"}},
         "say.rpgmod.imperial_capital.castle_guard_2.0",
-        "say.rpgmod.imperial_capital.castle_guard_2.1"
+        "say.rpgmod.imperial_capital.castle_guard_2.1",
+        "say.rpgmod.imperial_capital.castle_guard_2.3"
       ]
     },
     "priest": {
       "at": [30, 0], "yaw": 90, "skin": "priest", "hand": "minecraft:book",
       "says": [
+        {"text": "say.rpgmod.imperial_capital.priest.4", "when": {"type": "rpgmod:request_at", "request": "hide_and_seek", "stage": "demon"}, "toward": [30, 7]},
         {"text": "say.rpgmod.imperial_capital.priest.3", "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}},
         {"text": "say.rpgmod.imperial_capital.priest.2", "when": {"type": "rpgmod:story", "from": "spreading_stones.ask", "until": "undercroft_again.smith"}},
         {"text": "say.rpgmod.imperial_capital.priest.0", "when": {"type": "rpgmod:hunted", "mob": "#rpgmod:goblins", "at_least": 1}},
-        "say.rpgmod.imperial_capital.priest.1"
+        "say.rpgmod.imperial_capital.priest.1",
+        "say.rpgmod.imperial_capital.priest.5"
       ]
     },
     "stablehand": {
@@ -186,6 +201,7 @@
     "gardener": {
       "at": [-12, 32], "yaw": 180, "skin": "townsfolk_gardener", "hand": "minecraft:shears",
       "says": [
+        {"text": "say.rpgmod.imperial_capital.gardener.3", "when": {"type": "rpgmod:request_at", "request": "hide_and_seek", "stage": "elf"}, "toward": [-19, 36]},
         {"text": "say.rpgmod.imperial_capital.gardener.2", "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}},
         {"text": "say.rpgmod.imperial_capital.gardener.0", "when": {"type": "rpgmod:story", "until": "undercroft_again.report"}},
         "say.rpgmod.imperial_capital.gardener.1"
@@ -197,7 +213,8 @@
         {"text": "say.rpgmod.imperial_capital.boy.3", "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}},
         {"text": "say.rpgmod.imperial_capital.boy.0", "when": {"type": "rpgmod:hunted", "mob": "rpgmod:goblin_captain", "at_least": 1}},
         "say.rpgmod.imperial_capital.boy.1",
-        "say.rpgmod.imperial_capital.boy.2"
+        "say.rpgmod.imperial_capital.boy.2",
+        "say.rpgmod.imperial_capital.boy.4"
       ]
     },
     "girl": {
@@ -205,13 +222,14 @@
       "says": [
         {"text": "say.rpgmod.imperial_capital.girl.2", "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}},
         "say.rpgmod.imperial_capital.girl.0",
-        {"text": "say.rpgmod.imperial_capital.girl.1", "when": {"type": "rpgmod:story", "until": "undercroft_again.report"}}
+        {"text": "say.rpgmod.imperial_capital.girl.1", "when": {"type": "rpgmod:story", "until": "undercroft_again.report"}},
+        "say.rpgmod.imperial_capital.girl.3"
       ]
     },
     "walker_1": {
       "walk": [[3, 80], [3, 26], [-3, 26], [-3, 80], [3, 80]], "speed": 0.095, "skin": "townsfolk_man_blue",
       "says": [
-        {"text": "say.rpgmod.imperial_capital.walker_1.2", "when": {"type": "rpgmod:story", "from": "merchant_road.clerk", "until": "breakthrough.highest"}, "toward": "royal_smith"},
+        {"text": "say.rpgmod.imperial_capital.walker_1.2", "when": {"type": "rpgmod:story", "from": "merchant_road.chaser", "until": "breakthrough.highest"}, "toward": "royal_smith"},
         {"text": "say.rpgmod.imperial_capital.walker_1.3", "when": {"type": "rpgmod:story", "from": "first_road.guard", "until": "undercroft.ask"}, "toward": [0, 70]},
         {"text": "say.rpgmod.imperial_capital.walker_1.0", "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:unlocked", "unlock": "weapon_smithed"}}, "toward": "royal_smith"},
         "say.rpgmod.imperial_capital.walker_1.1"
@@ -256,7 +274,9 @@
       "walk": [[31, 2], [12, 2], [9, 14], [5, 16], [4, 24], [4, 44]], "speed": 0.06, "skin": "townsfolk_old_man", "hand": "minecraft:stick",
       "says": [
         {"text": "say.rpgmod.imperial_capital.walker_6.0", "toward": [36, 0]},
-        "say.rpgmod.imperial_capital.walker_6.1"
+        "say.rpgmod.imperial_capital.walker_6.1",
+        "say.rpgmod.imperial_capital.walker_6.2",
+        "say.rpgmod.imperial_capital.walker_6.3"
       ]
     },
     "patrol": {
@@ -272,7 +292,8 @@
       "walk": [[33, -1], [13, -1], [12, -10], [6, -13], [7, -16], [0, -22], [0, -32]], "speed": 0.065, "skin": "townsfolk_old_woman", "hand": "minecraft:oxeye_daisy",
       "says": [
         {"text": "say.rpgmod.imperial_capital.walker_7.1", "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}},
-        "say.rpgmod.imperial_capital.walker_7.0"
+        "say.rpgmod.imperial_capital.walker_7.0",
+        "say.rpgmod.imperial_capital.walker_7.2"
       ]
     },
     "walker_8": {
@@ -280,7 +301,8 @@
       "says": [
         {"text": "say.rpgmod.imperial_capital.walker_8.2", "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}},
         {"text": "say.rpgmod.imperial_capital.walker_8.0", "toward": [-16, 32]},
-        "say.rpgmod.imperial_capital.walker_8.1"
+        "say.rpgmod.imperial_capital.walker_8.1",
+        {"text": "say.rpgmod.imperial_capital.walker_8.3", "toward": [-19, 36]}
       ]
     }
   }

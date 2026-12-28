@@ -1,6 +1,6 @@
 {
   "place": "forest_village", "ground": [0, 22],
-  "when": {"type": "rpgmod:story", "from": "merchant_road.ask"},
+  "when": {"type": "rpgmod:story", "from": "merchant_road.merchant"},
   "people": {
     "young_man": {
       "name": "npc.rpgmod.young_man", "at": [2, -56], "yaw": 180, "skin": "young_man", "hand": "minecraft:iron_spear", "shield": true, "stays": true,
@@ -8,8 +8,8 @@
       "meets": {"within": 9, "does": [{"look": "player"}, {"swing": 3, "every": 9}, {"wait": 60}]},
       "says": [
         {"text": "say.rpgmod.young_man_guards.4", "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}},
-        {"text": "say.rpgmod.young_man_guards.3", "when": {"type": "rpgmod:story", "from": "spreading_stones.ask", "until": "undercroft_again.report"}},
-        {"text": "say.rpgmod.young_man_guards.0", "when": {"type": "rpgmod:story", "until": "merchant_road.merchant"}},
+        {"text": "say.rpgmod.young_man_guards.3", "when": {"type": "rpgmod:story", "from": "breakthrough.highest", "until": "undercroft_again.report"}},
+        {"text": "say.rpgmod.young_man_guards.0", "when": {"type": "rpgmod:story", "from": "stone_buyer.merchant", "until": "spreading_stones.ask"}},
         "say.rpgmod.young_man_guards.1",
         "say.rpgmod.young_man_guards.2"
       ]

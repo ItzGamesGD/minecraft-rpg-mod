@@ -38,7 +38,8 @@
       "event": "rpgmod:place_entered",
       "match": {
         "place": "forest_clearing"
-      }
+      },
+      "scene": "young_man_letter"
     },
     {
       "text": "quest.rpgmod.bandit_chief.fight",
@@ -47,7 +48,8 @@
       "match": {
         "mob": "rpgmod:bandit_chief"
       },
-      "again": "quest.rpgmod.bandit_chief.again"
+      "again": "quest.rpgmod.bandit_chief.again",
+      "scene": "young_man_letter"
     },
     {
       "text": "quest.rpgmod.bandit_chief.search",
@@ -73,7 +75,69 @@
           "type": "rpgmod:give_keepsake",
           "keepsake": "violet_stone"
         }
-      ]
+      ],
+      "scene": "young_man_letter"
+    },
+    {
+      "text": "quest.rpgmod.bandit_chief.back",
+      "target": {
+        "npc": "young_man"
+      },
+      "event": "rpgmod:set_out",
+      "match": {
+        "npc": "young_man"
+      },
+      "lines": {
+        "ask": [
+          {
+            "text": "quest.rpgmod.bandit_chief.back.ask.0",
+            "when": {
+              "type": "rpgmod:not",
+              "condition": {
+                "type": "rpgmod:unlocked",
+                "unlock": "stone_asked"
+              }
+            },
+            "answers": [
+              {
+                "label": "answer.rpgmod.bandit_chief.back.ask.0.why",
+                "says": "quest.rpgmod.bandit_chief.back.ask.0.why",
+                "effects": [
+                  {
+                    "type": "rpgmod:unlock",
+                    "unlock": "stone_asked"
+                  }
+                ]
+              },
+              {
+                "label": "answer.rpgmod.bandit_chief.back.ask.0.danger",
+                "says": "quest.rpgmod.bandit_chief.back.ask.0.danger",
+                "effects": [
+                  {
+                    "type": "rpgmod:unlock",
+                    "unlock": "stone_asked"
+                  }
+                ]
+              }
+            ]
+          },
+          "quest.rpgmod.bandit_chief.back.ask.1"
+        ],
+        "offer": "quest.rpgmod.bandit_chief.back.offer"
+      },
+      "walks": "plains_town",
+      "effects": [
+        {
+          "type": "rpgmod:travel",
+          "place": "plains_town",
+          "at": [
+            -12,
+            24
+          ],
+          "yaw": 90
+        }
+      ],
+      "scene": "young_man_letter"
     },
     {
       "text": "quest.rpgmod.bandit_chief.report",

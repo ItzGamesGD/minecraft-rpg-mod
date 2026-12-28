@@ -1,0 +1,141 @@
+{
+  "name": "request.rpgmod.hunters_bow",
+  "asks": "sight.rpgmod.who.hunter",
+  "when": {
+    "type": "rpgmod:all_of",
+    "conditions": [
+      {
+        "type": "rpgmod:quest_finished",
+        "quest": "spreading_stones"
+      },
+      {
+        "type": "rpgmod:story",
+        "until": "undercroft_again.report"
+      }
+    ]
+  },
+  "stages": [
+    {
+      "text": "request.rpgmod.hunters_bow.hunter",
+      "target": {
+        "npc": "hunters_hurt/hunter"
+      },
+      "event": "rpgmod:agreed",
+      "match": {
+        "npc": "hunters_hurt/hunter"
+      },
+      "lines": {
+        "ask": [
+          "request.rpgmod.hunters_bow.hunter.ask.0",
+          {
+            "text": "request.rpgmod.hunters_bow.hunter.ask.1",
+            "answers": [
+              {
+                "label": "answer.rpgmod.hunters_bow.hunter.ask.1.quiver",
+                "says": "request.rpgmod.hunters_bow.hunter.ask.1.quiver"
+              },
+              {
+                "label": "answer.rpgmod.hunters_bow.hunter.ask.1.bow",
+                "says": "request.rpgmod.hunters_bow.hunter.ask.1.bow"
+              }
+            ]
+          }
+        ],
+        "offer": "request.rpgmod.hunters_bow.hunter.offer",
+        "done": "request.rpgmod.hunters_bow.hunter.done.0"
+      }
+    },
+    {
+      "text": "request.rpgmod.hunters_bow.goblins",
+      "target": "forest_hunting",
+      "event": "rpgmod:mob_killed",
+      "match": {
+        "mob": "rpgmod:stonetouched_goblin"
+      },
+      "count": 5
+    },
+    {
+      "text": "request.rpgmod.hunters_bow.bow",
+      "target": {
+        "find": "bow_lost"
+      },
+      "event": "rpgmod:searched",
+      "match": {
+        "find": "bow_lost"
+      },
+      "lines": {
+        "done": [
+          "request.rpgmod.hunters_bow.bow.done.0",
+          "request.rpgmod.hunters_bow.bow.done.1"
+        ]
+      }
+    },
+    {
+      "text": "request.rpgmod.hunters_bow.report",
+      "target": {
+        "npc": "hunters_hurt/hunter"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "hunters_hurt/hunter"
+      },
+      "lines": {
+        "done": [
+          {
+            "text": "request.rpgmod.hunters_bow.report.done.0",
+            "answers": [
+              {
+                "label": "answer.rpgmod.hunters_bow.report.done.0.dust",
+                "says": "request.rpgmod.hunters_bow.report.done.0.dust"
+              },
+              {
+                "label": "answer.rpgmod.hunters_bow.report.done.0.wait",
+                "says": "request.rpgmod.hunters_bow.report.done.0.wait"
+              }
+            ]
+          },
+          "request.rpgmod.hunters_bow.report.done.1",
+          "request.rpgmod.hunters_bow.report.done.2",
+          {
+            "text": "request.rpgmod.hunters_bow.report.done.3",
+            "by": "young_man"
+          },
+          {
+            "text": "request.rpgmod.hunters_bow.report.done.4",
+            "answers": [
+              {
+                "label": "answer.rpgmod.hunters_bow.report.done.4.truth",
+                "says": "request.rpgmod.hunters_bow.report.done.4.truth"
+              },
+              {
+                "label": "answer.rpgmod.hunters_bow.report.done.4.stay",
+                "says": "request.rpgmod.hunters_bow.report.done.4.stay"
+              }
+            ]
+          },
+          "request.rpgmod.hunters_bow.report.done.5"
+        ]
+      }
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 150
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 800
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": 50
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 10
+    }
+  ]
+}

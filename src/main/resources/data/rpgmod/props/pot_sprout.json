@@ -1,0 +1,14 @@
+{
+  "parts": [
+    {"block": "minecraft:spruce_planks", "size": [0.62, 0.07, 0.46], "at": [0, 0.42, 0]},
+    {"block": "minecraft:stripped_spruce_log", "size": [0.07, 0.4, 0.07], "at": [-0.25, 0.2, -0.17]},
+    {"block": "minecraft:stripped_spruce_log", "size": [0.07, 0.4, 0.07], "at": [-0.25, 0.2, 0.17]},
+    {"block": "minecraft:stripped_spruce_log", "size": [0.07, 0.4, 0.07], "at": [0.25, 0.2, -0.17]},
+    {"block": "minecraft:stripped_spruce_log", "size": [0.07, 0.4, 0.07], "at": [0.25, 0.2, 0.17]},
+    {"block": "minecraft:flower_pot", "size": [1, 1, 1], "at": [0, 0.95, 0]},
+    {"block": "minecraft:torchflower_crop[age=0]", "size": [0.62, 0.62, 0.62], "at": [0, 1.07, 0], "turn": [20, 0, 0]}
+  ],
+  "solid": [
+    {"at": [0.0, 0.0, 0.0], "wide": 0.6, "high": 0.8}
+  ]
+}

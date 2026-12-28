@@ -1,0 +1,65 @@
+{
+  "dialogue": "young_man",
+  "reacts": {
+    "won": [
+      {
+        "text": "say.rpgmod.young_man.shines.won.0",
+        "when": {
+          "type": "rpgmod:story",
+          "from": "spreading_stones.hunt",
+          "until": "spreading_stones.stone"
+        }
+      },
+      {
+        "text": "say.rpgmod.young_man.shines.won.1",
+        "when": {
+          "type": "rpgmod:story",
+          "from": "spreading_stones.hunt",
+          "until": "spreading_stones.stone"
+        }
+      },
+      "say.rpgmod.young_man.won.0",
+      "say.rpgmod.young_man.won.1",
+      "say.rpgmod.young_man.won.2"
+    ],
+    "strong": [
+      "say.rpgmod.young_man.strong.0"
+    ],
+    "beaten": [
+      "say.rpgmod.young_man.beaten.0",
+      "say.rpgmod.young_man.beaten.1"
+    ],
+    "hurt": [
+      {
+        "text": "say.rpgmod.young_man.shines.hurt",
+        "when": {
+          "type": "rpgmod:story",
+          "from": "spreading_stones.hunt",
+          "until": "spreading_stones.stone"
+        }
+      },
+      "say.rpgmod.young_man.hurt.0",
+      "say.rpgmod.young_man.hurt.1"
+    ],
+    "level": [
+      {
+        "text": "say.rpgmod.young_man.shines.level",
+        "when": {
+          "type": "rpgmod:story",
+          "from": "spreading_stones.hunt",
+          "until": "spreading_stones.stone"
+        }
+      },
+      "say.rpgmod.young_man.level.0",
+      "say.rpgmod.young_man.level.1"
+    ],
+    "fell": [
+      "say.rpgmod.young_man.fell.0",
+      "say.rpgmod.young_man.fell.1"
+    ],
+    "stays": [
+      "say.rpgmod.young_man.stays.0",
+      "say.rpgmod.young_man.stays.1"
+    ]
+  }
+}

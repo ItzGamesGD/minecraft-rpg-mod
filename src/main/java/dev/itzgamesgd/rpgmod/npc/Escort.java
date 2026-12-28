@@ -29,9 +29,9 @@ import net.minecraft.resources.Identifier;
  *   "holds": 30,                                          // so many blows
  *   "greets": ["..."],                                    // to whoever comes, before it sets off
  *   "calls": "...", "breaks": "...",                      // to whoever stays behind, and once it does not hold
- *   "words": [{"at": 510, "says": "..."}],                // on the way
+ *   "words": [{"at": 510, "says": "...", "by": "young_man"}],   // on the way; with "by" it is the guard with that skin who says it
  *   "attacks": [{
- *     "at": 545, "begins": "...", "won": "...",
+ *     "at": 545, "begins": "...", "won": "...",           // or {"says": "...", "by": "..."}, or several, one after the other
  *     "blocked": true,                                    // a trunk lies across the road
  *     "parties": [{"from": [16, 9], "mobs": ["rpgmod:bandit"]}],
  *     "thief": {"mob": "rpgmod:bandit", "takes": "minecraft:amethyst_block", "to": [10, 45], "says": "..."}   // takes the last of the load and gets away
@@ -40,7 +40,7 @@ import net.minecraft.resources.Identifier;
  * }
  * }</pre>
  */
-record Escort(String trail, int from, int to, List<Identifier> cart, Optional<Identifier> last, Driver driver, List<Act> waits, List<Guard> guards, int holds, List<String> greets, String calls, String breaks, List<Word> words,
+record Escort(String trail, int from, int to, List<Identifier> cart, Optional<Identifier> last, Driver driver, List<Act> waits, List<Guard> guards, int holds, List<Spoken> greets, String calls, String breaks, List<Word> words,
               List<Attack> attacks, Arrival arrives) {
     record Driver(String name, String skin, String horse) {
     }
@@ -56,10 +56,28 @@ record Escort(String trail, int from, int to, List<Identifier> cart, Optional<Id
         }
     }
 
-    record Word(int at, String says) {
+    /** @param by the skin of the guard who says it, or the driver does */
+    record Spoken(String text, Optional<String> by) {
+        private static List<Spoken> parse(JsonElement json, String where) {
+            List<Spoken> all = new ArrayList<>();
+            if (!json.isJsonArray()) return List.of(one(json, where));
+            for (JsonElement one : json.getAsJsonArray()) all.add(one(one, where + "[" + all.size() + "]"));
+            return List.copyOf(all);
+        }
+
+        private static Spoken one(JsonElement json, String where) {
+            if (json.isJsonPrimitive()) return new Spoken(json.getAsString(), Optional.empty());
+            Fields fields = Fields.of(json, where);
+            Spoken spoken = new Spoken(fields.text("says"), Optional.of(fields.text("by")));
+            fields.end();
+            return spoken;
+        }
     }
 
-    record Attack(int at, String begins, String won, boolean blocked, List<Party> parties, Optional<Thief> thief) {
+    record Word(int at, Spoken says) {
+    }
+
+    record Attack(int at, List<Spoken> begins, List<Spoken> won, boolean blocked, List<Party> parties, Optional<Thief> thief) {
     }
 
     record Party(Beside from, List<Identifier> mobs) {
@@ -79,14 +97,14 @@ record Escort(String trail, int from, int to, List<Identifier> cart, Optional<Id
         List<Word> words = new ArrayList<>();
         for (JsonElement one : fields.has("words") ? fields.list("words") : List.<JsonElement>of()) {
             Fields word = Fields.of(one, "words[" + words.size() + "]");
-            words.add(new Word(word.whole("at", 0, 100000), word.text("says")));
+            words.add(new Word(word.whole("at", 0, 100000), new Spoken(word.text("says"), word.optionalText("by"))));
             word.end();
         }
         List<Attack> attacks = new ArrayList<>();
         for (JsonElement one : fields.list("attacks")) attacks.add(attack(Fields.of(one, "attacks[" + attacks.size() + "]")));
         Escort escort = new Escort(fields.text("trail"), fields.whole("from", 0, 100000), fields.whole("to", 1, 100000),
                 fields.list("cart").stream().map(prop -> RpgIds.id(prop.getAsString())).toList(), fields.optionalText("last").map(RpgIds::id),
-                new Driver(driver.text("name"), driver.text("skin"), driver.text("horse")), fields.has("waits") ? Act.parse(fields.list("waits"), "waits") : List.of(), List.copyOf(guards), fields.whole("holds", 1, 1000), fields.list("greets").stream().map(JsonElement::getAsString).toList(), fields.text("calls"), fields.text("breaks"),
+                new Driver(driver.text("name"), driver.text("skin"), driver.text("horse")), fields.has("waits") ? Act.parse(fields.list("waits"), "waits") : List.of(), List.copyOf(guards), fields.whole("holds", 1, 1000), Spoken.parse(fields.get("greets"), "greets"), fields.text("calls"), fields.text("breaks"),
                 List.copyOf(words), List.copyOf(attacks), arrival(Fields.of(fields.get("arrives"), "arrives")));
         driver.end();
         fields.end();
@@ -95,7 +113,15 @@ record Escort(String trail, int from, int to, List<Identifier> cart, Optional<Id
             if (attack.at <= last || attack.at >= escort.to) throw new IllegalArgumentException("the attacks must be on the way, one after the other");
             last = attack.at;
         }
+        escort.spoken().flatMap(spoken -> spoken.by().stream()).filter(by -> guards.stream().noneMatch(guard -> guard.looks().skin().equals(by))).findFirst().ifPresent(by -> {
+            throw new IllegalArgumentException("no guard is " + by);
+        });
         return escort;
+    }
+
+    /** All that is said on the way, but for what only the driver says. */
+    Stream<Spoken> spoken() {
+        return Stream.of(greets.stream(), words.stream().map(Word::says), attacks.stream().flatMap(attack -> Stream.concat(attack.begins().stream(), attack.won().stream()))).flatMap(all -> all);
     }
 
     private static Guard guard(Fields fields) {
@@ -118,7 +144,7 @@ record Escort(String trail, int from, int to, List<Identifier> cart, Optional<Id
             party.end();
         }
         if (parties.isEmpty()) throw new IllegalArgumentException(fields.at("parties") + " is empty");
-        Attack attack = new Attack(fields.whole("at", 1, 100000), fields.text("begins"), fields.text("won"), yes(fields, "blocked"), List.copyOf(parties),
+        Attack attack = new Attack(fields.whole("at", 1, 100000), Spoken.parse(fields.get("begins"), fields.at("begins")), Spoken.parse(fields.get("won"), fields.at("won")), yes(fields, "blocked"), List.copyOf(parties),
                 fields.has("thief") ? Optional.of(thief(Fields.of(fields.get("thief"), fields.at("thief")))) : Optional.empty());
         fields.end();
         return attack;

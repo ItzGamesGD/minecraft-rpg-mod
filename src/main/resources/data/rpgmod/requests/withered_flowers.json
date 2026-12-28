@@ -1,0 +1,157 @@
+{
+  "name": "request.rpgmod.withered_flowers",
+  "asks": "townsfolk.rpgmod.herbalist",
+  "when": {
+    "type": "rpgmod:story",
+    "from": "merchant_road.ask"
+  },
+  "stages": [
+    {
+      "text": "request.rpgmod.withered_flowers.herbalist",
+      "target": {
+        "npc": "forest_village/herbalist"
+      },
+      "event": "rpgmod:agreed",
+      "match": {
+        "npc": "forest_village/herbalist"
+      },
+      "lines": {
+        "ask": [
+          "request.rpgmod.withered_flowers.herbalist.ask.0",
+          {
+            "text": "request.rpgmod.withered_flowers.herbalist.ask.1",
+            "answers": [
+              {
+                "label": "answer.rpgmod.withered_flowers.herbalist.ask.1.why",
+                "says": "request.rpgmod.withered_flowers.herbalist.ask.1.why"
+              },
+              {
+                "label": "answer.rpgmod.withered_flowers.herbalist.ask.1.where",
+                "says": "request.rpgmod.withered_flowers.herbalist.ask.1.where"
+              }
+            ]
+          }
+        ],
+        "offer": "request.rpgmod.withered_flowers.herbalist.offer",
+        "done": "request.rpgmod.withered_flowers.herbalist.done.0"
+      }
+    },
+    {
+      "text": "request.rpgmod.withered_flowers.first",
+      "target": {
+        "find": "withered_first"
+      },
+      "event": "rpgmod:searched",
+      "match": {
+        "find": "withered_first"
+      },
+      "lines": {
+        "done": [
+          "request.rpgmod.withered_flowers.first.done.0",
+          "request.rpgmod.withered_flowers.first.done.1"
+        ]
+      }
+    },
+    {
+      "text": "request.rpgmod.withered_flowers.second",
+      "target": {
+        "find": "withered_second"
+      },
+      "event": "rpgmod:searched",
+      "match": {
+        "find": "withered_second"
+      },
+      "lines": {
+        "done": [
+          "request.rpgmod.withered_flowers.second.done.0",
+          "request.rpgmod.withered_flowers.second.done.1"
+        ]
+      }
+    },
+    {
+      "text": "request.rpgmod.withered_flowers.third",
+      "target": {
+        "find": "flower_alive"
+      },
+      "event": "rpgmod:searched",
+      "match": {
+        "find": "flower_alive"
+      },
+      "lines": {
+        "done": [
+          "request.rpgmod.withered_flowers.third.done.0",
+          "request.rpgmod.withered_flowers.third.done.1"
+        ]
+      }
+    },
+    {
+      "text": "request.rpgmod.withered_flowers.report",
+      "target": {
+        "npc": "forest_village/herbalist"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "forest_village/herbalist"
+      },
+      "lines": {
+        "done": [
+          {
+            "text": "request.rpgmod.withered_flowers.report.done.0",
+            "answers": [
+              {
+                "label": "answer.rpgmod.withered_flowers.report.done.0.left",
+                "says": "request.rpgmod.withered_flowers.report.done.0.left",
+                "effects": [
+                  {
+                    "type": "rpgmod:unlock",
+                    "unlock": "flower_left"
+                  }
+                ]
+              },
+              {
+                "label": "answer.rpgmod.withered_flowers.report.done.0.brought",
+                "says": "request.rpgmod.withered_flowers.report.done.0.brought",
+                "effects": [
+                  {
+                    "type": "rpgmod:unlock",
+                    "unlock": "flower_brought"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "text": "request.rpgmod.withered_flowers.report.done.1",
+            "answers": [
+              {
+                "label": "answer.rpgmod.withered_flowers.report.done.1.cloak",
+                "says": "request.rpgmod.withered_flowers.report.done.1.cloak"
+              },
+              {
+                "label": "answer.rpgmod.withered_flowers.report.done.1.nobody",
+                "says": "request.rpgmod.withered_flowers.report.done.1.nobody"
+              }
+            ]
+          },
+          "request.rpgmod.withered_flowers.report.done.2",
+          "request.rpgmod.withered_flowers.report.done.3"
+        ]
+      }
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 120
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 600
+    },
+    {
+      "type": "rpgmod:give_supply",
+      "supply": "health_potion",
+      "amount": 5
+    }
+  ]
+}

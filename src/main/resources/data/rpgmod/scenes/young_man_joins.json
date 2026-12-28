@@ -1,0 +1,155 @@
+{
+  "person": "young_man",
+  "move": {
+    "type": "along",
+    "hand": "minecraft:stone_sword",
+    "stays": [
+      {
+        "place": "plains_town",
+        "blocks": 100
+      }
+    ],
+    "joins": {
+      "type": "rpgmod:any_of",
+      "conditions": [
+        {
+          "type": "rpgmod:near",
+          "place": "forest_village",
+          "blocks": 60
+        },
+        {
+          "type": "rpgmod:near",
+          "place": "forest_hunting",
+          "blocks": 90
+        }
+      ]
+    }
+  },
+  "there": [
+    "say.rpgmod.young_man.joins"
+  ],
+  "talks": [
+    {
+      "when": {
+        "type": "rpgmod:request_taken",
+        "done": true
+      },
+      "after": 2,
+      "says": [
+        "say.rpgmod.young_man.joins.done"
+      ],
+      "leaves": true
+    },
+    {
+      "after": 1,
+      "says": [
+        {
+          "text": "say.rpgmod.young_man.letter",
+          "answers": [
+            {
+              "label": "answer.rpgmod.young_man.letter.robbed",
+              "says": "say.rpgmod.young_man.letter.robbed"
+            },
+            {
+              "label": "answer.rpgmod.young_man.letter.again",
+              "says": "say.rpgmod.young_man.letter.again"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "after": 3,
+      "says": [
+        {
+          "text": "say.rpgmod.young_man.may_i",
+          "answers": [
+            {
+              "label": "answer.rpgmod.young_man.may_i.come",
+              "says": "say.rpgmod.young_man.may_i.come"
+            },
+            {
+              "label": "answer.rpgmod.young_man.may_i.danger",
+              "says": "say.rpgmod.young_man.may_i.danger"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:all_of",
+        "conditions": [
+          {
+            "type": "rpgmod:near",
+            "place": "forest_hunting",
+            "blocks": 70
+          },
+          {
+            "type": "rpgmod:not",
+            "condition": {
+              "type": "rpgmod:waypoint_found",
+              "waypoint": "goblin_ground"
+            }
+          }
+        ]
+      },
+      "after": 2,
+      "toward": {
+        "place": "forest_hunting",
+        "at": [
+          8,
+          40
+        ]
+      },
+      "says": [
+        "say.rpgmod.young_man.crystal"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:on_trail",
+        "trail": "hunting_path",
+        "from": 0,
+        "to": 60,
+        "within": 20
+      },
+      "after": 3,
+      "says": [
+        "say.rpgmod.young_man.mushrooms"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:on_trail",
+        "trail": "forest_road",
+        "from": 520,
+        "to": 568
+      },
+      "after": 3,
+      "toward": {
+        "sight": "wood_cutting"
+      },
+      "says": [
+        "say.rpgmod.young_man.stumps"
+      ]
+    },
+    {
+      "after": 8,
+      "says": [
+        "say.rpgmod.young_man.elves"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:near",
+        "place": "forest_hunting",
+        "blocks": 60
+      },
+      "after": 40,
+      "says": [
+        "say.rpgmod.young_man.signs"
+      ]
+    }
+  ]
+}

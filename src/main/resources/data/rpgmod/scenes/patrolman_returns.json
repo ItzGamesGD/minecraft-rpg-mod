@@ -1,0 +1,13 @@
+{
+  "person": "patrolman_hurt",
+  "move": {
+    "type": "come",
+    "far": 20
+  },
+  "there": [
+    "say.rpgmod.patrolman_returns.0",
+    "say.rpgmod.patrolman_returns.1",
+    "say.rpgmod.patrolman_returns.2",
+    "say.rpgmod.patrolman_returns.3"
+  ]
+}

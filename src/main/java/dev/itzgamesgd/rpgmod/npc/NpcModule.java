@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.npc;
 
 import dev.itzgamesgd.rpgmod.core.EscortLookup;
+import dev.itzgamesgd.rpgmod.core.FindLookup;
 import dev.itzgamesgd.rpgmod.core.NpcLookup;
 import dev.itzgamesgd.rpgmod.core.CombatLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
@@ -9,11 +10,15 @@ import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
 import dev.itzgamesgd.rpgmod.core.StoryLookup;
 import dev.itzgamesgd.rpgmod.core.TrailLookup;
+import dev.itzgamesgd.rpgmod.core.event.LevelGained;
+import dev.itzgamesgd.rpgmod.core.event.MobKilled;
+import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.VoiceLookup;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.ui.HudType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -48,7 +53,7 @@ public final class NpcModule implements RpgModule {
         Townsfolk others = new Townsfolk(places, people, words);
         npcs = people;
         townsfolk = others;
-        Scenes story = new Scenes(places, services.require(TrailLookup.class), words, () -> services.find(StoryLookup.class), () -> services.find(RaidLookup.class),
+        Scenes story = new Scenes(places, services.require(TrailLookup.class), people, words, () -> services.find(StoryLookup.class), () -> services.find(RaidLookup.class),
                 () -> services.find(CombatLookup.class));
         scenes = story;
         Defences nights = new Defences(places, people, others, words, () -> services.find(StoryLookup.class), () -> services.find(RaidLookup.class));
@@ -57,9 +62,17 @@ public final class NpcModule implements RpgModule {
                 files.forEach((file, prop) -> prop.check(text -> problem.accept(file + " " + text))));
         Escorts rides = new Escorts(places, services.require(TrailLookup.class), words, props, () -> services.find(StoryLookup.class), () -> services.find(RaidLookup.class));
         escorts = rides;
-        Sights views = new Sights(places, services.require(TrailLookup.class), others, words, props);
+        Sights views = new Sights(places, services.require(TrailLookup.class), others, people, words, props);
         sights = views;
+        people.ask(others);
+        people.ask(story);
+        people.ask(views);
+        story.ask(views);
+        story.ask(nights);
+        rides.from(story::leaves);
+        views.unless(story::has);
         services.register(NpcLookup.class, people);
+        services.register(FindLookup.class, views);
         services.register(VoiceLookup.class, words);
         services.register(EscortLookup.class, rides);
         ServerTickEvents.END_SERVER_TICK.register(server -> {
@@ -77,10 +90,16 @@ public final class NpcModule implements RpgModule {
             views.forget(listener.getPlayer().getUUID());
             words.forget(listener.getPlayer().getUUID());
         });
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+            if (entity instanceof ServerPlayer player) story.fell(player);
+        });
         ServerPlayerEvents.AFTER_RESPAWN.register((before, player, alive) -> {
+            story.respawned(player);
             nights.respawned(player);
             rides.respawned(player);
         });
+        RpgEvents.listen(LevelGained.class, gained -> story.happened(gained.player(), Companion.On.LEVEL));
+        RpgEvents.listen(MobKilled.class, killed -> story.beaten(killed.player(), killed.mob()));
         ServerLifecycleEvents.SERVER_STARTED.register(Townsfolk::begin);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             others.clear();

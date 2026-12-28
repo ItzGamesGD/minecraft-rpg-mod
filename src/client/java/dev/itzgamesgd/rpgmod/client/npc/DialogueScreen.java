@@ -18,7 +18,7 @@ import net.minecraft.world.entity.LivingEntity;
 
 /**
  * A conversation: a window along the bottom with whoever talks and what they say, and the answers above its right end.
- * The world stays in sight. The words appear one after another; a click shows the rest at once.
+ * The world stays in sight, and so does whoever talks. The words appear one after another; a click shows the rest at once.
  */
 public final class DialogueScreen extends RpgScreen<DialogueView> {
     private static final int HEIGHT = 92;
@@ -27,13 +27,29 @@ public final class DialogueScreen extends RpgScreen<DialogueView> {
     private static final int ANSWER_HEIGHT = 20;
     private static final int LINE = 12;
     private static final int MILLIS_PER_LETTER = 28;
+    /** So long a click still belongs to the page before, and is no answer to a question that has just come up below the cursor. */
+    private static final int MILLIS_TO_SEE = 500;
 
     private List<String> lines = List.of();
+    private final Gaze gaze = new Gaze();
+    private int looksAt = DialogueView.UNSEEN;
     private Component shown;
     private long since;
+    private long turned;
 
     public DialogueScreen(ScreenType<DialogueView> type, DialogueView view) {
         super(type, view, view.name(), 380, HEIGHT);
+    }
+
+    /** Whoever talks now: several people may take turns in one conversation. */
+    @Override
+    public Component getTitle() {
+        return values().name();
+    }
+
+    /** What is said now, for tests. */
+    public Component words() {
+        return values().text();
     }
 
     @Override
@@ -66,8 +82,13 @@ public final class DialogueScreen extends RpgScreen<DialogueView> {
                 .map(FormattedText::getString).toList();
         // Not again after a resize.
         if (!values().text().equals(shown)) {
-            shown = values().text();
             since = Util.getMillis();
+            if (shown != null) turned = since;
+            shown = values().text();
+        }
+        if (values().speaker() != looksAt) {
+            looksAt = values().speaker();
+            if (minecraft.level.getEntity(looksAt) instanceof LivingEntity speaker) gaze.toward(minecraft.player, speaker);
         }
         List<Component> answers = values().answers();
         int x = left + panelWidth - ANSWER_WIDTH - 6;
@@ -75,10 +96,14 @@ public final class DialogueScreen extends RpgScreen<DialogueView> {
         for (int i = 0; i < answers.size(); i++) {
             String number = Integer.toString(i);
             addRenderableWidget(RpgButton.card(x, y + i * (ANSWER_HEIGHT + 3), ANSWER_WIDTH, ANSWER_HEIGHT, answers.get(i), Component.empty(), true,
-                    () -> press(Npcs.ASK, number)));
+                    () -> answer(number)));
         }
         addRenderableWidget(RpgButton.card(x, y + answers.size() * (ANSWER_HEIGHT + 3), ANSWER_WIDTH, ANSWER_HEIGHT,
                 Component.translatable("screen.rpgmod.dialogue.leave"), Component.empty(), false, this::onClose));
+    }
+
+    private void answer(String number) {
+        if (values().answers().size() < 2 || Util.getMillis() - turned >= MILLIS_TO_SEE) press(Npcs.ASK, number);
     }
 
     private int letters() {
@@ -97,6 +122,7 @@ public final class DialogueScreen extends RpgScreen<DialogueView> {
 
     @Override
     protected void drawContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        gaze.draw(minecraft.player);
         int x = left + PADDING - 2;
         int y = top + HEADER - 3;
         RpgStyle.inset(graphics, x, y, PORTRAIT, PORTRAIT);

@@ -15,7 +15,19 @@
       "lines": {
         "done": [
           "quest.rpgmod.village_nights.ask.done.0",
-          "quest.rpgmod.village_nights.ask.done.1",
+          {
+            "text": "quest.rpgmod.village_nights.ask.done.1",
+            "answers": [
+              {
+                "label": "answer.rpgmod.village_nights.ask.done.1.with_you",
+                "says": "quest.rpgmod.village_nights.ask.done.1.with_you"
+              },
+              {
+                "label": "answer.rpgmod.village_nights.ask.done.1.son",
+                "says": "quest.rpgmod.village_nights.ask.done.1.son"
+              }
+            ]
+          },
           "quest.rpgmod.village_nights.ask.done.2"
         ]
       }
@@ -42,8 +54,44 @@
       "lines": {
         "done": [
           "quest.rpgmod.village_nights.morning.done.0",
-          "quest.rpgmod.village_nights.morning.done.1",
-          "quest.rpgmod.village_nights.morning.done.2"
+          {
+            "text": "quest.rpgmod.village_nights.morning.done.1",
+            "by": "young_man",
+            "answers": [
+              {
+                "label": "answer.rpgmod.village_nights.morning.done.1.practice",
+                "says": "quest.rpgmod.village_nights.morning.done.1.practice",
+                "effects": [
+                  {
+                    "type": "rpgmod:unlock",
+                    "unlock": "told_practice"
+                  }
+                ]
+              },
+              {
+                "label": "answer.rpgmod.village_nights.morning.done.1.together",
+                "says": "quest.rpgmod.village_nights.morning.done.1.together",
+                "effects": [
+                  {
+                    "type": "rpgmod:unlock",
+                    "unlock": "told_together"
+                  }
+                ]
+              },
+              {
+                "label": "answer.rpgmod.village_nights.morning.done.1.weak",
+                "says": "quest.rpgmod.village_nights.morning.done.1.weak",
+                "effects": [
+                  {
+                    "type": "rpgmod:unlock",
+                    "unlock": "told_weak"
+                  }
+                ]
+              }
+            ]
+          },
+          "quest.rpgmod.village_nights.morning.done.2",
+          "quest.rpgmod.village_nights.morning.done.3"
         ]
       },
       "effects": [
@@ -85,7 +133,11 @@
       "lines": {
         "done": [
           "quest.rpgmod.village_nights.back.done.0",
-          "quest.rpgmod.village_nights.back.done.1"
+          {
+            "text": "quest.rpgmod.village_nights.back.done.1",
+            "by": "young_man"
+          },
+          "quest.rpgmod.village_nights.back.done.2"
         ]
       }
     },
@@ -112,7 +164,11 @@
         "done": [
           "quest.rpgmod.village_nights.thanks.done.0",
           "quest.rpgmod.village_nights.thanks.done.1",
-          "quest.rpgmod.village_nights.thanks.done.2"
+          {
+            "text": "quest.rpgmod.village_nights.thanks.done.2",
+            "by": "young_man"
+          },
+          "quest.rpgmod.village_nights.thanks.done.3"
         ]
       }
     }

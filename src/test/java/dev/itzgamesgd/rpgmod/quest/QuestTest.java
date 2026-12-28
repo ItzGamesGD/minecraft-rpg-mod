@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.itzgamesgd.rpgmod.core.interact.Saying;
 import dev.itzgamesgd.rpgmod.core.rule.Condition;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import java.io.IOException;
@@ -78,7 +79,7 @@ class QuestTest {
             for (Quest.Stage stage : quest.stages()) {
                 keys.add(stage.text());
                 stage.again().ifPresent(keys::add);
-                stage.lines().values().forEach(keys::addAll);
+                stage.lines().values().forEach(says -> says.forEach(saying -> saying.keys().forEach(keys::add)));
                 // Npcs, mobs and materials are checked when the game loads the files.
                 switch (stage.target()) {
                     case Quest.Target.Place(String id) -> assertTrue(layout.contains("\"id\": \"" + id + "\""), file + " points to unknown place " + id);
@@ -134,10 +135,28 @@ class QuestTest {
     @Test
     void someoneCanSayMoreThanOneThing() {
         String talk = "\"event\": \"rpgmod:talked_to\", \"match\": {\"npc\": \"a\"}, \"lines\": {\"done\": %s}";
-        assertEquals(List.of("a"), quest(talk.formatted("\"a\"")).stages().getFirst().lines().get(Quest.DONE));
-        assertEquals(List.of("a", "b"), quest(talk.formatted("[\"a\", \"b\"]")).stages().getFirst().lines().get(Quest.DONE));
+        assertEquals(List.of(Saying.of("a")), quest(talk.formatted("\"a\"")).stages().getFirst().lines().get(Quest.DONE));
+        assertEquals(List.of(Saying.of("a"), Saying.of("b")), quest(talk.formatted("[\"a\", \"b\"]")).stages().getFirst().lines().get(Quest.DONE));
         for (String broken : List.of("[]", "[1, {}]", "[\"\"]", "{}")) refused(talk.formatted(broken));
         refused("\"event\": \"rpgmod:delivered\", \"match\": {\"npc\": \"a\", \"material\": \"b\"}, \"lines\": {\"ask\": \"a\", \"lacking\": \"b\", \"done\": [\"c\", \"d\"]}");
+    }
+
+    /** Decision 0085. */
+    @Test
+    void whoeverTalksWithSomeoneCanAnswerThem() {
+        String talk = "\"event\": \"rpgmod:talked_to\", \"match\": {\"npc\": \"a\"}, \"lines\": {\"done\": %s}";
+        String asks = "[{\"text\": \"a\", \"by\": \"c\", \"when\": {\"type\": \"rpgmod:unlocked\", \"unlock\": \"u\"}, \"answers\": [{\"label\": \"yes\", \"says\": \"good\"}, "
+                + "{\"label\": \"no\", \"says\": [\"a pity\", \"well\"], \"effects\": [{\"type\": \"rpgmod:unlock\", \"unlock\": \"u\"}]}]}, \"b\"]";
+        Saying asked = quest(talk.formatted(asks)).stages().getFirst().lines().get(Quest.DONE).getFirst();
+        assertEquals(List.of("yes", "no"), asked.answers().stream().map(Saying.Answer::label).toList());
+        assertEquals(1, asked.answers().getLast().effects().size());
+        assertTrue(asked.keys().toList().containsAll(List.of("a", "yes", "good", "no", "a pity", "well", "npc.rpgmod.c")));
+        // Something is said in any case, and there is something to choose from.
+        refused(talk.formatted("[{\"text\": \"a\", \"when\": {\"type\": \"rpgmod:unlocked\", \"unlock\": \"u\"}}]"));
+        refused(talk.formatted("[{\"text\": \"a\", \"answers\": [{\"label\": \"yes\", \"says\": \"good\"}]}]"));
+        refused(talk.formatted("[{\"text\": \"a\", \"answers\": [{\"label\": \"yes\"}, {\"label\": \"no\"}]}]"));
+        // Nobody can be answered in a box, or while they only ask for something.
+        refused("\"event\": \"rpgmod:searched\", \"match\": {\"find\": \"a\"}, \"lines\": {\"done\": " + asks + "}");
     }
 
     @Test

@@ -52,6 +52,7 @@ public final class CartViewClientTest implements FabricClientGameTest {
     private TestDedicatedServerContext server;
     private TestDedicatedServerConnection connection;
     private int shot = 1;
+    private StoryPlay play;
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -65,11 +66,12 @@ public final class CartViewClientTest implements FabricClientGameTest {
         try (TestDedicatedServerContext started = RpgWorldView.create(context, "normal"); TestDedicatedServerConnection joined = started.connect()) {
             server = started;
             connection = joined;
+            play = new StoryPlay(context, server, this::picture);
             context.waitFor(c -> c.player != null && c.level != null);
             context.runOnClient(c -> c.options.renderDistance().set(8));
             server.runOnServer(s -> {
                 for (String command : new String[] {"time set 6000", "weather clear", "execute as @a run rpgmod class choose swordsman", "rpgmod level set @a " + (part.equals("hideout") ? 8 : 7)}) RpgWorldView.command(s, command);
-                QuestSkips.to(player(s), "merchant_road", part.equals("hideout") ? 4 : 0);
+                QuestSkips.to(player(s), part.equals("hideout") ? "merchant_road.upgrade" : "merchant_road.ask");
                 GearModule.smithing().set(player(s), new WeaponState(6, false));
                 player(s).setGameMode(GameType.SURVIVAL);
             });
@@ -90,8 +92,8 @@ public final class CartViewClientTest implements FabricClientGameTest {
         if (server.computeOnServer(s -> !merchants(s).isEmpty())) throw new AssertionError("the merchant is not there yet");
         PlaceLookup.Anchor village = anchor("forest_village");
         RpgWorldView.go(server, connection, village.column(-2, -8), 0, village.yaw(180), 4);
-        dialogue("chief", 3);
-        until("the cart is next", 100, () -> stage().equals("merchant_road 1"));
+        dialogue("chief");
+        until("the cart is next", 100, () -> stage().equals("merchant_road.ride"));
         BlockPos waits = road(492);
         RpgWorldView.go(server, connection, waits.offset(7, 0, 15), 0, 155, 4);
         until("it waits", 200, () -> server.computeOnServer(s -> !drivers(s).isEmpty()));
@@ -109,20 +111,15 @@ public final class CartViewClientTest implements FabricClientGameTest {
         fight("second");
         along("last", "");
         say("the ride took " + (tick() - began) / 20 + " seconds");
-        until("the quest goes on", 200, () -> stage().equals("merchant_road 2"));
+        until("the quest goes on", 200, () -> stage().equals("merchant_road.merchant"));
         until("the cart stands there", 200, () -> server.computeOnServer(s -> !drivers(s).isEmpty()));
         context.waitTicks(10);
         picture("arrives");
-        dialogue("merchant", 3);
+        dialogue("merchant");
         if (server.computeOnServer(s -> merchants(s).size()) != 1) throw new AssertionError("the merchant is there from now on, once");
-        until("the clerk is next", 100, () -> stage().equals("merchant_road 3"));
+        until("whoever went after the thief is next", 100, () -> stage().equals("merchant_road.chaser"));
         picture("market");
-        PlaceLookup.Anchor town = anchor("plains_town");
-        RpgWorldView.go(server, connection, town.column(-23, 24), 0, town.yaw(90), 2);
-        context.waitTicks(20);
-        context.getInput().pressKey(options -> options.keyUse);
-        dialogue("clerk", 3);
-        until("the smith is next", 100, () -> stage().equals("merchant_road 4"));
+        play.listen("chaser", "merchant_road.upgrade", 20 * 90);
     }
 
     /** One of the potions they carry. */
@@ -269,7 +266,7 @@ public final class CartViewClientTest implements FabricClientGameTest {
 
     private void hideout() {
         server.runOnServer(s -> GearModule.smithing().set(player(s), new WeaponState(7, false)));
-        until("the splinters are next", 100, () -> stage().equals("merchant_road 5"));
+        until("the splinters are next", 100, () -> stage().equals("merchant_road.go"));
         BlockPos begins = road(616);
         PlaceLookup.Anchor place = anchor("forest_hideout");
         BlockPos middle = place.column(0, 0);
@@ -294,7 +291,7 @@ public final class CartViewClientTest implements FabricClientGameTest {
             picture("traces");
         }
         look(place, 0, 36, 180, "gate");
-        until("they are there", 200, () -> stage().equals("merchant_road 6"));
+        until("they are there", 200, () -> stage().equals("merchant_road.fight"));
         clear("gate");
         look(place, -4, 12, 120, "tents");
         clear("tents");
@@ -302,7 +299,7 @@ public final class CartViewClientTest implements FabricClientGameTest {
         clear("den");
         look(place, 5, 11, 215, "loot");
         clear("loot");
-        until("the deputy is down", 100, () -> stage().equals("merchant_road 7"));
+        until("the deputy is down", 100, () -> stage().equals("merchant_road.search"));
         // Under the rock, so not simply on top of everything.
         server.runOnServer(s -> {
             BlockPos inside = place.column(0, -28), before = place.column(0, -16);
@@ -312,15 +309,15 @@ public final class CartViewClientTest implements FabricClientGameTest {
         context.waitTicks(30);
         picture("hideout-box");
         context.getInput().pressKey(options -> options.keyUse);
-        until("the ledger is there", 200, () -> stage().equals("merchant_road 8"));
+        until("the ledger is there", 200, () -> stage().equals("merchant_road.read"));
         context.waitTicks(20);
         picture("ledger");
-        PlaceLookup.Anchor town = anchor("plains_town");
-        RpgWorldView.go(server, connection, town.column(-23, 24), 0, town.yaw(90), 2);
-        context.waitTicks(80);
-        context.getInput().pressKey(options -> options.keyUse);
-        dialogue("report", 3);
-        until("that is it", 100, () -> !stage().startsWith("merchant_road"));
+        look(place, 0, -14, 0, "outside");
+        play.talkToHim("reads");
+        ScreenClicks.click(context, "성문까지 같이 가요");
+        BlockPos gate = anchor("plains_town").column(5, 64);
+        until("they are at the gate", 400, () -> server.computeOnServer(s -> Math.hypot(player(s).getX() - gate.getX(), player(s).getZ() - gate.getZ())) < 3);
+        until("that is it", 100, () -> stage().equals("stone_buyer.merchant"));
         context.waitTicks(60);
         picture("paid");
         // Once more from above, with nobody there.
@@ -368,15 +365,9 @@ public final class CartViewClientTest implements FabricClientGameTest {
         server.runOnServer(s -> player(s).setHealth(player(s).getMaxHealth()));
     }
 
-    private void dialogue(String who, int pages) {
-        context.waitFor(c -> c.gui.screen() instanceof DialogueScreen, 400);
-        for (int page = 1; page <= pages; page++) {
-            context.waitTicks(60);
-            picture(who + "-" + page);
-            if (page < pages) ScreenClicks.click(context, "다음");
-        }
-        context.setScreen(() -> null);
-        context.waitTicks(10);
+    private void dialogue(String who) {
+        play.hear(who);
+        play.close();
     }
 
     // ---- helpers
@@ -433,7 +424,7 @@ public final class CartViewClientTest implements FabricClientGameTest {
     }
 
     private String stage() {
-        return server.computeOnServer(s -> QuestModule.quests().current(player(s)).map(now -> now.quest().getPath() + " " + now.index()).orElse(""));
+        return play.stage();
     }
 
     private int tick() {

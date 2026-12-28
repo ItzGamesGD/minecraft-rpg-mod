@@ -17,6 +17,7 @@
     {
       "label": "dialogue.rpgmod.village_guard.road",
       "say": "dialogue.rpgmod.village_guard.road.say"
-    }
+    },
+    {"label": "dialogue.rpgmod.village_guard.deep", "say": "dialogue.rpgmod.village_guard.deep.say"}
   ]
 }

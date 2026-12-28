@@ -1,0 +1,9 @@
+{
+  "parts": [
+    {"block": "minecraft:oak_log[axis=z]", "size": [0.42, 0.42, 2.3], "at": [-0.44, 1.11, -0.15]},
+    {"block": "minecraft:oak_log[axis=z]", "size": [0.42, 0.42, 2.42], "at": [0, 1.11, -0.03]},
+    {"block": "minecraft:oak_log[axis=z]", "size": [0.42, 0.42, 2.3], "at": [0.44, 1.11, -0.09]},
+    {"block": "minecraft:oak_log[axis=z]", "size": [0.42, 0.42, 2.42], "at": [-0.22, 1.49, -0.09]},
+    {"block": "minecraft:oak_log[axis=z]", "size": [0.42, 0.42, 2.3], "at": [0.22, 1.49, -0.15]}
+  ]
+}

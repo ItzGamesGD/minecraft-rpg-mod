@@ -108,7 +108,7 @@ public abstract class RpgScreen<T> extends Screen {
         RpgStyle.sprite(graphics, "panel", left, top, panelWidth, panelHeight);
         // Between the corner pieces of the frame.
         int most = panelWidth - 70;
-        var name = RpgStyle.fit(font, title, most - 44);
+        var name = RpgStyle.fit(font, getTitle(), most - 44);
         int plate = Math.min(most, Math.max(100, font.width(name) + 60));
         int plateX = plateLeft(plate);
         RpgStyle.sprite(graphics, "title", plateX, top - PLATE_RISE, plate, PLATE_HEIGHT);

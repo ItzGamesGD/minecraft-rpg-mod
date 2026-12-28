@@ -1,0 +1,44 @@
+{
+  "place": "plains_town", "ground": [0, 34],
+  "when": {"type": "rpgmod:favor_done", "request": "hide_and_seek"},
+  "people": {
+    "mother": {
+      "name": "sight.rpgmod.who.mother", "at": [-14.4, 14.6], "yaw": 10, "skin": "mother",
+      "does": [{"look": [-15.4, 18.4]}, {"wait": 90}, {"look": "player"}, {"wait": 60}],
+      "says": ["say.rpgmod.children_play.mother.0"]
+    },
+    "king": {
+      "who": "sight.rpgmod.who.first_child", "at": [-15.5, 19.4], "yaw": 180, "skin": "child_demon_red", "child": true, "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:unlocked", "unlock": "plays_demon_king"}},
+      "does": [{"look": [-17.2, 17]}, {"swing": 2, "every": 9}, {"hop": 1}, {"look": [-13.8, 17]}, {"swing": 2, "every": 9}, {"wait": 40}],
+      "says": ["say.rpgmod.children_play.first.0"]
+    },
+    "hero": {
+      "who": "sight.rpgmod.who.first_child", "at": [-15.5, 19.4], "yaw": 180, "skin": "child_human", "hand": "minecraft:wooden_sword", "child": true, "when": {"type": "rpgmod:unlocked", "unlock": "plays_demon_king"},
+      "does": [{"swing": 2, "every": 9}, {"wait": 50}, {"look": "player"}, {"hop": 1}, {"wait": 60}],
+      "meets": {"within": 9, "does": [{"look": "player"}, {"hop": 3}, {"swing": 4, "every": 7}, {"feels": "happy"}]},
+      "says": ["say.rpgmod.children_play.first.1"]
+    },
+    "dwarf": {
+      "who": "sight.rpgmod.who.second_child", "at": [-17.2, 17], "yaw": -35, "skin": "child_dwarf", "hand": "minecraft:wooden_axe", "child": true, "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:unlocked", "unlock": "plays_demon_king"}},
+      "does": [{"go": [-16.2, 18.5], "speed": 0.17}, {"look": [-15.5, 19.4]}, {"swing": 2, "every": 8}, {"go": [-17.2, 17], "speed": 0.17}, {"look": [-15.5, 19.4]}, {"wait": 50}],
+      "says": ["say.rpgmod.children_play.second.0"]
+    },
+    "dwarf_ally": {
+      "who": "sight.rpgmod.who.second_child", "at": [-17.2, 17.6], "yaw": -90, "skin": "child_dwarf", "hand": "minecraft:wooden_axe", "child": true, "when": {"type": "rpgmod:unlocked", "unlock": "plays_demon_king"},
+      "does": [{"look": "player"}, {"swing": 2, "every": 9}, {"wait": 80}],
+      "meets": {"within": 9, "does": [{"look": "player"}, {"wait": 6}, {"hop": 3}, {"swing": 4, "every": 7}]},
+      "says": ["say.rpgmod.children_play.second.1"]
+    },
+    "elf": {
+      "who": "sight.rpgmod.who.youngest_child", "at": [-13.8, 17], "yaw": 35, "skin": "child_elf_small", "hand": "minecraft:bow", "child": true, "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:unlocked", "unlock": "plays_demon_king"}},
+      "does": [{"wait": 30}, {"go": [-14.6, 18.4], "speed": 0.17}, {"look": [-15.5, 19.4]}, {"swing": 2, "every": 8}, {"go": [-13.8, 17], "speed": 0.17}, {"look": [-15.5, 19.4]}, {"wait": 30}],
+      "says": ["say.rpgmod.children_play.youngest.0"]
+    },
+    "elf_ally": {
+      "who": "sight.rpgmod.who.youngest_child", "at": [-13.8, 17.6], "yaw": 90, "skin": "child_elf_small", "hand": "minecraft:bow", "child": true, "when": {"type": "rpgmod:unlocked", "unlock": "plays_demon_king"},
+      "does": [{"wait": 40}, {"look": "player"}, {"hop": 2}, {"wait": 70}],
+      "meets": {"within": 9, "does": [{"look": "player"}, {"wait": 12}, {"hop": 4}, {"feels": "happy"}, {"swing": 3, "every": 8}]},
+      "says": ["say.rpgmod.children_play.youngest.1"]
+    }
+  }
+}

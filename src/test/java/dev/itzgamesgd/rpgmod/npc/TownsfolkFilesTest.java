@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.itzgamesgd.rpgmod.core.interact.Saying;
 import dev.itzgamesgd.rpgmod.PlaceBlocks;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -29,7 +30,7 @@ class TownsfolkFilesTest {
     private static final Path DATA = RESOURCES.resolve("data/rpgmod");
     /** What one can stand in. */
     private static final Pattern SOFT = Pattern.compile("minecraft:(air|short_grass|fern|bush|firefly_bush|leaf_litter|wildflowers|pink_petals|dandelion|poppy|cornflower"
-            + "|oxeye_daisy|allium|azure_bluet|.*_tulip|.*_carpet|.*_sapling)");
+            + "|oxeye_daisy|allium|azure_bluet|.*_tulip|.*_carpet|.*_sapling|brown_mushroom|red_mushroom)");
     /** Three lines over a head at the very most, two nearly always. */
     private static final int WORDS = 3 * 200 - 190;
 
@@ -51,6 +52,8 @@ class TownsfolkFilesTest {
         if (element.isJsonObject()) {
             element.getAsJsonObject().remove("when");
             element.getAsJsonObject().remove("greets");
+            element.getAsJsonObject().remove("joins");
+            element.getAsJsonObject().remove("calls");
             element.getAsJsonObject().entrySet().forEach(e -> withoutConditions(e.getValue()));
         }
         return element;
@@ -67,6 +70,11 @@ class TownsfolkFilesTest {
         }
         for (Scene scene : SceneFilesTest.scenes().values()) {
             Stream.of(scene.first(), scene.moving(), scene.waiting(), scene.danger(), scene.there()).flatMap(List::stream).forEach(line -> lines.put(line, ""));
+            // Answers and names are written elsewhere.
+            scene.talks().stream().flatMap(talk -> talk.says().stream()).flatMap(Saying::keys).filter(key -> key.startsWith("say.")).forEach(line -> lines.put(line, ""));
+        }
+        try (Stream<Path> companions = Files.list(DATA.resolve("companions"))) {
+            for (Path companion : companions.toList()) Companion.parse(withoutConditions(read(companion))).reacts().values().forEach(says -> says.forEach(line -> lines.put(line.text(), "")));
         }
         try (Stream<Path> defences = Files.list(DATA.resolve("defences"))) {
             for (Path defence : defences.toList()) {

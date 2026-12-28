@@ -2,11 +2,12 @@
   "place": "plains_town", "ground": [0, 34],
   "things": [
     {"prop": "notice", "at": [-22.6, 26], "yaw": 180},
+    {"prop": "hood_drawn", "at": [-23.36, 25.9], "yaw": 180, "up": 0.72, "when": {"type": "rpgmod:story", "from": "stone_buyer.merchant"}},
     {"text": "sight.rpgmod.notice.bandits", "at": [-22.6, 26], "yaw": 180, "up": 1.09, "size": 0.66, "when": {"type": "rpgmod:story", "until": "undercroft.ask"}},
     {"text": "sight.rpgmod.notice.ruin", "at": [-22.6, 26], "yaw": 180, "up": 1.09, "size": 0.66, "when": {"type": "rpgmod:story", "from": "undercroft.ask", "until": "undercroft.smith"}},
     {"text": "sight.rpgmod.notice.nights", "at": [-22.6, 26], "yaw": 180, "up": 1.09, "size": 0.66, "when": {"type": "rpgmod:story", "from": "undercroft.smith", "until": "village_nights.thanks"}},
-    {"text": "sight.rpgmod.notice.road", "at": [-22.6, 26], "yaw": 180, "up": 1.09, "size": 0.66, "when": {"type": "rpgmod:story", "from": "village_nights.thanks", "until": "merchant_road.clerk"}},
-    {"text": "sight.rpgmod.notice.deputy", "at": [-22.6, 26], "yaw": 180, "up": 1.09, "size": 0.66, "when": {"type": "rpgmod:story", "from": "merchant_road.clerk", "until": "stone_buyer.merchant"}},
+    {"text": "sight.rpgmod.notice.road", "at": [-22.6, 26], "yaw": 180, "up": 1.09, "size": 0.66, "when": {"type": "rpgmod:story", "from": "village_nights.thanks", "until": "merchant_road.upgrade"}},
+    {"text": "sight.rpgmod.notice.deputy", "at": [-22.6, 26], "yaw": 180, "up": 1.09, "size": 0.66, "when": {"type": "rpgmod:story", "from": "merchant_road.upgrade", "until": "stone_buyer.merchant"}},
     {"text": "sight.rpgmod.notice.buyer", "at": [-22.6, 26], "yaw": 180, "up": 1.09, "size": 0.66, "when": {"type": "rpgmod:story", "from": "stone_buyer.merchant", "until": "spreading_stones.ask"}},
     {"text": "sight.rpgmod.notice.stones", "at": [-22.6, 26], "yaw": 180, "up": 1.09, "size": 0.66, "when": {"type": "rpgmod:story", "from": "spreading_stones.ask", "until": "undercroft_again.report"}},
     {"text": "sight.rpgmod.notice.thanks", "at": [-22.6, 26], "yaw": 180, "up": 1.09, "size": 0.66, "when": {"type": "rpgmod:story", "from": "undercroft_again.report"}}

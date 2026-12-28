@@ -20,6 +20,9 @@ ROAD_MINUTES = 18
 # Quests that are more than a talk, with their ways.
 MINUTES = {"bandit_chief": 6, "undercroft": 6, "village_nights 1": 7, "village_nights 2": 7, "merchant_road 1": 6, "merchant_road 2": 8,
            "stone_buyer": 9, "spreading_stones": 5}
+# Decision 0085: somebody's own story as a request. From which step on it is asked, and how long it takes with its ways:
+# through the kingdom, into the woods and back, and to the stone circle and back at a run, with the waypoints in between.
+FAVORS = {"hide_and_seek": (3, 4), "withered_flowers": (5, 5), "old_promise": (7, 5), "hunters_bow": (8, 5)}
 PACKS = [p for p in sorted((DATA / "packs").glob("goblin_ground_*.json"))]
 
 
@@ -37,6 +40,19 @@ def gains(effects):
         amount = e["amount"] if not isinstance(e["amount"], dict) else (e["amount"]["min"] + e["amount"]["max"]) / 2
         out[kind] = out.get(kind, 0) + amount * e.get("chance", 1)
     return out
+
+
+def stages(quest, first=None, until=None):
+    """The stages of a quest from this one on, until that one, by the last word of their text."""
+    all_ = read(f"quests/{quest}.json")["stages"]
+    names = [stage["text"].split(".")[-1] for stage in all_]
+    return all_[names.index(first) if first else 0:names.index(until) if until else len(all_)]
+
+
+def pays(quest, first=None, until=None):
+    """What these stages give, and what the quest itself does if its end is one of them."""
+    end = [] if until else read(f"quests/{quest}.json").get("rewards", [])
+    return gains([e for stage in stages(quest, first, until) for e in stage.get("effects", [])] + end)
 
 
 def add(to, more, times=1):
@@ -98,20 +114,20 @@ def main():
     levels = read("growth/player.json")["experience"]
     tiers = read("smithing/swordsman.json")["tiers"]
     steps = [(f"+{i + 1}", s) for i, s in enumerate(tiers[0]["steps"])] + [("breakthrough", tiers[0]["breakthrough"])]
-    quests = {name: read(f"quests/{name}.json") for name in ("first_road", "guild_start", "bandit_chief", "undercroft", "village_nights", "merchant_road", "stone_buyer", "spreading_stones", "breakthrough")}
-    paid = {name: gains([e for s in q["stages"] for e in s.get("effects", [])] + q.get("rewards", [])) for name, q in quests.items()}
+    paid = {name: pays(name) for name in ("first_road", "guild_start", "bandit_chief", "undercroft", "stone_buyer", "spreading_stones", "breakthrough")}
+    favors = {name: gains(read(f"requests/{name}.json")["rewards"]) for name in FAVORS}
+    print("favors:", favors)
 
     # The village pays for the first night before +4 and for the second one after it, and so do those who come.
-    first = quests["village_nights"]["stages"][:3]
-    paid["village_nights 1"] = gains([e for s in first for e in s.get("effects", [])])
-    paid["village_nights 2"] = {k: v - paid["village_nights 1"].get(k, 0) for k, v in paid["village_nights"].items()}
+    paid["village_nights 1"] = pays("village_nights", until="upgrade")
+    paid["village_nights 2"] = pays("village_nights", "upgrade")
     for i, night in enumerate(read("defences/forest_village.json")["nights"]):
         for mob in (m for w in night["waves"] for p in w["parties"] for m in p["mobs"]):
             add(paid[f"village_nights {i + 1}"], mob_gains()[mob])
 
     # The merchant pays at the end of the ride, before +6, and the guild after the hideout.
-    paid["merchant_road 1"] = gains([e for s in quests["merchant_road"]["stages"][:3] for e in s.get("effects", [])])
-    paid["merchant_road 2"] = {k: v - paid["merchant_road 1"].get(k, 0) for k, v in paid["merchant_road"].items()}
+    paid["merchant_road 1"] = pays("merchant_road", until="upgrade")
+    paid["merchant_road 2"] = pays("merchant_road", "upgrade")
     for mob in (m for a in read("escorts/merchant_cart.json")["attacks"] for p in a["parties"] for m in p["mobs"]):
         add(paid["merchant_road 1"], mob_gains()[mob])
     for path in (DATA / "packs").glob("hideout_*.json"):
@@ -138,12 +154,18 @@ def main():
 
     print(f"{'step':>13} {'minutes':>8} {'rounds':>7} {'level':>6}")
     step = 0
+    asked_for = []
     for name, cost in steps:
         need = {**cost["money"], **cost["materials"]}
         while any(have.get(k, 0) < v for k, v in need.items()):
             rounds += 1
             ground, fallen, request, around = hunts[step >= 7]
-            if step >= 5 and rounds % 3 == 0:
+            favor = next((name for name in favors if step >= FAVORS[name][0]), None)
+            if favor:
+                add(have, favors.pop(favor))
+                minutes += FAVORS[favor][1]
+                asked_for.append(favor)
+            elif step >= 5 and rounds % 3 == 0:
                 add(have, dungeon)
                 minutes += TOWN + DUNGEON
             else:
@@ -159,21 +181,22 @@ def main():
                     add(have, mob_gains()["rpgmod:bandit_chief"])
                 minutes += MINUTES.get(quest, 0)
         print(f"{name:>13} {minutes:8.0f} {rounds:7} {level():6}   left " + ", ".join(f"{k} {v:.0f}" for k, v in have.items() if k != "xp"))
+    print("of the rounds, somebody asked for", ", ".join(asked_for) or "none")
 
 
 # The fights of the story in their order: whom the player strikes down before that one, and what has paid by then, as
-# (quest, first stage, the stage after the last, whether its end pays as well).
+# (quest, first stage, the stage after the last); without the last one its end pays as well.
 STORY = [
-    ("the kingdom", {"mossear_goblin": 25, "goblin_leader": 1}, [("first_road", 0, 99, True)]),
+    ("the kingdom", {"mossear_goblin": 25, "goblin_leader": 1}, [("first_road", None, None)]),
     ("the bandit chief", "request", []),
-    ("the ruins", {"bandit_chief": 1, "bandit": 2}, [("guild_start", 0, 99, True), ("bandit_chief", 0, 99, True)]),
-    ("the first night", {"mossear_goblin": 6, "oliveear_goblin": 4}, [("undercroft", 0, 99, True)]),
-    ("the second night", 0, [("village_nights", 0, 3, False)]),
-    ("the cart", 1, [("village_nights", 3, 99, True)]),
-    ("the hideout", {"bandit": 8}, [("merchant_road", 0, 4, False)]),
-    ("the mercenary", {"bandit": 11, "bandit_deputy": 1}, [("merchant_road", 4, 99, True)]),
-    ("the spreading stones", {"stone_mercenary": 1}, [("stone_buyer", 0, 99, True)]),
-    ("the breakthrough", {"stonetouched_goblin": 8}, [("spreading_stones", 0, 99, True)]),
+    ("the ruins", {"bandit_chief": 1, "bandit": 2}, [("guild_start", None, None), ("bandit_chief", None, None)]),
+    ("the first night", {"mossear_goblin": 6, "oliveear_goblin": 4}, [("undercroft", None, None)]),
+    ("the second night", 0, [("village_nights", None, "upgrade")]),
+    ("the cart", 1, [("village_nights", "upgrade", None)]),
+    ("the hideout", {"bandit": 8}, [("merchant_road", None, "upgrade")]),
+    ("the mercenary", {"bandit": 11, "bandit_deputy": 1}, [("merchant_road", "upgrade", None), ("stone_buyer", None, "go")]),
+    ("the spreading stones", {"stone_mercenary": 1}, [("stone_buyer", "go", None)]),
+    ("the breakthrough", {"stonetouched_goblin": 8}, [("spreading_stones", None, None)]),
 ]
 
 
@@ -200,11 +223,10 @@ def story(share, potions=0):
         if name != "the kingdom":
             have["gold"] -= min(potions, have["gold"] // price) * price
         asks = None
-        for quest, first, last, ends in paying:
-            file = read(f"quests/{quest}.json")
-            add(have, gains([e for s in file["stages"][first:last] for e in s.get("effects", [])] + (file.get("rewards", []) if ends else [])))
-            if last < len(file["stages"]):
-                asks = file["stages"][last].get("when", {}).get("level")
+        for quest, first, until in paying:
+            add(have, pays(quest, first, until))
+            if until:
+                asks = stages(quest, until)[0].get("when", {}).get("level")
         while level < len(steps):
             need = {**steps[level]["money"], **steps[level]["materials"]}
             if any(have.get(k, 0) < v for k, v in need.items()):

@@ -1,0 +1,15 @@
+{
+  "person": "young_man",
+  "move": {
+    "type": "go",
+    "place": "plains_town",
+    "at": [
+      -26,
+      22
+    ],
+    "yaw": -56
+  },
+  "first": [
+    "say.rpgmod.young_man.tells"
+  ]
+}
