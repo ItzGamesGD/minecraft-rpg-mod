@@ -39,7 +39,8 @@ import net.minecraft.world.scores.Team;
  */
 public final class Townsfolk implements Npcs.Others {
     /** Someone without a name has nothing to be asked. */
-    private static final Dialogue NOTHING = new Dialogue(List.of(), List.of());
+    /** What people have to talk about who have no name: only what the story gives them. */
+    static final Dialogue NOTHING = new Dialogue(List.of(), List.of());
     private static final int CHECK_EVERY_TICKS = 20;
     /** How near someone has to be for a figure to come, and how far for it to go. */
     private static final double COME = 64;

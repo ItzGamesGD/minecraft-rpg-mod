@@ -61,11 +61,13 @@ public final class NpcModule implements RpgModule {
                 files.forEach((file, prop) -> prop.check(text -> problem.accept(file + " " + text))));
         Escorts rides = new Escorts(places, services.require(TrailLookup.class), words, props, () -> services.find(StoryLookup.class), () -> services.find(RaidLookup.class));
         escorts = rides;
-        Sights views = new Sights(places, services.require(TrailLookup.class), others, words, props);
+        Sights views = new Sights(places, services.require(TrailLookup.class), others, people, words, props);
         sights = views;
         people.ask(others);
         people.ask(story);
+        people.ask(views);
         story.ask(views);
+        rides.from(story::leaves);
         views.unless(story::has);
         services.register(NpcLookup.class, people);
         services.register(VoiceLookup.class, words);

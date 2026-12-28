@@ -50,7 +50,7 @@ import org.slf4j.LoggerFactory;
  * Shows every player what their own story has done to the world (decision 0081), see {@link Sight}. What is far away comes
  * and goes unseen; near a player nothing does while they look at it.
  */
-public final class Sights implements Scenes.Elsewhere {
+public final class Sights implements Scenes.Elsewhere, Npcs.Others {
     private static final Logger LOGGER = LoggerFactory.getLogger(RpgIds.MOD_ID + "/sights");
     private static final int CHECK_EVERY_TICKS = 10;
     /** From how far something is there, and until when. People and blocks are not drawn from farther than 64 blocks. */
@@ -286,9 +286,17 @@ public final class Sights implements Scenes.Elsewhere {
         @Override
         boolean touched(ServerPlayer player, Entity entity) {
             if (figure == null || entity != figure) return false;
-            Component name = who.name().or(who::who).<Component>map(Component::translatable).orElse(Component.empty());
-            return speech.answer(player, new Speech.Voice("sight/" + id, figure, name, who.says(), line -> actor.hold(player.level().getServer().getTickCount() + SPEAKS_TICKS,
+            int until = player.level().getServer().getTickCount() + SPEAKS_TICKS;
+            if (npcs.discuss(player, partner())) {
+                actor.hold(until, Optional.empty());
+                return true;
+            }
+            return speech.answer(player, new Speech.Voice("sight/" + id, figure, partner().name(), who.says(), line -> actor.hold(until,
                     line.toward().flatMap(toward -> toward.spot()).map(spot -> frame.at(new Act.Spot(spot.x(), spot.z())))))).isPresent();
+        }
+
+        private Npcs.Partner partner() {
+            return new Npcs.Partner(id, figure, who.name().or(who::who).<Component>map(Component::translatable).orElse(Component.empty()), Townsfolk.NOTHING);
         }
 
         @Override
@@ -443,6 +451,7 @@ public final class Sights implements Scenes.Elsewhere {
     private final PlaceLookup places;
     private final TrailLookup trails;
     private final Townsfolk townsfolk;
+    private final Npcs npcs;
     private final Speech speech;
     private final DataFolder<Prop> props;
     private final DataFolder<Sight> sights = DataFolders.register("sights", (id, json) -> Sight.parse(json), (files, problem) ->
@@ -454,10 +463,11 @@ public final class Sights implements Scenes.Elsewhere {
     private final Map<Sight, Optional<Frame>> frames = new IdentityHashMap<>();
     private MinecraftServer trailServer;
 
-    Sights(PlaceLookup places, TrailLookup trails, Townsfolk townsfolk, Speech speech, DataFolder<Prop> props) {
+    Sights(PlaceLookup places, TrailLookup trails, Townsfolk townsfolk, Npcs npcs, Speech speech, DataFolder<Prop> props) {
         this.places = places;
         this.trails = trails;
         this.townsfolk = townsfolk;
+        this.npcs = npcs;
         this.speech = speech;
         this.props = props;
     }
@@ -603,6 +613,47 @@ public final class Sights implements Scenes.Elsewhere {
     @Override
     public Optional<Mannequin> seen(ServerPlayer player, String person) {
         return shown(player, person).flatMap(Piece::figures).findFirst();
+    }
+
+    // ---- by the name of their file and their own, like hunters_hurt/hunter (decision 0085)
+
+    private static Optional<Identifier> file(String id) {
+        return id.indexOf('/') > 0 ? Optional.of(RpgIds.id(id.substring(0, id.indexOf('/')))) : Optional.empty();
+    }
+
+    private Optional<Sight.Person> person(String id) {
+        return file(id).flatMap(sights::get).map(sight -> sight.people().get(id.substring(id.indexOf('/') + 1)));
+    }
+
+    private Optional<PersonPiece> there(ServerPlayer player, String id) {
+        return Stream.ofNullable(viewers.get(player.getUUID())).flatMap(viewer -> viewer.showings.values().stream()).flatMap(showing -> showing.pieces.stream())
+                .filter(piece -> piece.there && piece instanceof PersonPiece one && one.id.equals(id)).map(PersonPiece.class::cast).findFirst();
+    }
+
+    @Override
+    public boolean knows(String id) {
+        return person(id).isPresent();
+    }
+
+    @Override
+    public Optional<Npcs.Partner> partner(ServerPlayer player, String id) {
+        return there(player, id).map(PersonPiece::partner);
+    }
+
+    @Override
+    public Optional<BlockPos> column(ServerPlayer player, String id) {
+        if (person(id).isEmpty()) return Optional.empty();
+        Sight sight = sights.get(file(id).orElseThrow()).orElseThrow();
+        // Before anyone has been near, they are known to be somewhere.
+        return there(player, id).map(piece -> BlockPos.containing(piece.at()))
+                .or(() -> Optional.ofNullable(frames.get(sight)).flatMap(frame -> frame).map(frame -> BlockPos.containing(frame.at(person(id).orElseThrow().at()))))
+                .or(() -> sight.where().place().flatMap(place -> places.anchor(player.level().getServer(), place)).map(anchor -> anchor.column((int) person(id).orElseThrow().at().x(), (int) person(id).orElseThrow().at().z())))
+                .or(() -> sight.where().road().flatMap(road -> trails.column(player.level().getServer(), road.trail(), road.at(), road.side())));
+    }
+
+    @Override
+    public Optional<Mannequin> beside(ServerPlayer player, String person) {
+        return there(player, person).map(piece -> piece.figure);
     }
 
     /** Someone touched it. False if it is nothing of this player's, or has nothing to say. */

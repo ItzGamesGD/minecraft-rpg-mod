@@ -78,8 +78,9 @@ public record Scene(String person, Move move, Optional<Brings> brings, List<Stri
      * @param when   the first one of a scene for which it is so is said next
      * @param after  for how many seconds nothing has been said before
      * @param toward where they look and point meanwhile
+     * @param leaves only for along: with that they go their own way until the next scene
      */
-    public record Moment(Optional<Condition> when, int after, Optional<Toward> toward, List<Saying> says) {
+    public record Moment(Optional<Condition> when, int after, Optional<Toward> toward, List<Saying> says, boolean leaves) {
     }
 
     /** A spot in the plan of a place, or beside a road. */
@@ -110,6 +111,7 @@ public record Scene(String person, Move move, Optional<Brings> brings, List<Stri
                 fields.has("brings") ? Optional.of(brings(Fields.of(fields.get("brings"), fields.at("brings")))) : Optional.empty(),
                 texts(fields, "first"), texts(fields, "moving"), texts(fields, "waiting"), texts(fields, "danger"), texts(fields, "there"), moments(fields));
         fields.end();
+        if (!(move instanceof Move.Along) && scene.talks().stream().anyMatch(Moment::leaves)) throw new IllegalArgumentException("only someone who goes along leaves");
         if (scene.brings().flatMap(Brings::with).filter(line -> line >= scene.there().size()).isPresent()) throw new IllegalArgumentException("they come with a line that nobody says");
         return scene;
     }
@@ -139,9 +141,10 @@ public record Scene(String person, Move move, Optional<Brings> brings, List<Stri
         if (fields.has("talks")) for (JsonElement one : fields.list("talks")) {
             Fields moment = Fields.of(one, "talks[" + moments.size() + "]");
             List<Saying> says = Saying.parse(moment.get("says"), moment.at("says"));
-            if (says.stream().limit(says.size() - 1).anyMatch(saying -> !saying.answers().isEmpty())) throw new IllegalArgumentException(moment.at("says") + " goes on after a question");
+            boolean leaves = moment.has("leaves") && moment.truth("leaves");
+            if (says.stream().limit(leaves ? says.size() : says.size() - 1).anyMatch(saying -> !saying.answers().isEmpty())) throw new IllegalArgumentException(moment.at("says") + " goes on after a question");
             moments.add(new Moment(moment.has("when") ? Optional.of(Rules.condition(moment.get("when"), moment.at("when"))) : Optional.empty(),
-                    moment.has("after") ? moment.whole("after", 0, 3600) : 8, moment.has("toward") ? Optional.of(Toward.parse(Fields.of(moment.get("toward"), moment.at("toward")))) : Optional.empty(), says));
+                    moment.has("after") ? moment.whole("after", 0, 3600) : 8, moment.has("toward") ? Optional.of(Toward.parse(Fields.of(moment.get("toward"), moment.at("toward")))) : Optional.empty(), says, leaves));
             moment.end();
         }
         return List.copyOf(moments);

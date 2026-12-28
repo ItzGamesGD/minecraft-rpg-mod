@@ -106,8 +106,11 @@ public final class Scenes implements Npcs.Others {
     private static final double PASSING = 16;
     /** This near they stand still while they point at something or are talked with. */
     private static final double STANDS = 10;
-    /** What is remembered as told once someone who goes along has joined. */
+    /** What is remembered as told once someone who goes along has joined, and once they have gone their own way again. */
     private static final String THERE = "/there";
+    private static final String GONE = "/gone";
+    /** Who has said goodbye is gone this far away. */
+    private static final double PARTED = 26;
 
     /** Someone only one player sees. */
     private static final class Figure extends Fighter.Figure {
@@ -231,9 +234,13 @@ public final class Scenes implements Npcs.Others {
         return with(player, person).isPresent();
     }
 
-    /** This person is needed elsewhere: they leave the player's side, and are not seen in two places. */
-    void release(ServerPlayer player, String person) {
-        with(player, person).ifPresent(Act::vanish);
+    /** This person is needed elsewhere, and is not seen in two places: they go on there from where they were. */
+    Optional<Vec3> leaves(ServerPlayer player, String person) {
+        return with(player, person).map(act -> {
+            Vec3 at = act.figure.position();
+            act.vanish();
+            return at;
+        });
     }
 
     @Override
@@ -351,6 +358,9 @@ public final class Scenes implements Npcs.Others {
         private final Deque<Saying> words = new ArrayDeque<>();
         private Optional<Saying> asked = Optional.empty();
         private Optional<Vec3> points = Optional.empty();
+        /** Whether what they say is a goodbye, and whether they have said it. */
+        private boolean leaving;
+        private boolean gone;
         private final Map<Companion.On, Integer> rests = new EnumMap<>(Companion.On.class);
         /** Someone who goes along: how they fight, whom, who is too strong for them, and since when there is somebody. */
         private Optional<Fighter> fighter = Optional.empty();
@@ -398,6 +408,8 @@ public final class Scenes implements Npcs.Others {
             words.clear();
             asked = Optional.empty();
             points = Optional.empty();
+            leaving = false;
+            gone = Told.has(player, id + GONE);
             // Whoever is with the player already need not come.
             there = same && figure != null && (scene.move() instanceof Scene.Move.Come && there && figure.distanceTo(player) < CLOSE
                     || scene.move() instanceof Scene.Move.Along && figure.distanceTo(player) < PASSING);
@@ -552,7 +564,7 @@ public final class Scenes implements Npcs.Others {
                     yield spot;
                 }
                 case Scene.Move.Along along -> {
-                    if (staysOut(player, along) || along.joins().filter(when -> !when.test(player)).isPresent() && !Told.has(player, id + THERE)) yield Optional.empty();
+                    if (gone || staysOut(player, along) || along.joins().filter(when -> !when.test(player)).isPresent() && !Told.has(player, id + THERE)) yield Optional.empty();
                     yield elsewhere.called(player, person, LAGS).or(() -> Fades.dark(player) ? next(player) : Optional.empty()).or(() -> behind(player));
                 }
             };
@@ -656,14 +668,20 @@ public final class Scenes implements Npcs.Others {
 
         private void runTo(ServerPlayer player, boolean plans, int now) {
             double away = figure.distanceTo(player);
+            // Nobody hides who is not followed.
+            boolean hides = scene.brings().isPresent();
             if (!there && away < 4) {
                 there = true;
                 way.stop();
                 say(scene.there(), false, now);
-                if (!expects()) hide(player);
+                if (hides && !expects()) hide(player);
             }
             if (plans && !there) plan(player.position());
-            if (plans && there && way.idle() && away > 12) hide(player);
+            if (!hides && there && away < BESIDE) way.stop();
+            if (plans && there && way.idle() && away > (hides ? 12 : FOLLOWS)) {
+                if (hides) hide(player);
+                else plan(player.position());
+            }
             if (!way.walk(figure, there && away >= 16 ? HURRY : RUN)) stand(player, there && !pursuers(player).isEmpty());
         }
 
@@ -776,6 +794,15 @@ public final class Scenes implements Npcs.Others {
         }
 
         private void goAlong(ServerPlayer player, Scene.Move.Along along, boolean plans, int now) {
+            if (leaving && words.isEmpty() && now >= busy) {
+                leaving = false;
+                gone = true;
+                Told.tell(player, id + GONE);
+            }
+            if (gone) {
+                part(player, plans);
+                return;
+            }
             double away = figure.distanceTo(player);
             if (!there && away < FOLLOWS) {
                 there = true;
@@ -818,6 +845,23 @@ public final class Scenes implements Npcs.Others {
 
         private int busyUntil() {
             return words.isEmpty() ? busy : Integer.MAX_VALUE;
+        }
+
+        /** Away from the player, until they are out of sight. */
+        private void part(ServerPlayer player, boolean plans) {
+            if (figure.distanceTo(player) > PARTED || figure.distanceTo(player) > BEHIND && !Sights.notices(player, figure.position())) {
+                vanish();
+                return;
+            }
+            if (plans && way.idle()) {
+                Vec3 off = figure.position().subtract(player.position()).multiply(1, 0, 1);
+                Vec3 out = off.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : off.normalize();
+                for (int turn : new int[] {0, 40, -40, 80, -80}) {
+                    Ground.at(player.level(), BlockPos.containing(figure.position().add(out.yRot(turn * Mth.DEG_TO_RAD).scale(14))), figure.getY()).ifPresent(this::plan);
+                    if (!way.idle()) break;
+                }
+            }
+            if (!way.walk(figure, RUN)) stand(player, false);
         }
 
         /** Whether a fight has begun or is over. */
@@ -983,6 +1027,7 @@ public final class Scenes implements Npcs.Others {
                 if (now - busy < moment.after() * 20 || Told.has(player, what) || moment.when().filter(when -> !when.test(player)).isPresent()) continue;
                 Told.tell(player, what);
                 words.addAll(moment.says());
+                leaving = moment.leaves();
                 points = moment.toward().flatMap(toward -> toward.place().map(place -> spot(player, place, new Line.Spot(toward.x(), toward.z())))
                         .orElseGet(() -> trails.column(player.level().getServer(), toward.trail().orElseThrow(), toward.x(), toward.z()).map(Vec3::atBottomCenterOf)));
                 points.ifPresent(spot -> figure.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true));
