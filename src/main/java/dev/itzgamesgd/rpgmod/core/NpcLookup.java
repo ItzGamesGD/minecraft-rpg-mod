@@ -16,6 +16,9 @@ public interface NpcLookup {
     /** The same as this player finds them: someone of the story is wherever this player's own one is (decision 0085). */
     Optional<BlockPos> column(ServerPlayer player, String npcId);
 
+    /** Whoever has come to tell this player something in a scene, a file of {@code scenes}, once they are to be seen. */
+    Optional<BlockPos> teller(ServerPlayer player, String scene);
+
     /** Whether there can be someone of that id to talk with. */
     boolean knows(String npcId);
 

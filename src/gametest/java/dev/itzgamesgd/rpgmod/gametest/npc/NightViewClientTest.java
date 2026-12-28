@@ -44,6 +44,7 @@ public final class NightViewClientTest implements FabricClientGameTest {
     private TestDedicatedServerContext server;
     private TestDedicatedServerConnection connection;
     private int shot = 1;
+    private StoryPlay play;
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -57,11 +58,12 @@ public final class NightViewClientTest implements FabricClientGameTest {
         try (TestDedicatedServerContext started = RpgWorldView.create(context, "normal"); TestDedicatedServerConnection joined = started.connect()) {
             server = started;
             connection = joined;
+            play = new StoryPlay(context, server, this::picture);
             context.waitFor(c -> c.player != null && c.level != null);
             context.runOnClient(c -> c.options.renderDistance().set(8));
             server.runOnServer(s -> {
                 for (String command : new String[] {"time set 6000", "weather clear", "execute as @a run rpgmod class choose swordsman"}) RpgWorldView.command(s, command);
-                QuestSkips.to(player(s), "undercroft", 1);
+                QuestSkips.to(player(s), "undercroft.search");
                 GearModule.smithing().set(player(s), new WeaponState(3, false));
                 player(s).setGameMode(GameType.SURVIVAL);
             });
@@ -108,19 +110,19 @@ public final class NightViewClientTest implements FabricClientGameTest {
         context.waitTicks(20);
         picture("fell");
         context.runOnClient(c -> c.player.respawn());
-        until("they wake", 100, () -> alive() && stage().equals("undercroft 2"));
+        until("they wake", 100, () -> alive() && stage().equals("undercroft.wake"));
         context.waitTicks(20);
         picture("wakes");
         looks(anchor("plains_town").yaw(90));
         PlaceLookup.Anchor town = anchor("plains_town");
         BlockPos spot = town.column(-23, 24);
         if (server.computeOnServer(s -> Math.hypot(player(s).getX() - spot.getX() - 0.5, player(s).getZ() - spot.getZ() - 0.5)) > 2) throw new AssertionError("they wake somewhere else");
-        dialogue("clerk", 3);
+        dialogue("clerk");
         RpgWorldView.go(server, connection, town.column(-47, -6), 0, town.yaw(90), 2);
         context.waitTicks(60);
         context.getInput().pressKey(options -> options.keyUse);
-        dialogue("smith", 4);
-        until("the village is next", 100, () -> stage().equals("village_nights 0"));
+        dialogue("smith");
+        until("the village is next", 100, () -> stage().equals("village_nights.ask"));
     }
 
     private void room(int room, int before) {
@@ -137,7 +139,7 @@ public final class NightViewClientTest implements FabricClientGameTest {
     // ---- the village
 
     private void village() {
-        server.runOnServer(s -> QuestSkips.to(player(s), "village_nights", 0));
+        server.runOnServer(s -> QuestSkips.to(player(s), "village_nights.ask"));
         go(0, 22, 180);
         until("its people are there", 200, () -> server.computeOnServer(s -> NpcModule.defences().people("forest_village").size()) == 6);
         context.waitTicks(60);
@@ -145,7 +147,7 @@ public final class NightViewClientTest implements FabricClientGameTest {
         go(0, -20, 0);
         context.waitTicks(20);
         picture("posts-north");
-        chief("asks", 3);
+        chief("asks");
         until("it begins", 200, () -> phase().equals("BEGINS"));
         context.waitTicks(20);
         picture("begins");
@@ -170,19 +172,19 @@ public final class NightViewClientTest implements FabricClientGameTest {
         looks(anchor("forest_village").yaw(0));
         if (phase().equals("FIGHT")) throw new AssertionError("it should begin once more");
         fight("first");
-        until("the quest goes on", 400, () -> stage().equals("village_nights 2"));
+        until("the quest goes on", 400, () -> stage().equals("village_nights.morning"));
         context.waitTicks(60);
         picture("morning");
         go(-2, -8, 180);
-        chief("morning", 3);
-        until("the smith is next", 100, () -> stage().equals("village_nights 3"));
+        chief("morning");
+        until("the smith is next", 100, () -> stage().equals("village_nights.upgrade"));
         server.runOnServer(s -> GearModule.smithing().set(player(s), new WeaponState(6, false)));
-        until("back to the chief", 100, () -> stage().equals("village_nights 4"));
-        chief("back", 2);
+        until("back to the chief", 100, () -> stage().equals("village_nights.back"));
+        chief("back");
         fight("second");
-        until("the quest goes on", 400, () -> stage().equals("village_nights 6"));
+        until("the quest goes on", 400, () -> stage().equals("village_nights.thanks"));
         go(-2, -8, 180);
-        chief("thanks", 3);
+        chief("thanks");
         until("that is it", 100, () -> !stage().startsWith("village_nights"));
         context.waitTicks(60);
         picture("paid");
@@ -301,22 +303,16 @@ public final class NightViewClientTest implements FabricClientGameTest {
         context.waitTicks(2);
     }
 
-    private void chief(String what, int pages) {
+    private void chief(String what) {
         go(-2, -8, 180);
         context.waitTicks(20);
         context.getInput().pressKey(options -> options.keyUse);
-        dialogue("chief-" + what, pages);
+        dialogue("chief-" + what);
     }
 
-    private void dialogue(String who, int pages) {
-        context.waitFor(c -> c.gui.screen() instanceof DialogueScreen, 400);
-        for (int page = 1; page <= pages; page++) {
-            context.waitTicks(60);
-            picture(who + "-" + page);
-            if (page < pages) ScreenClicks.click(context, "다음");
-        }
-        context.setScreen(() -> null);
-        context.waitTicks(10);
+    private void dialogue(String who) {
+        play.hear(who);
+        play.close();
     }
 
     // ---- helpers
@@ -383,7 +379,7 @@ public final class NightViewClientTest implements FabricClientGameTest {
     }
 
     private String stage() {
-        return server.computeOnServer(s -> QuestModule.quests().current(player(s)).map(now -> now.quest().getPath() + " " + now.index()).orElse(""));
+        return play.stage();
     }
 
     private int tick() {

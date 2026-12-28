@@ -18,7 +18,7 @@ import net.minecraft.world.entity.LivingEntity;
 
 /**
  * A conversation: a window along the bottom with whoever talks and what they say, and the answers above its right end.
- * The world stays in sight. The words appear one after another; a click shows the rest at once.
+ * The world stays in sight, and so does whoever talks. The words appear one after another; a click shows the rest at once.
  */
 public final class DialogueScreen extends RpgScreen<DialogueView> {
     private static final int HEIGHT = 92;
@@ -29,11 +29,19 @@ public final class DialogueScreen extends RpgScreen<DialogueView> {
     private static final int MILLIS_PER_LETTER = 28;
 
     private List<String> lines = List.of();
+    private final Gaze gaze = new Gaze();
+    private int looksAt = DialogueView.UNSEEN;
     private Component shown;
     private long since;
 
     public DialogueScreen(ScreenType<DialogueView> type, DialogueView view) {
         super(type, view, view.name(), 380, HEIGHT);
+    }
+
+    /** Whoever talks now: several people may take turns in one conversation. */
+    @Override
+    public Component getTitle() {
+        return values().name();
     }
 
     @Override
@@ -69,6 +77,10 @@ public final class DialogueScreen extends RpgScreen<DialogueView> {
             shown = values().text();
             since = Util.getMillis();
         }
+        if (values().speaker() != looksAt) {
+            looksAt = values().speaker();
+            if (minecraft.level.getEntity(looksAt) instanceof LivingEntity speaker) gaze.toward(minecraft.player, speaker);
+        }
         List<Component> answers = values().answers();
         int x = left + panelWidth - ANSWER_WIDTH - 6;
         int y = top - 6 - (answers.size() + 1) * (ANSWER_HEIGHT + 3);
@@ -97,6 +109,7 @@ public final class DialogueScreen extends RpgScreen<DialogueView> {
 
     @Override
     protected void drawContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        gaze.draw(minecraft.player);
         int x = left + PADDING - 2;
         int y = top + HEADER - 3;
         RpgStyle.inset(graphics, x, y, PORTRAIT, PORTRAIT);

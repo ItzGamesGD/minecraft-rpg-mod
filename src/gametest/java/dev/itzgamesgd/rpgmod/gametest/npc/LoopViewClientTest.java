@@ -58,6 +58,7 @@ public final class LoopViewClientTest implements FabricClientGameTest {
     private PlaceLookup.Anchor town;
     private PlaceLookup.Anchor ground;
     private int picture;
+    private StoryPlay play;
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -71,12 +72,13 @@ public final class LoopViewClientTest implements FabricClientGameTest {
             this.context = context;
             server = started;
             connection = joined;
+            play = new StoryPlay(context, server, this::shot);
             context.waitFor(c -> c.player != null && c.level != null);
             context.runOnClient(c -> c.options.renderDistance().set(8));
             server.runOnServer(s -> {
                 for (String command : new String[] {"time set 6000", "weather clear", "execute as @a run rpgmod class choose swordsman",
                         "effect give @a minecraft:resistance infinite 4 true"}) RpgWorldView.command(s, command);
-                QuestSkips.to(RpgWorldView.player(s), "first_road", 7);
+                QuestSkips.to(RpgWorldView.player(s), "first_road.guard");
                 RpgWorldView.player(s).setGameMode(GameType.SURVIVAL);
             });
             town = anchor("plains_town");
@@ -84,7 +86,7 @@ public final class LoopViewClientTest implements FabricClientGameTest {
             // -Drpgmod.loopview.part=dungeon begins with what the clerk says of the violet stone.
             if (System.getProperty("rpgmod.loopview.part", "").equals("dungeon")) {
                 server.runOnServer(s -> {
-                    QuestSkips.to(RpgWorldView.player(s), "undercroft", 0);
+                    QuestSkips.to(RpgWorldView.player(s), "undercroft.ask");
                     GearModule.smithing().set(RpgWorldView.player(s), new WeaponState(3, false));
                 });
                 go(town, -23, 24, 90);
@@ -103,8 +105,7 @@ public final class LoopViewClientTest implements FabricClientGameTest {
     private void kingdom() {
         // Where whoever lost to the bandit chief wakes up. The fight is AmbushViewClientTest's.
         talk(town, 4, 93, 180);
-        next(3);
-        shot("guard-found-them");
+        play.hear("guard-found-them");
         asks("guild_start.smith");
         go(town, 0, 24, 180);
         until(s -> WaypointModule.waypoints().found(RpgWorldView.player(s)).contains("kingdom"), "the waypoint of the kingdom was not found");
@@ -113,15 +114,13 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         weapon(0, 1);
         shot("mended");
         // Decision 0068: he goes on by himself, and the money is what is missing.
-        speaksUp(4, "smith-money");
+        speaksUp("smith-money");
         asks("guild_start.guild");
     }
 
     private void firstRequest() {
         talk(town, -23, 24, 90);
-        shot("clerk");
-        next(3);
-        shot("clerk-waypoint");
+        play.hear("clerk");
         asks("guild_start.take");
         ScreenClicks.click(context, "의뢰를 볼게요");
         window(RequestScreen.class);
@@ -170,7 +169,7 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         if (gold < 450) throw new AssertionError("one request should pay for +3, there are " + gold + " gold");
         smith("+2 강화", "+3 강화");
         weapon(0, 3);
-        speaksUp(3, "smith-says-go");
+        speaksUp("smith-says-go");
         asks("bandit_chief.go");
     }
 
@@ -193,17 +192,21 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         context.getInput().pressKey(options -> options.keyUse);
         context.waitTicks(20);
         shot("letter");
+        asks("bandit_chief.back");
+        context.setScreen(() -> null);
+        play.talkToHim("young-man");
+        ScreenClicks.click(context, "수레를 타고 갈게요");
+        BlockPos square = town.column(-12, 24);
+        context.waitFor(c -> Math.hypot(c.player.getX() - square.getX(), c.player.getZ() - square.getZ()) < 3, RpgWorldView.CHUNK_TIMEOUT);
         asks("bandit_chief.report");
         talk(town, -23, 24, 90);
-        shot("clerk-letter");
-        next(3);
-        shot("clerk-pays");
+        play.hear("clerk-letter");
         asks("undercroft.ask");
     }
 
     private void dungeon() {
         // She has just heard of the violet stone.
-        speaksUp(3, "clerk-ruins");
+        speaksUp("clerk-ruins");
         asks("undercroft.search");
         go(ground, 14, 39, -90);
         // It is put up once somebody is near.
@@ -234,13 +237,13 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         context.waitTicks(20);
         context.runOnClient(c -> c.player.respawn());
         context.waitFor(c -> c.level.dimension() != Dungeons.DIMENSION, RpgWorldView.CHUNK_TIMEOUT);
-        speaksUp(3, "clerk-wakes");
+        speaksUp("clerk-wakes");
         asks("undercroft.smith");
         talk(town, -47, -6, 90);
-        next(3);
+        play.hear("smith-harder");
         asks("village_nights.ask");
         // NightViewClientTest plays them.
-        server.runOnServer(s -> QuestSkips.to(RpgWorldView.player(s), "breakthrough", 0));
+        server.runOnServer(s -> QuestSkips.to(RpgWorldView.player(s), "breakthrough.highest"));
         asks("breakthrough.highest");
     }
 
@@ -250,7 +253,7 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         asks("breakthrough.through");
         smith("돌파");
         weapon(1, 0);
-        speaksUp(2, "smith-through");
+        speaksUp("smith-through");
         // StoneViewClientTest plays what is before the breakthrough and after it.
         asks("undercroft_again.fight");
         context.setScreen(() -> null);
@@ -295,7 +298,7 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         // Before the window opens, as a player comes with what they found. The very first step is paid by the first quest.
         if (!buttons[0].endsWith("+1 강화")) server.runOnServer(s -> supply(RpgWorldView.player(s), buttons.length));
         talk(town, -47, -6, 90);
-        if (buttons[0].endsWith("+1 강화")) next(2);
+        if (buttons[0].endsWith("+1 강화")) play.hear("smith");
         ScreenClicks.click(context, "검을 강화할게요");
         window(SmithingScreen.class);
         for (String button : buttons) {
@@ -330,22 +333,9 @@ public final class LoopViewClientTest implements FabricClientGameTest {
     }
 
     /** Closes what is open, and whoever is there goes on by themselves. */
-    private void speaksUp(int pages, String name) {
+    private void speaksUp(String name) {
         context.setScreen(() -> null);
-        context.waitFor(c -> c.gui.screen() instanceof DialogueScreen, 100);
-        context.waitTicks(60);
-        for (int page = 1; page <= pages; page++) {
-            shot(name + "-" + page);
-            if (page < pages) next(1);
-        }
-    }
-
-    /** Hears so many more pages. */
-    private void next(int pages) {
-        for (int i = 0; i < pages; i++) {
-            ScreenClicks.click(context, "다음");
-            context.waitTicks(60);
-        }
+        play.hear(name);
     }
 
     private void use(Class<?> opens) {

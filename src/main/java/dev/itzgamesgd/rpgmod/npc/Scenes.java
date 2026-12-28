@@ -264,6 +264,11 @@ public final class Scenes implements Npcs.Others {
     }
 
     @Override
+    public Optional<BlockPos> teller(ServerPlayer player, String scene) {
+        return Optional.ofNullable(acts.get(player.getUUID())).filter(act -> act.figure != null && act.id.equals(scene)).map(act -> act.figure.blockPosition());
+    }
+
+    @Override
     public Optional<Mannequin> beside(ServerPlayer player, String person) {
         return with(player, person).<Mannequin>map(act -> act.figure).or(() -> elsewhere.stream().flatMap(other -> other.seen(player, person).stream()).findFirst());
     }
@@ -996,6 +1001,8 @@ public final class Scenes implements Npcs.Others {
 
         private void talk(ServerPlayer player, int now) {
             if (over || figure == null || now < speakAt || figure.distanceTo(player) > HEARD) return;
+            // Someone who goes along helps first and talks afterwards.
+            if (along().isPresent() && !calm(player)) return;
             // Behind a window nobody would read it.
             if (RpgScreens.anyOpen(player)) {
                 speakAt = now + GAP;
@@ -1011,11 +1018,15 @@ public final class Scenes implements Npcs.Others {
             if (arrived && over) toldAt = now + TOLD;
         }
 
+        private boolean calm(ServerPlayer player) {
+            return foes.isEmpty() && strong.isEmpty() && !fighting(player);
+        }
+
         /** Something in passing, when all is calm: what comes next of it, or the first thing that fits now. */
         private void chat(ServerPlayer player, boolean plans, int now) {
             boolean leads = scene.move() instanceof Scene.Move.Lead && !waits;
             if (scene.talks().isEmpty() || !over || now < speakAt || !there && !leads || figure.distanceTo(player) > PASSING) return;
-            if (!foes.isEmpty() || strong.isPresent() || fighting(player)) return;
+            if (!calm(player)) return;
             if (RpgScreens.anyOpen(player)) {
                 speakAt = now + GAP;
                 return;

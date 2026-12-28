@@ -131,7 +131,8 @@
       "says": [
         {"text": "say.rpgmod.forest_village.girl.2", "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}},
         {"text": "say.rpgmod.forest_village.girl.1", "when": {"type": "rpgmod:story", "until": "village_nights.thanks"}},
-        "say.rpgmod.forest_village.girl.0"
+        "say.rpgmod.forest_village.girl.0",
+        "say.rpgmod.forest_village.girl.3"
       ]
     },
     "walker_1": {

@@ -78,6 +78,8 @@ public final class SceneGameTests {
                     Mannequin man = scenes().figure(player).orElseThrow();
                     ctx.assertTrue(man.distanceTo(player) > 3.5, "he turned up in front of the player, " + man.distanceTo(player) + " away");
                     ctx.assertTrue(man.broadcastToPlayer(player) && !man.broadcastToPlayer(other), "only this player sees him");
+                    ctx.assertTrue(NpcModule.npcs().teller(player, "staged").filter(man.blockPosition()::equals).isPresent(), "the arrow points to him");
+                    ctx.assertTrue(NpcModule.npcs().teller(player, "young_man_alarm").isEmpty(), "but only while he tells what the quest waits for");
                     ctx.assertTrue(!man.shouldBeSaved() && man.isInvulnerable(), "he is neither saved nor hurt");
                 })
                 .thenWaitUntil(() -> ctx.assertTrue(scenes().arrived(player), "he never arrived"))

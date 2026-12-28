@@ -104,6 +104,11 @@ public final class Npcs implements NpcLookup {
         /** Where this player finds them. */
         Optional<BlockPos> column(ServerPlayer player, String id);
 
+        /** Where this player sees whom that scene is about. */
+        default Optional<BlockPos> teller(ServerPlayer player, String scene) {
+            return Optional.empty();
+        }
+
         /** Someone of that name who is around, to put in a word. */
         default Optional<Mannequin> beside(ServerPlayer player, String person) {
             return Optional.empty();
@@ -143,6 +148,11 @@ public final class Npcs implements NpcLookup {
     @Override
     public Optional<BlockPos> column(ServerPlayer player, String npcId) {
         return column(player.level().getServer(), npcId).or(() -> others.stream().flatMap(more -> more.column(player, npcId).stream()).findFirst());
+    }
+
+    @Override
+    public Optional<BlockPos> teller(ServerPlayer player, String scene) {
+        return others.stream().flatMap(more -> more.teller(player, scene).stream()).findFirst();
     }
 
     @Override

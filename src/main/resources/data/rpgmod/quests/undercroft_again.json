@@ -39,7 +39,9 @@
     },
     {
       "text": "quest.rpgmod.undercroft_again.outside",
-      "target": "forest_hunting",
+      "target": {
+        "npc": "young_man"
+      },
       "event": "rpgmod:scene_told",
       "match": {
         "scene": "young_man_dark"

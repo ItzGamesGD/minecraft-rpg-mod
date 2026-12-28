@@ -42,11 +42,8 @@ import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.SwingAnimation;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.CollisionContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -71,10 +68,11 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
     /** And how much further from it than it says. */
     private static final int OUT = 5;
     private static final double EVEN = 1.6;
-    /** What hides from the road is only the last resort. */
+    /** The less of it one sees on the way past it, the rather another spot. One where most of it is hidden is the last resort. */
+    private static final double HIDES = 30;
     private static final double HIDDEN = 500;
     /** From these spots along the road, before and behind it, it is to be seen. */
-    private static final int[] SEEN_FROM = {-14, -7, 0, 7, 14};
+    private static final int[] SEEN_FROM = {-21, -14, -7, 0, 7, 14, 21};
     private static final double SOUND = 24;
     /** From how far bits in the air can be made out. */
     private static final double DRIFTS = 40;
@@ -673,7 +671,9 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
         Frame best = null;
         double least = Double.MAX_VALUE;
         int[] sides = beside.side() == 0 ? new int[] {0} : new int[] {1, -1};
-        for (int along = -STRAYS; along <= STRAYS; along++) {
+        // From where it should be outwards, so that few have to be looked at closely.
+        for (int step = 0; step <= 2 * STRAYS; step++) {
+            int along = step % 2 == 0 ? -step / 2 : (step + 1) / 2;
             double at = beside.at() + along;
             for (int more = 0; more <= (beside.side() == 0 ? 0 : OUT); more++) {
                 for (int side : sides) {
@@ -685,7 +685,7 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
                     if (side != 0) {
                         cost += 8 * Math.max(0, Math.abs(frame.middle().y - height(level, road.at(at))) - 1);
                         // Looked at last, because it takes longest.
-                        if (cost < least && !seen(frame, road, at)) cost += HIDDEN;
+                        if (cost < least) cost += hidden(frame, road, at, sight);
                         if (cost >= least) continue;
                     }
                     least = cost;
@@ -704,16 +704,18 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
         return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ());
     }
 
-    /** Whether most of the way past it one sees its middle. */
-    private static boolean seen(Frame frame, Road road, double at) {
-        int seen = 0;
+    /** What it costs that not all of its people and things are to be seen from everywhere on the way past them. */
+    private static double hidden(Frame frame, Road road, double at, Sight sight) {
+        List<Vec3> marks = Stream.concat(sight.people().values().stream().flatMap(person -> Stream.of(0.6, 1.5).map(up -> frame.at(person.at()).add(0, up, 0))),
+                sight.things().stream().filter(thing -> thing.drift().isEmpty()).map(thing -> frame.at(thing.at()).add(0, 0.5, 0))).toList();
+        int hidden = 0;
         for (int far : SEEN_FROM) {
             Vec3 there = road.at(at + far);
             Vec3 eyes = there.add(0, height(frame.level(), there) + 1.6, 0);
-            if (frame.level().clip(new ClipContext(eyes, frame.middle().add(0, 1.2, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()))
-                    .getType() == HitResult.Type.MISS) seen++;
+            for (Vec3 mark : marks) if (Ground.hides(frame.level(), eyes, mark)) hidden++;
         }
-        return 2 * seen > SEEN_FROM.length;
+        double share = (double) hidden / (SEEN_FROM.length * marks.size());
+        return HIDES * share + (share > 0.5 ? HIDDEN : 0);
     }
 
     /** By how much the ground of its things and people differs from their middle; far too much where nobody can stand. */

@@ -275,7 +275,8 @@
       "says": [
         {"text": "say.rpgmod.imperial_capital.walker_6.0", "toward": [36, 0]},
         "say.rpgmod.imperial_capital.walker_6.1",
-        "say.rpgmod.imperial_capital.walker_6.2"
+        "say.rpgmod.imperial_capital.walker_6.2",
+        "say.rpgmod.imperial_capital.walker_6.3"
       ]
     },
     "patrol": {

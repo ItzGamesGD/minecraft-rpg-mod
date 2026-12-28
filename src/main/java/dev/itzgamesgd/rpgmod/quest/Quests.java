@@ -548,6 +548,9 @@ public final class Quests implements StoryLookup {
     }
 
     private Optional<BlockPos> spot(ServerPlayer player, Quest.Target target, Optional<Quest.Stage> stage) {
+        // Whoever has come with news stands before the player, not where the stage began.
+        Optional<BlockPos> teller = stage.filter(goal -> goal.event().equals(Quest.SCENE_TOLD)).flatMap(goal -> npcs.teller(player, goal.match().get("scene")));
+        if (teller.isPresent()) return teller;
         // Someone who goes along is on their way to the player if they are not to be seen.
         return column(player, target).or(() -> target instanceof Quest.Target.Npc(String id) && npcs.knows(id) ? Optional.of(player.blockPosition()) : Optional.empty()).map(at -> stage.flatMap(goal -> hunted(player, goal, at).or(() -> traced(player, goal, at))).orElse(at));
     }

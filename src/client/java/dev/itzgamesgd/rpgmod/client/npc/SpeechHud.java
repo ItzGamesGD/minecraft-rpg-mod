@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.client.npc;
 
+import dev.itzgamesgd.rpgmod.client.ui.NoticeHud;
 import dev.itzgamesgd.rpgmod.client.ui.Portrait;
 import dev.itzgamesgd.rpgmod.client.ui.RpgStyle;
 import dev.itzgamesgd.rpgmod.npc.DialogueView;
@@ -34,8 +35,9 @@ public final class SpeechHud implements HudElement {
     private SpeechHud() {
     }
 
-    /** Called once when the client starts. What the game writes at the same place moves up meanwhile. */
+    /** Called once when the client starts. What the game writes at the same place moves up meanwhile, and the news ends above it. */
     public static void install(Identifier id) {
+        NoticeHud.INSTANCE.endAbove(INSTANCE::top);
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id, INSTANCE);
         for (Identifier other : List.of(VanillaHudElements.OVERLAY_MESSAGE, VanillaHudElements.HELD_ITEM_TOOLTIP)) {
             HudElementRegistry.replaceElement(other, text -> (graphics, delta) -> {
@@ -84,6 +86,10 @@ public final class SpeechHud implements HudElement {
         return Math.max(faced() ? PORTRAIT : 0, LINE + 2 + (lines(font, width).size() + said.orElseThrow().answers().size()) * LINE) + 2 * PADDING;
     }
 
+    private int top(GuiGraphicsExtractor graphics) {
+        return graphics.guiHeight() - (visible() ? BOTTOM + height(Minecraft.getInstance().font, width(graphics)) : 0);
+    }
+
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker delta) {
         Minecraft minecraft = Minecraft.getInstance();
@@ -92,7 +98,7 @@ public final class SpeechHud implements HudElement {
         int width = width(graphics);
         int height = height(font, width);
         int x = (graphics.guiWidth() - width) / 2;
-        int y = graphics.guiHeight() - BOTTOM - height;
+        int y = top(graphics);
         RpgStyle.sprite(graphics, "hud_plate", x, y, width, height);
         if (faced()) RpgStyle.inset(graphics, x + PADDING, y + PADDING, PORTRAIT, PORTRAIT);
         if (minecraft.level.getEntity(said.get().speaker()) instanceof LivingEntity there) speaker = Optional.of(there);

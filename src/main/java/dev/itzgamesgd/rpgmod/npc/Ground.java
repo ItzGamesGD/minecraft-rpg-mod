@@ -11,12 +11,17 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Where someone of the story can stand and walk (decision 0057). */
 final class Ground {
@@ -48,6 +53,15 @@ final class Ground {
             if (hit.getType() == HitResult.Type.MISS) return true;
         }
         return false;
+    }
+
+    /** Whether something is in the way of these eyes, and be it only flowers as high as a person. */
+    static boolean hides(ServerLevel level, Vec3 eyes, Vec3 spot) {
+        return BlockGetter.traverseBlocks(eyes, spot, level, (blocks, at) -> {
+            BlockState state = blocks.getBlockState(at);
+            VoxelShape shape = state.getBlock() instanceof DoublePlantBlock ? Shapes.block() : state.getCollisionShape(blocks, at);
+            return shape.clip(eyes, spot, at) == null ? null : true;
+        }, blocks -> false);
     }
 
     /** @param whole whether it leads all the way */

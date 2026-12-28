@@ -1,5 +1,5 @@
 {
-  "place": "forest_hunting", "ground": [27, 14], "strays": 5,
+  "place": "forest_hunting", "ground": [30, 10], "strays": 4,
   "when": {"type": "rpgmod:any_of", "conditions": [{"type": "rpgmod:request_at", "request": "hunters_bow", "stage": "goblins"}, {"type": "rpgmod:request_at", "request": "hunters_bow", "stage": "bow"}]},
   "things": [
     {"prop": "bow_lost", "at": [0, 0], "find": {"text": "find.rpgmod.bow_lost", "when": {"type": "rpgmod:request_at", "request": "hunters_bow", "stage": "bow"}}}
