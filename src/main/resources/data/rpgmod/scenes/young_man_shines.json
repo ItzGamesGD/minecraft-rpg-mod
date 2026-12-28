@@ -3,6 +3,7 @@
   "move": {
     "type": "along",
     "hand": "minecraft:stone_sword",
+    "carries": "violet_stone",
     "power": 4
   },
   "talks": [

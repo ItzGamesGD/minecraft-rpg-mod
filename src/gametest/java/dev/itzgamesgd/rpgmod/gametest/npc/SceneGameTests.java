@@ -5,6 +5,7 @@ import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
 import dev.itzgamesgd.rpgmod.core.event.MobKilled;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
+import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.ui.Fades;
 import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
@@ -141,7 +142,7 @@ public final class SceneGameTests {
     // ---- someone who goes along (decision 0085)
 
     private static final String ALONG = """
-            {"person": "young_man", "move": {"type": "along", "hand": "minecraft:iron_sword", "power": %s}, "there": ["joins"],
+            {"person": "young_man", "move": {"type": "along", "hand": "minecraft:iron_sword", "carries": "violet_stone", "power": %s}, "there": ["joins"],
              "talks": [{"after": 0, "says": ["tells", {"text": "asks", "answers": [{"label": "yes", "says": "good", "effects": [{"type": "rpgmod:unlock", "unlock": "answered"}]},
                                                                                 {"label": "no", "says": "a pity"}]}]}, {"after": 0, "says": ["never before"]}]}""";
 
@@ -169,8 +170,9 @@ public final class SceneGameTests {
         ctx.startSequence()
                 .thenWaitUntil(() -> ctx.assertTrue(said(player).equals("joins"), "he says " + said(player)))
                 .thenExecute(() -> {
-                    // Away from him, as far as the floor goes.
                     Mannequin man = scenes().figure(player).orElseThrow();
+                    ctx.assertTrue(ItemMarks.keepsake(man.getOffhandItem()).filter("violet_stone"::equals).isPresent(), "his other hand holds " + man.getOffhandItem());
+                    // Away from him, as far as the floor goes.
                     Vec3 far = Stream.of(new BlockPos(0, 2, 0), new BlockPos(7, 2, 0), new BlockPos(0, 2, 7), new BlockPos(7, 2, 7)).map(ctx::absolutePos).map(Vec3::atBottomCenterOf)
                             .max(Comparator.comparingDouble(man::distanceToSqr)).orElseThrow();
                     player.snapTo(far.x, far.y, far.z);

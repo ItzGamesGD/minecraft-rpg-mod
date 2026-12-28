@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import dev.itzgamesgd.rpgmod.core.data.Fields;
 import dev.itzgamesgd.rpgmod.core.data.Json;
 import dev.itzgamesgd.rpgmod.core.interact.Saying;
+import dev.itzgamesgd.rpgmod.core.item.Keepsakes;
 import dev.itzgamesgd.rpgmod.core.rule.Condition;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import java.util.ArrayList;
@@ -58,12 +59,13 @@ public record Scene(String person, Move move, Optional<Brings> brings, List<Stri
          * strong (decision 0085): {@code {"type": "along", "hand": "minecraft:iron_sword", "shield": true,
          * "stays": [{"place": "plains_town", "blocks": 100}], "joins": {"type": "rpgmod:near", ...}, "power": 1}}.
          *
-         * @param hand  what they fight with; without it they do not fight
-         * @param stays they wait outside while the player is this near these places
-         * @param joins optional: where or when they turn up for the first time
-         * @param power how much harder than usual they strike; above 1 the light of the violet stone is on them
+         * @param hand    what they fight with; without it they do not fight
+         * @param carries optional: a keepsake of the story in their other hand, instead of the shield
+         * @param stays   they wait outside while the player is this near these places
+         * @param joins   optional: where or when they turn up for the first time
+         * @param power   how much harder than usual they strike; above 1 the light of the violet stone is on them
          */
-        record Along(Optional<Identifier> hand, boolean shield, List<Start> stays, Optional<Condition> joins, double power) implements Move {
+        record Along(Optional<Identifier> hand, boolean shield, Optional<String> carries, List<Start> stays, Optional<Condition> joins, double power) implements Move {
         }
     }
 
@@ -126,7 +128,7 @@ public record Scene(String person, Move move, Optional<Brings> brings, List<Stri
             case "along" -> {
                 List<Start> stays = new ArrayList<>();
                 if (fields.has("stays")) for (JsonElement one : fields.list("stays")) stays.add(start(Fields.of(one, fields.at("stays") + "[" + stays.size() + "]")));
-                yield new Move.Along(fields.optionalText("hand").map(Identifier::parse), fields.has("shield") && fields.truth("shield"), List.copyOf(stays),
+                yield new Move.Along(fields.optionalText("hand").map(Identifier::parse), fields.has("shield") && fields.truth("shield"), fields.optionalText("carries"), List.copyOf(stays),
                         fields.has("joins") ? Optional.of(Rules.condition(fields.get("joins"), fields.at("joins"))) : Optional.empty(),
                         fields.has("power") ? fields.number("power", 0.1, 20) : 1);
             }
@@ -175,6 +177,7 @@ public record Scene(String person, Move move, Optional<Brings> brings, List<Stri
                 .forEach(mob -> problem.accept("brings unknown mob " + mob)));
         if (move instanceof Move.Along along) {
             along.hand().filter(item -> !BuiltInRegistries.ITEM.containsKey(item)).ifPresent(item -> problem.accept("holds unknown item " + item));
+            along.carries().filter(id -> !Keepsakes.exists(id)).ifPresent(id -> problem.accept("carries unknown keepsake " + id));
             along.joins().ifPresent(when -> when.check(problem));
         }
         for (Moment moment : talks) {
