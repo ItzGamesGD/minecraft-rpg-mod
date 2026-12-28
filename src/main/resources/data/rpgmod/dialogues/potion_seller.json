@@ -13,6 +13,7 @@
     {
       "label": "dialogue.rpgmod.potion_seller.when",
       "say": "dialogue.rpgmod.potion_seller.when.say"
-    }
+    },
+    {"label": "dialogue.rpgmod.potion_seller.herbs", "say": "dialogue.rpgmod.potion_seller.herbs.say"}
   ]
 }

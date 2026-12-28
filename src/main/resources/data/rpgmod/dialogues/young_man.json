@@ -4,9 +4,10 @@
     "dialogue.rpgmod.young_man.hello.1"
   ],
   "options": [
-    {
-      "label": "dialogue.rpgmod.young_man.strong",
-      "say": "dialogue.rpgmod.young_man.strong.say"
-    }
+    {"label": "dialogue.rpgmod.young_man.strong", "say": "dialogue.rpgmod.young_man.strong.say.again", "when": {"type": "rpgmod:story", "from": "breakthrough.highest"}},
+    {"label": "dialogue.rpgmod.young_man.strong", "say": "dialogue.rpgmod.young_man.strong.say", "when": {"type": "rpgmod:story", "until": "breakthrough.highest"}},
+    {"label": "dialogue.rpgmod.young_man.father", "say": "dialogue.rpgmod.young_man.father.say.guards", "when": {"type": "rpgmod:story", "from": "merchant_road.ask"}},
+    {"label": "dialogue.rpgmod.young_man.father", "say": "dialogue.rpgmod.young_man.father.say", "when": {"type": "rpgmod:story", "until": "merchant_road.ask"}},
+    {"label": "dialogue.rpgmod.young_man.tale", "say": "dialogue.rpgmod.young_man.tale.say"}
   ]
 }

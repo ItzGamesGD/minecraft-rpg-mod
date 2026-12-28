@@ -12,6 +12,7 @@
     {
       "label": "dialogue.rpgmod.merchant.road",
       "say": "dialogue.rpgmod.merchant.road.say"
-    }
+    },
+    {"label": "dialogue.rpgmod.merchant.far", "say": "dialogue.rpgmod.merchant.far.say"}
   ]
 }

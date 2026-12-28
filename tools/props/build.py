@@ -674,6 +674,33 @@ def cart_logs():
 
 
 @prop
+def grave_flowers():
+    """Somebody leaves them there every year. They are the ones that hardly grow in the forest any more, see flower_alive."""
+    p = Prop()
+    for x, yaw, size in ((-0.09, -14, 0.78), (0.0, 4, 0.86), (0.1, 19, 0.74)):
+        p.block("lily_of_the_valley", (size, size, size), (x, 0.13, 0.05 * yaw / 14), (yaw, 84, 0), bright=True)
+    return p.block("lime_wool", (0.2, 0.09, 0.07), (0, 0.1, 0.17), (3, 0, 0))
+
+
+@prop
+def leaves_floating():
+    """On a pond, whose surface is a little lower than the ground around it."""
+    p = Prop()
+    r = random.Random(8)
+    for x, z, many in ((-0.9, -0.7, 2), (0.3, -1.0, 1), (0.9, 0.1, 3), (-0.3, 0.4, 1), (-1.1, 0.9, 2), (0.6, 1.1, 1)):
+        p.block(f"leaf_litter[segment_amount={many}]", (1, 1, 1), (x, 0.405, z), (r.uniform(0, 360), 0, 0))
+    return p
+
+
+@prop
+def hood_drawn():
+    """For the notice of the guild, see notice: all that anybody has seen of them."""
+    p = Prop().block("white_terracotta", (0.5, 0.56, 0.02), (0, 0.28, 0), (0, 0, -3))
+    p.block("black_wool", (0.26, 0.2, 0.02), (0, 0.32, 0.012)).block("black_wool", (0.19, 0.19, 0.02), (0, 0.42, 0.012), (0, 0, 45)).block("black_wool", (0.36, 0.13, 0.02), (0, 0.16, 0.012))
+    return p.block("gray_wool", (0.15, 0.17, 0.02), (0, 0.31, 0.016)).block("iron_block", (0.05, 0.05, 0.03), (0, 0.53, 0.01))
+
+
+@prop
 def stone_splinters():
     """What is left where many of them have been broken up."""
     r = random.Random(31)

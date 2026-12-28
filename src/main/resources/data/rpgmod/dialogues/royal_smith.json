@@ -19,6 +19,8 @@
     {
       "label": "dialogue.rpgmod.royal_smith.lost",
       "action": "rpgmod:reissue_weapon"
-    }
+    },
+    {"label": "dialogue.rpgmod.royal_smith.master", "say": "dialogue.rpgmod.royal_smith.master.say.proud", "when": {"type": "rpgmod:story", "from": "undercroft_again.smith"}},
+    {"label": "dialogue.rpgmod.royal_smith.master", "say": "dialogue.rpgmod.royal_smith.master.say", "when": {"type": "rpgmod:story", "until": "undercroft_again.smith"}}
   ]
 }

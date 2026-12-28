@@ -1,0 +1,6 @@
+{
+  "place": "forest_village", "ground": [0, 22],
+  "things": [
+    {"prop": "grave_flowers", "at": [12.15, -24], "yaw": 90}
+  ]
+}

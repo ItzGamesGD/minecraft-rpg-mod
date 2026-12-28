@@ -2,6 +2,7 @@
   "place": "plains_town", "ground": [0, 34],
   "things": [
     {"prop": "notice", "at": [-22.6, 26], "yaw": 180},
+    {"prop": "hood_drawn", "at": [-23.36, 25.9], "yaw": 180, "up": 0.72, "when": {"type": "rpgmod:story", "from": "stone_buyer.merchant"}},
     {"text": "sight.rpgmod.notice.bandits", "at": [-22.6, 26], "yaw": 180, "up": 1.09, "size": 0.66, "when": {"type": "rpgmod:story", "until": "undercroft.ask"}},
     {"text": "sight.rpgmod.notice.ruin", "at": [-22.6, 26], "yaw": 180, "up": 1.09, "size": 0.66, "when": {"type": "rpgmod:story", "from": "undercroft.ask", "until": "undercroft.smith"}},
     {"text": "sight.rpgmod.notice.nights", "at": [-22.6, 26], "yaw": 180, "up": 1.09, "size": 0.66, "when": {"type": "rpgmod:story", "from": "undercroft.smith", "until": "village_nights.thanks"}},

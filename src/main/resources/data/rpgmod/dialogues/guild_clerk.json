@@ -11,13 +11,9 @@
       "label": "dialogue.rpgmod.guild_clerk.requests",
       "action": "rpgmod:requests"
     },
-    {
-      "label": "dialogue.rpgmod.guild_clerk.how",
-      "say": "dialogue.rpgmod.guild_clerk.how.say"
-    },
-    {
-      "label": "dialogue.rpgmod.guild_clerk.where",
-      "say": "dialogue.rpgmod.guild_clerk.where.say"
-    }
+    {"label": "dialogue.rpgmod.guild_clerk.how", "say": "dialogue.rpgmod.guild_clerk.how.say", "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:requests_done", "count": 1}}},
+    {"label": "dialogue.rpgmod.guild_clerk.where", "say": "dialogue.rpgmod.guild_clerk.where.say", "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:waypoint_found", "waypoint": "goblin_ground"}}},
+    {"label": "dialogue.rpgmod.guild_clerk.why", "say": "dialogue.rpgmod.guild_clerk.why.say"},
+    {"label": "dialogue.rpgmod.guild_clerk.hood", "say": "dialogue.rpgmod.guild_clerk.hood.say", "when": {"type": "rpgmod:story", "from": "stone_buyer.merchant"}}
   ]
 }

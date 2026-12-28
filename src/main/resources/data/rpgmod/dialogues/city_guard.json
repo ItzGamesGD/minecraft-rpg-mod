@@ -18,6 +18,7 @@
     {"label": "dialogue.rpgmod.city_guard.news", "say": "dialogue.rpgmod.city_guard.news.say.nights", "when": {"type": "rpgmod:story", "from": "undercroft.smith", "until": "village_nights.thanks"}},
     {"label": "dialogue.rpgmod.city_guard.news", "say": "dialogue.rpgmod.city_guard.news.say.patrol", "when": {"type": "rpgmod:story", "from": "undercroft.ask", "until": "undercroft.smith"}},
     {"label": "dialogue.rpgmod.city_guard.news", "say": "dialogue.rpgmod.city_guard.news.say.bandits", "when": {"type": "rpgmod:story", "from": "first_road.guard", "until": "undercroft.ask"}},
-    {"label": "dialogue.rpgmod.city_guard.news", "say": "dialogue.rpgmod.city_guard.news.say", "when": {"type": "rpgmod:story", "until": "first_road.guard"}}
+    {"label": "dialogue.rpgmod.city_guard.news", "say": "dialogue.rpgmod.city_guard.news.say", "when": {"type": "rpgmod:story", "until": "first_road.guard"}},
+    {"label": "dialogue.rpgmod.city_guard.forest", "say": "dialogue.rpgmod.city_guard.forest.say"}
   ]
 }

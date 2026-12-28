@@ -19,6 +19,7 @@
     {
       "label": "dialogue.rpgmod.village_chief.inn",
       "say": "dialogue.rpgmod.village_chief.inn.say"
-    }
+    },
+    {"label": "dialogue.rpgmod.village_chief.founder", "say": "dialogue.rpgmod.village_chief.founder.say"}
   ]
 }

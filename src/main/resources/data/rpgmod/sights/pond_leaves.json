@@ -1,0 +1,7 @@
+{
+  "place": "forest_village", "ground": [0, 22],
+  "things": [
+    {"prop": "leaves_floating", "at": [-9, -20], "yaw": 0},
+    {"drift": "minecraft:yellow_poplar_leaves", "at": [-9, -20], "up": 5, "wide": 3, "every": 16}
+  ]
+}
