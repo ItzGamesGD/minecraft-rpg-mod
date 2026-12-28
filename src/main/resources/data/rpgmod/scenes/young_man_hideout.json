@@ -1,0 +1,123 @@
+{
+  "person": "young_man",
+  "move": {
+    "type": "along",
+    "hand": "minecraft:stone_sword",
+    "shield": true,
+    "stays": [
+      {
+        "place": "plains_town",
+        "blocks": 100
+      }
+    ]
+  },
+  "there": [
+    "say.rpgmod.young_man.hideout.0",
+    "say.rpgmod.young_man.hideout.1"
+  ],
+  "talks": [
+    {
+      "when": {
+        "type": "rpgmod:story",
+        "from": "merchant_road.read"
+      },
+      "after": 1,
+      "says": [
+        "say.rpgmod.young_man.splinter"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:story",
+        "from": "merchant_road.search",
+        "until": "merchant_road.read"
+      },
+      "after": 1,
+      "toward": {
+        "place": "forest_hideout",
+        "at": [
+          0,
+          -31
+        ]
+      },
+      "says": [
+        "say.rpgmod.young_man.the_box"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:all_of",
+        "conditions": [
+          {
+            "type": "rpgmod:near",
+            "place": "forest_hideout",
+            "blocks": 60
+          },
+          {
+            "type": "rpgmod:story",
+            "until": "merchant_road.search"
+          }
+        ]
+      },
+      "after": 1,
+      "toward": {
+        "place": "forest_hideout",
+        "at": [
+          0,
+          0
+        ]
+      },
+      "says": [
+        "say.rpgmod.young_man.stakes"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:all_of",
+        "conditions": [
+          {
+            "type": "rpgmod:on_trail",
+            "trail": "forest_road",
+            "from": 606,
+            "to": 690
+          },
+          {
+            "type": "rpgmod:story",
+            "until": "merchant_road.search"
+          }
+        ]
+      },
+      "after": 1,
+      "toward": {
+        "trail": "forest_road",
+        "at": 640,
+        "side": 0
+      },
+      "says": [
+        "say.rpgmod.young_man.traces"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:story",
+        "until": "merchant_road.search"
+      },
+      "after": 5,
+      "says": [
+        {
+          "text": "say.rpgmod.young_man.afraid",
+          "answers": [
+            {
+              "label": "answer.rpgmod.young_man.afraid.too",
+              "says": "say.rpgmod.young_man.afraid.too"
+            },
+            {
+              "label": "answer.rpgmod.young_man.afraid.with_you",
+              "says": "say.rpgmod.young_man.afraid.with_you"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

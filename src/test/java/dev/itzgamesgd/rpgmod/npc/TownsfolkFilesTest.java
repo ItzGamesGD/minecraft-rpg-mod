@@ -52,6 +52,7 @@ class TownsfolkFilesTest {
         if (element.isJsonObject()) {
             element.getAsJsonObject().remove("when");
             element.getAsJsonObject().remove("greets");
+            element.getAsJsonObject().remove("joins");
             element.getAsJsonObject().entrySet().forEach(e -> withoutConditions(e.getValue()));
         }
         return element;
@@ -72,7 +73,7 @@ class TownsfolkFilesTest {
             scene.talks().stream().flatMap(talk -> talk.says().stream()).flatMap(Saying::keys).filter(key -> key.startsWith("say.")).forEach(line -> lines.put(line, ""));
         }
         try (Stream<Path> companions = Files.list(DATA.resolve("companions"))) {
-            for (Path companion : companions.toList()) Companion.parse(read(companion)).reacts().values().forEach(says -> says.forEach(line -> lines.put(line.text(), "")));
+            for (Path companion : companions.toList()) Companion.parse(withoutConditions(read(companion))).reacts().values().forEach(says -> says.forEach(line -> lines.put(line.text(), "")));
         }
         try (Stream<Path> defences = Files.list(DATA.resolve("defences"))) {
             for (Path defence : defences.toList()) {

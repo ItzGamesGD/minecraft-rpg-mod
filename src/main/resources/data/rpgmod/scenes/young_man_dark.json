@@ -1,0 +1,12 @@
+{
+  "person": "young_man",
+  "move": {
+    "type": "come",
+    "far": 16
+  },
+  "there": [
+    "say.rpgmod.young_man.dark.0",
+    "say.rpgmod.young_man.dark.1",
+    "say.rpgmod.young_man.dark.2"
+  ]
+}

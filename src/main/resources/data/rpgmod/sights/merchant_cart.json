@@ -1,7 +1,7 @@
 {
   "place": "plains_town", "ground": [0, 34],
   "when": {"type": "rpgmod:all_of", "conditions": [
-    {"type": "rpgmod:story", "from": "merchant_road.clerk"},
+    {"type": "rpgmod:story", "from": "merchant_road.chaser"},
     {"type": "rpgmod:any_of", "conditions": [{"type": "rpgmod:not", "condition": {"type": "rpgmod:unlocked", "unlock": "trade_planned"}}, {"type": "rpgmod:unlocked", "unlock": "trade_over"}]}
   ]},
   "things": [

@@ -76,6 +76,8 @@ public final class Escorts implements EscortLookup {
     private static final int BEFORE = 22;
     private static final int CALL_EVERY = 200;
     private static final int AFTER_A_FIGHT = 40;
+    /** So many blocks further than planned while someone is still talking. */
+    private static final int AT_MOST_ON = 60;
     private static final int DARKENS = 25;
     private static final int BLACK = 25;
     private static final int LIGHTENS = 30;
@@ -301,7 +303,8 @@ public final class Escorts implements EscortLookup {
             }
             for (Escort.Word word : plan.words()) if (at >= word.at() && at < word.at() + 8 && told.add(word)) lines.add(word.says());
             if (next < plan.attacks().size() && at >= plan.attacks().get(next).at()) attack(plan.attacks().get(next));
-            else if (at >= plan.to()) {
+            // Nobody is cut short: it goes on until all has been heard.
+            else if (at >= plan.to() && (lines.isEmpty() && now >= speakAt || at >= plan.to() + AT_MOST_ON)) {
                 players.forEach(player -> Fades.show(player, DARKENS, BLACK, LIGHTENS));
                 turn(Phase.LEAVES);
             }

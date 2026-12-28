@@ -67,6 +67,7 @@ public final class NpcModule implements RpgModule {
         people.ask(story);
         people.ask(views);
         story.ask(views);
+        story.ask(nights);
         rides.from(story::leaves);
         views.unless(story::has);
         services.register(NpcLookup.class, people);

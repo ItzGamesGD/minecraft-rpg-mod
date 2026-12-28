@@ -127,11 +127,11 @@
       "at": [-50, -12], "yaw": 90, "skin": "townsfolk_worker", "hand": "minecraft:iron_ingot",
       "says": [
         {"text": "say.rpgmod.imperial_capital.apprentice.3", "when": {"type": "rpgmod:story", "from": "undercroft_again.smith"}},
-        {"text": "say.rpgmod.imperial_capital.apprentice.4", "when": {"type": "rpgmod:story", "from": "merchant_road.clerk", "until": "breakthrough.highest"}, "toward": [-45, -8]},
+        {"text": "say.rpgmod.imperial_capital.apprentice.4", "when": {"type": "rpgmod:story", "from": "merchant_road.chaser", "until": "breakthrough.highest"}, "toward": [-45, -8]},
         {"text": "say.rpgmod.imperial_capital.apprentice.5", "when": {"type": "rpgmod:story", "from": "undercroft.smith", "until": "merchant_road.merchant"}},
         {"text": "say.rpgmod.imperial_capital.apprentice.0", "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:unlocked", "unlock": "weapon_smithed"}}, "toward": "royal_smith"},
         "say.rpgmod.imperial_capital.apprentice.1",
-        {"text": "say.rpgmod.imperial_capital.apprentice.2", "when": {"type": "rpgmod:story", "until": "merchant_road.clerk"}}
+        {"text": "say.rpgmod.imperial_capital.apprentice.2", "when": {"type": "rpgmod:story", "until": "merchant_road.chaser"}}
       ]
     },
     "soldier_1": {
@@ -211,7 +211,7 @@
     "walker_1": {
       "walk": [[3, 80], [3, 26], [-3, 26], [-3, 80], [3, 80]], "speed": 0.095, "skin": "townsfolk_man_blue",
       "says": [
-        {"text": "say.rpgmod.imperial_capital.walker_1.2", "when": {"type": "rpgmod:story", "from": "merchant_road.clerk", "until": "breakthrough.highest"}, "toward": "royal_smith"},
+        {"text": "say.rpgmod.imperial_capital.walker_1.2", "when": {"type": "rpgmod:story", "from": "merchant_road.chaser", "until": "breakthrough.highest"}, "toward": "royal_smith"},
         {"text": "say.rpgmod.imperial_capital.walker_1.3", "when": {"type": "rpgmod:story", "from": "first_road.guard", "until": "undercroft.ask"}, "toward": [0, 70]},
         {"text": "say.rpgmod.imperial_capital.walker_1.0", "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:unlocked", "unlock": "weapon_smithed"}}, "toward": "royal_smith"},
         "say.rpgmod.imperial_capital.walker_1.1"

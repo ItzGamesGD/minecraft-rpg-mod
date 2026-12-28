@@ -33,7 +33,7 @@ public final class DefenceGameTests {
     private static final String NIGHTS = """
             {"place": "none", "people": {
               "one": {"name": "one", "at": [2, 4], "yaw": 0, "skin": "city_guard", "hand": "minecraft:iron_spear", "shield": true, "says": ["idle"]},
-              "two": {"name": "two", "at": [4, 2], "yaw": 0, "skin": "young_man", "hand": "minecraft:stone_sword", "follows": true}
+              "two": {"name": "two", "at": [4, 2], "yaw": 0, "skin": "hunter", "hand": "minecraft:stone_sword", "follows": true}
             }, "speaker": "one", "wakes": {"at": [0, 0], "yaw": 0}, "music": "rpgmod:music.boss", "nights": [
               {"name": "first", "begins": "begins", "won": "won", "waves": [
                 {"says": "wave", "parties": [{"from": [5, 5], "to": [4, 4], "mobs": ["rpgmod:oliveear_goblin"]}]},

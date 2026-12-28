@@ -1,0 +1,12 @@
+{
+  "person": "young_man",
+  "move": {
+    "type": "go",
+    "place": "forest_village",
+    "at": [
+      2,
+      -11
+    ],
+    "yaw": 0
+  }
+}

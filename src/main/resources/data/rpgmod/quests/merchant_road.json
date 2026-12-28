@@ -15,11 +15,28 @@
       "lines": {
         "done": [
           "quest.rpgmod.merchant_road.ask.done.0",
-          "quest.rpgmod.merchant_road.ask.done.1",
-          "quest.rpgmod.merchant_road.ask.done.2"
+          {
+            "text": "quest.rpgmod.merchant_road.ask.done.1",
+            "answers": [
+              {
+                "label": "answer.rpgmod.merchant_road.ask.done.1.go",
+                "says": "quest.rpgmod.merchant_road.ask.done.1.go"
+              },
+              {
+                "label": "answer.rpgmod.merchant_road.ask.done.1.bandits",
+                "says": "quest.rpgmod.merchant_road.ask.done.1.bandits"
+              }
+            ]
+          },
+          {
+            "text": "quest.rpgmod.merchant_road.ask.done.2",
+            "by": "young_man"
+          },
+          "quest.rpgmod.merchant_road.ask.done.3"
         ]
       },
-      "speaks_first": true
+      "speaks_first": true,
+      "scene": "young_man_by_father"
     },
     {
       "text": "quest.rpgmod.merchant_road.ride",
@@ -73,20 +90,11 @@
       ]
     },
     {
-      "text": "quest.rpgmod.merchant_road.clerk",
-      "target": {
-        "npc": "guild_clerk"
-      },
-      "event": "rpgmod:talked_to",
+      "text": "quest.rpgmod.merchant_road.chaser",
+      "target": "plains_town",
+      "event": "rpgmod:scene_told",
       "match": {
-        "npc": "guild_clerk"
-      },
-      "lines": {
-        "done": [
-          "quest.rpgmod.merchant_road.clerk.done.0",
-          "quest.rpgmod.merchant_road.clerk.done.1",
-          "quest.rpgmod.merchant_road.clerk.done.2"
-        ]
+        "scene": "patrolman_returns"
       }
     },
     {
@@ -115,7 +123,8 @@
         "trail": "forest_road",
         "from": 664,
         "at": 616
-      }
+      },
+      "scene": "young_man_hideout"
     },
     {
       "text": "quest.rpgmod.merchant_road.fight",
@@ -124,7 +133,8 @@
       "match": {
         "mob": "rpgmod:bandit_deputy"
       },
-      "again": "quest.rpgmod.merchant_road.fight.again"
+      "again": "quest.rpgmod.merchant_road.fight.again",
+      "scene": "young_man_hideout"
     },
     {
       "text": "quest.rpgmod.merchant_road.search",
@@ -146,34 +156,45 @@
           "type": "rpgmod:give_keepsake",
           "keepsake": "bandit_ledger"
         }
-      ]
+      ],
+      "scene": "young_man_hideout"
     },
     {
-      "text": "quest.rpgmod.merchant_road.report",
+      "text": "quest.rpgmod.merchant_road.read",
       "target": {
-        "npc": "guild_clerk"
+        "npc": "young_man"
       },
-      "event": "rpgmod:talked_to",
+      "event": "rpgmod:set_out",
       "match": {
-        "npc": "guild_clerk"
+        "npc": "young_man"
       },
       "lines": {
-        "done": [
-          "quest.rpgmod.merchant_road.report.done.0",
-          "quest.rpgmod.merchant_road.report.done.1",
-          "quest.rpgmod.merchant_road.report.done.2"
-        ]
-      }
+        "ask": [
+          "quest.rpgmod.merchant_road.read.ask.0",
+          "quest.rpgmod.merchant_road.read.ask.1",
+          "quest.rpgmod.merchant_road.read.ask.2"
+        ],
+        "offer": "quest.rpgmod.merchant_road.read.offer"
+      },
+      "walks": "plains_town",
+      "effects": [
+        {
+          "type": "rpgmod:travel",
+          "place": "plains_town",
+          "at": [
+            10,
+            68
+          ],
+          "yaw": 150
+        }
+      ],
+      "scene": "young_man_hideout"
     }
   ],
   "rewards": [
     {
       "type": "rpgmod:give_experience",
       "amount": 300
-    },
-    {
-      "type": "rpgmod:give_money",
-      "amount": 1200
     },
     {
       "type": "rpgmod:give_material",

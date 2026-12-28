@@ -1,0 +1,52 @@
+{
+  "person": "young_man",
+  "move": {
+    "type": "along",
+    "hand": "minecraft:stone_sword",
+    "stays": [
+      {
+        "place": "plains_town",
+        "blocks": 100
+      }
+    ],
+    "joins": {
+      "type": "rpgmod:near",
+      "place": "forest_hunting",
+      "blocks": 60
+    }
+  },
+  "there": [
+    "say.rpgmod.young_man.ruin.0"
+  ],
+  "talks": [
+    {
+      "when": {
+        "type": "rpgmod:near",
+        "place": "forest_hunting",
+        "blocks": 60
+      },
+      "after": 1,
+      "toward": {
+        "place": "forest_hunting",
+        "at": [
+          17,
+          39
+        ]
+      },
+      "says": [
+        "say.rpgmod.young_man.ruin.1"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:near",
+        "place": "forest_hunting",
+        "blocks": 60
+      },
+      "after": 2,
+      "says": [
+        "say.rpgmod.young_man.ruin.2"
+      ]
+    }
+  ]
+}

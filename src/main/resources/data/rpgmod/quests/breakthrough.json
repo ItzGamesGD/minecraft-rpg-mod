@@ -16,7 +16,8 @@
       },
       "lines": {
         "ask": "quest.rpgmod.breakthrough.highest.ask"
-      }
+      },
+      "scene": "young_man_again"
     },
     {
       "text": "quest.rpgmod.breakthrough.through",
@@ -31,7 +32,8 @@
       },
       "lines": {
         "ask": "quest.rpgmod.breakthrough.through.ask"
-      }
+      },
+      "scene": "young_man_again"
     }
   ],
   "rewards": [

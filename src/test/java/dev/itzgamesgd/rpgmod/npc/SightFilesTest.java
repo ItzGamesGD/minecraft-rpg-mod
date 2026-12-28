@@ -52,9 +52,10 @@ class SightFilesTest {
 
     // ---- the story, as far as conditions need it
 
-    private record Story(List<String> stages, Map<String, Integer> unlocks, Map<String, Integer> ends) {
+    /** @param scenes which scene is on at each stage, or an empty name */
+    private record Story(List<String> stages, List<String> scenes, Map<String, Integer> unlocks, Map<String, Integer> ends) {
         static Story read() throws IOException {
-            List<String> stages = new ArrayList<>();
+            List<String> stages = new ArrayList<>(), scenes = new ArrayList<>();
             Map<String, Integer> unlocks = new TreeMap<>(), ends = new TreeMap<>();
             List<Map.Entry<String, JsonObject>> quests = all("quests").entrySet().stream().filter(quest -> quest.getValue().get("category").getAsString().equals("main"))
                     .sorted(Comparator.comparingInt(quest -> quest.getValue().get("order").getAsInt())).toList();
@@ -62,6 +63,7 @@ class SightFilesTest {
                 for (JsonElement one : quest.getValue().getAsJsonArray("stages")) {
                     String text = one.getAsJsonObject().get("text").getAsString();
                     stages.add(quest.getKey() + text.substring(text.lastIndexOf('.')));
+                    scenes.add(one.getAsJsonObject().has("scene") ? one.getAsJsonObject().get("scene").getAsString() : "");
                     // A stage that waits for an unlock is over with it.
                     if (one.getAsJsonObject().has("when") && one.getAsJsonObject().getAsJsonObject("when").has("unlock")) {
                         unlocks.put(one.getAsJsonObject().getAsJsonObject("when").get("unlock").getAsString(), stages.size());
@@ -72,7 +74,7 @@ class SightFilesTest {
                 }
                 ends.put(quest.getKey(), stages.size());
             }
-            return new Story(stages, unlocks, ends);
+            return new Story(stages, scenes, unlocks, ends);
         }
 
         private int at(String stage) {
@@ -176,6 +178,9 @@ class SightFilesTest {
                 if (place.equals("forest_village") && now >= story.at("village_nights.ask") && now < story.at("merchant_road.ask")) {
                     DefenceFilesTest.defences().get("forest_village").people().forEach((name, person) -> bodies.add(new Body(name, plan(person.post().at().x(), person.post().at().z()))));
                 }
+                // Whoever the story has go there and stay.
+                String scene = now < story.scenes.size() ? story.scenes.get(now) : "";
+                if (!scene.isEmpty() && SceneFilesTest.scenes().get(scene).move() instanceof Scene.Move.Go go && go.place().equals(place)) bodies.add(new Body(scene, plan(go.at().x(), go.at().z())));
                 for (Map.Entry<String, Sight> file : sights.entrySet()) {
                     Sight sight = file.getValue();
                     if (!sight.where().place().equals(java.util.Optional.of(place)) || !story.holds(raw.get(file.getKey()), now)) continue;

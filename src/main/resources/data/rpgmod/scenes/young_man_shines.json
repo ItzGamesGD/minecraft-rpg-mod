@@ -1,0 +1,45 @@
+{
+  "person": "young_man",
+  "move": {
+    "type": "along",
+    "hand": "minecraft:stone_sword",
+    "power": 4
+  },
+  "talks": [
+    {
+      "when": {
+        "type": "rpgmod:near",
+        "place": "forest_hunting",
+        "blocks": 60
+      },
+      "after": 1,
+      "toward": {
+        "place": "forest_hunting",
+        "at": [
+          18,
+          38
+        ]
+      },
+      "says": [
+        "say.rpgmod.young_man.shines.crystals"
+      ]
+    },
+    {
+      "after": 5,
+      "says": [
+        "say.rpgmod.young_man.shines.shield"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:near",
+        "place": "forest_hunting",
+        "blocks": 70
+      },
+      "after": 25,
+      "says": [
+        "say.rpgmod.young_man.shines.hand"
+      ]
+    }
+  ]
+}

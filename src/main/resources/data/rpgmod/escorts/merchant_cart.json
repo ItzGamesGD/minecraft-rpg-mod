@@ -26,9 +26,9 @@
   ],
   "guards": [
     {
-      "name": "npc.rpgmod.patrolman",
-      "skin": "city_guard",
-      "hand": "minecraft:iron_spear",
+      "name": "npc.rpgmod.young_man",
+      "skin": "young_man",
+      "hand": "minecraft:iron_sword",
       "shield": true,
       "at": [1, 3]
     },
@@ -43,37 +43,31 @@
   "holds": 30,
   "greets": [
     "say.rpgmod.merchant.greets.0",
+    {"says": "say.rpgmod.young_man.cart.first", "by": "young_man"},
     "say.rpgmod.merchant.greets.1"
   ],
   "calls": "say.rpgmod.merchant.calls",
   "breaks": "say.rpgmod.merchant.breaks",
   "words": [
     {
-      "at": 512,
-      "says": "say.rpgmod.merchant.word.steel"
-    },
-    {
-      "at": 526,
+      "at": 506,
       "says": "say.rpgmod.merchant.word.wreck"
-    },
-    {
-      "at": 584,
-      "says": "say.rpgmod.merchant.word.half"
     },
     {
       "at": 632,
       "says": "say.rpgmod.merchant.word.stones"
     },
     {
-      "at": 654,
-      "says": "say.rpgmod.merchant.word.hurry"
+      "at": 648,
+      "says": "say.rpgmod.young_man.cart.home",
+      "by": "young_man"
     }
   ],
   "attacks": [
     {
       "at": 548,
       "begins": "say.rpgmod.merchant.first.begins",
-      "won": "say.rpgmod.merchant.first.won",
+      "won": ["say.rpgmod.merchant.first.won", {"says": "say.rpgmod.young_man.cart.shield", "by": "young_man"}],
       "parties": [
         {
           "from": [18, 6],
@@ -88,7 +82,7 @@
     {
       "at": 616,
       "begins": "say.rpgmod.merchant.second.begins",
-      "won": "say.rpgmod.merchant.second.won",
+      "won": {"says": "say.rpgmod.young_man.cart.thief", "by": "young_man"},
       "blocked": true,
       "parties": [
         {

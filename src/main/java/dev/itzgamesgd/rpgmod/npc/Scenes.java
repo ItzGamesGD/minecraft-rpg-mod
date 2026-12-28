@@ -152,7 +152,7 @@ public final class Scenes implements Npcs.Others {
     private final TrailLookup trails;
     private final Npcs npcs;
     private final Speech speech;
-    private Elsewhere elsewhere;
+    private final List<Elsewhere> elsewhere = new ArrayList<>();
     /** Asked for each time: quests and combat start after the npcs do. */
     private final Supplier<Optional<StoryLookup>> story;
     private final Supplier<Optional<RaidLookup>> raids;
@@ -206,7 +206,11 @@ public final class Scenes implements Npcs.Others {
 
     /** Says who else may have one of the people at the moment. */
     void ask(Elsewhere other) {
-        elsewhere = other;
+        elsewhere.add(other);
+    }
+
+    private Optional<Vec3> called(ServerPlayer player, String person, double near) {
+        return elsewhere.stream().flatMap(other -> other.called(player, person, near).stream()).findFirst();
     }
 
     private boolean fighting(ServerPlayer player) {
@@ -261,7 +265,7 @@ public final class Scenes implements Npcs.Others {
 
     @Override
     public Optional<Mannequin> beside(ServerPlayer player, String person) {
-        return with(player, person).<Mannequin>map(act -> act.figure).or(() -> elsewhere.seen(player, person));
+        return with(player, person).<Mannequin>map(act -> act.figure).or(() -> elsewhere.stream().flatMap(other -> other.seen(player, person).stream()).findFirst());
     }
 
     /** Something has happened to this player for which whoever goes along with them has a word. */
@@ -558,6 +562,8 @@ public final class Scenes implements Npcs.Others {
                             .or(() -> ++looked < PATIENCE ? Optional.empty() : ahead.stream().findFirst());
                 }
                 case Scene.Move.Go go -> {
+                    Optional<Vec3> from = called(player, person, LOST - 8);
+                    if (from.isPresent()) yield from;
                     // They have had the time to get there.
                     Optional<Vec3> spot = spot(player, go.place(), go.at()).filter(at -> at.distanceTo(player.position()) < LOST - 8);
                     there = spot.isPresent();
@@ -565,7 +571,7 @@ public final class Scenes implements Npcs.Others {
                 }
                 case Scene.Move.Along along -> {
                     if (gone || staysOut(player, along) || along.joins().filter(when -> !when.test(player)).isPresent() && !Told.has(player, id + THERE)) yield Optional.empty();
-                    yield elsewhere.called(player, person, LAGS).or(() -> Fades.dark(player) ? next(player) : Optional.empty()).or(() -> behind(player));
+                    yield called(player, person, LAGS).or(() -> Fades.dark(player) ? next(player) : Optional.empty()).or(() -> behind(player));
                 }
             };
         }

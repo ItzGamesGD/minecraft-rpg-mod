@@ -1,6 +1,6 @@
 {
   "text": [
-    {"text": "dialogue.rpgmod.merchant.hello.trade", "when": {"type": "rpgmod:story", "from": "stone_buyer.report"}},
+    {"text": "dialogue.rpgmod.merchant.hello.trade", "when": {"type": "rpgmod:story", "from": "stone_buyer.smith"}},
     "dialogue.rpgmod.merchant.hello.0",
     "dialogue.rpgmod.merchant.hello.1"
   ],

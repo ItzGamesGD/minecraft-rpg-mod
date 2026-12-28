@@ -23,7 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
  *  "when": {"type": "rpgmod:unlocked", ...},        // optional: it is left out while that is not so
  *  "answers": [                                     // optional, two to four
  *    {"label": "answer.rpgmod.x",                   // the player's own words
- *     "says": ["say.rpgmod.y"],                     // what is said to that, sayings as well
+ *     "says": ["say.rpgmod.y"],                     // what is said to that, by whoever has asked; sayings as well
  *     "effects": [{"type": "rpgmod:unlock", ...}]}  // optional: what comes of it, see Rules
  *  ]}
  * }</pre>
@@ -66,8 +66,9 @@ public record Saying(String text, Optional<String> by, Optional<Condition> when,
         List<Answer> answers = new ArrayList<>();
         if (fields.has("answers")) for (JsonElement entry : fields.list("answers")) answers.add(answer(Fields.of(entry, fields.at("answers") + "[" + answers.size() + "]")));
         if (answers.size() == 1 || answers.size() > MOST) throw new IllegalArgumentException(fields.at("answers") + " needs two to " + MOST + " answers to choose from");
-        Saying saying = new Saying(fields.text("text"), fields.optionalText("by"),
-                fields.has("when") ? Optional.of(Rules.condition(fields.get("when"), fields.at("when"))) : Optional.empty(), answers);
+        Optional<String> by = fields.optionalText("by");
+        Saying saying = new Saying(fields.text("text"), by, fields.has("when") ? Optional.of(Rules.condition(fields.get("when"), fields.at("when"))) : Optional.empty(),
+                answers.stream().map(answer -> new Answer(answer.label(), answer.says().stream().map(said -> said.unlessBy(by)).toList(), answer.effects())).toList());
         fields.end();
         return saying;
     }
@@ -79,6 +80,10 @@ public record Saying(String text, Optional<String> by, Optional<Condition> when,
         if (answer.says().stream().noneMatch(Saying::always)) throw new IllegalArgumentException(fields.at("says") + " needs something without a condition");
         fields.end();
         return answer;
+    }
+
+    private Saying unlessBy(Optional<String> person) {
+        return by.isPresent() ? this : new Saying(text, person, when, answers);
     }
 
     /** Whether it is said whatever has happened and whoever is there. */

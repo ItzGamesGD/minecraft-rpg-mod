@@ -34,7 +34,16 @@
           "type": "rpgmod:give_keepsake",
           "keepsake": "armor_shard"
         }
-      ]
+      ],
+      "scene": "young_man_waits"
+    },
+    {
+      "text": "quest.rpgmod.undercroft_again.outside",
+      "target": "forest_hunting",
+      "event": "rpgmod:scene_told",
+      "match": {
+        "scene": "young_man_dark"
+      }
     },
     {
       "text": "quest.rpgmod.undercroft_again.report",

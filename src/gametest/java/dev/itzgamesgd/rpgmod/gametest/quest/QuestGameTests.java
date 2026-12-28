@@ -11,6 +11,7 @@ import dev.itzgamesgd.rpgmod.core.event.PlaceEntered;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.event.SceneBegun;
 import dev.itzgamesgd.rpgmod.core.event.SceneTold;
+import dev.itzgamesgd.rpgmod.core.event.TalkedTo;
 import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
 import dev.itzgamesgd.rpgmod.core.item.Keepsakes;
 import dev.itzgamesgd.rpgmod.core.interact.Fixture;
@@ -161,7 +162,7 @@ public final class QuestGameTests {
         NpcModule.npcs().answer(player, 1);
         NpcModule.npcs().answer(player, 0);
         NpcModule.npcs().talk(player, "village_chief");
-        for (int page = 1; page < 4; page++) {
+        for (int page = 1; page < 5; page++) {
             NpcModule.npcs().answer(player, 0);
             expect(ctx, player, "5:0", "whoever asks again hears it from the start");
         }
@@ -301,8 +302,13 @@ public final class QuestGameTests {
         expect(ctx, player, "4:0", "the letter is back");
         touch(player, chest);
         chest.discard();
+        // Decision 0085: whoever does not wait for the cart of the patrol goes back on foot.
+        enter(player, "forest_village");
+        expect(ctx, player, "4:0", "that is not where the clerk is");
+        enter(player, "plains_town");
+        expect(ctx, player, "5:0", "they are back");
         NpcModule.npcs().talk(player, "guild_clerk");
-        pages(ctx, player, 4, "4:0");
+        pages(ctx, player, 4, "5:0");
         expect(ctx, player, "0:0", "handing it over ends the quest");
         ctx.assertTrue(objective(player).contains("undercroft.ask"), "the ruins come next, says " + objective(player));
         int got = money(ctx, player) - before;
@@ -347,8 +353,8 @@ public final class QuestGameTests {
         GearModule.smithing().set(player, new WeaponState(5, false));
         Set<Entity> there = new HashSet<>(Set.of(chief));
         ctx.runAfterDelay(50, () -> {
-            // Nobody asked him.
-            pages(ctx, player, 3, "0:0");
+            // Nobody asked him. What is answered to him is one more to hear, and his son is not there.
+            pages(ctx, player, 4, "0:0");
             expect(ctx, player, "1:0", "the chief has asked for one more thing");
             chief.discard();
             RpgEvents.post(new Escorted(player, "merchant_cart", false));
@@ -366,11 +372,9 @@ public final class QuestGameTests {
             pages(ctx, player, 3, "2:0");
             expect(ctx, player, "3:0", "the merchant speaks first as well");
             ctx.assertTrue(money(ctx, player) - before == 700, "and pays, " + (money(ctx, player) - before));
-            Entity clerk = stand(ctx, "guild_clerk");
-            there.add(clerk);
-            NpcModule.npcs().talk(player, "guild_clerk");
-            pages(ctx, player, 3, "3:0");
-            expect(ctx, player, "4:0", "the clerk sends them to the smith");
+            // Decision 0085: whoever went after the thief comes and tells it.
+            RpgEvents.post(new SceneTold(player, "patrolman_returns"));
+            expect(ctx, player, "4:0", "the patrolman sends them to the smith");
             GearModule.smithing().set(player, new WeaponState(7, false));
         });
         ctx.runAfterDelay(140, () -> {
@@ -388,10 +392,11 @@ public final class QuestGameTests {
             expect(ctx, player, "8:0", "the ledger is found");
             chest.discard();
             ctx.assertTrue(QuestModule.quests().requests().offers(player).stream().noneMatch("bandits"::equals), "nobody asks for the rest of them yet");
-            int before = money(ctx, player);
-            NpcModule.npcs().talk(player, "guild_clerk");
-            pages(ctx, player, 3, "8:0");
+            enter(player, "plains_town");
             ctx.assertTrue(QuestModule.quests().finished(player, "merchant_road"), "that is all of it");
+            int before = money(ctx, player);
+            NpcModule.npcs().talk(player, "merchant");
+            pages(ctx, player, 5, "0:0");
             ctx.assertTrue(money(ctx, player) - before == 1200, "the merchants have thanked them, " + (money(ctx, player) - before));
             there.forEach(Entity::discard);
             ctx.getLevel().getServer().getPlayerList().remove(player);
@@ -411,7 +416,7 @@ public final class QuestGameTests {
         ctx.assertTrue(QuestModule.quests().watch(player).filter(watch -> watch.defence().equals("trading_stones") && !watch.now()).isPresent(), "the trade is not on yet");
         ctx.assertTrue(Keepsakes.has(player, "bandit_ledger"), "the ledger comes along");
         NpcModule.npcs().talk(player, "merchant");
-        pages(ctx, player, 4, "0:0");
+        pages(ctx, player, 5, "0:0");
         expect(ctx, player, "1:0", "the merchant has a plan");
         ctx.assertFalse(Keepsakes.has(player, "bandit_ledger") || unlocked(ctx, player, "trade_planned"), "he keeps the ledger and waits for the player");
         // Decision 0079: nobody walks there. The answer below what he says takes them along.
@@ -435,25 +440,29 @@ public final class QuestGameTests {
         ctx.assertTrue(unlocked(ctx, player, "trade_over"), "and the merchant is back at the market");
         ctx.assertTrue(Materials.count(player, "violet_crystal") == 1, "and leaves the crystal");
         int before = money(ctx, player);
-        NpcModule.npcs().talk(player, "guild_clerk");
+        NpcModule.npcs().talk(player, "merchant");
         pages(ctx, player, 3, "3:0");
-        expect(ctx, player, "4:0", "the clerk sends them to the smith");
+        expect(ctx, player, "4:0", "the merchant has been to the guild for them");
         ctx.assertTrue(money(ctx, player) - before == 2200, "and pays, " + (money(ctx, player) - before));
         ctx.assertTrue(!QuestModule.quests().finished(player, "stone_buyer"), "nothing spreads before the smith has seen it");
         NpcModule.npcs().talk(player, "royal_smith");
-        pages(ctx, player, 4, "4:0");
-        ctx.assertTrue(QuestModule.quests().finished(player, "stone_buyer") && objective(player).contains("spreading_stones.ask"), "the clerk is looking for them, says " + objective(player));
+        pages(ctx, player, 3, "4:0");
+        ctx.assertTrue(QuestModule.quests().finished(player, "stone_buyer") && objective(player).contains("spreading_stones.ask"), "somebody is looking for them, says " + objective(player));
         ctx.assertTrue(QuestModule.quests().requests().offers(player).stream().noneMatch("stonetouched_goblins"::equals), "nobody posts a request for it yet");
-        NpcModule.npcs().talk(player, "guild_clerk");
-        pages(ctx, player, 2, "0:0");
+        RpgEvents.post(new SceneTold(player, "young_man_alarm"));
         expect(ctx, player, "1:0", "off to the hunting ground");
         kill(ctx, "rpgmod:mossear_goblin", player);
         expect(ctx, player, "1:0", "it is about those with stone in them");
         for (int i = 0; i < 8; i++) kill(ctx, "rpgmod:stonetouched_goblin", player);
         expect(ctx, player, "2:0", "that is enough of them");
+        // Decision 0085: he has kept a splinter, and hands it over himself.
+        RpgEvents.post(new TalkedTo(player, "young_man"));
+        expect(ctx, player, "3:0", "he has said it");
+        ctx.assertTrue(Keepsakes.has(player, "violet_stone"), "and laid it down");
         before = money(ctx, player);
         NpcModule.npcs().talk(player, "guild_clerk");
-        pages(ctx, player, 3, "2:0");
+        pages(ctx, player, 4, "3:0");
+        ctx.assertFalse(Keepsakes.has(player, "violet_stone"), "the guild keeps it");
         ctx.assertTrue(money(ctx, player) - before == 1800, "the guild pays well, " + (money(ctx, player) - before));
         ctx.assertTrue(objective(player).contains("breakthrough.highest"), "now for the sword, says " + objective(player));
         GearModule.smithing().set(player, new WeaponState(10, false));
@@ -461,14 +470,17 @@ public final class QuestGameTests {
             ctx.assertTrue(objective(player).contains("breakthrough.through"), "+10, says " + objective(player));
             GearModule.smithing().set(player, new WeaponState(1, 0, false));
         });
-        ctx.runAfterDelay(110, () -> {
+        // Nobody speaks up while the player has only just killed something.
+        ctx.runAfterDelay(200, () -> {
             ctx.assertTrue(objective(player).contains("undercroft_again.smith"), "the sword has broken through, says " + objective(player));
             pages(ctx, player, 2, "0:0");
             expect(ctx, player, "1:0", "the smith says by himself where to take it");
             RpgEvents.post(new DungeonCleared(player, "goblin_undercroft"));
             expect(ctx, player, "2:0", "the armor is broken");
+            RpgEvents.post(new SceneTold(player, "young_man_dark"));
+            expect(ctx, player, "3:0", "outside somebody has seen the stones go dark");
             NpcModule.npcs().talk(player, "guild_clerk");
-            pages(ctx, player, 4, "2:0");
+            pages(ctx, player, 4, "3:0");
             ctx.assertTrue(QuestModule.quests().finished(player, "undercroft_again"), "that is all of it for now");
             for (Entity one : List.of(merchant, clerk, smith)) one.discard();
             ctx.getLevel().getServer().getPlayerList().remove(player);

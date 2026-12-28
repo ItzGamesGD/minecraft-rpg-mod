@@ -25,7 +25,7 @@ class SceneFilesTest {
     static Map<String, Scene> scenes() throws IOException {
         Map<String, Scene> found = new TreeMap<>();
         try (Stream<Path> files = Files.list(DATA.resolve("scenes"))) {
-            for (Path file : files.toList()) found.put(file.getFileName().toString().replace(".json", ""), Scene.parse(read(file)));
+            for (Path file : files.toList()) found.put(file.getFileName().toString().replace(".json", ""), Scene.parse(TownsfolkFilesTest.withoutConditions(read(file))));
         }
         return found;
     }

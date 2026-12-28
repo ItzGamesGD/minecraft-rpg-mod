@@ -3,6 +3,7 @@ package dev.itzgamesgd.rpgmod.quest;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.itzgamesgd.rpgmod.core.CombatLookup;
 import dev.itzgamesgd.rpgmod.core.DungeonLookup;
 import dev.itzgamesgd.rpgmod.core.EscortLookup;
 import dev.itzgamesgd.rpgmod.core.HuntLookup;
@@ -101,6 +102,7 @@ public final class Quests implements StoryLookup {
     private final EscortLookup escorts;
     /** Asked for each time: combat starts after quests do. */
     private final Supplier<Optional<HuntLookup>> hunts;
+    private final Supplier<Optional<CombatLookup>> combat;
     private final DataFolder<Quest> quests = DataFolders.register("quests", (id, json) -> Quest.parse(json), Quests::check);
     private final Requests requests = new Requests(this::show);
     private final Finds finds;
@@ -116,13 +118,15 @@ public final class Quests implements StoryLookup {
     /** Who is about to leave with somebody, and at which tick it is dark. */
     private final Map<UUID, Integer> leaving = new HashMap<>();
 
-    Quests(PlaceLookup places, TrailLookup trails, NpcLookup npcs, DungeonLookup dungeons, EscortLookup escorts, Supplier<Optional<HuntLookup>> hunts, Supplier<Optional<StartLookup>> start) {
+    Quests(PlaceLookup places, TrailLookup trails, NpcLookup npcs, DungeonLookup dungeons, EscortLookup escorts, Supplier<Optional<HuntLookup>> hunts, Supplier<Optional<CombatLookup>> combat,
+           Supplier<Optional<StartLookup>> start) {
         this.places = places;
         this.trails = trails;
         this.npcs = npcs;
         this.dungeons = dungeons;
         this.escorts = escorts;
         this.hunts = hunts;
+        this.combat = combat;
         finds = new Finds(places, this::searched);
         menu = new StoryMenu(this, places, start);
     }
@@ -340,8 +344,8 @@ public final class Quests implements StoryLookup {
         if (now == null || !now.stage().speaksFirst() || !begun(player) || !player.isAlive() || player.isSpectator() || RpgScreens.anyOpen(player)) return;
         String stage = now.quest() + "/" + now.index();
         Word word = Optional.ofNullable(words.get(player.getUUID())).filter(w -> w.stage().equals(stage)).orElse(new Word(stage, 0));
-        // Not in the same breath in which the window closed.
-        boolean speaks = word.waited() == 1 && npcs.talk(player, now.stage().match().get("npc"));
+        // Not in the same breath in which the window closed, and not while someone is still after the player.
+        boolean speaks = word.waited() == 1 && combat.get().filter(fights -> fights.fighting(player)).isEmpty() && npcs.talk(player, now.stage().match().get("npc"));
         words.put(player.getUUID(), new Word(stage, speaks ? 2 : Math.max(word.waited(), 1)));
     }
 

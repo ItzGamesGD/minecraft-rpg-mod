@@ -19,5 +19,43 @@
   ],
   "danger": [
     "say.rpgmod.young_man.danger"
+  ],
+  "talks": [
+    {
+      "after": 3,
+      "says": [
+        {
+          "text": "say.rpgmod.young_man.from",
+          "answers": [
+            {
+              "label": "answer.rpgmod.young_man.from.unknown",
+              "says": "say.rpgmod.young_man.from.unknown",
+              "effects": [
+                {
+                  "type": "rpgmod:unlock",
+                  "unlock": "from_unknown"
+                }
+              ]
+            },
+            {
+              "label": "answer.rpgmod.young_man.from.far",
+              "says": "say.rpgmod.young_man.from.far",
+              "effects": [
+                {
+                  "type": "rpgmod:unlock",
+                  "unlock": "from_far"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "after": 5,
+      "says": [
+        "say.rpgmod.young_man.firewood"
+      ]
+    }
   ]
 }

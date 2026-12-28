@@ -83,13 +83,42 @@
       "lines": {
         "done": [
           "quest.rpgmod.first_road.chief.done.0",
-          "quest.rpgmod.first_road.chief.done.1",
-          "quest.rpgmod.first_road.chief.done.2",
-          "quest.rpgmod.first_road.chief.done.3",
-          "quest.rpgmod.first_road.chief.done.4"
+          {
+            "text": "quest.rpgmod.first_road.chief.done.1",
+            "by": "young_man"
+          },
+          {
+            "text": "quest.rpgmod.first_road.chief.done.2",
+            "when": {
+              "type": "rpgmod:unlocked",
+              "unlock": "from_unknown"
+            }
+          },
+          {
+            "text": "quest.rpgmod.first_road.chief.done.3",
+            "when": {
+              "type": "rpgmod:unlocked",
+              "unlock": "from_far"
+            }
+          },
+          "quest.rpgmod.first_road.chief.done.4",
+          "quest.rpgmod.first_road.chief.done.5",
+          {
+            "text": "quest.rpgmod.first_road.chief.done.6",
+            "answers": [
+              {
+                "label": "answer.rpgmod.first_road.chief.done.6.deliver",
+                "says": "quest.rpgmod.first_road.chief.done.6.deliver"
+              },
+              {
+                "label": "answer.rpgmod.first_road.chief.done.6.why",
+                "says": "quest.rpgmod.first_road.chief.done.6.why"
+              }
+            ]
+          },
+          "quest.rpgmod.first_road.chief.done.7"
         ]
       },
-      "scene": "young_man_home",
       "effects": [
         {
           "type": "rpgmod:give_keepsake",
@@ -100,7 +129,8 @@
           "supply": "health_potion",
           "amount": 3
         }
-      ]
+      ],
+      "scene": "young_man_home"
     },
     {
       "text": "quest.rpgmod.first_road.kingdom",
@@ -109,14 +139,14 @@
       "match": {
         "ambush": "bandit_chief"
       },
-      "scene": "young_man_farewell",
       "effects": [
         {
           "type": "rpgmod:take_keepsake",
           "keepsake": "chief_letter",
           "message": "message.rpgmod.keepsake.robbed"
         }
-      ]
+      ],
+      "scene": "young_man_farewell"
     },
     {
       "text": "quest.rpgmod.first_road.guard",

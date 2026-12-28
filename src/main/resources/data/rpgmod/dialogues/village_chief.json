@@ -8,7 +8,8 @@
     "dialogue.rpgmod.village_chief.hello.2"
   ],
   "options": [
-    {"label": "dialogue.rpgmod.village_chief.son", "say": "dialogue.rpgmod.village_chief.son.say.guards", "when": {"type": "rpgmod:story", "from": "merchant_road.ask"}},
+    {"label": "dialogue.rpgmod.village_chief.son", "say": "dialogue.rpgmod.village_chief.son.say.stone", "when": {"type": "rpgmod:story", "from": "breakthrough.highest"}},
+    {"label": "dialogue.rpgmod.village_chief.son", "say": "dialogue.rpgmod.village_chief.son.say.guards", "when": {"type": "rpgmod:story", "from": "merchant_road.ask", "until": "breakthrough.highest"}},
     {"label": "dialogue.rpgmod.village_chief.son", "say": "dialogue.rpgmod.village_chief.son.say.trains", "when": {"type": "rpgmod:story", "from": "first_road.guard", "until": "merchant_road.ask"}},
     {"label": "dialogue.rpgmod.village_chief.son", "say": "dialogue.rpgmod.village_chief.son.say", "when": {"type": "rpgmod:story", "until": "first_road.guard"}},
     {

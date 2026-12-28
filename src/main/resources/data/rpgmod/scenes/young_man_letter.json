@@ -1,0 +1,95 @@
+{
+  "person": "young_man",
+  "move": {
+    "type": "along",
+    "hand": "minecraft:stone_sword",
+    "stays": [
+      {
+        "place": "plains_town",
+        "blocks": 100
+      }
+    ]
+  },
+  "there": [
+    "say.rpgmod.young_man.letter_too.0",
+    "say.rpgmod.young_man.letter_too.1"
+  ],
+  "talks": [
+    {
+      "when": {
+        "type": "rpgmod:story",
+        "from": "bandit_chief.back"
+      },
+      "after": 1,
+      "toward": {
+        "place": "forest_clearing",
+        "at": [
+          -10,
+          0
+        ]
+      },
+      "says": [
+        "say.rpgmod.young_man.patrol_comes"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:all_of",
+        "conditions": [
+          {
+            "type": "rpgmod:near",
+            "place": "forest_clearing",
+            "blocks": 64
+          },
+          {
+            "type": "rpgmod:story",
+            "until": "bandit_chief.search"
+          }
+        ]
+      },
+      "after": 1,
+      "toward": {
+        "place": "forest_clearing",
+        "at": [
+          0,
+          0
+        ]
+      },
+      "says": [
+        "say.rpgmod.young_man.clearing"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:story",
+        "until": "bandit_chief.search"
+      },
+      "after": 4,
+      "says": [
+        {
+          "text": "say.rpgmod.young_man.the_chief",
+          "answers": [
+            {
+              "label": "answer.rpgmod.young_man.the_chief.axe",
+              "says": "say.rpgmod.young_man.the_chief.axe"
+            },
+            {
+              "label": "answer.rpgmod.young_man.the_chief.win",
+              "says": "say.rpgmod.young_man.the_chief.win"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:story",
+        "until": "bandit_chief.search"
+      },
+      "after": 7,
+      "says": [
+        "say.rpgmod.young_man.robbers"
+      ]
+    }
+  ]
+}
