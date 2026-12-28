@@ -30,7 +30,12 @@ record Frame(ServerLevel level, Vec3 middle, float turn, boolean flat, boolean m
         double right = mirror ? -spot.x() : spot.x();
         double x = middle.x + right * Math.cos(angle) - spot.z() * Math.sin(angle);
         double z = middle.z + right * Math.sin(angle) + spot.z() * Math.cos(angle);
-        return new Vec3(x, flat ? middle.y : ground(x, z).orElse(middle.y), z);
+        return new Vec3(x, height(x, z), z);
+    }
+
+    /** How high what belongs to the plan is there. */
+    double height(double x, double z) {
+        return flat ? middle.y : ground(x, z).orElse(middle.y);
     }
 
     /** As high as someone would stand there, if anyone can. */

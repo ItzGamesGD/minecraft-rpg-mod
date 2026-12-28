@@ -1,0 +1,21 @@
+{
+  "parts": [
+    {"block": "minecraft:oak_log[axis=x]", "size": [3, 0.46, 0.46], "at": [-0.08, 0.23, -0.705]},
+    {"block": "minecraft:oak_log[axis=x]", "size": [3.16, 0.46, 0.46], "at": [0.08, 0.23, -0.235]},
+    {"block": "minecraft:oak_log[axis=x]", "size": [3, 0.46, 0.46], "at": [0, 0.23, 0.235]},
+    {"block": "minecraft:oak_log[axis=x]", "size": [3.16, 0.46, 0.46], "at": [-0.08, 0.23, 0.705]},
+    {"block": "minecraft:oak_log[axis=x]", "size": [3.16, 0.46, 0.46], "at": [0, 0.63, -0.47]},
+    {"block": "minecraft:oak_log[axis=x]", "size": [3, 0.46, 0.46], "at": [-0.08, 0.63, 0]},
+    {"block": "minecraft:oak_log[axis=x]", "size": [3.16, 0.46, 0.46], "at": [0.08, 0.63, 0.47]},
+    {"block": "minecraft:oak_log[axis=x]", "size": [3, 0.46, 0.46], "at": [0.08, 1.03, -0.235]},
+    {"block": "minecraft:oak_log[axis=x]", "size": [3.16, 0.46, 0.46], "at": [0, 1.03, 0.235]},
+    {"block": "minecraft:stripped_spruce_log", "size": [0.12, 0.95, 0.12], "at": [-1.1, 0.45, -1], "turn": [0, -8, 0]},
+    {"block": "minecraft:stripped_spruce_log", "size": [0.12, 0.95, 0.12], "at": [-1.1, 0.45, 1], "turn": [0, 8, 0]},
+    {"block": "minecraft:stripped_spruce_log", "size": [0.12, 0.95, 0.12], "at": [1.1, 0.45, -1], "turn": [0, -8, 0]},
+    {"block": "minecraft:stripped_spruce_log", "size": [0.12, 0.95, 0.12], "at": [1.1, 0.45, 1], "turn": [0, 8, 0]}
+  ],
+  "solid": [
+    {"at": [0.8, 0.0, 0.0], "wide": 1.7, "high": 1.3},
+    {"at": [-0.8, 0.0, 0.0], "wide": 1.7, "high": 1.3}
+  ]
+}

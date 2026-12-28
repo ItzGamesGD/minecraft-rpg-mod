@@ -357,7 +357,8 @@ public final class Quests implements StoryLookup {
         List<Component> said = now == null ? requests.searched(player, find).orElse(null) : now.stage().said(Quest.DONE);
         if (said == null) return false;
         if (now != null) complete(player, now);
-        player.level().playSound(null, player.blockPosition(), SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 0.8F, 1.0F);
+        boolean opens = finds.place(find).isPresent();
+        player.level().playSound(null, player.blockPosition(), opens ? SoundEvents.CHEST_OPEN : SoundEvents.BRUSH_GENERIC, SoundSource.BLOCKS, 0.8F, 1.0F);
         Notices.large(player, Notice.Look.DONE, 120, said.getFirst(), said.stream().skip(1).toArray(Component[]::new));
         return true;
     }

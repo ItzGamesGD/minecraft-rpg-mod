@@ -33,8 +33,8 @@ import net.minecraft.resources.Identifier;
  *   "when": {"type": "rpgmod:story", "from": "undercroft.wake", "until": "merchant_road.ask"},   // see Rules
  *   "things": [
  *     {"prop": "cart", "at": [3, -20], "yaw": 180, "up": 0, "when": {...}},     // a file of props
- *     {"prop": "bow", "at": [0, 0], "find": "find.rpgmod.bow"},                 // with this over it, to be looked into: a stage waits for it by
- *                                                                               // the name of this file. Only one of them in a sight
+ *     {"prop": "bow", "at": [0, 0], "find": {"text": "find.rpgmod.bow", "when": {...}}},     // with this over it, to be looked into (while it is
+ *                                                                               // so): a stage waits for it by the name of this file. Only one in a sight
  *     {"horse": "brown", "at": [3, -23.3], "yaw": 180},
  *     {"text": "sight.rpgmod.x", "at": [5, -20], "yaw": 180, "up": 1.4, "size": 0.5},        // written on a board there
  *     {"drift": "minecraft:yellow_poplar_leaves", "at": [0, 0], "up": 5, "wide": 3, "every": 8}   // a bit of it every so many ticks, up to so far around
@@ -46,9 +46,11 @@ import net.minecraft.resources.Identifier;
  *       "at": [1, -18], "yaw": 180, "skin": "merchant", "hand": "...", "shield": true, "child": false,
  *       "up": 0.5, "sits": true,                      // on something of that height
  *       "pose": "crouches", "when": {...},
+ *       "after": "miller",                            // optional: the same one at a later time, not there as long as that one of this sight is
  *       "stays": true,                                // even while the place is fought for
  *       "does": [{"go": [1, -30]}, {"wait": 40}],     // over and over, see Act
  *       "meets": {"within": 8, "when": {...}, "does": [...]},        // once, when the player is that near and looks (and it is so)
+ *       "calls": {"type": "rpgmod:favor_open", ...},  // optional: they have something to ask while it is so, see Caller
  *       "says": ["say.rpgmod.x"]                      // when spoken to, see Line
  *     }
  *   },
@@ -74,9 +76,13 @@ record Sight(Where where, Optional<Condition> when, List<Thing> things, Map<Stri
     /**
      * Something put together, a horse, words or something in the air: one of the four.
      *
-     * @param find what stands over it, if one can look into it
+     * @param find if one can look into it
      */
-    record Thing(Optional<Identifier> prop, Optional<String> horse, Optional<String> text, Optional<Drift> drift, double size, Act.Spot at, double up, float yaw, Optional<Condition> when, Optional<String> find) {
+    record Thing(Optional<Identifier> prop, Optional<String> horse, Optional<String> text, Optional<Drift> drift, double size, Act.Spot at, double up, float yaw, Optional<Condition> when, Optional<Find> find) {
+    }
+
+    /** @param text what stands over it as long as there is something to find in it */
+    record Find(String text, Optional<Condition> when) {
     }
 
     /** @param bits a kind of particle without any more to it */
@@ -87,7 +93,7 @@ record Sight(Where where, Optional<Condition> when, List<Thing> things, Map<Stri
     }
 
     record Person(Optional<String> name, Optional<String> who, Act.Spot at, double up, float yaw, boolean sits, Act.Pose pose, String skin, Optional<Identifier> hand, boolean shield, boolean child,
-                  Optional<Condition> when, boolean stays, List<Act> does, Optional<Meeting> meets, List<Line> says) {
+                  Optional<Condition> when, Optional<String> after, boolean stays, List<Act> does, Optional<Meeting> meets, Optional<Condition> calls, List<Line> says) {
     }
 
     record Meeting(double within, Optional<Condition> when, List<Act> does) {
@@ -111,6 +117,11 @@ record Sight(Where where, Optional<Condition> when, List<Thing> things, Map<Stri
         if (where.place.isEmpty() && road.isEmpty() && (!things.isEmpty() || !sight.people.isEmpty())) throw new IllegalArgumentException("a sight needs a place or a trail");
         if (things.isEmpty() && sight.people.isEmpty() && sight.carts.isEmpty()) throw new IllegalArgumentException("a sight needs something to be seen");
         if (things.stream().filter(thing -> thing.find.isPresent()).count() > 1) throw new IllegalArgumentException("a sight has only one thing to look into");
+        // Whoever comes later stands later in the file, so that the change is made in one go.
+        List<String> names = List.copyOf(sight.people.keySet());
+        sight.people.forEach((name, person) -> person.after.filter(earlier -> !names.subList(0, names.indexOf(name)).contains(earlier)).ifPresent(earlier -> {
+            throw new IllegalArgumentException(name + " comes after " + earlier + ", who is not there before them");
+        }));
         return sight;
     }
 
@@ -127,7 +138,11 @@ record Sight(Where where, Optional<Condition> when, List<Thing> things, Map<Stri
     }
 
     static Optional<Condition> when(Fields fields) {
-        return fields.has("when") ? Optional.of(Rules.condition(fields.get("when"), fields.at("when"))) : Optional.empty();
+        return condition(fields, "when");
+    }
+
+    private static Optional<Condition> condition(Fields fields, String field) {
+        return fields.has(field) ? Optional.of(Rules.condition(fields.get(field), fields.at(field))) : Optional.empty();
     }
 
     private static boolean yes(Fields fields, String field) {
@@ -150,10 +165,16 @@ record Sight(Where where, Optional<Condition> when, List<Thing> things, Map<Stri
             throw new IllegalArgumentException(fields.at("prop") + ", horse, text or drift is needed, and only one of them");
         }
         Thing thing = new Thing(prop, horse, text, drift, fields.has("size") ? fields.number("size", 0.1, 8) : 1, Act.Spot.parse(fields.get("at"), fields.at("at")), up(fields), yaw(fields), when(fields),
-                fields.optionalText("find"));
+                fields.has("find") ? Optional.of(find(Fields.of(fields.get("find"), fields.at("find")))) : Optional.empty());
         fields.end();
         if (thing.find.isPresent() && prop.isEmpty()) throw new IllegalArgumentException(fields.at("find") + " needs a prop to look into");
         return thing;
+    }
+
+    private static Find find(Fields fields) {
+        Find find = new Find(fields.text("text"), when(fields));
+        fields.end();
+        return find;
     }
 
     private static Person person(Fields fields) {
@@ -165,7 +186,7 @@ record Sight(Where where, Optional<Condition> when, List<Thing> things, Map<Stri
         }
         Person person = new Person(fields.optionalText("name"), fields.optionalText("who"), Act.Spot.parse(fields.get("at"), fields.at("at")), up(fields), yaw(fields), yes(fields, "sits"),
                 fields.has("pose") ? Act.Pose.parse(fields.text("pose"), fields.at("pose")) : Act.Pose.STANDS, fields.text("skin"), fields.optionalText("hand").map(Identifier::parse),
-                yes(fields, "shield"), yes(fields, "child"), when(fields), yes(fields, "stays"), fields.has("does") ? Act.parse(fields.list("does"), fields.at("does")) : List.of(), meets, says(fields));
+                yes(fields, "shield"), yes(fields, "child"), when(fields), fields.optionalText("after"), yes(fields, "stays"), fields.has("does") ? Act.parse(fields.list("does"), fields.at("does")) : List.of(), meets, condition(fields, "calls"), says(fields));
         fields.end();
         if (person.name.isPresent() && person.who.isPresent()) throw new IllegalArgumentException(fields.at("name") + " or who, not both");
         if (!person.says.isEmpty() && person.name.or(person::who).isEmpty()) throw new IllegalArgumentException(fields.at("who") + " is needed by someone who speaks");
@@ -193,6 +214,7 @@ record Sight(Where where, Optional<Condition> when, List<Thing> things, Map<Stri
             thing.horse.ifPresent(horse -> horse(horse, problem));
             thing.drift.filter(drift -> drift.particle().isEmpty()).ifPresent(drift -> problem.accept("lets unknown bits drift, " + drift.bits));
             thing.when.ifPresent(condition -> condition.check(problem));
+            thing.find.flatMap(Find::when).ifPresent(condition -> condition.check(problem));
         }
         people.forEach((name, person) -> {
             Consumer<String> theirs = text -> problem.accept(name + " " + text);
@@ -203,6 +225,7 @@ record Sight(Where where, Optional<Condition> when, List<Thing> things, Map<Stri
                 meeting.when.ifPresent(condition -> condition.check(theirs));
                 Act.check(meeting.does, theirs);
             });
+            person.calls.ifPresent(calls -> calls.check(theirs));
             person.says.forEach(line -> line.check(theirs));
         });
         carts.forEach((name, cart) -> {

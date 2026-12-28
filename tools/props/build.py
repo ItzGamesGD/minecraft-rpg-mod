@@ -518,6 +518,175 @@ def garland_wide():
     return flags(6.4, 5.2, 29)
 
 
+# ---- what favors are about (decision 0085)
+
+def withered(p, seed, count, reach, inner=0.0):
+    """White flowers that have dried up and hang their heads, and what they have dropped."""
+    r = random.Random(seed)
+    for turn, size in ((0, 1.25), (90, 0.95)):
+        p.block("leaf_litter[segment_amount=4]", (size, size, size), (0.1 if turn else -0.05, size / 2 - 0.01, 0.05), (turn, 0, 0))
+    for i in range(count):
+        a, far = 2 * math.pi * (i + r.uniform(-0.25, 0.25)) / count, r.uniform(max(inner, reach * 0.35), reach)
+        size, lean = r.uniform(0.62, 0.9), r.uniform(18, 48)
+        kind = ("closed_eyeblossom", "dead_bush", "closed_eyeblossom", "short_dry_grass", "closed_eyeblossom")[i % 5]
+        # Off its foot by as much as its head hangs down.
+        p.block(kind, (size, size, size), (math.cos(a) * far, size * 0.46, math.sin(a) * far), (-math.degrees(a) - 90, lean, 0))
+    return p
+
+
+@prop
+def flowers_withered():
+    return withered(Prop(), 11, 10, 0.95)
+
+
+@prop
+def flowers_dried():
+    """The next patch is no better."""
+    return withered(Prop().block("dead_bush", (0.95, 0.95, 0.95), (0.1, 0.46, 0)), 23, 9, 1.1, 0.5)
+
+
+@prop
+def flower_alive():
+    """One of them is left, on earth that somebody has watered."""
+    p = withered(Prop(), 5, 8, 1.4, 1.05)
+    p.block("mud", (0.95, 0.05, 0.75), (0, 0.01, 0), (12, 0, 0)).block("mud", (0.7, 0.06, 0.95), (0, 0.01, 0), (-20, 0, 0)).block("light_blue_stained_glass", (0.34, 0.02, 0.24), (0.24, 0.04, 0.2), (30, 0, 0))
+    return p.block("lily_of_the_valley", (1.3, 1.3, 1.3), (0, 0.67, 0), bright=True)
+
+
+def stool(plant):
+    p = Prop().block("spruce_planks", (0.62, 0.07, 0.46), (0, 0.42, 0))
+    for x in (-0.25, 0.25):
+        for z in (-0.17, 0.17):
+            p.block("stripped_spruce_log", (0.07, 0.4, 0.07), (x, 0.2, z))
+    return p.put(plant, (0, 0.45, 0)).wall(0.6, 0.8)
+
+
+@prop
+def pot_flower():
+    """The flower from the wood, where an old woman looks after it."""
+    return stool(Prop().block("potted_lily_of_the_valley", (1, 1, 1), (0, 0.5, 0), bright=True))
+
+
+@prop
+def pot_sprout():
+    """Grown from a seed of the one that was left where it stood."""
+    return stool(Prop().block("flower_pot", (1, 1, 1), (0, 0.5, 0)).block("torchflower_crop[age=0]", (0.62, 0.62, 0.62), (0, 0.62, 0), (20, 0, 0)))
+
+
+@prop
+def old_stele():
+    """What was agreed on is still to be read; whatever the others had to keep has been cut away."""
+    p = Prop().block("stone", (1.2, 2.0, 0.34), (0, 1.05, 0)).block("stone", (0.9, 0.22, 0.3), (0, 2.12, 0)).block("mossy_cobblestone", (1.55, 0.32, 0.75), (0, 0.1, 0))
+    p.block("moss_block", (0.5, 0.1, 0.38), (-0.38, 2.04, 0)).block("moss_block", (0.16, 0.7, 0.37), (0.55, 0.6, 0)).block("moss_block", (0.6, 0.06, 0.3), (0.45, 0.27, 0.32), (12, 0, 0))
+    r = random.Random(3)
+    p.block("deepslate_tiles", (0.96, 0.03, 0.02), (0, 1.94, 0.172)).block("deepslate_tiles", (0.96, 0.03, 0.02), (0, 1.0, 0.172))
+    for row, (y, letters) in enumerate(((1.76, 6), (1.52, 6), (1.28, 5), (0.82, 2))):
+        for i in range(letters):
+            x = 0.4 - i * 0.16
+            p.block("deepslate_tiles", (0.03, 0.14, 0.02), (x + r.uniform(-0.02, 0.02), y, 0.172), (0, 0, r.choice((0, 0, 24, -24))))
+            p.block("deepslate_tiles", (0.1, 0.03, 0.02), (x - 0.01, y + r.choice((-0.055, 0, 0.055)), 0.174))
+    # The rest of the lower part: bright where the chisel went in.
+    p.block("calcite", (0.6, 0.2, 0.02), (-0.22, 0.82, 0.168), (0, 0, 3)).block("calcite", (0.94, 0.3, 0.02), (0.02, 0.56, 0.168), (0, 0, -2))
+    for _ in range(9):
+        p.block("light_gray_concrete_powder", (r.uniform(0.07, 0.16), r.uniform(0.04, 0.08), 0.03), (r.uniform(-0.42, 0.4), r.uniform(0.44, 0.7), 0.172), (0, 0, r.uniform(-60, 60)))
+    return p.wall(0.7, 2.1, (0.28, 0, 0)).wall(0.7, 2.1, (-0.28, 0, 0))
+
+
+@prop
+def old_chisel():
+    """Left behind by whoever did it, long ago."""
+    p = Prop().block("mossy_cobblestone", (0.95, 0.28, 0.75), (0, 0.12, 0), (14, 0, 0)).block("stone", (0.8, 0.06, 0.6), (0, 0.28, 0), (14, 0, 0))
+    p.block("stripped_dark_oak_log[axis=z]", (0.1, 0.1, 0.26), (-0.22, 0.37, -0.12), (62, 0, 0)).block("exposed_cut_copper", (0.055, 0.055, 0.46), (0.09, 0.35, 0.05), (62, 0, 0)).block("raw_iron_block", (0.1, 0.03, 0.09), (0.28, 0.345, 0.15), (62, 0, 0))
+    p.block("dark_oak_log[axis=x]", (0.34, 0.2, 0.2), (0.12, 0.41, -0.24), (-24, 0, 0)).block("stripped_dark_oak_log[axis=z]", (0.06, 0.06, 0.5), (0.0, 0.4, 0.02 - 0.5), (-24, 6, 0))
+    r = random.Random(8)
+    for _ in range(9):
+        a, far = r.uniform(0, 2 * math.pi), r.uniform(0.55, 1.0)
+        p.block(r.choice(("calcite", "stone")), (r.uniform(0.07, 0.18), 0.05, r.uniform(0.06, 0.13)), (math.cos(a) * far, 0.03, math.sin(a) * far), (r.uniform(0, 90), r.uniform(-14, 14), 0))
+    return p
+
+
+def quiver(torn):
+    """Upright, on its foot; a torn one has lost its side."""
+    p = Prop().block("brown_terracotta", (0.24, 0.05, 0.2), (0, 0.03, 0))
+    for x, z, wide, long in ((0.11, 0, 0.03, 0.2), (-0.11, 0, 0.03, 0.2), (0, 0.09, 0.24, 0.03), (0, -0.09, 0.24, 0.03)):
+        short = torn and (x > 0 or z > 0)
+        p.block("brown_terracotta", (wide, 0.3 if short else 0.66, long), (x, 0.15 if short else 0.33, z), (0, 0, -9 if short else 0))
+    return p.block("orange_terracotta", (0.27, 0.05, 0.23), (0, 0.12, 0)) if torn else p.block("orange_terracotta", (0.27, 0.05, 0.23), (0, 0.6, 0))
+
+
+@prop
+def bow_lost():
+    """Thrown away while running: a bow, a torn quiver, and what it had been hiding."""
+    p = Prop().item("bow", 1.25, (-0.45, 0.06, 0.1), (35, 90, 0)).put(quiver(True), (0.3, 0.13, -0.1), (-50, 84, 0))
+    for x, z, turn in ((0.95, 0.35, 20), (0.75, 0.75, 75), (0.15, 0.85, -30), (1.15, -0.2, 130)):
+        p.block("oak_planks", (0.035, 0.035, 0.6), (x, 0.03, z), (turn, 0, 0)).block("white_wool", (0.12, 0.03, 0.13), (x + 0.25 * math.sin(math.radians(-turn)), 0.035, z + 0.25 * math.cos(math.radians(turn))), (turn, 0, 0))
+    for x, z, size, turn in ((0.72, 0.18, 0.3, 10), (0.55, 0.42, 0.2, 50), (0.9, 0.05, 0.16, 80)):
+        p.block("purple_concrete_powder", (size, 0.02, size * 0.7), (x, 0.015, z), (turn, 0, 0), bright=True)
+    return p.block("amethyst_cluster[facing=up]", (0.22, 0.22, 0.22), (0.68, 0.1, 0.24), (30, 52, 0), bright=True)
+
+
+@prop
+def bow_kept():
+    """The same bow with a new string, where its owner can see it."""
+    p = Prop().block("barrel[facing=up]", (0.55, 0.6, 0.55), (0, 0.3, 0)).item("bow", 1.15, (0.02, 0.72, 0.36), (0, -14, 45)).put(quiver(False), (0.52, 0, 0.2), (0, 6, 0))
+    for x, z, lean in ((0.47, 0.17, 4), (0.55, 0.23, -3), (0.57, 0.14, 7)):
+        p.block("oak_planks", (0.03, 0.5, 0.03), (x, 0.6, z), (0, lean, lean)).block("white_wool", (0.1, 0.12, 0.02), (x, 0.8, z + 0.02), (20, lean, lean))
+    return p.wall(0.7, 0.8)
+
+
+# ---- the wood, and who takes from it
+
+@prop
+def stumps():
+    """Cut not long ago."""
+    p = Prop()
+    for x, z, wide, high, turn in ((0, 0, 0.9, 0.5, 10), (1.75, 0.8, 0.75, 0.36, 35), (-1.5, 1.1, 0.82, 0.42, -20), (0.7, -1.7, 0.7, 0.55, 50)):
+        p.block("oak_log", (wide, high, wide), (x, high / 2, z), (turn, 0, 0)).block("oak_log", (wide * 1.25, 0.14, wide * 0.5), (x, 0.06, z), (turn + 20, 0, 0)).wall(wide, high, (x, 0, z))
+    p.item("iron_axe", 0.95, (0.12, 0.82, 0.04), (30, 0, 205))
+    r = random.Random(12)
+    for _ in range(12):
+        a, far = r.uniform(0, 2 * math.pi), r.uniform(0.7, 1.5)
+        p.block("stripped_oak_log[axis=x]", (r.uniform(0.12, 0.28), 0.03, r.uniform(0.06, 0.12)), (math.cos(a) * far, 0.025, math.sin(a) * far), (r.uniform(0, 180), r.uniform(-8, 8), 0))
+    return p
+
+
+@prop
+def log_pile():
+    """Ready to be fetched for the kingdom's hearths."""
+    p = Prop()
+    for row, count in enumerate((4, 3, 2)):
+        for i in range(count):
+            p.block("oak_log[axis=x]", (3.0 + 0.16 * ((i + row) % 2), 0.46, 0.46), (0.08 * ((i * 2 + row) % 3 - 1), 0.23 + 0.4 * row, (i - (count - 1) / 2) * 0.47), (0, 0, 0))
+    for x in (-1.1, 1.1):
+        for z in (-1.0, 1.0):
+            p.block("stripped_spruce_log", (0.12, 0.95, 0.12), (x, 0.45, z), (0, 8 if z > 0 else -8, 0))
+    return p.wall(1.7, 1.3, (0.8, 0, 0)).wall(1.7, 1.3, (-0.8, 0, 0))
+
+
+@prop
+def cart_logs():
+    """For a cart, see cart."""
+    p = Prop()
+    for row, count in enumerate((3, 2)):
+        for i in range(count):
+            p.block("oak_log[axis=z]", (0.42, 0.42, 2.3 + 0.12 * ((i + row) % 2)), ((i - (count - 1) / 2) * 0.44, 1.11 + 0.38 * row, -0.15 + 0.06 * ((i * 2 + row) % 3)), (0, 0, 0))
+    return p
+
+
+@prop
+def stone_splinters():
+    """What is left where many of them have been broken up."""
+    r = random.Random(31)
+    p = Prop()
+    for _ in range(14):
+        a, far, size = r.uniform(0, 2 * math.pi), r.uniform(0.1, 1.0), r.uniform(0.1, 0.26)
+        p.block("purple_concrete_powder", (size, 0.02, size * 0.8), (math.cos(a) * far, 0.01, math.sin(a) * far), (r.uniform(0, 90), 0, 0))
+    for _ in range(15):
+        a, far, size = r.uniform(0, 2 * math.pi), r.uniform(0.1, 0.95), r.uniform(0.2, 0.45)
+        p.block("amethyst_cluster[facing=up]", (size, size, size), (math.cos(a) * far, size * 0.3, math.sin(a) * far), (r.uniform(0, 360), r.uniform(50, 85), 0), bright=True)
+    return p.block("amethyst_block", (0.3, 0.16, 0.22), (-0.2, 0.08, 0.15), (30, 6, 0), bright=True).block("amethyst_block", (0.2, 0.13, 0.16), (0.4, 0.06, -0.25), (70, -8, 0), bright=True)
+
+
 # ---- stones that grow
 
 def growth(seed, count, reach, cluster, chunk, bright):

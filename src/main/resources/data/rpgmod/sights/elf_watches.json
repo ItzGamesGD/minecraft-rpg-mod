@@ -1,0 +1,11 @@
+{
+  "trail": "forest_road", "at": 700, "side": 12,
+  "when": {"type": "rpgmod:story", "from": "guild_start.request"},
+  "people": {
+    "elf": {
+      "at": [0, 0], "yaw": 90, "skin": "elf_watcher", "hand": "minecraft:bow",
+      "does": [{"look": [-10, 4]}, {"wait": 120}, {"look": [-10, -6]}, {"wait": 90}],
+      "meets": {"within": 19, "does": [{"look": "player"}, {"wait": 14}, {"go": [3, -1], "speed": 0.24}, {"gone": "leaves"}]}
+    }
+  }
+}

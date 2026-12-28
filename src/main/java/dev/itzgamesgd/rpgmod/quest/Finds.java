@@ -95,7 +95,7 @@ public final class Finds {
     }
 
     private void look(ServerPlayer player, String id) {
-        if (!searched.test(player, id)) player.sendOverlayMessage(Component.translatable("message.rpgmod.find.nothing"));
+        if (!searched.test(player, id)) player.sendOverlayMessage(Component.translatable(shown.known(id) ? "message.rpgmod.find.seen" : "message.rpgmod.find.nothing"));
     }
 
     boolean knows(String id) {

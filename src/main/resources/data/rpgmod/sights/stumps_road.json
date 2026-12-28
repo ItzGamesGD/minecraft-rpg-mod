@@ -1,0 +1,7 @@
+{
+  "trail": "forest_road", "at": 752, "side": 9,
+  "things": [
+    {"prop": "stumps", "at": [0, 0], "yaw": -40},
+    {"prop": "log_pile", "at": [-1.2, 4.6], "yaw": 84}
+  ]
+}

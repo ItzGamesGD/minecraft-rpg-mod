@@ -30,7 +30,7 @@ class TownsfolkFilesTest {
     private static final Path DATA = RESOURCES.resolve("data/rpgmod");
     /** What one can stand in. */
     private static final Pattern SOFT = Pattern.compile("minecraft:(air|short_grass|fern|bush|firefly_bush|leaf_litter|wildflowers|pink_petals|dandelion|poppy|cornflower"
-            + "|oxeye_daisy|allium|azure_bluet|.*_tulip|.*_carpet|.*_sapling)");
+            + "|oxeye_daisy|allium|azure_bluet|.*_tulip|.*_carpet|.*_sapling|brown_mushroom|red_mushroom)");
     /** Three lines over a head at the very most, two nearly always. */
     private static final int WORDS = 3 * 200 - 190;
 

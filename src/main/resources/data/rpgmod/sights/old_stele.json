@@ -1,0 +1,6 @@
+{
+  "place": "forest_stones",
+  "things": [
+    {"prop": "old_stele", "at": [-13, 0.5], "yaw": -60, "find": {"text": "find.rpgmod.old_stele", "when": {"type": "rpgmod:request_at", "request": "old_promise", "stage": "stele"}}}
+  ]
+}

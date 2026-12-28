@@ -1,0 +1,54 @@
+{
+  "place": "plains_town", "ground": [0, 34],
+  "when": {"type": "rpgmod:any_of", "conditions": [{"type": "rpgmod:favor_open", "request": "hide_and_seek"}, {"type": "rpgmod:request_at", "request": "hide_and_seek"}]},
+  "people": {
+    "mother": {
+      "name": "sight.rpgmod.who.mother", "at": [-14.4, 14.6], "yaw": -20, "skin": "mother",
+      "calls": {"type": "rpgmod:favor_open", "request": "hide_and_seek"},
+      "does": [{"look": [-28, 30]}, {"wait": 50}, {"look": [0, 30]}, {"wait": 60}, {"look": [-14, 4]}, {"wait": 50}],
+      "says": [
+        {"text": "say.rpgmod.lost_children.mother.0", "when": {"type": "rpgmod:favor_open", "request": "hide_and_seek"}},
+        {"text": "say.rpgmod.lost_children.mother.1", "when": {"type": "rpgmod:request_at", "request": "hide_and_seek", "stage": "elf"}},
+        {"text": "say.rpgmod.lost_children.mother.2", "when": {"type": "rpgmod:request_at", "request": "hide_and_seek", "stage": "dwarf"}},
+        {"text": "say.rpgmod.lost_children.mother.3", "when": {"type": "rpgmod:request_at", "request": "hide_and_seek", "stage": "demon"}}
+      ]
+    },
+    "elf": {
+      "who": "sight.rpgmod.who.first_child", "at": [-21, 37], "yaw": -118, "pose": "crouches", "skin": "child_elf", "hand": "minecraft:bow", "child": true, "when": {"type": "rpgmod:request_at", "request": "hide_and_seek", "stage": "elf"},
+      "does": [{"wait": 50}, {"rustle": [-20, 36.4]}, {"wait": 70}],
+      "meets": {"within": 24, "when": {"type": "rpgmod:request_at", "request": "hide_and_seek", "stage": "dwarf"}, "does": [{"pose": "stands"}, {"feels": "happy"}, {"hop": 2}, {"go": [-21, 32.6], "speed": 0.2}, {"go": [-8, 31.4], "speed": 0.2},
+        {"go": [-2.8, 26], "speed": 0.2}, {"go": [-2.8, 15], "speed": 0.2}, {"go": [-9, 14], "speed": 0.2}, {"go": [-15.7, 13.5], "speed": 0.2}, {"look": [-14.4, 14.6]}, {"gone": true}]}
+    },
+    "elf_back": {
+      "who": "sight.rpgmod.who.first_child", "at": [-15.7, 13.5], "yaw": -20, "skin": "child_elf", "hand": "minecraft:bow", "child": true, "after": "elf",
+      "when": {"type": "rpgmod:any_of", "conditions": [{"type": "rpgmod:request_at", "request": "hide_and_seek", "stage": "dwarf"}, {"type": "rpgmod:request_at", "request": "hide_and_seek", "stage": "demon"}, {"type": "rpgmod:request_at", "request": "hide_and_seek", "stage": "thanks"}]},
+      "does": [{"look": "player"}, {"wait": 70}, {"hop": 2}, {"wait": 50}],
+      "says": ["say.rpgmod.lost_children.elf.0"]
+    },
+    "dwarf": {
+      "who": "sight.rpgmod.who.second_child", "at": [-47, -17.4], "yaw": -20, "pose": "crouches", "skin": "child_dwarf", "hand": "minecraft:wooden_axe", "child": true, "when": {"type": "rpgmod:request_at", "request": "hide_and_seek", "stage": "dwarf"},
+      "does": [{"wait": 60}, {"hop": 1}, {"wait": 80}],
+      "meets": {"within": 24, "when": {"type": "rpgmod:request_at", "request": "hide_and_seek", "stage": "demon"}, "does": [{"pose": "stands"}, {"feels": "happy"}, {"swing": 2, "every": 8}, {"go": [-45, -17.4], "speed": 0.2}, {"go": [-43, -13], "speed": 0.2},
+        {"go": [-43, 0.6], "speed": 0.2}, {"go": [-19.6, 3], "speed": 0.2}, {"go": [-19.6, 12.4], "speed": 0.2}, {"go": [-14.2, 12.4], "speed": 0.2}, {"go": [-13, 13.6], "speed": 0.2},
+        {"look": [-14.4, 14.6]}, {"gone": true}]}
+    },
+    "dwarf_back": {
+      "who": "sight.rpgmod.who.second_child", "at": [-13, 13.6], "yaw": -10, "skin": "child_dwarf", "hand": "minecraft:wooden_axe", "child": true, "after": "dwarf",
+      "when": {"type": "rpgmod:any_of", "conditions": [{"type": "rpgmod:request_at", "request": "hide_and_seek", "stage": "demon"}, {"type": "rpgmod:request_at", "request": "hide_and_seek", "stage": "thanks"}]},
+      "does": [{"wait": 40}, {"swing": 2, "every": 9}, {"wait": 90}],
+      "says": ["say.rpgmod.lost_children.dwarf.0"]
+    },
+    "demon": {
+      "who": "sight.rpgmod.who.youngest_child", "at": [30, 8.2], "yaw": 0, "sits": true, "skin": "child_demon", "child": true, "when": {"type": "rpgmod:request_at", "request": "hide_and_seek", "stage": "demon"},
+      "does": [{"feels": "sad"}, {"wait": 120}],
+      "meets": {"within": 24, "when": {"type": "rpgmod:request_at", "request": "hide_and_seek", "stage": "thanks"}, "does": [{"pose": "stands"}, {"feels": "happy"}, {"hop": 1}, {"go": [27.8, 7.9], "speed": 0.2}, {"go": [27.4, 3], "speed": 0.2},
+        {"go": [12, 3], "speed": 0.2}, {"go": [9.6, 14.6], "speed": 0.2}, {"go": [0, 15.4], "speed": 0.2}, {"go": [-12, 15], "speed": 0.2}, {"go": [-13.6, 16.2], "speed": 0.2}, {"go": [-15.9, 15.7], "speed": 0.2},
+        {"look": [-14.4, 14.6]}, {"gone": true}]}
+    },
+    "demon_back": {
+      "who": "sight.rpgmod.who.youngest_child", "at": [-15.9, 15.7], "yaw": -30, "skin": "child_demon", "child": true, "after": "demon", "when": {"type": "rpgmod:request_at", "request": "hide_and_seek", "stage": "thanks"},
+      "does": [{"look": "player"}, {"wait": 60}, {"hop": 3}, {"wait": 40}],
+      "says": ["say.rpgmod.lost_children.demon.0"]
+    }
+  }
+}

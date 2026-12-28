@@ -84,10 +84,10 @@
           "type": "rpgmod:travel",
           "place": "plains_town",
           "at": [
-            10,
-            68
+            5,
+            64
           ],
-          "yaw": 150
+          "yaw": -72
         }
       ]
     },

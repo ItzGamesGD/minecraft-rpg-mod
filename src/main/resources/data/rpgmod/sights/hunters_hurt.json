@@ -1,25 +1,35 @@
 {
   "place": "plains_town", "ground": [0, 34],
-  "when": {"type": "rpgmod:story", "from": "spreading_stones.ask", "until": "undercroft_again.smith"},
+  "when": {"type": "rpgmod:any_of", "conditions": [{"type": "rpgmod:story", "from": "spreading_stones.ask", "until": "undercroft_again.report"}, {"type": "rpgmod:request_at", "request": "hunters_bow"}]},
   "things": [
     {"prop": "bedding", "at": [-17, 25.3], "yaw": 180},
     {"prop": "bedding", "at": [-13.6, 25.3], "yaw": 180},
-    {"prop": "basin", "at": [-15.8, 25.8], "yaw": 180}
+    {"prop": "basin", "at": [-15.8, 25.8], "yaw": 180, "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:favor_done", "request": "hunters_bow"}}},
+    {"prop": "bow_kept", "at": [-11.9, 25.8], "yaw": 180, "when": {"type": "rpgmod:favor_done", "request": "hunters_bow"}}
   ],
   "people": {
     "asleep": {
-      "at": [-17, 24.5], "up": 0.33, "yaw": 0, "pose": "lies", "skin": "hunter_hurt"
+      "at": [-17, 24.5], "up": 0.33, "yaw": 0, "pose": "lies", "skin": "hunter_hurt", "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:favor_done", "request": "hunters_bow"}}
+    },
+    "friend": {
+      "who": "sight.rpgmod.who.hunter", "at": [-17, 25.7], "up": 0.2, "yaw": 180, "sits": true, "skin": "hunter_hurt", "after": "asleep", "when": {"type": "rpgmod:favor_done", "request": "hunters_bow"},
+      "does": [{"wait": 90}, {"look": [-13.6, 25.7]}, {"wait": 70}],
+      "says": ["say.rpgmod.hunters_hurt.friend.0"]
     },
     "hunter": {
       "who": "sight.rpgmod.who.hunter", "at": [-13.6, 25.7], "up": 0.2, "yaw": 180, "sits": true, "skin": "hunter_hurt",
+      "calls": {"type": "rpgmod:favor_open", "request": "hunters_bow"},
       "does": [{"wait": 100}, {"look": [-17, 25]}, {"feels": "sad"}, {"wait": 120}],
       "says": [
-        {"text": "say.rpgmod.hunters_hurt.hunter.1", "when": {"type": "rpgmod:story", "from": "spreading_stones.report"}},
+        {"text": "say.rpgmod.hunters_hurt.hunter.2", "when": {"type": "rpgmod:favor_open", "request": "hunters_bow"}},
+        {"text": "say.rpgmod.hunters_hurt.hunter.3", "when": {"type": "rpgmod:request_at", "request": "hunters_bow"}},
+        {"text": "say.rpgmod.hunters_hurt.hunter.4", "when": {"type": "rpgmod:favor_done", "request": "hunters_bow"}},
+        {"text": "say.rpgmod.hunters_hurt.hunter.1", "when": {"type": "rpgmod:all_of", "conditions": [{"type": "rpgmod:story", "from": "spreading_stones.report"}, {"type": "rpgmod:not", "condition": {"type": "rpgmod:favor_done", "request": "hunters_bow"}}]}},
         {"text": "say.rpgmod.hunters_hurt.hunter.0", "when": {"type": "rpgmod:story", "until": "spreading_stones.report"}}
       ]
     },
     "priest": {
-      "who": "sight.rpgmod.who.priest", "at": [-15.8, 24.6], "yaw": 40, "pose": "crouches", "skin": "priest",
+      "who": "sight.rpgmod.who.priest", "at": [-15.8, 24.6], "yaw": 40, "pose": "crouches", "skin": "priest", "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:favor_done", "request": "hunters_bow"}},
       "does": [{"look": [-17, 25.2]}, {"swing": 2, "every": 18}, {"wait": 80}, {"look": [-15.8, 25.8]}, {"swing": 1}, {"wait": 40}, {"look": [-13.6, 25.6]}, {"swing": 1}, {"wait": 60}],
       "says": ["say.rpgmod.hunters_hurt.priest.0"]
     }

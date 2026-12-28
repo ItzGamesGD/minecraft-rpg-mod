@@ -22,7 +22,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiPredicate;
-import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -66,6 +65,7 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
     /** The least of a look that takes something in: the cosine of the angle between the two. */
     private static final double IN_VIEW = 0.35;
     private static final int SPEAKS_TICKS = 60;
+    private static final int PAUSES_TICKS = 15;
     /** How far from its spot something beside a road may stand if the ground is no good, and how uneven it may be. */
     private static final int STRAYS = 18;
     /** And how much further from it than it says. */
@@ -78,8 +78,9 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
     private static final double SOUND = 24;
     /** From how far bits in the air can be made out. */
     private static final double DRIFTS = 40;
-    /** How high the name of what one can look into stands over it, and how wide and high it is to the hand. */
+    /** How high the name of what one can look into stands, how far over whatever is solid of it, and how wide and high it is at least to the hand. */
     private static final double NAME = 1.3;
+    private static final double OVER = 0.4;
     private static final float WIDE = 1.6F;
     private static final float HIGH = 1.2F;
 
@@ -119,12 +120,22 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
             return false;
         }
 
+        /** Whether it goes before their eyes. */
+        boolean vanishes() {
+            return false;
+        }
+
+        /** Whether it is in the middle of something that is brought to an end, whatever has become of its condition. */
+        boolean busy(ServerPlayer player) {
+            return false;
+        }
+
         Stream<Mannequin> figures() {
             return Stream.empty();
         }
 
-        /** @param holds whether the sight as a whole is to be seen; asked only if the player is near */
-        private void check(ServerPlayer player, BooleanSupplier holds) {
+        /** @param holds whether the sight as a whole is to be seen */
+        private void check(ServerPlayer player, boolean holds) {
             Vec3 at = at();
             double far = player.position().distanceTo(at);
             boolean now = far < (near ? GO : COME) && player.level().isPositionEntityTicking(BlockPos.containing(at));
@@ -134,11 +145,17 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
                 leave();
                 there = false;
             }
-            boolean wanted = near && !done && holds.getAsBoolean() && (when.isEmpty() || when.get().test(player)) && !away(player);
-            if (wanted == there || near && !arrives && notices(player, at)) return;
+            // Who is gone for good may come again once it is so another time.
+            if (done && !there && !fits(player, holds)) done = false;
+            boolean wanted = near && !done && !away(player) && (fits(player, holds) || there && busy(player));
+            if (wanted == there || near && !arrives && !(there && vanishes()) && notices(player, at)) return;
             there = wanted;
             if (wanted) come(player);
             else leave();
+        }
+
+        private boolean fits(ServerPlayer player, boolean holds) {
+            return holds && (when.isEmpty() || when.get().test(player));
         }
 
         private void end() {
@@ -165,6 +182,8 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
         private final Vec3 at;
         private final float yaw;
         private final List<Entity> parts = new ArrayList<>();
+        /** What tells that one can look into it, and what the hand meets. */
+        private final List<Entity> label = new ArrayList<>();
 
         private ThingPiece(String id, Sight.Thing thing, Frame frame) {
             super(thing.when());
@@ -203,19 +222,41 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
                 words.snapTo(face.x, face.y, face.z, yaw, 0);
                 parts.add(words);
             });
-            thing.find().ifPresent(name -> {
-                Shown.Words over = Shown.Words.over(player.level(), only, Component.translatable(name));
-                over.snapTo(at.x, at.y + NAME, at.z, 0, 0);
-                parts.add(over);
-                Shown.Touch touch = new Shown.Touch(player.level(), only, WIDE, HIGH);
-                touch.snapTo(at.x, at.y, at.z, 0, 0);
-                parts.add(touch);
-            });
             parts.forEach(player.level()::addFreshEntity);
+            label(player);
+        }
+
+        /** The thing itself stays as it is, so this comes and goes even while they look at it. */
+        private void label(ServerPlayer player) {
+            Sight.Find find = thing.find().orElse(null);
+            if (find == null) return;
+            boolean wanted = find.when().isEmpty() || find.when().get().test(player);
+            if (wanted != label.isEmpty()) return;
+            if (!wanted) {
+                clear(label);
+                return;
+            }
+            Shown.Words over = Shown.Words.over(player.level(), Optional.of(player.getUUID()), Component.translatable(find.text()), 1);
+            over.snapTo(at.x, at.y + Math.max(NAME, tall() + OVER), at.z, 0, 0);
+            Shown.Touch touch = new Shown.Touch(player.level(), Optional.of(player.getUUID()), WIDE, (float) Math.max(HIGH, tall()));
+            touch.snapTo(at.x, at.y, at.z, 0, 0);
+            label.addAll(List.of(over, touch));
+            label.forEach(player.level()::addFreshEntity);
+        }
+
+        /** How high what stands in the way of a player is. */
+        private double tall() {
+            return thing.prop().flatMap(props::get).stream().flatMap(prop -> prop.solid().stream()).mapToDouble(box -> box.at().y + box.high()).max().orElse(0);
+        }
+
+        private static void clear(List<Entity> some) {
+            some.forEach(Entity::discard);
+            some.clear();
         }
 
         @Override
         void tick(ServerPlayer player, int now) {
+            if (super.there && now % CHECK_EVERY_TICKS == 0) label(player);
             Sight.Drift drift = thing.drift().orElse(null);
             if (drift == null || !super.there || now % drift.every() != 0 || player.distanceToSqr(at) > DRIFTS * DRIFTS) return;
             RandomSource random = player.getRandom();
@@ -225,20 +266,20 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
 
         @Override
         boolean touched(ServerPlayer player, Entity entity) {
-            if (thing.find().isEmpty() || !(entity instanceof Shown.Touch) || !parts.contains(entity)) return false;
+            if (!(entity instanceof Shown.Touch) || !label.contains(entity)) return false;
             RpgEvents.post(new LookedInto(player, id));
             return true;
         }
 
         @Override
         void leave() {
-            parts.forEach(Entity::discard);
-            parts.clear();
+            clear(parts);
+            clear(label);
         }
 
         @Override
         boolean lost() {
-            return parts.stream().anyMatch(Entity::isRemoved);
+            return Stream.concat(parts.stream(), label.stream()).anyMatch(Entity::isRemoved);
         }
     }
 
@@ -251,7 +292,13 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
         private Shown.Person figure;
         private Shown.Block seat;
         private Actor actor;
+        private final Caller caller;
+        /** They themselves, earlier. */
+        private Optional<Piece> earlier = Optional.empty();
         private boolean met;
+        /** While they speak or wave they do nothing else. */
+        private int busyUntil = Integer.MIN_VALUE;
+        private int wavesUntil = Integer.MIN_VALUE;
 
         private PersonPiece(String id, Sight.Person who, Frame frame) {
             super(who.when());
@@ -260,6 +307,7 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
             this.frame = frame;
             home = frame.at(who.at()).add(0, who.up(), 0);
             yaw = frame.yaw(who.yaw());
+            caller = new Caller(who.calls(), who.name().isPresent());
         }
 
         @Override
@@ -294,6 +342,7 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
         void leave() {
             if (figure != null) figure.discard();
             if (seat != null) seat.discard();
+            caller.leave();
             figure = null;
             seat = null;
             actor = null;
@@ -306,19 +355,46 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
 
         @Override
         boolean away(ServerPlayer player) {
-            return with.test(player, who.skin());
+            return with.test(player, who.skin()) || earlier.filter(piece -> piece.there).isPresent();
+        }
+
+        @Override
+        boolean vanishes() {
+            return done && actor.vanished();
+        }
+
+        @Override
+        boolean busy(ServerPlayer player) {
+            return npcs.talksWith(player, figure) || met && !actor.idle();
         }
 
         @Override
         void tick(ServerPlayer player, int now) {
             if (actor == null || figure.isRemoved()) return;
-            if (!met && now % 5 == 0 && who.meets().filter(meeting -> figure.distanceToSqr(player) < meeting.within() * meeting.within()
+            // Whoever is talked with does nothing else until a moment later.
+            if (npcs.talksWith(player, figure)) hold(now + PAUSES_TICKS, Optional.empty());
+            if (!met && now >= busyUntil && now % 5 == 0 && who.meets().filter(meeting -> figure.distanceToSqr(player) < meeting.within() * meeting.within()
                     && (meeting.when().isEmpty() || meeting.when().get().test(player)) && notices(player, figure.position())).isPresent()) {
                 met = true;
                 actor.play(who.meets().get().does(), false);
             } else if (actor.idle() && !who.does().isEmpty()) actor.play(who.does(), true);
             actor.tick(now, Optional.of(player));
             if (actor.gone()) done = true;
+            if (vanishes()) {
+                super.check(player, false);
+                return;
+            }
+            caller.tick(figure, List.of(player), now);
+            if (now >= busyUntil && now % CHECK_EVERY_TICKS == 0 && caller.calls(figure, player, now)) {
+                wavesUntil = now + Caller.WAVES_TICKS;
+                hold(wavesUntil, Optional.of(player.position()));
+            }
+            Caller.wave(figure, now, wavesUntil);
+        }
+
+        private void hold(int until, Optional<Vec3> toward) {
+            busyUntil = until;
+            actor.hold(until, toward);
         }
 
         @Override
@@ -326,10 +402,10 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
             if (figure == null || entity != figure) return false;
             int until = player.level().getServer().getTickCount() + SPEAKS_TICKS;
             if (npcs.discuss(player, partner())) {
-                actor.hold(until, Optional.empty());
+                hold(until, Optional.empty());
                 return true;
             }
-            return speech.answer(player, new Speech.Voice("sight/" + id, figure, partner().name(), who.says(), line -> actor.hold(until,
+            return speech.answer(player, new Speech.Voice("sight/" + id, figure, partner().name(), who.says(), line -> hold(until,
                     line.toward().flatMap(toward -> toward.spot()).map(spot -> frame.at(new Act.Spot(spot.x(), spot.z())))))).isPresent();
         }
 
@@ -457,8 +533,11 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
         private Showing(Identifier id, Sight sight, Frame frame, MinecraftServer server) {
             this.sight = sight;
             for (Sight.Thing thing : sight.things()) pieces.add(new ThingPiece(id.getPath(), thing, frame));
+            Map<String, Piece> people = new HashMap<>();
             sight.people().forEach((name, person) -> {
                 PersonPiece piece = new PersonPiece(id.getPath() + "/" + name, person, frame);
+                piece.earlier = person.after().map(people::get);
+                people.put(name, piece);
                 pieces.add(piece);
                 if (!person.stays()) civil.add(piece);
             });
@@ -467,12 +546,10 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
 
         private void check(ServerPlayer player) {
             boolean holds = sight.when().isEmpty() || sight.when().get().test(player);
-            // Who is gone for good may come again when the story is played again.
-            if (!holds) pieces.stream().filter(piece -> !piece.there).forEach(piece -> piece.done = false);
             boolean fought = sight.where().place().filter(townsfolk::empty).isPresent();
             for (Piece piece : pieces) {
                 if (fought && civil.contains(piece)) piece.end();
-                else piece.check(player, () -> holds);
+                else piece.check(player, holds);
             }
         }
 

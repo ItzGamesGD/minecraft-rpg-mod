@@ -26,7 +26,7 @@ import net.minecraft.resources.Identifier;
  *       "up": 0.5, "sits": true,          // on a chair: how far above the street, and sitting
  *       "skin": "townsman", "hand": "minecraft:bread", "child": false,
  *       "who": "townsfolk.rpgmod.herbalist",       // optional: what stands above their words instead of the town's own word for its people
- *       "calls": {"type": "rpgmod:favor_open", ...},    // optional: they wave at whoever comes by while it is so (decision 0085)
+ *       "calls": {"type": "rpgmod:favor_open", ...},    // optional: they have something to ask of whoever comes by while it is so, see Caller
  *       "says": ["say.rpgmod.baker.0", {"text": ..., "when": ..., "toward": ...}]     // see Line
  *     },
  *     "walker": {"walk": [[3, 80], [3, 26]], "speed": 0.1, "skin": ...}   // there and back, or round if it ends where it starts

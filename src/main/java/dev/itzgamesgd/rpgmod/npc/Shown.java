@@ -141,22 +141,31 @@ final class Shown {
     /** Words written on something. */
     static final class Words extends Display.TextDisplay {
         private final Optional<UUID> only;
+        private final float size;
 
         Words(ServerLevel level, Optional<UUID> only, Component text, float size) {
             super(EntityTypes.TEXT_DISPLAY, level);
             this.only = only;
+            this.size = size;
             setText(text);
             setBackgroundColor(0);
             setLineWidth(1000);
             setTransformation(new Transformation(null, null, new Vector3f(size), null));
         }
 
-        /** The name of something, over it: it faces whoever looks. */
-        static Words over(ServerLevel level, Optional<UUID> only, Component name) {
-            Words words = new Words(level, only, name, 1);
+        /** Something over somebody or something: it faces whoever looks. */
+        static Words over(ServerLevel level, Optional<UUID> only, Component text, float size) {
+            Words words = new Words(level, only, text, size);
             words.setBackgroundColor(INITIAL_BACKGROUND);
             words.setBillboardConstraints(BillboardConstraints.CENTER);
             return words;
+        }
+
+        /** Glides to so far over its spot within these ticks. */
+        void rise(float height, int ticks) {
+            setTransformationInterpolationDelay(0);
+            setTransformationInterpolationDuration(ticks);
+            setTransformation(new Transformation(new Vector3f(0, height, 0), null, new Vector3f(size), null));
         }
 
         @Override

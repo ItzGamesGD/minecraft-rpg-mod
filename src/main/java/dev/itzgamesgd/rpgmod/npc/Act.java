@@ -19,7 +19,8 @@ import java.util.function.Consumer;
  * {"pose": "crouches"}                                    // until another one, see Pose
  * {"feels": "afraid"}                                     // see Mood
  * {"rustle": [6, -44]}                                    // something moves in the leaves there
- * {"gone": true}                                          // for as long as this player stays in the game
+ * {"gone": true}                                          // as soon as they are out of sight, until their condition has been false once
+ * {"gone": "leaves"}                                      // the same, but at once and in a swirl of leaves
  * }</pre>
  */
 sealed interface Act {
@@ -66,7 +67,8 @@ sealed interface Act {
     record Rustle(Spot at) implements Act {
     }
 
-    record Gone() implements Act {
+    /** @param leaves whether even someone who looks sees them go */
+    record Gone(boolean leaves) implements Act {
     }
 
     static List<Act> parse(List<JsonElement> elements, String where) {
@@ -87,8 +89,9 @@ sealed interface Act {
         if (fields.has("feels")) found.add(new Feel(choice(Mood.class, fields.text("feels"), fields.at("feels"))));
         if (fields.has("rustle")) found.add(new Rustle(Spot.parse(fields.get("rustle"), fields.at("rustle"))));
         if (fields.has("gone")) {
-            if (!fields.get("gone").getAsBoolean()) throw new IllegalArgumentException(fields.at("gone") + " can only be true");
-            found.add(new Gone());
+            String how = fields.get("gone").getAsString();
+            if (!how.equals("true") && !how.equals("leaves")) throw new IllegalArgumentException(fields.at("gone") + " can only be true or leaves");
+            found.add(new Gone(how.equals("leaves")));
         }
         fields.end();
         if (found.size() != 1) throw new IllegalArgumentException(where + " must be exactly one thing to do");

@@ -14,10 +14,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
@@ -52,8 +57,70 @@ class SightFilesTest {
 
     // ---- the story, as far as conditions need it
 
+    /** What somebody asks for besides the story (decision 0085). @param ends what the answers given in it may have unlocked in the end */
+    private record Favor(JsonObject when, List<String> stages, List<Set<String>> ends) {
+        static Favor read(JsonObject file) {
+            List<String> stages = new ArrayList<>();
+            for (JsonElement stage : file.getAsJsonArray("stages")) stages.add(last(stage));
+            List<Set<String>> ends = new ArrayList<>(List.of(Set.of()));
+            questions(file.get("stages"), ends);
+            return new Favor(file.getAsJsonObject("when"), stages, ends);
+        }
+
+        private static void questions(JsonElement in, List<Set<String>> ends) {
+            if (in.isJsonArray()) in.getAsJsonArray().forEach(one -> questions(one, ends));
+            if (!in.isJsonObject()) return;
+            in.getAsJsonObject().entrySet().forEach(one -> questions(one.getValue(), ends));
+            if (!in.getAsJsonObject().has("answers")) return;
+            List<Set<String>> answered = new ArrayList<>();
+            for (Set<String> end : ends) for (JsonElement answer : in.getAsJsonObject().getAsJsonArray("answers")) {
+                Set<String> with = new TreeSet<>(end);
+                if (answer.getAsJsonObject().has("effects")) for (JsonElement effect : answer.getAsJsonObject().getAsJsonArray("effects")) {
+                    if (effect.getAsJsonObject().has("unlock")) with.add(effect.getAsJsonObject().get("unlock").getAsString());
+                }
+                if (!answered.contains(with)) answered.add(with);
+            }
+            ends.clear();
+            ends.addAll(answered);
+        }
+
+        /** Whether anything that is written there may ask how it stands with this. */
+        boolean named(String name, String text) {
+            return Stream.concat(Stream.of(name), ends.stream().flatMap(Set::stream)).anyMatch(word -> text.contains("\"" + word + "\""));
+        }
+    }
+
+    private static String last(JsonElement stage) {
+        String text = stage.getAsJsonObject().get("text").getAsString();
+        return text.substring(text.lastIndexOf('.') + 1);
+    }
+
+    /**
+     * One moment of the game.
+     *
+     * @param now      the stage of the story; after the last one it is over
+     * @param taken    the favor the player is at, or an empty name, and its {@code step}
+     * @param over     the favors that are done
+     * @param unlocked what was unlocked in them
+     */
+    private record Moment(int now, String taken, String step, Set<String> over, Set<String> unlocked) {
+        private Moment taking(String favor, String stage) {
+            return new Moment(now, favor, stage, over, unlocked);
+        }
+
+        private Moment done(String favor, Set<String> end) {
+            return new Moment(now, taken, step, with(over, Set.of(favor)), with(unlocked, end));
+        }
+
+        private static Set<String> with(Set<String> some, Set<String> more) {
+            Set<String> all = new TreeSet<>(some);
+            all.addAll(more);
+            return all;
+        }
+    }
+
     /** @param scenes which scene is on at each stage, or an empty name */
-    private record Story(List<String> stages, List<String> scenes, Map<String, Integer> unlocks, Map<String, Integer> ends) {
+    private record Story(List<String> stages, List<String> scenes, Map<String, Integer> unlocks, Map<String, Integer> ends, Map<String, Favor> favors) {
         static Story read() throws IOException {
             List<String> stages = new ArrayList<>(), scenes = new ArrayList<>();
             Map<String, Integer> unlocks = new TreeMap<>(), ends = new TreeMap<>();
@@ -61,8 +128,7 @@ class SightFilesTest {
                     .sorted(Comparator.comparingInt(quest -> quest.getValue().get("order").getAsInt())).toList();
             for (Map.Entry<String, JsonObject> quest : quests) {
                 for (JsonElement one : quest.getValue().getAsJsonArray("stages")) {
-                    String text = one.getAsJsonObject().get("text").getAsString();
-                    stages.add(quest.getKey() + text.substring(text.lastIndexOf('.')));
+                    stages.add(quest.getKey() + "." + last(one));
                     scenes.add(one.getAsJsonObject().has("scene") ? one.getAsJsonObject().get("scene").getAsString() : "");
                     // A stage that waits for an unlock is over with it.
                     if (one.getAsJsonObject().has("when") && one.getAsJsonObject().getAsJsonObject("when").has("unlock")) {
@@ -74,7 +140,26 @@ class SightFilesTest {
                 }
                 ends.put(quest.getKey(), stages.size());
             }
-            return new Story(stages, scenes, unlocks, ends);
+            Map<String, Favor> favors = new TreeMap<>();
+            all("requests").forEach((name, request) -> {
+                if (request.has("asks")) favors.put(name, Favor.read(request));
+            });
+            return new Story(stages, scenes, unlocks, ends, favors);
+        }
+
+        /** Every way it can stand with these favors at that stage of the story: any of them done, and no more than one of them just being done. */
+        List<Moment> moments(int now, Set<String> some) {
+            List<Moment> moments = new ArrayList<>(List.of(new Moment(now, "", "", Set.of(), Set.of())));
+            for (String name : some) {
+                Favor favor = favors.get(name);
+                // Whoever took it goes on with it even when nobody else could take it any more.
+                if (IntStream.rangeClosed(0, now).noneMatch(at -> fits(favor.when, new Moment(at, "", "", Set.of(), Set.of())))) continue;
+                for (Moment before : List.copyOf(moments)) {
+                    for (Set<String> end : favor.ends) moments.add(before.done(name, end));
+                    if (before.taken.isEmpty()) for (String stage : favor.stages) moments.add(before.taking(name, stage));
+                }
+            }
+            return moments;
         }
 
         private int at(String stage) {
@@ -83,22 +168,41 @@ class SightFilesTest {
             return at;
         }
 
-        /** Whether a condition holds while the story is at that stage; after the last one it is over. */
-        boolean holds(JsonObject one, int now) {
+        /** Whether a condition holds at that moment. */
+        boolean holds(JsonObject one, Moment at) {
             JsonElement when = one.get("when");
-            return when == null || fits(when.getAsJsonObject(), now);
+            return when == null || fits(when.getAsJsonObject(), at);
         }
 
-        private boolean fits(JsonObject when, int now) {
+        private boolean fits(JsonObject when, Moment moment) {
+            int now = moment.now;
             return switch (when.get("type").getAsString()) {
                 case "rpgmod:story" -> (!when.has("from") || now >= at(when.get("from").getAsString())) && (!when.has("until") || now < at(when.get("until").getAsString()));
                 case "rpgmod:quest_finished" -> now >= ends.get(when.get("quest").getAsString());
-                case "rpgmod:unlocked" -> now >= unlocks.get(when.get("unlock").getAsString());
-                case "rpgmod:not" -> !fits(when.getAsJsonObject("condition"), now);
-                case "rpgmod:all_of" -> when.getAsJsonArray("conditions").asList().stream().allMatch(each -> fits(each.getAsJsonObject(), now));
-                case "rpgmod:any_of" -> when.getAsJsonArray("conditions").asList().stream().anyMatch(each -> fits(each.getAsJsonObject(), now));
+                case "rpgmod:unlocked" -> {
+                    String unlock = when.get("unlock").getAsString();
+                    assertTrue(unlocks.containsKey(unlock) || favors.values().stream().anyMatch(favor -> favor.ends.stream().anyMatch(end -> end.contains(unlock))), "nothing unlocks " + unlock);
+                    yield unlocks.containsKey(unlock) ? now >= unlocks.get(unlock) : moment.unlocked.contains(unlock);
+                }
+                case "rpgmod:request_at" -> {
+                    Favor favor = favor(when);
+                    String stage = when.has("stage") ? when.get("stage").getAsString() : favor.stages.getFirst();
+                    assertTrue(favor.stages.contains(stage), "no stage " + when);
+                    yield moment.taken.equals(when.get("request").getAsString()) && (!when.has("stage") || moment.step.equals(stage));
+                }
+                case "rpgmod:favor_done" -> favor(when) != null && moment.over.contains(when.get("request").getAsString());
+                case "rpgmod:favor_open" -> !moment.over.contains(when.get("request").getAsString()) && !moment.taken.equals(when.get("request").getAsString()) && fits(favor(when).when, moment);
+                case "rpgmod:not" -> !fits(when.getAsJsonObject("condition"), moment);
+                case "rpgmod:all_of" -> when.getAsJsonArray("conditions").asList().stream().allMatch(each -> fits(each.getAsJsonObject(), moment));
+                case "rpgmod:any_of" -> when.getAsJsonArray("conditions").asList().stream().anyMatch(each -> fits(each.getAsJsonObject(), moment));
                 default -> throw new AssertionError("unknown condition " + when);
             };
+        }
+
+        private Favor favor(JsonObject when) {
+            String name = when.get("request").getAsString();
+            assertTrue(favors.containsKey(name), "no favor " + name);
+            return favors.get(name);
         }
     }
 
@@ -135,10 +239,15 @@ class SightFilesTest {
     }
 
     /** Where someone goes, from their own spot on. */
-    private static List<Vec3> way(Sight.Person person) {
+    private static List<Vec3> way(Sight.Person person, List<Act> acts) {
         List<Vec3> way = new ArrayList<>(List.of(plan(person.at())));
-        for (Act act : person.does()) if (act instanceof Act.Go(Act.Spot to, double speed)) way.add(plan(to));
+        for (Act act : acts) if (act instanceof Act.Go(Act.Spot to, double speed)) way.add(plan(to));
         return way;
+    }
+
+    /** All day long, and when they meet the player. */
+    private static List<List<Vec3>> ways(Sight.Person person) {
+        return List.of(way(person, person.does()), way(person, person.meets().map(Sight.Meeting::does).orElse(List.of())));
     }
 
     private static List<Vec3> between(Vec3 from, Vec3 to) {
@@ -151,8 +260,22 @@ class SightFilesTest {
         Story story = Story.read();
         Map<String, JsonObject> raw = all("sights");
         Map<String, Sight> sights = sights();
+        Map<String, JsonObject> npcs = all("npcs");
+        Map<String, Scene> scenes = SceneFilesTest.scenes();
+        Map<String, Defence> defences = DefenceFilesTest.defences();
         TreeSet<String> wrong = new TreeSet<>();
         for (String place : sights.values().stream().flatMap(sight -> sight.where().built().stream()).distinct().toList()) {
+            List<String> here = sights.entrySet().stream().filter(file -> file.getValue().where().built().equals(Optional.of(place))).map(Map.Entry::getKey).toList();
+            // Of any other favor there is nothing here.
+            String written = here.stream().map(file -> raw.get(file).toString()).reduce("", String::concat);
+            Set<String> favors = new TreeSet<>(story.favors.keySet());
+            favors.removeIf(favor -> !story.favors.get(favor).named(favor, written));
+            Set<List<String>> known = new HashSet<>();
+            Map<String, List<Wall>> solid = new HashMap<>();
+            for (String file : here) for (int i = 0; i < sights.get(file).things().size(); i++) {
+                Sight.Thing thing = sights.get(file).things().get(i);
+                solid.put(file + " " + i, walls(file + " " + thing.at(), thing));
+            }
             List<Body> always = new ArrayList<>();
             List<List<Vec3>> lanes = new ArrayList<>();
             for (Map.Entry<String, JsonObject> town : all("townsfolk").entrySet()) {
@@ -164,38 +287,42 @@ class SightFilesTest {
                     else always.add(new Body(name, way.getFirst()));
                 });
             }
-            for (int now = 0; now <= story.stages.size(); now++) {
+            for (int now = 0; now <= story.stages.size(); now++) for (Moment moment : story.moments(now, favors)) {
                 List<Body> bodies = new ArrayList<>(always);
                 List<Wall> walls = new ArrayList<>();
-                Map<String, List<Vec3>> ways = new TreeMap<>();
-                for (Map.Entry<String, JsonObject> npc : all("npcs").entrySet()) {
+                Map<String, List<List<Vec3>>> ways = new TreeMap<>();
+                for (Map.Entry<String, JsonObject> npc : npcs.entrySet()) {
                     JsonObject one = npc.getValue();
-                    if (one.get("place").getAsString().equals(place) && story.holds(one, now)) {
+                    if (one.get("place").getAsString().equals(place) && story.holds(one, moment)) {
                         bodies.add(new Body(npc.getKey(), plan(one.getAsJsonArray("offset").get(0).getAsInt(), one.getAsJsonArray("offset").get(1).getAsInt())));
                     }
                 }
                 // Whoever defends the village is there as long as its quest is.
                 if (place.equals("forest_village") && now >= story.at("village_nights.ask") && now < story.at("merchant_road.ask")) {
-                    DefenceFilesTest.defences().get("forest_village").people().forEach((name, person) -> bodies.add(new Body(name, plan(person.post().at().x(), person.post().at().z()))));
+                    defences.get("forest_village").people().forEach((name, person) -> bodies.add(new Body(name, plan(person.post().at().x(), person.post().at().z()))));
                 }
                 // Whoever the story has go there and stay.
                 String scene = now < story.scenes.size() ? story.scenes.get(now) : "";
-                if (!scene.isEmpty() && SceneFilesTest.scenes().get(scene).move() instanceof Scene.Move.Go go && go.place().equals(place)) bodies.add(new Body(scene, plan(go.at().x(), go.at().z())));
-                for (Map.Entry<String, Sight> file : sights.entrySet()) {
-                    Sight sight = file.getValue();
-                    if (!sight.where().built().equals(java.util.Optional.of(place)) || !story.holds(raw.get(file.getKey()), now)) continue;
+                if (!scene.isEmpty() && scenes.get(scene).move() instanceof Scene.Move.Go go && go.place().equals(place)) bodies.add(new Body(scene, plan(go.at().x(), go.at().z())));
+                List<String> there = new ArrayList<>(bodies.stream().map(Body::who).toList());
+                for (String file : here) {
+                    Sight sight = sights.get(file);
+                    if (!story.holds(raw.get(file), moment)) continue;
                     for (int i = 0; i < sight.things().size(); i++) {
-                        if (story.holds(raw.get(file.getKey()).getAsJsonArray("things").get(i).getAsJsonObject(), now)) {
-                            walls.addAll(walls(file.getKey() + " " + sight.things().get(i).at(), sight.things().get(i)));
-                        }
+                        if (!story.holds(raw.get(file).getAsJsonArray("things").get(i).getAsJsonObject(), moment)) continue;
+                        there.add(file + " " + i);
+                        walls.addAll(solid.get(file + " " + i));
                     }
                     for (Map.Entry<String, Sight.Person> person : sight.people().entrySet()) {
-                        if (!story.holds(raw.get(file.getKey()).getAsJsonObject("people").getAsJsonObject(person.getKey()), now)) continue;
-                        bodies.add(new Body(file.getKey() + " " + person.getKey(), plan(person.getValue().at())));
-                        ways.put(file.getKey() + " " + person.getKey(), way(person.getValue()));
+                        if (!story.holds(raw.get(file).getAsJsonObject("people").getAsJsonObject(person.getKey()), moment)) continue;
+                        there.add(file + " " + person.getKey());
+                        bodies.add(new Body(file + " " + person.getKey(), plan(person.getValue().at())));
+                        ways.put(file + " " + person.getKey(), ways(person.getValue()));
                     }
                 }
-                String stage = now < story.stages.size() ? story.stages.get(now) : "the end";
+                // Nothing has changed here since it was looked at.
+                if (!known.add(there)) continue;
+                String stage = (now < story.stages.size() ? story.stages.get(now) : "the end") + (moment.taken.isEmpty() ? "" : " and " + moment.taken + "." + moment.step);
                 for (int i = 0; i < bodies.size(); i++) for (int j = i + 1; j < bodies.size(); j++) {
                     if (bodies.get(i).at.distanceTo(bodies.get(j).at) < APART) wrong.add(bodies.get(i).who + " stands in " + bodies.get(j).who + " from " + first(wrong, bodies.get(i).who + " stands in " + bodies.get(j).who, stage));
                 }
@@ -204,9 +331,9 @@ class SightFilesTest {
                     for (List<Vec3> lane : lanes) for (int i = 1; i < lane.size(); i++) {
                         if (between(lane.get(i - 1), lane.get(i)).stream().anyMatch(at -> wall.from(at) < BODY)) wrong.add("someone walks through what " + wall.of + " is, near " + lane.get(i));
                     }
-                    ways.forEach((who, way) -> {
+                    ways.forEach((who, both) -> both.forEach(way -> {
                         for (int i = 1; i < way.size(); i++) if (between(way.get(i - 1), way.get(i)).stream().anyMatch(at -> wall.from(at) < BODY)) wrong.add(who + " walks through what " + wall.of + " is on the way to " + way.get(i));
-                    });
+                    }));
                     for (Wall other : walls) if (wall.of.compareTo(other.of) < 0 && wall.cuts(other)) wrong.add(wall.of + " is in " + other.of);
                 }
             }
@@ -244,7 +371,7 @@ class SightFilesTest {
             }
             sight.people().forEach((name, person) -> {
                 assertTrue(Files.exists(RESOURCES.resolve("assets/rpgmod/textures/entity/npc/" + person.skin() + ".png")), file.getKey() + " " + name + " has no skin " + person.skin());
-                for (Vec3 at : way(person)) {
+                for (Vec3 at : ways(person).stream().flatMap(List::stream).toList()) {
                     // Outside there is a road, which differs from world to world.
                     if (Math.abs(at.z) > edge) continue;
                     for (double x : new double[] {-0.3, 0.3}) for (double z : new double[] {-0.3, 0.3}) {
@@ -273,7 +400,7 @@ class SightFilesTest {
     void whatIsNamedAndWrittenIsInBothLanguages() throws IOException {
         TreeSet<String> words = new TreeSet<>();
         for (Sight sight : sights().values()) {
-            sight.things().stream().flatMap(thing -> Stream.concat(thing.text().stream(), thing.find().stream())).forEach(words::add);
+            sight.things().stream().flatMap(thing -> Stream.concat(thing.text().stream(), thing.find().map(Sight.Find::text).stream())).forEach(words::add);
             sight.people().values().stream().flatMap(person -> Stream.concat(person.name().stream(), person.who().stream())).forEach(words::add);
             sight.carts().values().stream().flatMap(cart -> cart.who().stream()).forEach(words::add);
             for (Sight.Traveller cart : sight.carts().values()) {
@@ -306,10 +433,10 @@ class SightFilesTest {
         String sight = "{\"place\": \"p\", \"people\": {\"a\": %s}}";
         assertDoesNotThrow(() -> Sight.parse(JsonParser.parseString(sight.formatted(person.formatted("")))));
         for (String broken : List.of(sight.formatted(person.formatted(", \"says\": [\"x\"]")), sight.formatted(person.formatted(", \"does\": [{\"go\": [1, 1], \"wait\": 2}]")),
-                sight.formatted(person.formatted(", \"pose\": \"flies\"")), sight.formatted(person.formatted(", \"name\": \"n\", \"who\": \"w\"")), "{\"place\": \"p\"}",
+                sight.formatted(person.formatted(", \"pose\": \"flies\"")), sight.formatted(person.formatted(", \"after\": \"a\"")), sight.formatted(person.formatted(", \"after\": \"b\"")), sight.formatted(person.formatted(", \"name\": \"n\", \"who\": \"w\"")), "{\"place\": \"p\"}",
                 "{\"people\": {\"a\": " + person.formatted("") + "}}", "{\"place\": \"p\", \"things\": [{\"at\": [0, 0]}]}", "{\"place\": \"p\", \"things\": [{\"prop\": \"x\", \"horse\": \"white\", \"at\": [0, 0]}]}",
-                "{\"trail\": \"t\", \"at\": 3, \"side\": 4, \"strays\": 9, \"things\": [{\"prop\": \"x\", \"at\": [0, 0]}]}", "{\"place\": \"p\", \"things\": [{\"horse\": \"white\", \"at\": [0, 0], \"find\": \"f\"}]}",
-                "{\"place\": \"p\", \"things\": [{\"prop\": \"x\", \"at\": [0, 0], \"find\": \"f\"}, {\"prop\": \"x\", \"at\": [9, 0], \"find\": \"f\"}]}",
+                "{\"trail\": \"t\", \"at\": 3, \"side\": 4, \"strays\": 9, \"things\": [{\"prop\": \"x\", \"at\": [0, 0]}]}", "{\"place\": \"p\", \"things\": [{\"horse\": \"white\", \"at\": [0, 0], \"find\": {\"text\": \"f\"}}]}",
+                "{\"place\": \"p\", \"things\": [{\"prop\": \"x\", \"at\": [0, 0], \"find\": {\"text\": \"f\"}}, {\"prop\": \"x\", \"at\": [9, 0], \"find\": {\"text\": \"f\"}}]}",
                 "{\"carts\": {\"a\": {\"trail\": \"t\", \"from\": 3, \"to\": 9, \"props\": [\"cart\"], \"horse\": \"white\", \"skin\": \"s\"}}}")) {
             assertThrows(IllegalArgumentException.class, () -> Sight.parse(JsonParser.parseString(broken)), broken);
         }

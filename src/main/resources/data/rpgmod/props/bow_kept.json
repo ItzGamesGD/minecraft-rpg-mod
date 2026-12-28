@@ -1,0 +1,21 @@
+{
+  "parts": [
+    {"block": "minecraft:barrel[facing=up]", "size": [0.55, 0.6, 0.55], "at": [0, 0.3, 0]},
+    {"item": "minecraft:bow", "size": [1.15, 1.15, 1.15], "at": [0.02, 0.72, 0.36], "turn": [0, -14, 45]},
+    {"block": "minecraft:brown_terracotta", "size": [0.24, 0.05, 0.2], "at": [0.52, 0.03, 0.203], "turn": [0, 6, 0]},
+    {"block": "minecraft:brown_terracotta", "size": [0.03, 0.66, 0.2], "at": [0.63, 0.328, 0.234], "turn": [0, 6, 0]},
+    {"block": "minecraft:brown_terracotta", "size": [0.03, 0.66, 0.2], "at": [0.41, 0.328, 0.234], "turn": [0, 6, 0]},
+    {"block": "minecraft:brown_terracotta", "size": [0.24, 0.66, 0.03], "at": [0.52, 0.319, 0.324], "turn": [0, 6, 0]},
+    {"block": "minecraft:brown_terracotta", "size": [0.24, 0.66, 0.03], "at": [0.52, 0.338, 0.145], "turn": [0, 6, 0]},
+    {"block": "minecraft:orange_terracotta", "size": [0.27, 0.05, 0.23], "at": [0.52, 0.597, 0.263], "turn": [0, 6, 0]},
+    {"block": "minecraft:oak_planks", "size": [0.03, 0.5, 0.03], "at": [0.47, 0.6, 0.17], "turn": [0, 4, 4]},
+    {"block": "minecraft:white_wool", "size": [0.1, 0.12, 0.02], "at": [0.47, 0.8, 0.19], "turn": [20, 4, 4]},
+    {"block": "minecraft:oak_planks", "size": [0.03, 0.5, 0.03], "at": [0.55, 0.6, 0.23], "turn": [0, -3, -3]},
+    {"block": "minecraft:white_wool", "size": [0.1, 0.12, 0.02], "at": [0.55, 0.8, 0.25], "turn": [20, -3, -3]},
+    {"block": "minecraft:oak_planks", "size": [0.03, 0.5, 0.03], "at": [0.57, 0.6, 0.14], "turn": [0, 7, 7]},
+    {"block": "minecraft:white_wool", "size": [0.1, 0.12, 0.02], "at": [0.57, 0.8, 0.16], "turn": [20, 7, 7]}
+  ],
+  "solid": [
+    {"at": [0.0, 0.0, 0.0], "wide": 0.7, "high": 0.8}
+  ]
+}

@@ -32,7 +32,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Decision 0081: what the story does to the world, stage after stage. {@code -Drpgmod.sightview.part} is {@code village},
  * {@code road}, {@code capital} or {@code hunting}, or {@code props} for everything it is put together from, each beside
- * someone. Opt-in with {@code -Drpgmod.sightview=true}.
+ * someone ({@code -Drpgmod.sightview.only=tent,cart} for some of it). Opt-in with {@code -Drpgmod.sightview=true}.
  */
 public final class SightViewClientTest implements FabricClientGameTest {
     private static final int FLOOR = 100;
@@ -258,6 +258,8 @@ public final class SightViewClientTest implements FabricClientGameTest {
         } catch (IOException e) {
             throw new AssertionError(e);
         }
+        String only = System.getProperty("rpgmod.sightview.only", "");
+        if (!only.isEmpty()) all = List.of(only.split(","));
         try (TestDedicatedServerContext server = context.worldBuilder().createServer(properties);
              TestDedicatedServerConnection connection = server.connect()) {
             context.waitFor(c -> c.player != null && c.level != null);

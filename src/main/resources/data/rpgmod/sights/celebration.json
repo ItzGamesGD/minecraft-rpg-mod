@@ -5,28 +5,31 @@
     {"prop": "garland_wide", "at": [0, 24.6], "yaw": 0},
     {"prop": "garland_wide", "at": [0, 52.6], "yaw": 0},
     {"prop": "garland_wide", "at": [0, 60.4], "yaw": 0},
-    {"prop": "feast", "at": [-15, 25.6], "yaw": 0}
+    {"prop": "feast", "at": [-15, 25.6], "yaw": 0, "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:request_at", "request": "hunters_bow"}}}
   ],
   "people": {
     "woman": {
-      "who": "townsfolk.rpgmod.imperial_capital", "at": [-12.6, 24.4], "yaw": 90, "skin": "townsfolk_woman_red",
+      "who": "townsfolk.rpgmod.imperial_capital", "at": [-12.6, 24.4], "yaw": 90, "skin": "townsfolk_woman_red", "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:request_at", "request": "hunters_bow"}},
       "does": [{"look": "player"}, {"swing": 4, "every": 8}, {"wait": 50}, {"look": [-15, 25.6]}, {"wait": 90}],
       "meets": {"within": 18, "does": [{"look": "player"}, {"hop": 3}, {"feels": "happy"}, {"swing": 5, "every": 8}]},
       "says": ["say.rpgmod.celebration.woman.0"]
     },
     "boy": {
-      "who": "townsfolk.rpgmod.imperial_capital", "at": [-11.6, 25.6], "yaw": 90, "skin": "townsfolk_boy", "child": true,
+      "who": "townsfolk.rpgmod.imperial_capital", "at": [-11.6, 25.6], "yaw": 90, "skin": "townsfolk_boy", "child": true, "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:request_at", "request": "hunters_bow"}},
       "does": [{"look": "player"}, {"hop": 4}, {"wait": 30}, {"go": [-13, 23.6], "speed": 0.16}, {"go": [-11.6, 25.6], "speed": 0.16}, {"wait": 40}],
       "meets": {"within": 18, "does": [{"look": "player"}, {"hop": 6}, {"feels": "happy"}]},
       "says": ["say.rpgmod.celebration.boy.0"]
     },
     "hunter": {
-      "who": "sight.rpgmod.who.hunter_well", "at": [-16.8, 24], "yaw": 60, "skin": "hunter",
+      "who": "sight.rpgmod.who.hunter_well", "at": [-16.8, 24], "yaw": 60, "skin": "hunter", "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:request_at", "request": "hunters_bow"}},
       "does": [{"look": [-15, 25.6]}, {"wait": 80}, {"look": "player"}, {"swing": 3, "every": 10}, {"wait": 60}],
-      "says": ["say.rpgmod.celebration.hunter.0"]
+      "says": [
+        {"text": "say.rpgmod.celebration.hunter.1", "when": {"type": "rpgmod:favor_done", "request": "hunters_bow"}},
+        "say.rpgmod.celebration.hunter.0"
+      ]
     },
     "old_man": {
-      "who": "townsfolk.rpgmod.imperial_capital", "at": [-18.2, 25.6], "yaw": -90, "skin": "townsfolk_old_man",
+      "who": "townsfolk.rpgmod.imperial_capital", "at": [-18.2, 25.6], "yaw": -90, "skin": "townsfolk_old_man", "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:request_at", "request": "hunters_bow"}},
       "does": [{"look": "player"}, {"swing": 2, "every": 16}, {"wait": 140}],
       "says": ["say.rpgmod.celebration.old_man.0"]
     }

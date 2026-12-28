@@ -1,0 +1,14 @@
+{
+  "place": "plains_town", "ground": [0, 34],
+  "things": [
+    {"prop": "log_pile", "at": [-45, 14.6], "yaw": 0},
+    {"prop": "lumber", "at": [-41.6, 13], "yaw": 70}
+  ],
+  "people": {
+    "carpenter": {
+      "who": "townsfolk.rpgmod.imperial_capital", "at": [-42.6, 11.6], "yaw": -30, "skin": "townsfolk_man_red", "hand": "minecraft:iron_axe",
+      "does": [{"look": [-41.6, 13]}, {"swing": 4, "every": 12, "breaks": "minecraft:oak_planks"}, {"wait": 50}, {"go": [-44.4, 12.4], "speed": 0.08}, {"look": [-45, 14.6]}, {"wait": 60}, {"go": [-42.6, 11.6], "speed": 0.08}],
+      "says": ["say.rpgmod.new_house.carpenter.0"]
+    }
+  }
+}

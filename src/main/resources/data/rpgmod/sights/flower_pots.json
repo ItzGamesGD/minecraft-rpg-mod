@@ -1,0 +1,8 @@
+{
+  "place": "forest_village", "ground": [0, 22],
+  "when": {"type": "rpgmod:favor_done", "request": "withered_flowers"},
+  "things": [
+    {"prop": "pot_flower", "at": [-11.7, 5], "yaw": 180, "when": {"type": "rpgmod:unlocked", "unlock": "flower_brought"}},
+    {"prop": "pot_sprout", "at": [-11.7, 5], "yaw": 180, "when": {"type": "rpgmod:unlocked", "unlock": "flower_left"}}
+  ]
+}

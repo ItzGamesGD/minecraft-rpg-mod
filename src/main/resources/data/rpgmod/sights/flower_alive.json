@@ -1,0 +1,14 @@
+{
+  "place": "forest_village", "ground": [76, 140], "strays": 14,
+  "when": {"type": "rpgmod:any_of", "conditions": [{"type": "rpgmod:request_at", "request": "withered_flowers"}, {"type": "rpgmod:unlocked", "unlock": "flower_left"}]},
+  "things": [
+    {"prop": "flower_alive", "at": [0, 0], "find": {"text": "find.rpgmod.flower_alive", "when": {"type": "rpgmod:request_at", "request": "withered_flowers", "stage": "third"}}}
+  ],
+  "people": {
+    "elf": {
+      "at": [1.3, 0.5], "yaw": 111, "pose": "crouches", "skin": "elf_watcher", "hand": "minecraft:water_bucket", "when": {"type": "rpgmod:any_of", "conditions": [{"type": "rpgmod:request_at", "request": "withered_flowers", "stage": "second"}, {"type": "rpgmod:request_at", "request": "withered_flowers", "stage": "third"}]},
+      "does": [{"swing": 1}, {"wait": 44}],
+      "meets": {"within": 20, "does": [{"pose": "stands"}, {"look": "player"}, {"wait": 16}, {"go": [4, 7], "speed": 0.3}, {"gone": "leaves"}]}
+    }
+  }
+}

@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -50,13 +49,8 @@ public final class Townsfolk implements Npcs.Others {
     private static final double IN_THE_WAY = 1.8;
     /** After waiting this long they squeeze past. */
     private static final int PATIENCE = 60;
-    /** From how far whoever is known here is waved at, how long and how often. */
+    /** From how far whoever is known here is waved at. */
     private static final double KNOWN = 8;
-    private static final int WAVES_TICKS = 34;
-    private static final int WAVES_EVERY = 9;
-    /** From how far somebody is called over, and how long until they are called again. */
-    private static final double CALLED = 11;
-    private static final int CALLS_EVERY = 300;
     private static final String TEAM = "rpgmod.townsfolk";
 
     private static final class Figure extends Mannequin {
@@ -117,14 +111,14 @@ public final class Townsfolk implements Npcs.Others {
         private int wavesUntil = Integer.MIN_VALUE;
         /** Whom they have waved at, and for what. */
         private final Set<String> greeted = new HashSet<>();
-        /** Who was called over, and until when that will do. */
-        private final Map<UUID, Integer> called = new HashMap<>();
+        private final Caller caller;
         private int waited;
 
         private Resident(String id, Town.Person who, Settlement home) {
             this.id = id;
             this.who = who;
             this.home = home;
+            this.caller = new Caller(who.calls(), false);
             List<Vec3> way = who.walk().stream().map(home::at).toList();
             this.spot = way.getFirst().add(0, who.up(), 0);
             this.yaw = home.anchor.yaw(who.yaw());
@@ -173,14 +167,16 @@ public final class Townsfolk implements Npcs.Others {
         private void leave() {
             if (figure != null) figure.discard();
             if (seat != null) seat.discard();
+            caller.leave();
             figure = null;
             seat = null;
         }
 
         private void tick(int now) {
             if (figure == null || figure.isRemoved()) return;
+            caller.tick(figure, home.level.players(), now);
             if (now % 10 == 0 && now >= speaksUntil && figure.getRandom().nextInt(3) == 0) greet(now);
-            if (now < wavesUntil && (wavesUntil - now) % WAVES_EVERY == 0) figure.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
+            Caller.wave(figure, now, wavesUntil);
             if (now < speaksUntil) {
                 points.ifPresentOrElse(this::face, () -> look(route == null ? yaw : figure.getYRot()));
                 return;
@@ -206,14 +202,11 @@ public final class Townsfolk implements Npcs.Others {
         /** Waves at someone who has done something for the town or could do something for them, if they come from the front. */
         private void greet(int now) {
             for (ServerPlayer player : home.level.players()) {
-                double far = player.distanceToSqr(figure);
-                if (far > CALLED * CALLED || Math.abs(Mth.wrapDegrees(Figures.toward(figure, player.getX(), player.getZ()) - figure.getYRot())) > 80) continue;
-                if (now >= called.getOrDefault(player.getUUID(), 0) && who.calls().filter(calls -> calls.test(player)).isPresent()) {
-                    called.put(player.getUUID(), now + CALLS_EVERY);
+                if (caller.calls(figure, player, now)) {
                     wave(now, player);
                     return;
                 }
-                if (far > KNOWN * KNOWN) continue;
+                if (!Caller.comesBy(figure, player, KNOWN)) continue;
                 for (int i = home.town.greets().size() - 1; i >= 0; i--) {
                     if (greeted.contains(player.getUUID() + "/" + i) || !home.town.greets().get(i).test(player)) continue;
                     // What came before is old by now.
@@ -225,8 +218,8 @@ public final class Townsfolk implements Npcs.Others {
         }
 
         private void wave(int now, ServerPlayer player) {
-            speaksUntil = now + WAVES_TICKS;
-            wavesUntil = now + WAVES_TICKS;
+            speaksUntil = now + Caller.WAVES_TICKS;
+            wavesUntil = speaksUntil;
             points = Optional.of(player.position());
         }
 

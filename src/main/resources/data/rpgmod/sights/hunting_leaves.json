@@ -1,0 +1,7 @@
+{
+  "place": "forest_hunting",
+  "when": {"type": "rpgmod:story", "from": "stone_buyer.merchant"},
+  "things": [
+    {"drift": "minecraft:yellow_poplar_leaves", "at": [2, 46], "up": 6, "wide": 4, "every": 5}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "parts": [
+    {"block": "minecraft:leaf_litter[segment_amount=4]", "size": [1.25, 1.25, 1.25], "at": [-0.05, 0.615, 0.05]},
+    {"block": "minecraft:leaf_litter[segment_amount=4]", "size": [0.95, 0.95, 0.95], "at": [0.1, 0.465, 0.05], "turn": [90, 0, 0]},
+    {"block": "minecraft:closed_eyeblossom", "size": [0.879, 0.879, 0.879], "at": [0.678, 0.404, -0.01], "turn": [-89.1, 32, 0]},
+    {"block": "minecraft:dead_bush", "size": [0.672, 0.672, 0.672], "at": [0.561, 0.309, 0.41], "turn": [-126.1, 33.4, 0]},
+    {"block": "minecraft:closed_eyeblossom", "size": [0.646, 0.646, 0.646], "at": [0.222, 0.297, 0.792], "turn": [-164.3, 27.1, 0]},
+    {"block": "minecraft:short_dry_grass", "size": [0.814, 0.814, 0.814], "at": [-0.154, 0.375, 0.818], "turn": [169.4, 19.3, 0]},
+    {"block": "minecraft:closed_eyeblossom", "size": [0.803, 0.803, 0.803], "at": [-0.825, 0.369, 0.426], "turn": [117.3, 36.5, 0]},
+    {"block": "minecraft:closed_eyeblossom", "size": [0.768, 0.768, 0.768], "at": [-0.34, 0.353, 0.037], "turn": [96.2, 19.8, 0]},
+    {"block": "minecraft:dead_bush", "size": [0.628, 0.628, 0.628], "at": [-0.416, 0.289, -0.244], "turn": [59.6, 31.9, 0]},
+    {"block": "minecraft:closed_eyeblossom", "size": [0.765, 0.765, 0.765], "at": [-0.279, 0.352, -0.806], "turn": [19.1, 37.2, 0]},
+    {"block": "minecraft:short_dry_grass", "size": [0.748, 0.748, 0.748], "at": [0.229, 0.344, -0.705], "turn": [-18, 26.3, 0]},
+    {"block": "minecraft:closed_eyeblossom", "size": [0.855, 0.855, 0.855], "at": [0.844, 0.393, -0.431], "turn": [-63, 39.2, 0]}
+  ]
+}
