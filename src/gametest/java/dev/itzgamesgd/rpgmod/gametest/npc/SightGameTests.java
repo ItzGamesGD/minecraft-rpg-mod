@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.level.block.Blocks;
@@ -30,6 +31,16 @@ public final class SightGameTests {
     private static final String MEETS = """
             {"place": "none", "ground": [0, 0], "people": {"one": {"at": [0, 0], "yaw": 180, "skin": "merchant",
               "does": [{"wait": 2000}], "meets": {"within": 3.5, "does": [{"go": [2, 0], "speed": 0.2}, {"gone": true}]}}}}""";
+    /** Someone who gets up and is gone in a swirl of leaves, and who is somewhere else after that. */
+    private static final String VANISHES = """
+            {"place": "none", "ground": [0, 0], "when": %s, "people": {
+              "one": {"at": [0, 0], "yaw": 0, "up": 0.5, "sits": true, "skin": "merchant",
+                      "meets": {"within": 3.5, "does": [{"pose": "stands"}, {"wait": 6}, {"go": [2, 0], "speed": 0.2}, {"wait": 6}, {"gone": "leaves"}]}},
+              "again": {"at": [-2, 0], "yaw": 0, "skin": "merchant", "after": "one"}}}""".formatted(WHEN);
+    private static final String FINDS = """
+            {"place": "none", "ground": [0, 0], "things": [{"prop": "barricade", "at": [0, 0], "find": {"text": "found", "when": %s}}]}""".formatted(WHEN);
+    private static final String CALLS = """
+            {"place": "none", "ground": [0, 0], "people": {"one": {"name": "npc.rpgmod.merchant", "at": [0, 0], "yaw": 0, "skin": "merchant", "calls": %s, "says": ["hello"]}}}""".formatted(WHEN);
 
     private static Sights sights() {
         return NpcModule.sights();
@@ -150,6 +161,87 @@ public final class SightGameTests {
                 .thenWaitUntil(() -> ctx.assertTrue(sights().figures(player).isEmpty(), "and are gone once nobody looks"))
                 .thenExecuteAfter(30, () -> {
                     ctx.assertTrue(sights().figures(player).isEmpty(), "for good");
+                    end(ctx, player);
+                });
+    }
+
+    /** Decision 0085. Whoever goes in a swirl of leaves is gone before one's eyes, and nobody is in two places at once. */
+    @GameTest(maxTicks = 300, skyAccess = true)
+    public void someoneGetsUpAndVanishesAndIsSomewhereElseLater(GameTestHelper ctx) {
+        ServerPlayer player = player(ctx, 6);
+        story(ctx, player, true);
+        sights().camp(player, "test/vanishes", JsonParser.parseString(VANISHES), ctx.absolutePos(MIDDLE));
+        double x = ctx.absolutePos(MIDDLE).getX() + 0.5;
+        double floor = ctx.absolutePos(MIDDLE).getY();
+        ctx.startSequence()
+                .thenExecuteAfter(20, () -> {
+                    ctx.assertTrue(sights().figures(player).size() == 1, "there is one of them, not two");
+                    ctx.assertTrue(sights().figures(player).getFirst().isPassenger(), "who sits");
+                    at(ctx, player, 3, 180);
+                })
+                .thenWaitUntil(() -> ctx.assertTrue(sights().figures(player).stream().anyMatch(one -> !one.isPassenger() && one.getX() > x + 0.5 && Math.abs(one.getY() - floor) < 0.1),
+                        "then they get up and walk on the ground"))
+                .thenWaitUntil(() -> ctx.assertTrue(sights().figures(player).isEmpty(), "and are gone while the player looks"))
+                .thenExecuteAfter(20, () -> {
+                    ctx.assertTrue(sights().figures(player).isEmpty(), "nobody comes back while they look");
+                    at(ctx, player, 3, 0);
+                })
+                .thenWaitUntil(() -> ctx.assertTrue(sights().figures(player).size() == 1 && Math.abs(sights().figures(player).getFirst().getX() - x + 2) < 0.1, "later they are where they are after that"))
+                .thenExecute(() -> story(ctx, player, false))
+                .thenWaitUntil(() -> ctx.assertTrue(sights().figures(player).isEmpty(), "until the story goes on"))
+                .thenExecute(() -> {
+                    at(ctx, player, 6, 0);
+                    story(ctx, player, true);
+                })
+                .thenWaitUntil(() -> ctx.assertTrue(sights().figures(player).size() == 1 && sights().figures(player).getFirst().isPassenger(), "if it begins again, so do they"))
+                .thenExecute(() -> end(ctx, player));
+    }
+
+    /** What is to be found is always there. Only its name, and that a hand meets it, come and go. */
+    @GameTest(maxTicks = 100, skyAccess = true)
+    public void whatIsToBeFoundHasANameOnlyThen(GameTestHelper ctx) {
+        ServerPlayer player = player(ctx, 3);
+        sights().camp(player, "test/finds", JsonParser.parseString(FINDS), ctx.absolutePos(MIDDLE));
+        ctx.startSequence()
+                .thenExecuteAfter(15, () -> {
+                    ctx.assertTrue(walls(ctx, player).size() == 3 && hands(ctx, player).isEmpty(), "it stands there without a name");
+                    story(ctx, player, true);
+                })
+                .thenExecuteAfter(12, () -> {
+                    ctx.assertTrue(hands(ctx, player).size() == 1, "it gets one before their eyes");
+                    ctx.assertTrue(sights().touched(player, hands(ctx, player).getFirst()), "and can be looked into");
+                    story(ctx, player, false);
+                })
+                .thenExecuteAfter(12, () -> {
+                    ctx.assertTrue(walls(ctx, player).size() == 3 && hands(ctx, player).isEmpty(), "until that is over");
+                    end(ctx, player);
+                });
+    }
+
+    private static List<Interaction> hands(GameTestHelper ctx, ServerPlayer player) {
+        return ctx.getLevel().getEntitiesOfClass(Interaction.class, player.getBoundingBox().inflate(8), one -> one.broadcastToPlayer(player));
+    }
+
+    /** Whoever has something to ask waves at the one who comes by, but does not go on and on. */
+    @GameTest(maxTicks = 200, skyAccess = true)
+    public void whoeverHasSomethingToAskWavesOnce(GameTestHelper ctx) {
+        ServerPlayer player = player(ctx, 4);
+        sights().camp(player, "test/calls", JsonParser.parseString(CALLS), ctx.absolutePos(MIDDLE));
+        int[] waved = {0};
+        ctx.onEachTick(() -> {
+            if (sights().figures(player).stream().anyMatch(Mannequin::isSwinging)) waved[0]++;
+        });
+        ctx.startSequence()
+                .thenExecuteAfter(30, () -> {
+                    ctx.assertTrue(sights().figures(player).size() == 1 && waved[0] == 0, "nobody waves for nothing");
+                    story(ctx, player, true);
+                })
+                .thenExecuteAfter(50, () -> {
+                    ctx.assertTrue(waved[0] > 5, "they wave");
+                    waved[0] = 0;
+                })
+                .thenExecuteAfter(60, () -> {
+                    ctx.assertTrue(waved[0] == 0, "and leave it at that");
                     end(ctx, player);
                 });
     }

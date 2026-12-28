@@ -33,6 +33,7 @@
       "dev.itzgamesgd.rpgmod.gametest.combat.StatusGameTests",
       "dev.itzgamesgd.rpgmod.gametest.quest.QuestGameTests",
       "dev.itzgamesgd.rpgmod.gametest.quest.RequestGameTests",
+      "dev.itzgamesgd.rpgmod.gametest.quest.FavorGameTests",
       "dev.itzgamesgd.rpgmod.gametest.quest.StoryMenuGameTests",
       "dev.itzgamesgd.rpgmod.gametest.combat.SkillGameTests",
       "dev.itzgamesgd.rpgmod.gametest.combat.TechniqueGameTests",
