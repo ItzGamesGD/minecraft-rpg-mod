@@ -2,8 +2,8 @@
   "name": "npc.rpgmod.city_guard",
   "place": "plains_town",
   "offset": [
-    4,
-    90
+    3,
+    214
   ],
   "yaw": 0,
   "dialogue": "city_guard",

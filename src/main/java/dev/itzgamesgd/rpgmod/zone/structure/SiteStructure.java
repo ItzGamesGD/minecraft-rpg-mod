@@ -36,7 +36,8 @@ import org.slf4j.LoggerFactory;
 /**
  * A structure of the RPG world (decision 0015), written as data: which templates it is made of and where it may stand.
  * With a {@code place} it is built once, on that place slot of the region layout, turned the way the slot
- * faces. Without one it is scattered over its {@code regions} by a structure set, on ground that is flat enough and
+ * faces; a place too wide for one structure is built by several, each {@code offset} from its middle in the structure's
+ * own plan (x, z), since the game cuts off what lies more than 128 blocks from where a structure begins. Without one it is scattered over its {@code regions} by a structure set, on ground that is flat enough and
  * clear of borders, places with their levelled ground, landmarks and the sight of a quiet trail (decision 0079). It never generates in a world without a region layout.
  */
 public final class SiteStructure extends Structure {
@@ -61,6 +62,7 @@ public final class SiteStructure extends Structure {
                     settingsCodec(i),
                     Codec.STRING.listOf(1, 64).fieldOf("regions").forGetter(SiteStructure::regions),
                     Codec.STRING.optionalFieldOf("place").forGetter(SiteStructure::place),
+                    Codec.INT.listOf(2, 2).optionalFieldOf("offset", List.of(0, 0)).forGetter(SiteStructure::offset),
                     ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("max_slope", 7).forGetter(SiteStructure::maxSlope),
                     Vec3i.CODEC.fieldOf("min").forGetter(SiteStructure::min),
                     Vec3i.CODEC.fieldOf("size").forGetter(SiteStructure::size),
@@ -79,17 +81,19 @@ public final class SiteStructure extends Structure {
 
     private final List<String> regions;
     private final Optional<String> place;
+    private final List<Integer> offset;
     private final int maxSlope;
     private final Vec3i min;
     private final Vec3i size;
     private final List<Part> parts;
     private final Foundation foundation;
 
-    public SiteStructure(StructureSettings settings, List<String> regions, Optional<String> place, int maxSlope, Vec3i min, Vec3i size,
+    public SiteStructure(StructureSettings settings, List<String> regions, Optional<String> place, List<Integer> offset, int maxSlope, Vec3i min, Vec3i size,
                          List<Part> parts, Foundation foundation) {
         super(settings);
         this.regions = List.copyOf(regions);
         this.place = place;
+        this.offset = List.copyOf(offset);
         this.maxSlope = maxSlope;
         this.min = min;
         this.size = size;
@@ -109,6 +113,16 @@ public final class SiteStructure extends Structure {
 
     public Optional<String> place() {
         return place;
+    }
+
+    /** Where its middle is, seen from the middle of its place, before it is turned: x and z. */
+    public List<Integer> offset() {
+        return offset;
+    }
+
+    /** Where its middle is, seen from the middle of its place turned that way. */
+    public BlockPos fromMiddle(Rotation rotation) {
+        return new BlockPos(offset.get(0), 0, offset.get(1)).rotate(rotation);
     }
 
     public int maxSlope() {
@@ -156,18 +170,20 @@ public final class SiteStructure extends Structure {
         PlaceSlot slot = layout.places().stream().filter(p -> p.id().equals(id)).findFirst().orElse(null);
         if (slot == null) return Optional.empty();
         RegionLayout.Point c = layout.centerOf(slot);
-        if (c.blockX() >> 4 != context.chunkPos().x() || c.blockZ() >> 4 != context.chunkPos().z()) return Optional.empty();
         Rotation rotation = Rotation.values()[layout.quarterTurns(slot)];
+        BlockPos middle = fromMiddle(rotation).offset(c.blockX(), 0, c.blockZ());
+        if (middle.getX() >> 4 != context.chunkPos().x() || middle.getZ() >> 4 != context.chunkPos().z()) return Optional.empty();
         if (!fits(slot, rotation)) {
             LOGGER.error("The structure for place {} is wider than the place (radius {}) and is not built", id, slot.radius());
             return Optional.empty();
         }
-        return stub(context, new BlockPos(c.blockX(), ground(context, c.blockX(), c.blockZ()), c.blockZ()), rotation);
+        // Every part of a place stands as high as its middle.
+        return stub(context, middle.atY(ground(context, c.blockX(), c.blockZ())), rotation);
     }
 
     /** Whether the structure, turned that way, stays within the radius of the place on all four sides. */
     private boolean fits(PlaceSlot slot, Rotation rotation) {
-        BoundingBox box = SitePiece.box(this, BlockPos.ZERO, rotation);
+        BoundingBox box = SitePiece.box(this, fromMiddle(rotation), rotation);
         return Math.max(Math.max(-box.minX(), box.maxX()), Math.max(-box.minZ(), box.maxZ())) <= slot.radius();
     }
 

@@ -16,9 +16,11 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 /** Decision 0061 in the real 'RPG' world: the people of both towns, and the knight before and after five goblins. Opt-in with {@code -Drpgmod.townsfolkview=true}. */
 public final class TownsfolkViewClientTest implements FabricClientGameTest {
@@ -29,6 +31,15 @@ public final class TownsfolkViewClientTest implements FabricClientGameTest {
     private static final View[] KINGDOM = {
         new View("market", 4, 32, 0, -90, 4), new View("stall", 15, 30, 0, 180, 0), new View("square", 0, 30, 1, 180, 4), new View("table", -15, 14, 0, 180, 8),
         new View("street", 0, 60, 2, 180, 8), new View("cathedral", 26, 0, 0, -90, 0), new View("castle", 0, -25, 0, 180, 0), new View("above", 0, 50, 24, 180, 40)};
+    /** The larger city of decision 0086, inside its houses too: here `above` counts from the street before the gate. */
+    private static final View[] OUTER = {
+        new View("outer-gate", 0, 236, 3, 180, 0), new View("outer-street", 0, 200, 2, 180, 0), new View("market", -25, 147, 5, 160, 8), new View("inn-room", 24, 158, 0, 180, 6),
+        new View("barracks", -146, -36, 3, 90, 8), new View("well-square", 157, 66, 2, 145, 2), new View("houses", 115, 116, 2, -45, 0), new View("home-street", -64, 161, 2, 60, 0),
+        new View("inner-gate", 0, 134, 2, 180, -4), new View("shop-street", 0, 104, 2, 180, 0), new View("shop-street-2", 0, 62, 2, 0, 0), new View("shops", 76, 30, 2, 60, 2),
+        new View("shops-west", -28, 30, 2, 40, 2), new View("shop-inside", -13, -27, 0, 0, 6), new View("fountain", 0, 30, 3, 180, 2), new View("fountain-near", 13, 15, 1, 125, 0),
+        new View("square", 20, -10, 14, 45, 25), new View("palace-street", 0, -18, 2, 180, -8), new View("throne", 0, -58, 1, 180, 2), new View("palace-room", 44, -62, 0, 40, 8),
+        new View("cathedral", 26, 0, 2, -90, -10), new View("cathedral-inside", 44, 0, 0, -90, 0), new View("herb-garden", 100, -22, 3, 180, 10),
+        new View("above-south", 0, 232, 90, 180, 35), new View("above-square", 0, 70, 60, 180, 40), new View("above-homes", 90, 100, 70, -50, 35)};
     private static final View[] VILLAGE = {
         new View("village-square", 0, 14, 1, 180, 6), new View("village-inn", 3, 18, 0, -90, 6), new View("village-pond", -1, -20, 0, 90, 6)};
 
@@ -51,6 +62,27 @@ public final class TownsfolkViewClientTest implements FabricClientGameTest {
                 RpgWorldView.player(s).setGameMode(GameType.CREATIVE);
                 return new RpgWorld().anchor(s, "plains_town").orElseThrow();
             });
+            if (Boolean.getBoolean("rpgmod.townsfolkview.outer")) {
+                context.runOnClient(c -> c.options.renderDistance().set(20));
+                BlockPos gate = town.column(0, 236);
+                RpgWorldView.go(context, server, connection, gate, town.yaw(180));
+                int street = server.computeOnServer(s -> s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gate.getX(), gate.getZ()));
+                for (View view : OUTER) {
+                    BlockPos at = town.column(view.x(), view.z());
+                    server.runOnServer(s -> {
+                        RpgWorldView.player(s).getAbilities().flying = true;
+                        RpgWorldView.player(s).onUpdateAbilities();
+                        s.overworld().getChunk(at.getX() >> 4, at.getZ() >> 4);
+                        RpgWorldView.player(s).teleportTo(s.overworld(), at.getX() + 0.5, street + view.above(), at.getZ() + 0.5, Set.of(), town.yaw(view.yaw()), view.pitch(), true);
+                    });
+                    connection.waitForClientboundPackets();
+                    // From high up there is more of the city to load.
+                    context.waitTicks(view.above() > 20 ? 300 : 20);
+                    RpgWorldView.shot(context, connection, "townsfolk-2-" + view.name());
+                }
+                System.out.println("RPG_TOWNSFOLKVIEW_COMPLETE outer city");
+                return;
+            }
             RpgWorldView.go(context, server, connection, town.column(-33, 0), town.yaw(180));
             RpgWorldView.shot(context, connection, "townsfolk-01-arrived");
             // He only says what he has to say to whoever speaks to him.

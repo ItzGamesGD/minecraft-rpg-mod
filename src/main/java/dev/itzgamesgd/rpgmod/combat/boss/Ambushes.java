@@ -70,8 +70,8 @@ public final class Ambushes {
     private static final int EVERY_TICKS = 10;
     /** This far off the road still counts as walking along it. */
     private static final double OFF_ROAD = 48;
-    /** Whoever comes to the rescuer's gate some other way is met this far from it. */
-    private static final double AROUND_THE_GATE = 220;
+    /** Whoever comes to any gate of the rescuer's town some other way is met this far from its middle. */
+    private static final double AROUND_THE_TOWN = 324;
     /** Who walks with the player is in it as well, if their quest waits for the same. */
     private static final double TOGETHER = 24;
     private static final int ENTRANCE_TICKS = 50;
@@ -210,8 +210,8 @@ public final class Ambushes {
         ServerLevel level = player.level();
         if (!player.onGround() || Goblins.isSafe(level, player.getX(), player.getZ())) return false;
         if (trails.along(level.getServer(), plan.trail(), player.getX(), player.getZ(), OFF_ROAD).orElse(-1) >= plan.at()) return true;
-        return npcs.get().flatMap(n -> n.column(level.getServer(), plan.rescue().npc()))
-                .filter(gate -> Math.hypot(gate.getX() - player.getX(), gate.getZ() - player.getZ()) <= AROUND_THE_GATE).isPresent();
+        return places.anchor(level.getServer(), plan.rescue().place())
+                .filter(town -> Math.hypot(town.x() - player.getX(), town.z() - player.getZ()) <= AROUND_THE_TOWN).isPresent();
     }
 
     /** Which way the player goes: along the road, as far as it can be told. */

@@ -479,9 +479,34 @@ def house(w, d, h=4, *, base="cobblestone", post="oak_log", wall="white_terracot
     return c
 
 
+def _winding(c: Canvas, r, h, wood):
+    """Half steps around the wall, starting beside the door in the south: two to each cell of the way round."""
+    way = []
+    for n in range(720):
+        a = math.pi * .72 + math.tau * n / 720
+        p = (round(math.cos(a) * r), round(math.sin(a) * r))
+        if not way or p != way[-1] and p != way[0]:
+            way.append(p)
+    # From one cell to the next only sideways, so that nobody is stopped by a corner.
+    full_way = []
+    for p, q in zip(way, way[1:] + way[:1]):
+        full_way.append(p)
+        if p[0] != q[0] and p[1] != q[1]:
+            full_way.append(max(((p[0], q[1]), (q[0], p[1])), key=lambda m: math.hypot(*m)) if math.hypot(max(abs(p[0]), abs(q[0])), max(abs(p[1]), abs(q[1]))) <= r + .8
+                            else min(((p[0], q[1]), (q[0], p[1])), key=lambda m: math.hypot(*m)))
+    for n in range(2 * (h - 2)):
+        x, z = full_way[n % len(full_way)]
+        y = 1 + n // 2
+        for up in range(1, 4):
+            if y + up < h:
+                c.set(x, y + up, z, "air")
+        c.set(x, y, z, slab(wood, "top" if n % 2 else "bottom"))
+
+
 def round_tower(r, h, *, wall="stone_bricks", trim="polished_andesite", roof="dark_oak", floor="spruce_planks", storey=6, roof_h=None,
-                bell=0.35, pane="glass_pane", light=HANG, door="spruce", tip=None, battlement=False, flare=1, base=None, inside=True, step="spruce"):
-    """A round tower with a spiral stair, windows and either a pointed roof or battlements. The door is to the south."""
+                bell=0.35, pane="glass_pane", light=HANG, door="spruce", tip=None, battlement=False, flare=1, base=None, inside=True, step="spruce", walk=False):
+    """A round tower with a spiral stair, windows and either a pointed roof or battlements. The door is to the south.
+    With `walk` the stair rises half a block at a time and leads through every floor without a jump."""
     roof_h = roof_h or int(r * 2.6)
     c = Canvas(r + 4, h + roof_h + 8, r + 4, 4)
     for k in range(3):
@@ -501,7 +526,9 @@ def round_tower(r, h, *, wall="stone_bricks", trim="polished_andesite", roof="da
     if r >= 4:
         ri = r - 2
         steps = max(8, int(2 * math.pi * ri))
-        for y in range(1, h):
+        if walk:
+            _winding(c, ri, h, step)
+        for y in range(1, 1 if walk else h):
             a = 2 * math.pi * y / steps * 1.6
             x, z = round(math.cos(a) * ri), round(math.sin(a) * ri)
             for up in (1, 2, 3):

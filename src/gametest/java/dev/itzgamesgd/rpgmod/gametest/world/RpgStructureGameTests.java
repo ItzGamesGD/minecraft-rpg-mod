@@ -287,6 +287,14 @@ public final class RpgStructureGameTests {
             String stands = s.id() + " " + s.middle().toShortString() + " " + s.rotation();
             ctx.assertTrue(stands.equals(STANDS.get(slot.id())), slot.id() + " has " + stands + ", not " + STANDS.get(slot.id()));
             compare(w, s, lost, faults);
+            // What is too wide for one structure has others around the one in the middle, on the same level.
+            sites.forEach((id, part) -> {
+                if (!part.place().orElse("").equals(slot.id()) || id.equals(s.id())) return;
+                BlockPos middle = part.fromMiddle(s.rotation()).offset(s.middle());
+                Standing beside = startsAt(w, Map.of(id, part), ChunkPos.containing(middle)).stream().findFirst().orElse(null);
+                if (beside == null || !beside.middle().equals(middle) || beside.rotation() != s.rotation()) faults.add(id + " is " + beside + " and not at " + middle);
+                else compare(w, beside, lost, faults);
+            });
         }
         print(lost);
         ctx.assertTrue(faults.isEmpty(), String.join("; ", faults));

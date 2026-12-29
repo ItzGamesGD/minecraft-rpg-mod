@@ -52,15 +52,19 @@ class StructureDataTest {
     private static final Set<String> RESERVED = Set.of("volcano_town");
 
     @Test
-    void everyPlaceThatIsNotReservedHasExactlyOneStructure() throws Exception {
+    void everyPlaceThatIsNotReservedHasOneStructureInItsMiddle() throws Exception {
         RegionLayout layout = RegionLayout.parse(RegionLayoutTest.shipped());
         Map<String, String> builtOn = new TreeMap<>();
+        Set<String> built = new HashSet<>();
         for (Map.Entry<String, JsonObject> e : structures().entrySet()) {
             if (!e.getValue().has("place")) continue;
+            built.add(e.getKey());
+            // A place too wide for one structure has others around the one in its middle.
+            if (e.getValue().has("offset")) continue;
             assertEquals(null, builtOn.put(e.getValue().get("place").getAsString(), e.getKey()), "two structures on one place");
         }
         assertEquals(Set.copyOf(layout.places().stream().map(PlaceSlot::id).filter(id -> !RESERVED.contains(id)).toList()), builtOn.keySet());
-        assertEquals(Set.copyOf(builtOn.values()), inSet("places"));
+        assertEquals(built, inSet("places"));
     }
 
     @Test
@@ -75,9 +79,16 @@ class StructureDataTest {
                 for (JsonElement part : e.getValue().getAsJsonArray("parts")) addColumns(part.getAsJsonObject(), columns);
                 addColumns(e.getValue().getAsJsonObject("foundation"), columns);
                 assertFalse(columns.isEmpty(), e.getKey());
+                JsonArray shift = e.getValue().has("offset") ? e.getValue().getAsJsonArray("offset") : new JsonArray();
                 for (long column : columns) {
                     int x = (int) (column >> 32);
                     int z = (int) column;
+                    // Farther than this from where it begins, the game cuts a structure off.
+                    assertTrue(Math.max(Math.abs(x), Math.abs(z)) <= 127, e.getKey() + " is too wide for one structure at " + x + " " + z);
+                    if (!shift.isEmpty()) {
+                        x += shift.get(0).getAsInt();
+                        z += shift.get(1).getAsInt();
+                    }
                     for (int turn = 0; turn < 4; turn++) {
                         // The middle of the place is a point in the middle column, so half a block either way does not count.
                         assertTrue(Math.hypot(x, z) <= slot.radius(), e.getKey() + " sticks out of " + slot.id() + " at " + x + " " + z);
@@ -200,7 +211,7 @@ class StructureDataTest {
         RegionLayout.Point village = layout.centerOf(place(layout, "forest_village"));
         assertTrue(Math.hypot(layout.start().x() - village.x(), layout.start().z() - village.z()) < 450, "the village should be a short walk away");
         RegionLayout.Point gate = road.way().getLast();
-        assertEquals(92.0, gate.z() - layout.centerOf(place(layout, "plains_town")).z(), 1.0E-6);
+        assertEquals(124.0, gate.z() - layout.centerOf(place(layout, "plains_town")).z(), 1.0E-6);
         JsonObject none = RegionLayoutTest.shipped();
         none.remove("start");
         assertEquals(new RegionLayout.Point(0.0, 0.0), RegionLayout.parse(none).start());
