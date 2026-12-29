@@ -1,0 +1,6 @@
+{
+  "order": 1,
+  "name": "enchant.rpgmod.clear_eye",
+  "on": "parried",
+  "mana": 15
+}

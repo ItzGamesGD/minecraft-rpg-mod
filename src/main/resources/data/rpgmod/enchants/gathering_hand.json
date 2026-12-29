@@ -1,0 +1,6 @@
+{
+  "order": 3,
+  "name": "enchant.rpgmod.gathering_hand",
+  "on": "killed",
+  "health": 1
+}

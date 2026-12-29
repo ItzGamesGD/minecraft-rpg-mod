@@ -144,6 +144,11 @@ public final class Status implements CombatLookup {
                 () -> player.sendOverlayMessage(Component.translatable("message.rpgmod.status.no_class")));
     }
 
+    @Override
+    public void giveMana(ServerPlayer player, int amount) {
+        vitals.giveMana(player, amount);
+    }
+
     private void pressed(ServerPlayer player, String action, String argument) {
         if (action.equals(RUNES)) {
             runes.get().ifPresent(r -> r.open(player));

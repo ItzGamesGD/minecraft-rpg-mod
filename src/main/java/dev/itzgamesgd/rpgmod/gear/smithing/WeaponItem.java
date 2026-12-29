@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.gear.smithing;
 
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
@@ -25,7 +26,7 @@ final class WeaponItem {
     private WeaponItem() {
     }
 
-    static void show(ItemStack stack, SmithingTrack track, WeaponState weapon, Optional<Identifier> look) {
+    static void show(ItemStack stack, SmithingTrack track, WeaponState weapon, Optional<Identifier> look, Optional<String> enchant) {
         // A rune covers the crack.
         stack.set(DataComponents.ITEM_MODEL, look.orElse(weapon.cracked() ? track.cracked() : track.model()));
         stack.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
@@ -38,10 +39,19 @@ final class WeaponItem {
             stack.set(DataComponents.ATTRIBUTE_MODIFIERS, next);
         }
         // What it can do by itself, for whoever looks at it.
-        List<Component> able = track.opened(weapon).stream().<Component>map(id -> Component.translatable("item.rpgmod.weapon.technique",
-                Component.translatable("technique.rpgmod." + id)).withStyle(style -> style.withItalic(false).withColor(ChatFormatting.GOLD))).toList();
-        if (able.isEmpty()) stack.remove(DataComponents.LORE);
-        else stack.set(DataComponents.LORE, new ItemLore(able));
+        List<Component> lore = new ArrayList<>();
+        for (String id : track.opened(weapon)) {
+            lore.add(Component.translatable("item.rpgmod.weapon.technique",
+                    Component.translatable("technique.rpgmod." + id)).withStyle(style -> style.withItalic(false).withColor(ChatFormatting.GOLD)));
+        }
+        enchant.ifPresent(name -> lore.add(Component.translatable("item.rpgmod.weapon.enchant",
+                Component.translatable(name)).withStyle(style -> style.withItalic(false).withColor(ChatFormatting.AQUA))));
+        if (lore.isEmpty()) {
+            stack.remove(DataComponents.LORE);
+        } else {
+            ItemLore nextLore = new ItemLore(lore);
+            if (!nextLore.equals(stack.get(DataComponents.LORE))) stack.set(DataComponents.LORE, nextLore);
+        }
         Component plain = stack.getOrDefault(DataComponents.ITEM_NAME, stack.getItem().getName(stack));
         Component named = Component.translatable(weapon.cracked() ? "item.rpgmod.weapon.cracked" : track.tier(weapon).name(), plain);
         if (weapon.level() > 0) named = Component.translatable("item.rpgmod.weapon.level", named, weapon.level());

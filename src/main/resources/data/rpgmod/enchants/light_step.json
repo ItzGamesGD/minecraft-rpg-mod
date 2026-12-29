@@ -1,0 +1,9 @@
+{
+  "order": 2,
+  "name": "enchant.rpgmod.light_step",
+  "on": "dodged",
+  "speed": {
+    "by": 0.15,
+    "ticks": 60
+  }
+}

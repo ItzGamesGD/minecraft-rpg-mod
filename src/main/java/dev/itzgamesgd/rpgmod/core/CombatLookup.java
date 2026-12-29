@@ -23,4 +23,7 @@ public interface CombatLookup {
 
     /** Shows them the status window, which leads to every other one about themselves. */
     void openStatus(ServerPlayer player);
+
+    /** Restores mana without going over the player's cap. */
+    void giveMana(ServerPlayer player, int amount);
 }
