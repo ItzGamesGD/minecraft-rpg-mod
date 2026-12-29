@@ -1,0 +1,156 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "plains"
+  ],
+  "min": [
+    -68,
+    -3,
+    -117
+  ],
+  "size": [
+    136,
+    43,
+    237
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/capital_west/0_0",
+      "offset": [
+        -68,
+        -3,
+        -117
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_west/0_1",
+      "offset": [
+        -68,
+        -3,
+        -69
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_west/0_2",
+      "offset": [
+        -68,
+        -3,
+        -21
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_west/0_3",
+      "offset": [
+        -68,
+        -3,
+        27
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_west/0_4",
+      "offset": [
+        -68,
+        -3,
+        75
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_west/1_0",
+      "offset": [
+        -20,
+        -3,
+        -117
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_west/1_1",
+      "offset": [
+        -20,
+        -3,
+        -69
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_west/1_2",
+      "offset": [
+        -20,
+        -3,
+        -21
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_west/1_3",
+      "offset": [
+        -20,
+        -3,
+        27
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_west/1_4",
+      "offset": [
+        -20,
+        -3,
+        75
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_west/2_0",
+      "offset": [
+        28,
+        -3,
+        -117
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_west/2_1",
+      "offset": [
+        28,
+        -3,
+        -69
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_west/2_2",
+      "offset": [
+        28,
+        -3,
+        -21
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_west/2_3",
+      "offset": [
+        28,
+        -3,
+        27
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_west/2_4",
+      "offset": [
+        28,
+        -3,
+        75
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/capital_west/foundation",
+    "offset": [
+      -68,
+      -4,
+      -117
+    ],
+    "block": "minecraft:cobblestone"
+  },
+  "place": "plains_town",
+  "offset": [
+    -153,
+    -36
+  ]
+}

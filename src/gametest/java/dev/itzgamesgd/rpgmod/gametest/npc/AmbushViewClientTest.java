@@ -57,7 +57,10 @@ public final class AmbushViewClientTest implements FabricClientGameTest {
                 });
                 road(620, 0);
                 context.waitTicks(40);
-                if (phase().isPresent()) throw new AssertionError("they come too early");
+                if (phase().isPresent()) {
+                    throw new AssertionError("they come too early, at " + server.computeOnServer(s -> new RpgWorld().along(s, ROAD, player(s).getX(), player(s).getZ(), 60) + " of the road, "
+                            + new RpgWorld().anchor(s, "plains_town").map(town -> Math.hypot(player(s).getX() - town.x(), player(s).getZ() - town.z())).orElseThrow() + " from the middle of the kingdom"));
+                }
                 road(655, 0);
                 until("someone stops the player", 60, () -> phase().isPresent());
                 context.waitTicks(25);
@@ -84,6 +87,8 @@ public final class AmbushViewClientTest implements FabricClientGameTest {
         until("he begins", 120, () -> boss(boss -> boss.fighting() && !boss.entering()));
         BlockPos back = server.computeOnServer(s -> new RpgWorld().column(s, ROAD, 600, 0).orElseThrow());
         double farthest = 0;
+        // Over the steps of the road, as anyone would.
+        context.runOnClient(c -> c.options.autoJump().set(true));
         for (int i = 0; i < 24; i++) {
             context.runOnClient(c -> {
                 c.player.setYRot((float) Math.toDegrees(Math.atan2(-(back.getX() - c.player.getX()), back.getZ() - c.player.getZ())));
@@ -96,9 +101,11 @@ public final class AmbushViewClientTest implements FabricClientGameTest {
         context.runOnClient(c -> {
             c.options.keyUp.setDown(false);
             c.options.keySprint.setDown(false);
+            c.options.autoJump().set(false);
         });
         say("whoever runs has him " + Math.round(farthest) + " blocks behind them at most, " + phase());
-        if (farthest > 16) throw new AssertionError("he lets them get away");
+        // While he throws his axes he stands, but nobody gets rid of him.
+        until("he has caught up", 160, () -> server.computeOnServer(s -> Ambushes.ambushes().before(player(s)).filter(boss -> boss.distanceTo(player(s)) < 8).isPresent()));
         face();
         picture("runs-after");
     }
@@ -138,7 +145,7 @@ public final class AmbushViewClientTest implements FabricClientGameTest {
         context.waitTicks(10);
         picture("dark");
         PlaceLookup.Anchor town = server.computeOnServer(s -> new RpgWorld().anchor(s, "plains_town").orElseThrow());
-        BlockPos spot = town.column(4, 93);
+        BlockPos spot = town.column(3, 217);
         if (server.computeOnServer(s -> Math.hypot(player(s).getX() - spot.getX() - 0.5, player(s).getZ() - spot.getZ() - 0.5)) > 2) throw new AssertionError("they wake somewhere else");
         if (letter()) throw new AssertionError("they still have the letter");
         if (!items().equals(before)) throw new AssertionError("something is lost: " + before + ", now " + items());

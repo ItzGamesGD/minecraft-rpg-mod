@@ -1,35 +1,35 @@
 {
-  "place": "plains_town", "ground": [0, 34],
+  "place": "plains_town", "ground": [0, 158],
   "when": {"type": "rpgmod:story", "from": "first_road.guard", "until": "undercroft.ask"},
   "things": [
-    {"prop": "cart", "at": [0, 70], "yaw": 0},
-    {"prop": "cart_sacks", "at": [0, 70], "yaw": 0},
-    {"horse": "gray", "at": [0, 73.3], "yaw": 0},
-    {"prop": "cart", "at": [0.4, 61.6], "yaw": 8},
-    {"prop": "cart_cloth", "at": [0.4, 61.6], "yaw": 8},
-    {"horse": "white", "at": [0, 64.9], "yaw": 4},
-    {"prop": "crates", "at": [-2, 67], "yaw": 90}
+    {"prop": "cart", "at": [0, 194], "yaw": 0},
+    {"prop": "cart_sacks", "at": [0, 194], "yaw": 0},
+    {"horse": "gray", "at": [0, 197.3], "yaw": 0},
+    {"prop": "cart", "at": [0.4, 185.6], "yaw": 8},
+    {"prop": "cart_cloth", "at": [0.4, 185.6], "yaw": 8},
+    {"horse": "white", "at": [0, 188.9], "yaw": 4},
+    {"prop": "crates", "at": [-2, 191], "yaw": 90}
   ],
   "people": {
     "driver": {
-      "who": "sight.rpgmod.who.driver", "at": [1.6, 73], "yaw": 0, "skin": "townsfolk_man_blue",
-      "does": [{"look": [0, 85]}, {"wait": 60}, {"go": [1.2, 76.4], "speed": 0.08}, {"look": [-1.6, 77.6]}, {"swing": 3, "every": 12}, {"feels": "angry"}, {"wait": 70}, {"go": [1.6, 73], "speed": 0.08}, {"look": [0, 73.3]}, {"swing": 1}, {"wait": 60}],
+      "who": "sight.rpgmod.who.driver", "at": [1.6, 197], "yaw": 0, "skin": "townsfolk_man_blue",
+      "does": [{"look": [0, 209]}, {"wait": 60}, {"go": [1.2, 200.4], "speed": 0.08}, {"look": [-1.6, 201.6]}, {"swing": 3, "every": 12}, {"feels": "angry"}, {"wait": 70}, {"go": [1.6, 197], "speed": 0.08}, {"look": [0, 197.3]}, {"swing": 1}, {"wait": 60}],
       "says": [
         {"text": "say.rpgmod.carts_held.driver.1", "when": {"type": "rpgmod:story", "from": "bandit_chief.search"}},
-        {"text": "say.rpgmod.carts_held.driver.0", "when": {"type": "rpgmod:story", "until": "bandit_chief.search"}, "toward": [0, 85]}
+        {"text": "say.rpgmod.carts_held.driver.0", "when": {"type": "rpgmod:story", "until": "bandit_chief.search"}, "toward": [0, 209]}
       ]
     },
     "weaver": {
-      "who": "sight.rpgmod.who.driver", "at": [-1.6, 64], "yaw": 60, "skin": "townsfolk_weaver",
-      "does": [{"look": [0, 74]}, {"wait": 80}, {"feels": "sad"}, {"wait": 40}, {"look": [0.4, 61.6]}, {"wait": 60}, {"look": [-2, 67]}, {"wait": 40}],
+      "who": "sight.rpgmod.who.driver", "at": [-1.6, 188], "yaw": 60, "skin": "townsfolk_weaver",
+      "does": [{"look": [0, 198]}, {"wait": 80}, {"feels": "sad"}, {"wait": 40}, {"look": [0.4, 185.6]}, {"wait": 60}, {"look": [-2, 191]}, {"wait": 40}],
       "says": [
         {"text": "say.rpgmod.carts_held.weaver.1", "when": {"type": "rpgmod:story", "from": "bandit_chief.search"}},
         {"text": "say.rpgmod.carts_held.weaver.0", "when": {"type": "rpgmod:story", "until": "bandit_chief.search"}}
       ]
     },
     "guard": {
-      "who": "npc.rpgmod.city_guard", "at": [-1.6, 77.8], "yaw": 180, "skin": "city_guard", "hand": "minecraft:iron_spear", "shield": true,
-      "does": [{"look": [0, 70]}, {"wait": 160}, {"look": [0, 90]}, {"wait": 50}],
+      "who": "npc.rpgmod.city_guard", "at": [-1.6, 201.8], "yaw": 180, "skin": "city_guard", "hand": "minecraft:iron_spear", "shield": true,
+      "does": [{"look": [0, 194]}, {"wait": 160}, {"look": [0, 214]}, {"wait": 50}],
       "says": [
         {"text": "say.rpgmod.carts_held.guard.1", "when": {"type": "rpgmod:story", "from": "bandit_chief.search"}},
         {"text": "say.rpgmod.carts_held.guard.0", "when": {"type": "rpgmod:story", "until": "bandit_chief.search"}}

@@ -211,13 +211,13 @@ class Outside:
                         and (x + dz, y, z + dx) not in spots and (x - dz, y, z - dx) not in spots:
                     yield x, y, top, z, side
 
-    def shutters(self, woods, boxes=.6, shut=.8):
+    def shutters(self, woods, boxes=.6, shut=.8, bare=("stone",)):
         """Shutters beside the windows and flowers under them, the same wood all over a house."""
         c = self.c
         for x, y, top, z, side in list(self.windows()):
             dx, dz = DIRS[side]
             sx, sz = abs(dz), abs(dx)
-            if "stone" in name_of(c.a[x + sx + c.rx, y + c.down, z + sz + c.rz]):  # towers have bare windows
+            if any(b in name_of(c.a[x + sx + c.rx, y + c.down, z + sz + c.rz]) for b in bare):  # towers have bare windows
                 continue
             house = noise(x // 14, 3, z // 14, 33)
             wood = woods[int(house * 997) % len(woods)]

@@ -8,7 +8,7 @@ import numpy as np
 from kit import *
 from parts import *
 from registry import place
-from towns import dress_capital, dress_village
+from towns import dress_village
 
 # --- forest: elves
 
@@ -470,137 +470,6 @@ def lost_temple():
 
 
 # --- plains: the empire of men and the orc host
-
-
-TOWN_WALLS = [("white_terracotta", "oak_log", "dark_oak"), ("white_terracotta", "spruce_log", "brick"), ("bricks", "oak_log", "deepslate_tile"),
-              ("calcite", "dark_oak_log", "spruce"), ("yellow_terracotta", "stripped_oak_log", "brick")]
-
-
-def town_house(n):
-    wall, post, roof = TOWN_WALLS[n % 5]
-    w, d, f = ((9, 9, 2), (11, 9, 2), (9, 7, 1), (9, 11, 3), (7, 9, 2))[n * 7 % 5]
-    return house(w, d, 4, wall=wall, post=post, roof=roof, floors=f, axis="xz"[n % 2], steep=n % 3 == 0, bed=("red", "blue", "yellow", "white")[n % 4])
-
-
-@place("imperial_capital", "인간 제국의 수도", "plains_town", "cobblestone")
-def imperial_capital():
-    c = Canvas(93, 66, down=5)
-    c.ground(91, "grass_block", clear=4, depth=3)
-    c.cyl(0, 0, 50, 0, 0, PAVED, thick=4)
-    for dx, dz in DIRS.values():
-        c.path([(0, 0), (dx * 91, dz * 91)], 8, PAVED)
-    c.cyl(0, 6, 19, 0, 0, Mix(("stone_bricks", 4), ("polished_andesite", 4), ("andesite", 1)))
-    c.cyl(0, 6, 12, 0, 0, "polished_diorite", thick=1)
-    # city wall
-    ring_wall(c, 86, 12, STONE, 4, "polished_andesite", ("south", "east", "west"), 3, 7, "stone_bricks")
-    for k in range(12):
-        a = math.pi / 6 * k + math.pi / 12
-        x, z = round(math.cos(a) * 85), round(math.sin(a) * 85)
-        c.stamp(round_tower(5, 18, wall=STONE, roof="deepslate_tile", roof_h=11, bell=.2, tip=["red_wool", "red_wool"], flare=0), x, 0, z, (2 if z > 0 else 0) if abs(z) > abs(x) else (1 if x > 0 else 3))
-    for dx, dz in ((0, 1), (1, 0), (-1, 0)):
-        for s in (-7, 7):
-            x, z = dx * 85 + s * abs(dz), dz * 85 + s * abs(dx)
-            c.box(x - 3, -2, z - 3, x + 3, 19, z + 3, STONE)
-            c.box(x - 2, 1, z - 2, x + 2, 18, z + 2, "air")
-            c.walls(x - 4, 20, z - 4, x + 4, 20, z + 4, "polished_andesite")
-            c.box(x - 3, 20, z - 3, x + 3, 20, z + 3, "stone_bricks")
-            c.merlons(x - 4, z - 4, x + 4, z + 4, 21, "stone_bricks")
-            for f, (ddx, ddz) in DIRS.items():
-                c.banner(x + ddx * 4, 15, z + ddz * 4, f, "red")
-        c.box(dx * 85 - 4 * abs(dz) - 2 * abs(dx), 8, dz * 85 - 4 * abs(dx) - 2 * abs(dz), dx * 85 + 4 * abs(dz) + 2 * abs(dx), 14, dz * 85 + 4 * abs(dx) + 2 * abs(dz), STONE)
-        c.box(dx * 85 - 3 * abs(dz), 7, dz * 85 - 3 * abs(dx), dx * 85 + 3 * abs(dz), 7, dz * 85 + 3 * abs(dx), "iron_bars")
-    # the castle, north
-    cz = -56
-    c.pad(-34, cz - 24, 34, cz + 22, Mix(("stone_bricks", 3), ("andesite", 2)), clear=0)
-    c.box(-30, 0, cz - 20, 30, 14, cz + 18, STONE)
-    c.box(-28, 1, cz - 18, 28, 14, cz + 16, "air")
-    c.walls(-30, 14, cz - 20, 30, 14, cz + 18, "polished_andesite")
-    c.merlons(-30, cz - 20, 30, cz + 18, 15, "stone_bricks")
-    c.box(-3, 1, cz + 16, 3, 7, cz + 18, "air")
-    for x, z in ((-30, -20), (30, -20), (-30, 18), (30, 18)):
-        c.stamp(round_tower(6, 26, wall=STONE, roof="deepslate_tile", roof_h=16, bell=.25, tip=["gold_block", "lightning_rod[facing=up]"]), x, 0, cz + z, 0 if z < 0 else 2)
-    c.box(-16, 0, cz - 16, 16, 27, cz + 5, STONE)
-    for y in (0, 9, 18):
-        c.box(-14, y + 1, cz - 14, 14, y + 8, cz + 3, "air")
-        c.box(-14, y, cz - 14, 14, y, cz + 3, "dark_oak_planks" if y else "polished_andesite")
-        for x in range(-12, 13, 4):
-            for z in (cz - 16, cz - 15, cz + 4, cz + 5):
-                c.box(x, y + 3, z, x, y + 6, z, "blue_stained_glass_pane" if x % 8 else "light_blue_stained_glass_pane")
-    c.box(-2, 1, cz + 4, 2, 6, cz + 5, "air")
-    c.box(-1, 0, cz - 10, 1, 0, cz + 18, "red_wool")
-    c.box(-4, 1, cz - 14, 4, 1, cz - 11, "polished_diorite")
-    c.box(-1, 2, cz - 14, 1, 5, cz - 14, "gold_block")
-    c.set(0, 2, cz - 13, stair("quartz", "north"))
-    for x in (-9, 9):
-        for z in (cz - 11, cz - 6, cz - 1):
-            c.box(x, 1, z, x, 8, z, "quartz_pillar[axis=y]")
-            c.set(x + (1 if x < 0 else -1), 5, z, "wall_torch[facing=%s]" % ("east" if x < 0 else "west"))
-    for f in (1, 2):
-        for k in range(9):
-            c.box(11, (f - 1) * 9 + 1 + k, cz - 13 + k, 13, (f - 1) * 9 + 1 + k, cz - 13 + k, stair("stone_brick", "south"))
-            c.box(11, (f - 1) * 9 + 2 + k, cz - 13 + k, 13, f * 9 + 2, cz - 13 + k, "air")
-    c.chest(0, 19, cz - 13, "south", "imperial")
-    c.chest(-3, 10, cz - 13, "south", "imperial")
-    c.gable(-16, cz - 16, 16, cz + 5, 28, "deepslate_tile", 1, "x", "stone_bricks", True)
-    for x in (-16, 16):
-        c.stamp(round_tower(4, 34, wall=STONE, roof="deepslate_tile", roof_h=13, bell=.25, tip=["gold_block", "lightning_rod[facing=up]"]), x, 0, cz + 5, 0)
-    # the cathedral, east
-    n = Canvas(16, 60, 30, 3)
-    n.box(-8, -2, -24, 8, 0, 22, "stone_bricks")
-    n.box(-8, 1, -24, 8, 16, 22, Mix(("smooth_quartz", 6), ("calcite", 2), ("polished_diorite", 1)))
-    n.box(-7, 1, -23, 7, 22, 21, "air")
-    n.box(-7, 0, -23, 7, 0, 21, Mix(("polished_andesite", 1), ("polished_diorite", 1)))
-    n.gable(-8, -24, 8, 22, 17, "deepslate_tile", 1, "z", "calcite", True)
-    for z in range(-20, 20, 5):
-        for x in (-8, 8):
-            n.box(x, 4, z, x, 12, z + 1, ("red", "blue", "yellow", "purple")[(z // 5) % 4] + "_stained_glass")
-            n.box(x + (2 if x > 0 else -2), 0, z - 2, x + (1 if x > 0 else -1), 11, z - 2, "stone_bricks")
-        for x in (-4, 4):
-            n.box(x, 1, z - 2, x, 14, z - 2, "quartz_pillar[axis=y]")
-        if z < 12:
-            for x in (-3, -2, 2, 3):
-                n.set(x, 1, z, stair("dark_oak", "south"))
-    n.ellipsoid(0, 13, -24, 4, 4, 1, "magenta_stained_glass")
-    for x in (-8, 8):
-        n.box(x - 3, -2, 19, x + 3, 30, 25, "calcite")
-        n.box(x - 2, 1, 20, x + 2, 29, 24, "air")
-        n.box(x - 1, 22, 19, x + 1, 27, 25, "air")
-        n.box(x - 3, 22, 21, x + 3, 27, 23, "air")
-        n.set(x, 27, 22, "bell[attachment=ceiling,facing=north]")
-        n.box(x - 1, 28, 22, x + 1, 28, 22, "dark_oak_planks")
-        for i in range(18):
-            w = 3.6 * (1 - i / 18)
-            n.box(x - round(w), 31 + i, 22 - round(w), x + round(w), 31 + i, 22 + round(w), "deepslate_tiles")
-        n.box(x, 49, 22, x, 51, 22, "gold_block")
-    n.box(-4, 1, 22, 4, 16, 25, "calcite")
-    n.ellipsoid(0, 12, 25, 3, 3, 1, "blue_stained_glass")
-    n.box(-1, 1, 21, 1, 5, 25, "air")
-    n.box(-2, 1, -22, 2, 2, -20, "quartz_block")
-    n.set(0, 3, -21, "candle[candles=3,lit=true]")
-    n.chest(0, 1, -19, "south", "holy")
-    for z in (-14, 0, 12):
-        n.hang(0, 20, z, 6)
-    c.pad(38, -20, 76, 20, "polished_andesite", clear=0)
-    c.stamp(n, 58, 0, 0, 1)
-    # square, market, knights' hall
-    c.stamp(fountain(6, "polished_andesite", "quartz_pillar[axis=y]"), 0, 0, 6)
-    c.stamp(statue("smooth_quartz", "gold_block"), -22, 0, 18, 3)
-    c.stamp(statue("smooth_quartz", "gold_block"), 22, 0, 18, 1)
-    for k, (x, z) in enumerate(ring(15.5, 10, .3)):
-        if abs(x) > 5 and abs(z) > 5:
-            c.stamp(stall(("red", "blue", "yellow", "green")[k % 4]), round(x), 0, round(z) + 6, (1 if x > 0 else 3) if abs(x) > abs(z) else (2 if z > 0 else 0))
-    c.stamp(house(21, 13, 6, wall="stone_bricks", post="stripped_dark_oak_log", roof="brick", floors=2, inside="forge", pane="iron_bars"), -58, 0, -8, 3)
-    c.stamp(house(13, 11, 5, wall="bricks", post="dark_oak_log", roof="deepslate_tile", inside="library", floors=2), -34, 0, 22, 3)
-    lots(c, [town_house], ring(42, 26, .1) + ring(58, 36, .05) + ring(73, 44, .02) + ring(30, 18, .3), margin=0, seed=1)
-    for dx, dz in DIRS.values():
-        for r in range(26, 80, 9):
-            for s in (-5, 5):
-                x, z = dx * r + s * abs(dz), dz * r + s * abs(dx)
-                if c.get(x, 1, z) in (None, "air") and c.get(x, 2, z) in (None, "air"):
-                    c.lamp(x, 1, z, "stone_brick_wall", 3)
-    dress_capital(c, town_house)
-    c.scatter(-90, -90, 90, 90, .08, Mix(("short_grass", 6), ("poppy", 1), ("oxeye_daisy", 1), ("cornflower", 1)), 6)
-    return c
 
 
 @place("beacon_tower", "제국 봉화 공명탑", "plains_tower", "cobblestone")

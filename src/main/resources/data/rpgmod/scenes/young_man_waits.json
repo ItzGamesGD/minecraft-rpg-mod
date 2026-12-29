@@ -7,7 +7,7 @@
     "stays": [
       {
         "place": "plains_town",
-        "blocks": 100
+        "blocks": 224
       }
     ],
     "joins": {

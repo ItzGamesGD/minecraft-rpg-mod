@@ -1,0 +1,132 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "plains"
+  ],
+  "min": [
+    -79,
+    -4,
+    -76
+  ],
+  "size": [
+    156,
+    44,
+    156
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/capital_northeast/0_0",
+      "offset": [
+        -79,
+        -4,
+        -76
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_northeast/0_1",
+      "offset": [
+        -79,
+        -4,
+        -28
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_northeast/0_2",
+      "offset": [
+        -79,
+        -4,
+        20
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_northeast/1_0",
+      "offset": [
+        -31,
+        -4,
+        -76
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_northeast/1_1",
+      "offset": [
+        -31,
+        -4,
+        -28
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_northeast/1_2",
+      "offset": [
+        -31,
+        -4,
+        20
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_northeast/1_3",
+      "offset": [
+        -31,
+        -4,
+        68
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_northeast/2_0",
+      "offset": [
+        17,
+        -4,
+        -76
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_northeast/2_1",
+      "offset": [
+        17,
+        -4,
+        -28
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_northeast/2_2",
+      "offset": [
+        17,
+        -4,
+        20
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_northeast/3_1",
+      "offset": [
+        65,
+        -4,
+        -28
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_northeast/3_2",
+      "offset": [
+        65,
+        -4,
+        20
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/capital_northeast/foundation",
+    "offset": [
+      -79,
+      -5,
+      -76
+    ],
+    "block": "minecraft:cobblestone"
+  },
+  "place": "plains_town",
+  "offset": [
+    125,
+    -125
+  ]
+}
