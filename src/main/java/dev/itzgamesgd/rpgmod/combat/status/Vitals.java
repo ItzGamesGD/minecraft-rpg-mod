@@ -75,6 +75,14 @@ public final class Vitals {
         state(player).mana = Math.clamp(amount, 0, maxMana(player));
     }
 
+    /** Restores this much mana, stopping at the cap. */
+    public void giveMana(ServerPlayer player, int amount) {
+        if (amount <= 0) return;
+        int cap = maxMana(player);
+        State s = state(player);
+        s.mana = Math.min(Math.min(s.mana, cap) + amount, cap);
+    }
+
     /** Takes this much if the player has it. */
     public boolean spendMana(ServerPlayer player, int amount) {
         if (mana(player) < amount) return false;

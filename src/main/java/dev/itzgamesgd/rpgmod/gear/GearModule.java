@@ -8,6 +8,8 @@ import dev.itzgamesgd.rpgmod.core.RuneLookup;
 import dev.itzgamesgd.rpgmod.core.WeaponLookup;
 import dev.itzgamesgd.rpgmod.core.interact.Interactions;
 import dev.itzgamesgd.rpgmod.gear.bound.BoundItems;
+import dev.itzgamesgd.rpgmod.gear.enchant.Enchant;
+import dev.itzgamesgd.rpgmod.gear.enchant.Enchants;
 import dev.itzgamesgd.rpgmod.gear.exchange.Exchange;
 import dev.itzgamesgd.rpgmod.gear.rune.Runes;
 import dev.itzgamesgd.rpgmod.gear.shop.Shops;
@@ -18,12 +20,13 @@ import dev.itzgamesgd.rpgmod.gear.rune.Rune;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
-/** Gear: the class weapon, how it grows and stays with its owner, the runes that change it, changing the currencies that pay for it (decision 0045), and buying supplies. */
+/** Gear: the class weapon, how it grows and stays with its owner, the runes and enchants on it, changing the currencies that pay for it (decisions 0045, 0089), and buying supplies. */
 public final class GearModule implements RpgModule {
     private static final int SHOW_EVERY_TICKS = 20;
     private static volatile Smithing smithing;
     private static volatile SmithingWindow window;
     private static volatile Runes runes;
+    private static volatile Enchants enchants;
     private static volatile Exchange exchange;
     private static volatile Shops shops;
 
@@ -34,12 +37,17 @@ public final class GearModule implements RpgModule {
 
     @Override
     public void initialize(RpgServices services) {
+        CombatLookup combat = services.require(CombatLookup.class);
         // Each asks the other, and only once a player is there.
-        Runes owned = new Runes(services.require(CombatLookup.class), player -> smithing.runeGrade(player), player -> smithing.held(player));
+        Runes owned = new Runes(combat, player -> smithing.runeGrade(player), player -> smithing.held(player));
         services.register(RuneLookup.class, owned);
-        Smithing rules = new Smithing(player -> owned.worn(player).map(Rune.ForClass::weapon));
+        Enchants enchanted = new Enchants(combat, player -> smithing.held(player));
+        Smithing rules = new Smithing(player -> owned.worn(player).map(Rune.ForClass::weapon),
+                player -> enchanted.current(player).map(Enchant::name));
         owned.whenChanged(rules::showOnItems);
+        enchanted.whenChanged(rules::showOnItems);
         runes = owned;
+        enchants = enchanted;
         SmithingWindow opened = new SmithingWindow(rules);
         smithing = rules;
         services.register(WeaponLookup.class, rules);
@@ -67,6 +75,11 @@ public final class GearModule implements RpgModule {
     /** The installed runes, for tests and for the client that draws their window. */
     public static Runes runes() {
         return runes;
+    }
+
+    /** The installed weapon enchants, for tests and for the client that draws their window. */
+    public static Enchants enchants() {
+        return enchants;
     }
 
     /** Changing currencies, for tests and for the client that draws its window. */

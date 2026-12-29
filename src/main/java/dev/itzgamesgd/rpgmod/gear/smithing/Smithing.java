@@ -82,9 +82,12 @@ public final class Smithing implements WeaponLookup {
 
     /** The item model something, such as a rune, gives a player's weapon, if anything does. */
     private final Function<ServerPlayer, Optional<Identifier>> looks;
+    /** Translation key of the enchant on a player's weapon, if any. */
+    private final Function<ServerPlayer, Optional<String>> enchants;
 
-    public Smithing(Function<ServerPlayer, Optional<Identifier>> looks) {
+    public Smithing(Function<ServerPlayer, Optional<Identifier>> looks, Function<ServerPlayer, Optional<String>> enchants) {
         this.looks = looks;
+        this.enchants = enchants;
         Rules.effect("rpgmod:crack_weapon", fields -> ctx -> crack(ctx.player()));
         Rules.effect("rpgmod:reach_weapon", fields -> {
             int tier = fields.whole("tier", 0, 100), level = fields.whole("level", 0, 100);
@@ -292,14 +295,14 @@ public final class Smithing implements WeaponLookup {
             ItemMarks.classWeapon(stack).ifPresent(classId -> track(classId).ifPresent(track -> {
                 boolean own = profile.classId().filter(classId::equals).isPresent();
                 if (own) show(player, stack, track, state);
-                else WeaponItem.show(stack, track, WeaponState.NEW, Optional.empty());
+                else WeaponItem.show(stack, track, WeaponState.NEW, Optional.empty(), Optional.empty());
             }));
         }
     }
 
     /** Makes this item look as the player's weapon would in this state. */
     void show(ServerPlayer player, ItemStack stack, SmithingTrack track, WeaponState state) {
-        WeaponItem.show(stack, track, state, looks.apply(player));
+        WeaponItem.show(stack, track, state, looks.apply(player), enchants.apply(player));
     }
 
     private void change(ServerPlayer player, UnaryOperator<PlayerProfile> change) {
