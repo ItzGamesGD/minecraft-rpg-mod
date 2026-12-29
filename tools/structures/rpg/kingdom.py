@@ -121,7 +121,7 @@ def great_hall(rx, rz, h, wall, *, roof="deepslate_tile", glass=("light_blue", "
             c.set((rx - 6) * s, 1, z + 3, "chiseled_quartz_block")
             c.set((rx - 6) * s, h - 1, z + 3, "chiseled_quartz_block")
             for dx in (-1, 1):  # lamps on brackets, low enough to light the floor
-                c.set((rx - 6) * s + dx, 6, z + 3, slab("dark_oak", "top"))
+                c.set((rx - 6) * s + dx, 6, z + 3, slab("dark_oak"))
                 c.set((rx - 6) * s + dx, 5, z + 3, HANG)
     c.box(-2, 1, rz - 1, 2, 7, rz, "air")
     c.ellipsoid(0, h - 5, rz, 3, 3, 1.4, glass[0] + "_stained_glass", only=None)
