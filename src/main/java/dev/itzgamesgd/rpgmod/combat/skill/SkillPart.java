@@ -58,8 +58,13 @@ sealed interface SkillPart {
      * A crescent of light that runs through an area as the blade does (decision 0082).
      *
      * @param tilt how far it leans to the side, in degrees; below 0 it goes from the left to the right
+     * @param look the name of its picture (decision 0087), or empty if it is only light; {@code wide_slash} is the one that takes on the player's rune
      */
-    record Cut(int at, SkillArea area, double tilt, int color) implements SkillPart {
+    record Cut(int at, SkillArea area, double tilt, int color, String look) implements SkillPart {
+        boolean wide() {
+            return look.equals("wide_slash");
+        }
+
         @Override
         public int ticks() {
             return 1;
@@ -93,7 +98,7 @@ sealed interface SkillPart {
                     fields.has("knockback") ? fields.number("knockback", 0, 5) : 0, Identifier.parse(fields.text("particle")), color(fields));
             case "look" -> new Look(at, ticks, area(fields), Identifier.parse(fields.text("particle")), fields.whole("count", 1, 100),
                     fields.has("height") ? fields.number("height", 0, 5) : 1);
-            case "cut" -> new Cut(at, area(fields), fields.has("tilt") ? fields.number("tilt", -90, 90) : 0, color(fields));
+            case "cut" -> new Cut(at, area(fields), fields.has("tilt") ? fields.number("tilt", -90, 90) : 0, color(fields), fields.optionalText("look").orElse(""));
             case "sound" -> new Sound(at, Identifier.parse(fields.text("sound")), fields.number("volume", 0, 4), fields.number("pitch", 0.5, 2));
             default -> throw new IllegalArgumentException(fields.at("type") + " must be dash, strike, wave, look, cut or sound, not " + type);
         };

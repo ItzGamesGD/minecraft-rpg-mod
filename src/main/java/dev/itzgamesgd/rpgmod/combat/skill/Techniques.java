@@ -123,7 +123,7 @@ public final class Techniques {
         state.finishing = Optional.empty();
         strengthen(player, 1);
         MoveCues.FINISHED.play(target, 0.6);
-        FightLooks.met(player, target, RpgSounds.FINISHER);
+        FightLooks.met(player, target, RpgSounds.FINISHER, "finisher");
     }
 
     /** The player has swung what is in their hand. The game reports it after the attack, if there was one. */
@@ -139,13 +139,14 @@ public final class Techniques {
         state.lastAt = now;
         boolean armed = ItemMarks.classWeapon(player.getMainHandItem()).isPresent();
         boolean third = state.strikes == THIRD;
+        List<Technique.ThirdStrike> thirds = third ? open(player).filter(Technique.ThirdStrike.class::isInstance).map(Technique.ThirdStrike.class::cast).toList() : List.of();
         if (armed) {
-            FightLooks.swing(player, state.strikes % 2 == 0, third ? 3.4 : 2.8, third ? 170 : 130, third ? FightLooks.GOLD : STEEL);
+            // The wide one has its own.
+            if (thirds.stream().flatMap(one -> one.parts().stream()).noneMatch(part -> part instanceof SkillPart.Cut cut && cut.wide())) FightLooks.swing(player, state.strikes % 2 == 0, third ? 3.4 : 2.8, third ? 170 : 130, third ? FightLooks.GOLD : STEEL);
             (third ? RpgSounds.SWING_HEAVY : RpgSounds.SWING).play(player, 1, 1);
         }
         if (!third) return;
         state.strikes = 0;
-        List<Technique.ThirdStrike> thirds = open(player).filter(Technique.ThirdStrike.class::isInstance).map(Technique.ThirdStrike.class::cast).toList();
         if (!thirds.isEmpty()) state.casts.add(SkillCast.blow(parts(thirds, false), parts(thirds, true), player.getAttributeValue(Attributes.ATTACK_DAMAGE), burns, hit.stream().map(Hit::target).toList()));
     }
 

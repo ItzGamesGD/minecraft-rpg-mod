@@ -43,7 +43,7 @@ public final class CombatModule implements RpgModule {
     @Override
     public void initialize(RpgServices services) {
         CombatMoves.install();
-        FightLooks.install();
+        FightLooks.install(() -> services.find(RuneLookup.class));
         Goblins.install(services.require(RegionLookup.class), services.require(PlaceLookup.class));
         Bosses.install();
         BossSites.install(services.require(PlaceLookup.class), () -> services.find(VoiceLookup.class));

@@ -19,8 +19,9 @@ import net.minecraft.world.phys.Vec3;
  * @param tilt   how far it leans to the side, in degrees; below 0 it goes from the left to the right
  * @param size   how far it reaches, in blocks; of a wave to either side
  * @param spread how wide it is: of a cut in degrees, of a thrust in blocks; of a wave how far it has come in this tick
+ * @param look   the name of its picture (decision 0087), or empty if it is only light
  */
-public record Effect(Kind kind, int entity, int by, Vec3 at, float yaw, float pitch, float tilt, float size, float spread, int color) implements CustomPacketPayload {
+public record Effect(Kind kind, int entity, int by, Vec3 at, float yaw, float pitch, float tilt, float size, float spread, int color, String look) implements CustomPacketPayload {
     public enum Kind {
         /** A blade drawn through the air. */
         SLASH,
@@ -39,12 +40,18 @@ public record Effect(Kind kind, int entity, int by, Vec3 at, float yaw, float pi
         /** A guard has turned one aside. */
         PARRY,
         /** Somebody is suddenly gone, or suddenly there. */
-        VANISH
+        VANISH,
+        /** What a dash has left behind it, from where it was a tick ago to as far as its size. */
+        TRAIL
     }
 
     public static final Type<Effect> TYPE = new Type<>(RpgIds.id("effect"));
     public static final StreamCodec<RegistryFriendlyByteBuf, Effect> CODEC = StreamCodec.of(Effect::write, Effect::read);
     private static final double SEEN = 48;
+
+    public Effect(Kind kind, int entity, int by, Vec3 at, float yaw, float pitch, float tilt, float size, float spread, int color) {
+        this(kind, entity, by, at, yaw, pitch, tilt, size, spread, color, "");
+    }
 
     /** One of its own that leans to no side. */
     public static Effect of(Kind kind, Entity from, Vec3 at, double size, int color) {
@@ -69,11 +76,12 @@ public record Effect(Kind kind, int entity, int by, Vec3 at, float yaw, float pi
         buffer.writeFloat(effect.size);
         buffer.writeFloat(effect.spread);
         buffer.writeInt(effect.color);
+        buffer.writeUtf(effect.look, 64);
     }
 
     private static Effect read(RegistryFriendlyByteBuf buffer) {
         return new Effect(Kind.values()[buffer.readByte()], buffer.readVarInt(), buffer.readVarInt(), new Vec3(buffer.readDouble(), buffer.readDouble(), buffer.readDouble()),
-                buffer.readFloat(), buffer.readFloat(), buffer.readFloat(), buffer.readFloat(), buffer.readFloat(), buffer.readInt());
+                buffer.readFloat(), buffer.readFloat(), buffer.readFloat(), buffer.readFloat(), buffer.readFloat(), buffer.readInt(), buffer.readUtf(64));
     }
 
     @Override

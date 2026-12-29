@@ -2,13 +2,15 @@ package dev.itzgamesgd.rpgmod.client.combat.fight;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionfc;
 import org.joml.Vector3f;
 
-/** Puts colored quads somewhere in the world. Without a picture, so nothing has to be drawn for them. */
+/** Puts quads somewhere in the world: of plain light, or with a piece of a picture ({@link Pictures}). */
 final class Brush {
     private static final int WHITE = 0xFFFFFF;
     /** Nearer to the eyes than the first nothing is seen of it, and beyond the second all of it. */
@@ -20,6 +22,7 @@ final class Brush {
     private final Matrix4f place;
     private final Vector3f corner = new Vector3f();
     private final float[] corners = new float[16];
+    private final float[] piece = new float[20];
     private final double far;
     private float nearer = 1;
     private int drawn;
@@ -75,6 +78,26 @@ final class Brush {
         drawn = 0;
         for (int i = 0; i < 4; i++) vertex(i, color);
         for (int i = 3; i >= 0; i--) vertex(i, color);
+    }
+
+    /** The next corner of a quad with a picture, and which spot of the picture is there, from 0 to 1. */
+    Brush at(double x, double y, double z, double u, double v) {
+        for (double one : new double[] {x, y, z, u, v}) piece[drawn++] = (float) one;
+        return this;
+    }
+
+    void picture() {
+        if (drawn != 20) throw new IllegalStateException("a quad has four corners");
+        drawn = 0;
+        // Its colors stay as they were painted. What is too near to the eyes is left out as a whole, since there are no half clear spots in it.
+        for (int i = 0; i < 4; i++) painted(i);
+        for (int i = 3; i >= 0; i--) painted(i);
+    }
+
+    private void painted(int i) {
+        place.transformPosition(piece[5 * i], piece[5 * i + 1], piece[5 * i + 2], corner);
+        buffer.addVertex(pose, corner.x * nearer, corner.y * nearer, corner.z * nearer).setColor(255, 255, 255, 255).setUv(piece[5 * i + 3], piece[5 * i + 4])
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
     }
 
     private void vertex(int i, int color) {

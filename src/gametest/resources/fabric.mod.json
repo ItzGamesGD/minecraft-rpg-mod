@@ -75,6 +75,7 @@
       "dev.itzgamesgd.rpgmod.gametest.npc.RuneViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.TierViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.SkillViewClientTest",
+      "dev.itzgamesgd.rpgmod.gametest.npc.StrikeViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.SoundViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.TechniqueViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.ContainerViewClientTest",

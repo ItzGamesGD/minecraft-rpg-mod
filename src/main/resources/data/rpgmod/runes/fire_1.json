@@ -2,6 +2,7 @@
   "name": "rune.rpgmod.fire_1",
   "icon": "rpgmod:icon/rune_fire_1",
   "grade": 1,
+  "looks": "fire",
   "merges_into": "fire_2",
   "classes": {
     "swordsman": {
