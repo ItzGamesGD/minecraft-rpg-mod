@@ -90,7 +90,7 @@
         {"text": "say.rpgmod.imperial_capital.friend_2.2", "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}},
         {"text": "say.rpgmod.imperial_capital.friend_2.3", "when": {"type": "rpgmod:story", "from": "undercroft.wake", "until": "village_nights.thanks"}},
         {"text": "say.rpgmod.imperial_capital.friend_2.1", "when": {"type": "rpgmod:story", "until": "stone_buyer.merchant"}},
-        {"text": "say.rpgmod.imperial_capital.friend_2.0", "toward": [0, 88]}
+        {"text": "say.rpgmod.imperial_capital.friend_2.0", "toward": [0, 178]}
       ]
     },
     "guest_1": {
@@ -303,6 +303,111 @@
         {"text": "say.rpgmod.imperial_capital.walker_8.0", "toward": [-16, 32]},
         "say.rpgmod.imperial_capital.walker_8.1",
         {"text": "say.rpgmod.imperial_capital.walker_8.3", "toward": [-19, 36]}
+      ]
+    },
+    "outer_guard": {
+      "at": [-4, 181], "yaw": 0, "skin": "city_guard", "hand": "minecraft:iron_spear",
+      "says": [
+        "say.rpgmod.imperial_capital.outer_guard.0",
+        "say.rpgmod.imperial_capital.outer_guard.1"
+      ]
+    },
+    "greengrocer": {
+      "at": [-46, 112], "yaw": 0, "skin": "townsfolk_woman_green", "hand": "minecraft:beetroot",
+      "says": [
+        "say.rpgmod.imperial_capital.greengrocer.0",
+        "say.rpgmod.imperial_capital.greengrocer.1"
+      ]
+    },
+    "draper": {
+      "at": [33, 134], "yaw": 180, "skin": "townsfolk_weaver", "hand": "minecraft:blue_wool",
+      "says": [
+        "say.rpgmod.imperial_capital.draper.0",
+        "say.rpgmod.imperial_capital.draper.1"
+      ]
+    },
+    "fishwife": {
+      "at": [20, 112], "yaw": 0, "skin": "townsfolk_woman_blue", "hand": "minecraft:cod",
+      "says": [
+        "say.rpgmod.imperial_capital.fishwife.0",
+        "say.rpgmod.imperial_capital.fishwife.1"
+      ]
+    },
+    "baker_2": {
+      "at": [-33, 134], "yaw": 180, "skin": "townsfolk_baker", "hand": "minecraft:bread",
+      "says": [
+        "say.rpgmod.imperial_capital.baker_2.0",
+        "say.rpgmod.imperial_capital.baker_2.1"
+      ]
+    },
+    "innkeeper": {
+      "at": [-55, 121], "yaw": -90, "skin": "townsfolk_man_green", "hand": "minecraft:lantern",
+      "says": [
+        "say.rpgmod.imperial_capital.innkeeper.0",
+        "say.rpgmod.imperial_capital.innkeeper.1"
+      ]
+    },
+    "nail_smith": {
+      "at": [-128, 16], "yaw": 180, "skin": "townsfolk_worker", "hand": "minecraft:iron_nugget",
+      "says": [
+        "say.rpgmod.imperial_capital.nail_smith.0",
+        "say.rpgmod.imperial_capital.nail_smith.1"
+      ]
+    },
+    "recruit": {
+      "at": [-125, -44], "yaw": 0, "skin": "city_guard", "hand": "minecraft:wooden_sword",
+      "says": [
+        "say.rpgmod.imperial_capital.recruit.0",
+        "say.rpgmod.imperial_capital.recruit.1"
+      ]
+    },
+    "palace_guard_1": {
+      "at": [-4, -101], "yaw": 0, "skin": "city_guard", "hand": "minecraft:iron_spear",
+      "says": [
+        "say.rpgmod.imperial_capital.palace_guard_1.0",
+        "say.rpgmod.imperial_capital.palace_guard_1.1"
+      ]
+    },
+    "palace_guard_2": {
+      "at": [4, -101], "yaw": 0, "skin": "city_guard", "hand": "minecraft:iron_spear",
+      "says": [
+        "say.rpgmod.imperial_capital.palace_guard_2.0",
+        "say.rpgmod.imperial_capital.palace_guard_2.1"
+      ]
+    },
+    "court_lady": {
+      "at": [-10, -126], "yaw": -120, "skin": "townsfolk_woman_red",
+      "says": [
+        "say.rpgmod.imperial_capital.court_lady.0",
+        "say.rpgmod.imperial_capital.court_lady.1"
+      ]
+    },
+    "monk": {
+      "at": [98, 9], "yaw": 90, "skin": "priest", "hand": "minecraft:book",
+      "says": [
+        "say.rpgmod.imperial_capital.monk.0",
+        "say.rpgmod.imperial_capital.monk.1"
+      ]
+    },
+    "herb_monk": {
+      "at": [154, 8], "yaw": 180, "skin": "townsfolk_old_woman", "hand": "minecraft:allium",
+      "says": [
+        "say.rpgmod.imperial_capital.herb_monk.0",
+        "say.rpgmod.imperial_capital.herb_monk.1"
+      ]
+    },
+    "street_walker": {
+      "walk": [[-3, 166], [-3, 106], [3, 106], [3, 166], [-3, 166]], "speed": 0.09, "skin": "townsfolk_traveller", "hand": "minecraft:bundle",
+      "says": [
+        "say.rpgmod.imperial_capital.street_walker.0",
+        "say.rpgmod.imperial_capital.street_walker.1"
+      ]
+    },
+    "palace_walker": {
+      "walk": [[36, -92], [6, -98], [-6, -98], [-36, -92], [-6, -98], [6, -98], [36, -92]], "speed": 0.085, "skin": "townsfolk_old_man",
+      "says": [
+        "say.rpgmod.imperial_capital.palace_walker.0",
+        "say.rpgmod.imperial_capital.palace_walker.1"
       ]
     }
   }

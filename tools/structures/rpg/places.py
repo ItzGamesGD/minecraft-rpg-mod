@@ -482,6 +482,18 @@ def town_house(n):
     return house(w, d, 4, wall=wall, post=post, roof=roof, floors=f, axis="xz"[n % 2], steep=n % 3 == 0, bed=("red", "blue", "yellow", "white")[n % 4])
 
 
+POSTERN = math.radians(243)  # where a small gate in the old wall leads out to the palace (decision 0086)
+
+
+def postern(c, r0, r1):
+    """The lane through that gate, from one distance from the middle of the city to another."""
+    dx, dz = math.cos(POSTERN), math.sin(POSTERN)
+    lane = lambda wide: lambda X, Y, Z: (X * dx + Z * dz >= r0) & (X * dx + Z * dz <= r1) & (abs(X * dz - Z * dx) <= wide)
+    c.shape(-93, 0, -93, 93, 0, 93, lane(2), PAVED)
+    c.shape(-93, 1, -93, 93, 4, 93, lane(1.6), "air")
+    c.shape(-93, 5, -93, 93, 5, 93, lane(.6), "air")
+
+
 @place("imperial_capital", "인간 제국의 수도", "plains_town", "cobblestone")
 def imperial_capital():
     c = Canvas(93, 66, down=5)
@@ -496,7 +508,7 @@ def imperial_capital():
     for k in range(12):
         a = math.pi / 6 * k + math.pi / 12
         x, z = round(math.cos(a) * 85), round(math.sin(a) * 85)
-        c.stamp(round_tower(5, 18, wall=STONE, roof="deepslate_tile", roof_h=11, bell=.2, tip=["red_wool", "red_wool"], flare=0), x, 0, z, (2 if z > 0 else 0) if abs(z) > abs(x) else (1 if x > 0 else 3))
+        c.stamp(round_tower(5, 18, wall=STONE, walk=True, roof="deepslate_tile", roof_h=11, bell=.2, tip=["red_wool", "red_wool"], flare=0), x, 0, z, (2 if z > 0 else 0) if abs(z) >= abs(x) else (1 if x > 0 else 3))
     for dx, dz in ((0, 1), (1, 0), (-1, 0)):
         for s in (-7, 7):
             x, z = dx * 85 + s * abs(dz), dz * 85 + s * abs(dx)
@@ -518,7 +530,7 @@ def imperial_capital():
     c.merlons(-30, cz - 20, 30, cz + 18, 15, "stone_bricks")
     c.box(-3, 1, cz + 16, 3, 7, cz + 18, "air")
     for x, z in ((-30, -20), (30, -20), (-30, 18), (30, 18)):
-        c.stamp(round_tower(6, 26, wall=STONE, roof="deepslate_tile", roof_h=16, bell=.25, tip=["gold_block", "lightning_rod[facing=up]"]), x, 0, cz + z, 0 if z < 0 else 2)
+        c.stamp(round_tower(6, 26, wall=STONE, walk=True, roof="deepslate_tile", roof_h=16, bell=.25, tip=["gold_block", "lightning_rod[facing=up]"]), x, 0, cz + z, 0 if z < 0 else 2)
     c.box(-16, 0, cz - 16, 16, 27, cz + 5, STONE)
     for y in (0, 9, 18):
         c.box(-14, y + 1, cz - 14, 14, y + 8, cz + 3, "air")
@@ -543,7 +555,7 @@ def imperial_capital():
     c.chest(-3, 10, cz - 13, "south", "imperial")
     c.gable(-16, cz - 16, 16, cz + 5, 28, "deepslate_tile", 1, "x", "stone_bricks", True)
     for x in (-16, 16):
-        c.stamp(round_tower(4, 34, wall=STONE, roof="deepslate_tile", roof_h=13, bell=.25, tip=["gold_block", "lightning_rod[facing=up]"]), x, 0, cz + 5, 0)
+        c.stamp(round_tower(4, 34, wall=STONE, walk=True, roof="deepslate_tile", roof_h=13, bell=.25, tip=["gold_block", "lightning_rod[facing=up]"]), x, 0, cz + 5, 0)
     # the cathedral, east
     n = Canvas(16, 60, 30, 3)
     n.box(-8, -2, -24, 8, 0, 22, "stone_bricks")
@@ -599,6 +611,7 @@ def imperial_capital():
                 if c.get(x, 1, z) in (None, "air") and c.get(x, 2, z) in (None, "air"):
                     c.lamp(x, 1, z, "stone_brick_wall", 3)
     dress_capital(c, town_house)
+    postern(c, 80, 91)
     c.scatter(-90, -90, 90, 90, .08, Mix(("short_grass", 6), ("poppy", 1), ("oxeye_daisy", 1), ("cornflower", 1)), 6)
     return c
 

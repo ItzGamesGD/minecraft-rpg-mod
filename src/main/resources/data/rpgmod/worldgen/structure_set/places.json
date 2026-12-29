@@ -82,6 +82,22 @@
     {
       "structure": "rpgmod:trading_stones",
       "weight": 1
+    },
+    {
+      "structure": "rpgmod:capital_north",
+      "weight": 1
+    },
+    {
+      "structure": "rpgmod:capital_east",
+      "weight": 1
+    },
+    {
+      "structure": "rpgmod:capital_south",
+      "weight": 1
+    },
+    {
+      "structure": "rpgmod:capital_west",
+      "weight": 1
     }
   ]
 }

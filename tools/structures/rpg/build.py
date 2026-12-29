@@ -26,6 +26,7 @@ from furnish import furnish
 from registry import ROOMS, SHELVED, SITES
 import grounds  # noqa: F401  (registers the hunting grounds and dungeon rooms)
 import places  # noqa: F401  (registers the reserved places)
+import kingdom  # noqa: F401  (registers the outer city of the capital)
 import wild  # noqa: F401  (registers the scattered structures)
 
 DATA = Path(__file__).resolve().parents[3] / "src/main/resources/data/rpgmod"
@@ -146,6 +147,8 @@ def site_files(site) -> dict[str, bytes]:
     }
     if site.place:
         data["place"] = site.place
+        if site.offset != (0, 0):
+            data["offset"] = list(site.offset)
     else:
         data["max_slope"] = site.slope
     files[f"worldgen/structure/{site.id}.json"] = _json(data)

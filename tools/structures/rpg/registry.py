@@ -20,6 +20,7 @@ class Site:
     foundation: str = "stone"
     place: str | None = None
     mobs: tuple[tuple[str, int, int, int], ...] = ()  # id, weight, fewest, most: what appears here instead of the region's monsters
+    offset: tuple[int, int] = (0, 0)  # from the middle of its place, when one structure is too wide for it
 
 
 def wild(id, name, *regions, weight=2, slope=9, foundation="stone", mobs=()):
@@ -39,9 +40,9 @@ def room(id, name):
     return add
 
 
-def place(id, name, slot, foundation="stone", shelved=False):
+def place(id, name, slot, foundation="stone", shelved=False, offset=(0, 0)):
     """The one structure built on a place slot of the region layout. A shelved one leaves its slot empty."""
     def add(f):
-        (SHELVED if shelved else SITES)[id] = Site(id, name, f, (slot.split("_")[0],), 0, 99, foundation, slot)
+        (SHELVED if shelved else SITES)[id] = Site(id, name, f, (slot.split("_")[0],), 0, 99, foundation, slot, offset=offset)
         return f
     return add

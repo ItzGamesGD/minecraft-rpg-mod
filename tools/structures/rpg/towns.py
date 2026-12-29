@@ -14,7 +14,8 @@ from yard import *
 # Where npcs, waypoints and those who arrive at one stand: x, z and how much room they get.
 PEOPLE = {
     "forest_village": ((0, 3, 3), (0, 1, 3), (-2, -11, 2.5), (33, 24, 4), (3, 54, 3)),
-    "imperial_capital": ((0, 20, 4), (0, 18, 4), (6, 22, 2.5), (-26, 24, 2.5), (-23, 24, 2.5), (-15, 24, 2), (4, 90, 3), (-50, -6, 2.5), (-46, -5, 2.5)),
+    "imperial_capital": ((0, 20, 4), (0, 18, 4), (6, 22, 2.5), (-26, 24, 2.5), (-23, 24, 2.5), (-15, 24, 2), (-50, -6, 2.5), (-46, -5, 2.5)),
+    "imperial_capital_outer": ((4, 180, 3), (4, 183, 3), (-4, 181, 1.5), (-46, 112, 1.5), (33, 134, 1.5), (20, 112, 1.5), (-33, 134, 1.5), (-55, 121, 1.5), (-128, 16, 1.5), (-125, -44, 1.5), (-4, -101, 1.5), (4, -101, 1.5), (-10, -126, 1.5), (98, 9, 1.5), (154, 8, 1.5)),
 }
 
 
@@ -196,6 +197,8 @@ def _ivy(c):
     leaf = Mix((leaves("oak"), 4), (leaves("azalea_leaves"), 1), (leaves("flowering_azalea_leaves"), 1), seed=226)
     for r in (81.6, 86.8):
         def test(X, Y, Z):
+            # Not in the towers nor before their doors: one stands every 30 degrees.
+            tower = np.radians(15 - abs((np.degrees(np.arctan2(Z, X)) - 15) % 30 - 15)) * r
             high = 8 * noise(np.floor(np.arctan2(Z, X) * r / 3), 1, 0, 42)
-            return (abs(np.hypot(X, Z) - r) <= .55) & (Y <= high - 2.5) & (abs(X) > 12) & (abs(Z) > 12)
+            return (abs(np.hypot(X, Z) - r) <= .55) & (Y <= high - 2.5) & (abs(X) > 12) & (abs(Z) > 12) & (tower > 6.5)
         c.shape(-88, 1, -88, 88, 7, 88, test, leaf, only="empty")

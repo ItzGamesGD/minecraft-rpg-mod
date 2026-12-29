@@ -3,7 +3,7 @@
   "place": "plains_town",
   "offset": [
     4,
-    90
+    180
   ],
   "yaw": 0,
   "dialogue": "city_guard",

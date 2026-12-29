@@ -57,7 +57,10 @@ public final class AmbushViewClientTest implements FabricClientGameTest {
                 });
                 road(620, 0);
                 context.waitTicks(40);
-                if (phase().isPresent()) throw new AssertionError("they come too early");
+                if (phase().isPresent()) {
+                    throw new AssertionError("they come too early, at " + server.computeOnServer(s -> new RpgWorld().along(s, ROAD, player(s).getX(), player(s).getZ(), 60) + " of the road, "
+                            + new RpgWorld().anchor(s, "plains_town").map(town -> Math.hypot(player(s).getX() - town.x(), player(s).getZ() - town.z())).orElseThrow() + " from the middle of the kingdom"));
+                }
                 road(655, 0);
                 until("someone stops the player", 60, () -> phase().isPresent());
                 context.waitTicks(25);

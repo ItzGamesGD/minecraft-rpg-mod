@@ -616,6 +616,8 @@ class Furnisher:
 
 
 def furnish(id: str, c: kit.Canvas, report=None) -> int:
+    if getattr(c, "furnished", False):
+        return 0
     """Furnishes the whole canvas. Returns how many pieces were set down."""
     if id in BARE:
         return 0
