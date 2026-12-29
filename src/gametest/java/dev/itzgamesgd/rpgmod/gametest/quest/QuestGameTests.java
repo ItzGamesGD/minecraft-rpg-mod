@@ -26,6 +26,7 @@ import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
 import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
+import dev.itzgamesgd.rpgmod.gear.enchant.Enchants;
 import dev.itzgamesgd.rpgmod.gear.smithing.Smithing;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
 import dev.itzgamesgd.rpgmod.npc.NpcModule;
@@ -481,8 +482,57 @@ public final class QuestGameTests {
             expect(ctx, player, "3:0", "outside somebody has seen the stones go dark");
             NpcModule.npcs().talk(player, "guild_clerk");
             pages(ctx, player, 4, "3:0");
-            ctx.assertTrue(QuestModule.quests().finished(player, "undercroft_again"), "that is all of it for now");
+            ctx.assertTrue(QuestModule.quests().finished(player, "undercroft_again") && Keepsakes.has(player, "armor_shard"), "the shard is for the tower");
             for (Entity one : List.of(merchant, clerk, smith)) one.discard();
+            ctx.getLevel().getServer().getPlayerList().remove(player);
+            ctx.succeed();
+        });
+    }
+
+    /** Decision 0090: the answer, the way there, the mage's word for the stone, the first enchant and the hand that wrote in the armor. */
+    @GameTest(maxTicks = 300)
+    public void theTowerNamesTheStoneAndEnchantsTheSword(GameTestHelper ctx) {
+        ServerPlayer player = join(ctx);
+        command(ctx, "execute as " + player.getScoreboardName() + " run rpgmod class choose swordsman");
+        QuestSkips.to(player, "mage_tower", 0);
+        Entity mage = stand(ctx, "tower_mage");
+        // Whoever is up there before the story is has to come back.
+        NpcModule.npcs().talk(player, "tower_mage");
+        NpcModule.npcs().answer(player, 0);
+        ctx.assertFalse(unlocked(ctx, player, Enchants.UNLOCK), "nobody gets an enchant before the mage knows them");
+        RpgScreens.close(player);
+        RpgEvents.post(new SceneTold(player, "courier_returns"));
+        expect(ctx, player, "1:0", "the answer is there");
+        RpgEvents.post(new SceneTold(player, "young_man_road"));
+        expect(ctx, player, "2:0", "they go together");
+        enter(player, "mage_tower");
+        expect(ctx, player, "2:0", "he wants to rest first");
+        enter(player, "forest_rest");
+        expect(ctx, player, "3:0", "halfway");
+        RpgEvents.post(new TalkedTo(player, "young_man"));
+        expect(ctx, player, "4:0", "on to the tower");
+        enter(player, "mage_tower");
+        expect(ctx, player, "5:0", "there it is");
+        NpcModule.npcs().talk(player, "tower_mage");
+        // The young man, who has a word in it, is not in this world: seven of the mage and what the answer brings.
+        pages(ctx, player, 8, "5:0");
+        expect(ctx, player, "6:0", "the stone has a name");
+        ctx.assertTrue(unlocked(ctx, player, Enchants.UNLOCK), "and the mage enchants");
+        ctx.assertTrue(GearModule.enchants().currentId(player).isEmpty() && GearModule.enchants().cost(player) == 0, "the first one is free");
+        ItemStack sword = GearModule.smithing().weapon(player).orElseThrow();
+        ctx.assertTrue(!sword.isEmpty(), "with a sword");
+        ctx.assertTrue(GearModule.enchants().set(player, "clear_eye"), "it is put on");
+        ctx.runAfterDelay(200, () -> {
+            // The mage has spoken up without being asked.
+            expect(ctx, player, "7:0", "a sword with an enchant is all it takes");
+            pages(ctx, player, 6, "7:0");
+            expect(ctx, player, "8:0", "the mage has read the shard");
+            ctx.assertFalse(Keepsakes.has(player, "armor_shard"), "and keeps it");
+            int before = money(ctx, player);
+            RpgEvents.post(new TalkedTo(player, "young_man"));
+            ctx.assertTrue(QuestModule.quests().finished(player, "mage_tower"), "that is all of it for now");
+            ctx.assertTrue(money(ctx, player) - before == 1500, "it pays, " + (money(ctx, player) - before));
+            mage.discard();
             ctx.getLevel().getServer().getPlayerList().remove(player);
             ctx.succeed();
         });

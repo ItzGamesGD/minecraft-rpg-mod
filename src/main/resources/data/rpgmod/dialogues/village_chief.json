@@ -1,5 +1,6 @@
 {
   "text": [
+    {"text": "dialogue.rpgmod.village_chief.hello.tower", "when": {"type": "rpgmod:quest_finished", "quest": "mage_tower"}},
     {"text": "dialogue.rpgmod.village_chief.hello.end", "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}},
     {"text": "dialogue.rpgmod.village_chief.hello.saved", "when": {"type": "rpgmod:story", "from": "merchant_road.ask", "until": "undercroft_again.report"}},
     {"text": "dialogue.rpgmod.village_chief.hello.nights", "when": {"type": "rpgmod:story", "from": "undercroft.smith", "until": "village_nights.thanks"}},

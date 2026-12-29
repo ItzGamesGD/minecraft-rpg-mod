@@ -59,6 +59,8 @@ final class SceneRun {
     private static final double LOST = 72;
     /** From how far words are readable. */
     private static final double HEARD = 40;
+    /** From how far they are heard on their floor of a building. */
+    private static final double INDOORS = 12;
     /** Someone who leads waits when the player is this far behind, and goes on when they are this near again. */
     private static final double BEHIND = 13;
     private static final double CLOSE = 7;
@@ -422,7 +424,7 @@ final class SceneRun {
                 Optional<Vec3> from = scenes.called(player, person, LOST - 8);
                 if (from.isPresent()) yield from;
                 // They have had the time to get there.
-                Optional<Vec3> spot = spot(player, go.place(), go.at()).filter(at -> at.distanceTo(player.position()) < LOST - 8);
+                Optional<Vec3> spot = spot(player, go, player.getY()).filter(at -> at.distanceTo(player.position()) < LOST - 8);
                 there = spot.isPresent();
                 yield spot;
             }
@@ -440,9 +442,18 @@ final class SceneRun {
     }
 
     /** The ground of such a spot, if it is there and one can stand on it. */
-    private Optional<Vec3> spot(ServerPlayer player, String place, Line.Spot spot) {
+    private Optional<Vec3> spot(ServerPlayer player, String place, Line.Spot spot, double near) {
         ServerLevel level = player.level();
-        return places.anchor(level.getServer(), place).flatMap(at -> Ground.at(level, at.column(spot.x(), spot.z()), player.getY()));
+        return places.anchor(level.getServer(), place).flatMap(at -> Ground.at(level, at.column(spot.x(), spot.z()), near));
+    }
+
+    /** The same for where they go, which may be up in a building. */
+    private Optional<Vec3> spot(ServerPlayer player, Scene.Move.Go go, double near) {
+        if (go.floor().isEmpty()) return spot(player, go.place(), go.at(), near);
+        ServerLevel level = player.level();
+        PlaceLookup.Anchor at = places.anchor(level.getServer(), go.place()).orElse(null);
+        BlockPos column = at == null ? null : at.column(go.at().x(), go.at().z());
+        return column == null || !level.isPositionEntityTicking(column) ? Optional.empty() : Optional.of(Vec3.atBottomCenterOf(go.floor().get().at(level, at, column)));
     }
 
     /** Where whoever they tell of comes from: the side they themselves came from. */
@@ -527,8 +538,13 @@ final class SceneRun {
     }
 
     private void goTo(ServerPlayer player, Scene.Move.Go go, boolean plans, int now) {
+        // Up in a building they are there first: once they have said so, they need no stairs out of the player's sight.
+        if (plans && !there && over && go.floor().isPresent() && !Ground.sees(player, figure.position()) && spot(player, go, figure.getY()).filter(to -> figure.position().distanceTo(to) >= 1.5).isPresent()) {
+            vanish();
+            return;
+        }
         if (plans && !there && way.idle()) {
-            Vec3 to = places.anchor(player.level().getServer(), go.place()).flatMap(at -> Ground.at(player.level(), at.column(go.at().x(), go.at().z()), figure.getY())).orElse(null);
+            Vec3 to = spot(player, go, figure.getY()).orElse(null);
             if (to != null && figure.position().distanceTo(to) < 1.5) {
                 there = true;
             } else if (to != null) {
@@ -596,7 +612,8 @@ final class SceneRun {
             if (there && plans) react(player, Companion.On.STAYS, now);
             return;
         }
-        if (points.isPresent() && now < busyUntil() && away < STANDS) {
+        // Only beside the player: whoever was left behind in the middle of a word has to catch up first.
+        if (there && points.isPresent() && now < busyUntil() && away < STANDS) {
             way.stop();
             figure.setYRot(Mth.approachDegrees(figure.getYRot(), Figures.toward(figure, points.get().x, points.get().z), 20));
             figure.setYHeadRot(figure.getYRot());
@@ -754,6 +771,8 @@ final class SceneRun {
 
     private void talk(ServerPlayer player, int now) {
         if (over || figure == null || now < speakAt || figure.distanceTo(player) > HEARD) return;
+        // Through the floors of a building nobody would hear it.
+        if (there && scene.move() instanceof Scene.Move.Go go && go.floor().isPresent() && !(figure.distanceTo(player) < INDOORS && Ground.sees(player, figure.position()))) return;
         // Someone who goes along helps first and talks afterwards.
         if (along().isPresent() && !calm(player)) return;
         // Behind a window nobody would read it.
@@ -799,7 +818,7 @@ final class SceneRun {
             words.addAll(moment.says());
             leaving = moment.leaves();
             points = moment.toward().flatMap(toward -> switch (toward) {
-                case Scene.Toward.Place at -> spot(player, at.place(), at.at());
+                case Scene.Toward.Place at -> spot(player, at.place(), at.at(), player.getY());
                 case Scene.Toward.Road at -> trails.column(player.level().getServer(), at.trail(), at.at(), 0).map(Vec3::atBottomCenterOf);
                 case Scene.Toward.Seen at -> scenes.middle(at.sight());
             });

@@ -152,6 +152,13 @@ class TownsfolkFilesTest {
         room(blocks, new Vec3(x + 0.5, street, z + 0.5), who);
     }
 
+    /** For someone up in a building: the ground their floor is counted from is under the open sky, and there is a floor. */
+    static void roomOn(Floor floor, String place, int x, int z, String who) throws IOException {
+        Map<Vec3, String> blocks = PlaceBlocks.of(place);
+        double open = 1 + blocks.keySet().stream().filter(b -> b.x == floor.ground().x() && b.z == floor.ground().z() && !soft(blocks.get(b))).mapToDouble(b -> b.y).max().orElseThrow();
+        room(blocks, new Vec3(x + 0.5, open + floor.up(), z + 0.5), who);
+    }
+
     /** From the eyes of whoever stands at the first spot, nothing hides the head and the chest of someone at the second. */
     static void inSight(String place, Line.Spot from, Line.Spot to) throws IOException {
         Map<Vec3, String> blocks = PlaceBlocks.of(place);

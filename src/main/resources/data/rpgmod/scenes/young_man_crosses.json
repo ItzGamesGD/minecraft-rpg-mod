@@ -1,0 +1,220 @@
+{
+  "person": "young_man",
+  "move": {
+    "type": "along",
+    "hand": "minecraft:iron_sword",
+    "shield": true,
+    "stays": [
+      {
+        "place": "plains_town",
+        "blocks": 224
+      }
+    ]
+  },
+  "talks": [
+    {
+      "when": {
+        "type": "rpgmod:on_trail",
+        "trail": "tower_road",
+        "from": 290,
+        "to": 350
+      },
+      "after": 1,
+      "toward": {
+        "trail": "tower_road",
+        "at": 326
+      },
+      "says": [
+        "say.rpgmod.young_man.road.edge.0",
+        "say.rpgmod.young_man.road.edge.1"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:on_trail",
+        "trail": "tower_road",
+        "from": 452,
+        "to": 492
+      },
+      "after": 1,
+      "toward": {
+        "trail": "tower_road",
+        "at": 470
+      },
+      "says": [
+        "say.rpgmod.young_man.road.cart"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:on_trail",
+        "trail": "tower_road",
+        "from": 590,
+        "to": 640
+      },
+      "after": 1,
+      "toward": {
+        "trail": "tower_road",
+        "at": 610
+      },
+      "says": [
+        "say.rpgmod.young_man.road.stones"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:on_trail",
+        "trail": "tower_road",
+        "from": 712,
+        "to": 760
+      },
+      "after": 1,
+      "toward": {
+        "trail": "tower_road",
+        "at": 735
+      },
+      "says": [
+        "say.rpgmod.young_man.road.camp"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:all_of",
+        "conditions": [
+          {
+            "type": "rpgmod:on_trail",
+            "trail": "tower_road",
+            "from": 350,
+            "to": 452
+          },
+          {
+            "type": "rpgmod:story",
+            "until": "mage_tower.fire"
+          }
+        ]
+      },
+      "after": 4,
+      "says": [
+        {
+          "text": "say.rpgmod.young_man.road.mages",
+          "answers": [
+            {
+              "label": "answer.rpgmod.young_man.road.mages.first",
+              "says": "say.rpgmod.young_man.road.mages.first"
+            },
+            {
+              "label": "answer.rpgmod.young_man.road.mages.well",
+              "says": "say.rpgmod.young_man.road.mages.well"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:all_of",
+        "conditions": [
+          {
+            "type": "rpgmod:on_trail",
+            "trail": "tower_road",
+            "from": 500,
+            "to": 700
+          },
+          {
+            "type": "rpgmod:story",
+            "until": "mage_tower.fire"
+          }
+        ]
+      },
+      "after": 12,
+      "says": [
+        "say.rpgmod.young_man.road.eyes"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:on_trail",
+        "trail": "tower_road",
+        "from": 905,
+        "to": 965
+      },
+      "after": 1,
+      "toward": {
+        "trail": "tower_road",
+        "at": 930
+      },
+      "says": [
+        "say.rpgmod.young_man.road.graves.0",
+        "say.rpgmod.young_man.road.graves.1"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:on_trail",
+        "trail": "tower_road",
+        "from": 1005,
+        "to": 1060
+      },
+      "after": 1,
+      "says": [
+        "say.rpgmod.young_man.road.wolf"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:on_trail",
+        "trail": "tower_road",
+        "from": 1215,
+        "to": 1275
+      },
+      "after": 1,
+      "toward": {
+        "trail": "tower_road",
+        "at": 1240
+      },
+      "says": [
+        "say.rpgmod.young_man.road.crystals"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:on_trail",
+        "trail": "tower_road",
+        "from": 1330,
+        "to": 1420
+      },
+      "after": 1,
+      "toward": {
+        "place": "mage_tower",
+        "at": [
+          0,
+          -20
+        ]
+      },
+      "says": [
+        "say.rpgmod.young_man.road.lights"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:all_of",
+        "conditions": [
+          {
+            "type": "rpgmod:on_trail",
+            "trail": "tower_road",
+            "from": 1100,
+            "to": 1330
+          },
+          {
+            "type": "rpgmod:story",
+            "from": "mage_tower.tower"
+          }
+        ]
+      },
+      "after": 10,
+      "says": [
+        "say.rpgmod.young_man.road.lonely"
+      ]
+    }
+  ]
+}

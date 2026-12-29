@@ -14,7 +14,7 @@ import java.util.stream.Stream;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
-/** The game puts a person of the story on the highest block of their column, so nothing may be over them (decision 0086). */
+/** The game puts a person of the story on the highest block of their column, so nothing may be over them (decision 0086), or on the floor they name (decision 0090). */
 class NpcSpotTest {
     @Test
     void nothingIsOverTheirHeads() throws Exception {
@@ -23,7 +23,7 @@ class NpcSpotTest {
         try (Stream<Path> files = Files.list(Path.of("src/main/resources/data/rpgmod/npcs"))) {
             for (Path file : files.toList()) {
                 JsonObject npc = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
-                if (!npc.has("place") || !npc.has("offset")) continue;
+                if (!npc.has("place") || !npc.has("offset") || npc.has("floor")) continue;
                 String place = npc.get("place").getAsString();
                 if (!places.containsKey(place)) places.put(place, PlaceBlocks.of(place));
                 double x = npc.getAsJsonArray("offset").get(0).getAsDouble();
@@ -35,5 +35,15 @@ class NpcSpotTest {
             }
         }
         assertEquals(new TreeSet<>(), under);
+    }
+
+    @Test
+    void whoeverStandsOnAFloorHasRoomThere() throws Exception {
+        try (Stream<Path> files = Files.list(Path.of("src/main/resources/data/rpgmod/npcs"))) {
+            for (Path file : files.toList()) {
+                NpcDefinition npc = NpcDefinition.parse(TownsfolkFilesTest.withoutConditions(JsonParser.parseString(Files.readString(file))));
+                if (npc.floor().isPresent()) TownsfolkFilesTest.roomOn(npc.floor().get(), npc.place(), npc.dx(), npc.dz(), file.getFileName().toString());
+            }
+        }
     }
 }

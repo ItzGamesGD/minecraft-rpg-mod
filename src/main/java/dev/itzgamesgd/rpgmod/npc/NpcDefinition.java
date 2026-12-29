@@ -19,6 +19,7 @@ import net.minecraft.resources.Identifier;
  *   "place": "plains_town",       // a place slot of the region layout
  *   "offset": [-50, -6],          // x and z in the structure's own plan: north up, front south
  *   "yaw": -90,                   // which way it faces in the plan
+ *   "floor": {"ground": [0, -20], "up": 18},   // optional: the floor of a building, see Floor; without it, under the open sky
  *   "dialogue": "royal_smith",    // a file under data/rpgmod/dialogues/
  *   "skin": "royal_smith",        // a picture under textures/entity/npc/; without it, the game's default figure
  *   "hand": "minecraft:mace",     // what it holds, if anything
@@ -27,7 +28,7 @@ import net.minecraft.resources.Identifier;
  * }
  * }</pre>
  */
-public record NpcDefinition(String name, String place, int dx, int dz, float yaw, Identifier dialogue,
+public record NpcDefinition(String name, String place, int dx, int dz, float yaw, Optional<Floor> floor, Identifier dialogue,
                             Optional<String> skin, Optional<Identifier> hand, List<Line> says, Optional<Condition> when) {
     static NpcDefinition parse(JsonElement element) {
         if (!element.isJsonObject()) throw new IllegalArgumentException("not a JSON object");
@@ -42,6 +43,7 @@ public record NpcDefinition(String name, String place, int dx, int dz, float yaw
         return new NpcDefinition(json.get("name").getAsString(), json.get("place").getAsString(),
                 Json.integer(xz.get(0), "offset x"), Json.integer(xz.get(1), "offset z"),
                 json.has("yaw") ? json.get("yaw").getAsFloat() : 0.0F,
+                json.has("floor") ? Optional.of(Floor.parse(json.get("floor"), "floor")) : Optional.empty(),
                 Identifier.fromNamespaceAndPath("rpgmod", dialogue),
                 json.has("skin") ? Optional.of(json.get("skin").getAsString()) : Optional.empty(),
                 json.has("hand") ? Optional.of(Identifier.parse(json.get("hand").getAsString())) : Optional.empty(), says(json),

@@ -1,0 +1,224 @@
+{
+  "category": "main",
+  "order": 42,
+  "name": "quest.rpgmod.mage_tower",
+  "stages": [
+    {
+      "text": "quest.rpgmod.mage_tower.letter",
+      "target": "plains_town",
+      "event": "rpgmod:scene_told",
+      "match": {
+        "scene": "courier_returns"
+      }
+    },
+    {
+      "text": "quest.rpgmod.mage_tower.join",
+      "target": "forest_village",
+      "event": "rpgmod:scene_told",
+      "match": {
+        "scene": "young_man_road"
+      }
+    },
+    {
+      "text": "quest.rpgmod.mage_tower.rest",
+      "target": "forest_rest",
+      "event": "rpgmod:place_entered",
+      "match": {
+        "place": "forest_rest"
+      },
+      "scene": "young_man_crosses"
+    },
+    {
+      "text": "quest.rpgmod.mage_tower.fire",
+      "target": {
+        "npc": "young_man"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "young_man"
+      },
+      "speaks_first": true,
+      "lines": {
+        "done": [
+          "quest.rpgmod.mage_tower.fire.done.0",
+          {
+            "text": "quest.rpgmod.mage_tower.fire.done.1",
+            "answers": [
+              {
+                "label": "answer.rpgmod.mage_tower.fire.done.1.normal",
+                "says": "quest.rpgmod.mage_tower.fire.done.1.normal"
+              },
+              {
+                "label": "answer.rpgmod.mage_tower.fire.done.1.tell",
+                "says": "quest.rpgmod.mage_tower.fire.done.1.tell"
+              }
+            ]
+          },
+          "quest.rpgmod.mage_tower.fire.done.2"
+        ]
+      },
+      "scene": "young_man_crosses"
+    },
+    {
+      "text": "quest.rpgmod.mage_tower.tower",
+      "target": "mage_tower",
+      "event": "rpgmod:place_entered",
+      "match": {
+        "place": "mage_tower"
+      },
+      "scene": "young_man_crosses"
+    },
+    {
+      "text": "quest.rpgmod.mage_tower.mage",
+      "target": {
+        "npc": "tower_mage"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "tower_mage"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.mage_tower.mage.done.0",
+          "quest.rpgmod.mage_tower.mage.done.1",
+          {
+            "text": "quest.rpgmod.mage_tower.mage.done.2",
+            "by": "young_man"
+          },
+          "quest.rpgmod.mage_tower.mage.done.3",
+          {
+            "text": "quest.rpgmod.mage_tower.mage.done.4",
+            "by": "young_man"
+          },
+          "quest.rpgmod.mage_tower.mage.done.5",
+          {
+            "text": "quest.rpgmod.mage_tower.mage.done.6",
+            "answers": [
+              {
+                "label": "answer.rpgmod.mage_tower.mage.done.6.bad",
+                "says": "quest.rpgmod.mage_tower.mage.done.6.bad"
+              },
+              {
+                "label": "answer.rpgmod.mage_tower.mage.done.6.destroy",
+                "says": "quest.rpgmod.mage_tower.mage.done.6.destroy"
+              }
+            ]
+          },
+          "quest.rpgmod.mage_tower.mage.done.7",
+          "quest.rpgmod.mage_tower.mage.done.8"
+        ]
+      },
+      "effects": [
+        {
+          "type": "rpgmod:unlock",
+          "unlock": "enchanting"
+        }
+      ],
+      "scene": "young_man_tower"
+    },
+    {
+      "text": "quest.rpgmod.mage_tower.enchant",
+      "target": {
+        "npc": "tower_mage"
+      },
+      "event": "rpgmod:condition",
+      "when": {
+        "type": "rpgmod:enchanted"
+      },
+      "lines": {
+        "ask": "quest.rpgmod.mage_tower.enchant.ask"
+      },
+      "scene": "young_man_tower"
+    },
+    {
+      "text": "quest.rpgmod.mage_tower.letters",
+      "target": {
+        "npc": "tower_mage"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "tower_mage"
+      },
+      "speaks_first": true,
+      "lines": {
+        "done": [
+          "quest.rpgmod.mage_tower.letters.done.0",
+          "quest.rpgmod.mage_tower.letters.done.1",
+          {
+            "text": "quest.rpgmod.mage_tower.letters.done.2",
+            "by": "young_man"
+          },
+          "quest.rpgmod.mage_tower.letters.done.3",
+          "quest.rpgmod.mage_tower.letters.done.4",
+          "quest.rpgmod.mage_tower.letters.done.5",
+          "quest.rpgmod.mage_tower.letters.done.6"
+        ]
+      },
+      "effects": [
+        {
+          "type": "rpgmod:take_keepsake",
+          "keepsake": "armor_shard"
+        }
+      ],
+      "scene": "young_man_tower"
+    },
+    {
+      "text": "quest.rpgmod.mage_tower.after",
+      "target": {
+        "npc": "young_man"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "young_man"
+      },
+      "speaks_first": true,
+      "lines": {
+        "done": [
+          "quest.rpgmod.mage_tower.after.done.0",
+          {
+            "text": "quest.rpgmod.mage_tower.after.done.1",
+            "answers": [
+              {
+                "label": "answer.rpgmod.mage_tower.after.done.1.ask",
+                "says": "quest.rpgmod.mage_tower.after.done.1.ask",
+                "effects": [
+                  {
+                    "type": "rpgmod:unlock",
+                    "unlock": "elves_ask"
+                  }
+                ]
+              },
+              {
+                "label": "answer.rpgmod.mage_tower.after.done.1.guard",
+                "says": "quest.rpgmod.mage_tower.after.done.1.guard",
+                "effects": [
+                  {
+                    "type": "rpgmod:unlock",
+                    "unlock": "elves_guard"
+                  }
+                ]
+              }
+            ]
+          },
+          "quest.rpgmod.mage_tower.after.done.2"
+        ]
+      },
+      "scene": "young_man_tower"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 500
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 1500
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 40
+    }
+  ]
+}

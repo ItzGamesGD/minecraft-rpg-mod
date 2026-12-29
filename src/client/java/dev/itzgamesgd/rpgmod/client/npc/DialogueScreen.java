@@ -92,14 +92,16 @@ public final class DialogueScreen extends RpgScreen<DialogueView> {
         }
         List<Component> answers = values().answers();
         int x = left + panelWidth - ANSWER_WIDTH - 6;
-        int y = top - 6 - (answers.size() + 1) * (ANSWER_HEIGHT + 3);
+        // Closer together when there are more than fit above the window.
+        int row = Math.min(ANSWER_HEIGHT + 3, (top - 10) / (answers.size() + 1));
+        int high = Math.min(ANSWER_HEIGHT, row - 2);
+        int y = top - 6 - (answers.size() + 1) * row;
         for (int i = 0; i < answers.size(); i++) {
             String number = Integer.toString(i);
-            addRenderableWidget(RpgButton.card(x, y + i * (ANSWER_HEIGHT + 3), ANSWER_WIDTH, ANSWER_HEIGHT, answers.get(i), Component.empty(), true,
-                    () -> answer(number)));
+            addRenderableWidget(RpgButton.card(x, y + i * row, ANSWER_WIDTH, high, answers.get(i), Component.empty(), true, () -> answer(number)));
         }
-        addRenderableWidget(RpgButton.card(x, y + answers.size() * (ANSWER_HEIGHT + 3), ANSWER_WIDTH, ANSWER_HEIGHT,
-                Component.translatable("screen.rpgmod.dialogue.leave"), Component.empty(), false, this::onClose));
+        addRenderableWidget(RpgButton.card(x, y + answers.size() * row, ANSWER_WIDTH, high, Component.translatable("screen.rpgmod.dialogue.leave"), Component.empty(), false,
+                this::onClose));
     }
 
     private void answer(String number) {

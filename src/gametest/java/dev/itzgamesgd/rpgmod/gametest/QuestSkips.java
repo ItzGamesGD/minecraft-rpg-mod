@@ -27,7 +27,7 @@ public final class QuestSkips {
 
     private static void skip(ServerPlayer player, BooleanSupplier there, String where) {
         MinecraftServer server = player.level().getServer();
-        for (int i = 0; i < 80; i++) {
+        for (int i = 0; i < 120; i++) {
             if (there.getAsBoolean()) return;
             server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "rpgmod quest skip " + player.getScoreboardName());
         }
