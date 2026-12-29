@@ -1,0 +1,43 @@
+{
+  "mobs": [
+    "rpgmod:stoneback_boar"
+  ],
+  "effects": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 20
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": {
+        "min": 22,
+        "max": 30
+      }
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": {
+        "min": 4,
+        "max": 7
+      }
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": {
+        "min": 1,
+        "max": 2
+      }
+    },
+    {
+      "type": "rpgmod:find_rune",
+      "from": [
+        "fire_1",
+        "lightning_1"
+      ],
+      "at_first": 0.02,
+      "rise": 0.002
+    }
+  ]
+}

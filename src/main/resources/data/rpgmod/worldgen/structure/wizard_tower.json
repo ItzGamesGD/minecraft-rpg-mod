@@ -5,8 +5,6 @@
   "step": "vegetal_decoration",
   "terrain_adaptation": "beard_thin",
   "regions": [
-    "forest",
-    "plains",
     "winter"
   ],
   "min": [
@@ -38,5 +36,5 @@
     ],
     "block": "minecraft:stone"
   },
-  "max_slope": 9
+  "max_slope": 13
 }

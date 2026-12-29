@@ -714,6 +714,12 @@ PEOPLE |= {"child_elf": lambda: child(100, "elf", **RED), "child_dwarf": lambda:
            "child_elf_small": lambda: child(102, "elf", **SMALL), "child_demon_red": lambda: child(100, "demon", **RED), "child_human": lambda: child(100, "human", **RED),
            "mother": lambda: citizen(95, "slate", "linen", hair="brown", style="bun", eye="brown", vest="crimson", apron="linen", dress=True, sleeves=6),
            "elf_watcher": elf_watcher, "bandit_bound": bandit_bound}
+# Who lives in the mage tower (decision 0088): robes of blue with gold, the older the darker.
+PEOPLE |= {"mage_apprentice": lambda: citizen(110, "blue", "slate", hair="brown", eye="brown", dress=True, belt="gold", vest="slate", sleeves=10),
+           "mage_apprentice_girl": lambda: citizen(111, "blue", "slate", skin="pale", hair="red_hair", style="long", eye="green", dress=True, belt="gold", hat="slate", sleeves=10),
+           "mage_gardener": lambda: citizen(112, "blue", "slate", skin="tan", hair="black", style="bun", eye="olive", dress=True, apron="linen", belt="gold", sleeves=6),
+           "mage_elder": lambda: citizen(113, "slate", "slate", hair="white", beard="white", eye="blue", dress=True, belt="gold", vest="blue", hat="blue", sleeves=10),
+           "mage_elder_woman": lambda: citizen(114, "slate", "slate", skin="pale", hair="white", style="long", eye="blue", dress=True, belt="gold", hat="hood", sleeves=10)}
 # Those without a name (decision 0061).
 PEOPLE |= {f"townsfolk_{name}": lambda look=look: citizen(**look) for name, look in {
     "baker": dict(seed=40, top="linen", legs="brown", hair="red_hair", apron="white", hat="white", sleeves=5),

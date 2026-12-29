@@ -137,7 +137,7 @@ public final class RpgWorldGameTests {
                         RegionBiomeSource.PlaceBiome own = source.placeBiomes().get(s.id());
                         return Math.hypot(p.x() - c.x(), p.z() - c.z()) <= s.radius() * own.reach() && biome.equals(own.biome());
                     });
-                    ctx.assertTrue(palette.contains(biome) || biome.equals(landmark) || place, id + " at " + p.blockX() + " " + p.blockZ() + " has biome "
+                    ctx.assertTrue(palette.contains(biome) || biome.equals(landmark) || place || source.trailBiomes().values().stream().anyMatch(trail -> biome.equals(trail.biome())), id + " at " + p.blockX() + " " + p.blockZ() + " has biome "
                             + biome.unwrapKey().map(k -> k.identifier().toString()).orElse("?") + ", not one of its own");
                     checked++;
                 }

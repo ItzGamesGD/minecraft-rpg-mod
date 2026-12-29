@@ -25,7 +25,9 @@ public record Action(String animation, List<Integer> strikes, int length, int en
             // of the violet stone
             "conjure",
             // of the small ones
-            "leap", "thrust", "heavy", "rally");
+            "leap", "thrust", "heavy", "rally",
+            // of what goes on four legs
+            "pounce", "gore", "howl", "maul");
     public static final Action NONE = new Action("", List.of(), 0);
 
     public Action(String animation, List<Integer> strikes, int length) {

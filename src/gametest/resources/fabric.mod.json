@@ -51,6 +51,7 @@
       "dev.itzgamesgd.rpgmod.gametest.npc.RouteViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.PackViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.RoadViewClientTest",
+      "dev.itzgamesgd.rpgmod.gametest.npc.TowerViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.GuideViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.QuestViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.TrackerViewClientTest",

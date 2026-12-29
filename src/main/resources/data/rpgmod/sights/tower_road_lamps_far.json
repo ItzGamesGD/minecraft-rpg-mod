@@ -1,0 +1,6 @@
+{
+  "trail": "tower_road", "at": 1450, "side": -4,
+  "things": [
+    {"prop": "lamp", "at": [0, 0], "yaw": 0}
+  ]
+}

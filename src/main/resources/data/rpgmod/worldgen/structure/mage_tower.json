@@ -1,0 +1,64 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "forest"
+  ],
+  "min": [
+    -41,
+    -3,
+    -43
+  ],
+  "size": [
+    83,
+    101,
+    85
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/mage_tower/0_0",
+      "offset": [
+        -41,
+        -3,
+        -43
+      ]
+    },
+    {
+      "template": "rpgmod:site/mage_tower/0_1",
+      "offset": [
+        -41,
+        -3,
+        5
+      ]
+    },
+    {
+      "template": "rpgmod:site/mage_tower/1_0",
+      "offset": [
+        7,
+        -3,
+        -43
+      ]
+    },
+    {
+      "template": "rpgmod:site/mage_tower/1_1",
+      "offset": [
+        7,
+        -3,
+        5
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/mage_tower/foundation",
+    "offset": [
+      -41,
+      -4,
+      -43
+    ],
+    "block": "minecraft:stone"
+  },
+  "place": "mage_tower"
+}

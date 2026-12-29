@@ -1,0 +1,35 @@
+{
+  "place": "forest_rest",
+  "ground": [
+    -5,
+    0
+  ],
+  "people": {
+    "traveller": {
+      "at": [
+        2,
+        1
+      ],
+      "yaw": -90,
+      "skin": "townsfolk_traveller",
+      "says": [
+        "say.rpgmod.forest_rest.traveller.0",
+        "say.rpgmod.forest_rest.traveller.1"
+      ]
+    },
+    "hunter": {
+      "at": [
+        6,
+        4
+      ],
+      "yaw": 180,
+      "skin": "hunter",
+      "hand": "minecraft:bow",
+      "says": [
+        "say.rpgmod.forest_rest.hunter.0",
+        "say.rpgmod.forest_rest.hunter.1",
+        "say.rpgmod.forest_rest.hunter.2"
+      ]
+    }
+  }
+}

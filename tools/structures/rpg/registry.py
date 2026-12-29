@@ -40,9 +40,10 @@ def room(id, name):
     return add
 
 
-def place(id, name, slot, foundation="stone", shelved=False, offset=(0, 0)):
-    """The one structure built on a place slot of the region layout. A shelved one leaves its slot empty."""
+def place(id, name, slot, foundation="stone", shelved=False, offset=(0, 0), region=None):
+    """The one structure built on a place slot of the region layout. A shelved one leaves its slot empty.
+    region: where the slot lies, if its name does not begin with it."""
     def add(f):
-        (SHELVED if shelved else SITES)[id] = Site(id, name, f, (slot.split("_")[0],), 0, 99, foundation, slot, offset=offset)
+        (SHELVED if shelved else SITES)[id] = Site(id, name, f, (region or slot.split("_")[0],), 0, 99, foundation, slot, offset=offset)
         return f
     return add

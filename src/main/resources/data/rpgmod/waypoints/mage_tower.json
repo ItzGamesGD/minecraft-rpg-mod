@@ -1,0 +1,10 @@
+{
+  "order": 6,
+  "name": "waypoint.rpgmod.mage_tower",
+  "place": "mage_tower",
+  "offset": [
+    0,
+    -33
+  ],
+  "yaw": 0
+}
