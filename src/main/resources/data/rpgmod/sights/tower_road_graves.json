@@ -1,0 +1,9 @@
+{
+  "trail": "tower_road", "at": 930, "side": -8,
+  "things": [
+    {"prop": "mound", "at": [0, 0], "yaw": 90},
+    {"prop": "mound", "at": [0.2, 2.6], "yaw": 86},
+    {"prop": "mound", "at": [-0.2, 5.4], "yaw": 94},
+    {"prop": "grave_flowers", "at": [-1.6, 2.6], "yaw": 0}
+  ]
+}

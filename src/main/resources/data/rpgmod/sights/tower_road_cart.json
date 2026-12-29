@@ -1,0 +1,8 @@
+{
+  "trail": "tower_road", "at": 470, "side": 7,
+  "things": [
+    {"prop": "wreck", "at": [0, 0], "yaw": -50},
+    {"prop": "crates", "at": [3.2, 2.6], "yaw": 20},
+    {"prop": "arrows", "at": [-2.6, -2.4], "yaw": 80}
+  ]
+}

@@ -17,7 +17,8 @@ MOSSY = Mix(("moss_block", 3), ("grass_block", 5), ("podzol", 1), seed=13)
 # --- every land
 
 
-@wild("wizard_tower", "외딴 마법사의 마탑", "forest", "plains", "winter", weight=4)
+# Not in the forest or the plains: the one there is far away from everything (decision 0088).
+@wild("wizard_tower", "외딴 마법사의 마탑", "winter", weight=4)
 def wizard_tower():
     c = Canvas(15, 66)
     c.ground(11, Mix(("cobblestone", 1), ("gravel", 1), ("stone_bricks", 1), ("coarse_dirt", 1)), rough=1)

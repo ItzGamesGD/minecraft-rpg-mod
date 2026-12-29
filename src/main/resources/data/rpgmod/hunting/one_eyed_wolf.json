@@ -1,0 +1,43 @@
+{
+  "mobs": [
+    "rpgmod:one_eyed_wolf"
+  ],
+  "effects": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 90
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": {
+        "min": 90,
+        "max": 130
+      }
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": {
+        "min": 14,
+        "max": 20
+      }
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": {
+        "min": 5,
+        "max": 7
+      }
+    },
+    {
+      "type": "rpgmod:find_rune",
+      "from": [
+        "fire_1",
+        "lightning_1"
+      ],
+      "at_first": 0.15,
+      "rise": 0.015
+    }
+  ]
+}

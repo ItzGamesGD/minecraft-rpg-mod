@@ -79,6 +79,8 @@ public final class RpgStructureGameTests {
             Map.entry("forest_stones", "trading_stones 205, 70, -608 CLOCKWISE_90"),
             Map.entry("forest_hunting", "goblin_hunting_ground -176, 74, -791 COUNTERCLOCKWISE_90"),
             Map.entry("forest_tower", "moon_tower 503, 68, -1 NONE"),
+            Map.entry("forest_rest", "forest_rest 317, 78, 189 NONE"),
+            Map.entry("mage_tower", "mage_tower 99, 76, 758 NONE"),
             Map.entry("forest_boss", "lost_temple -324, 76, 444 NONE"),
             Map.entry("plains_town", "imperial_capital -1, 68, -1199 NONE"),
             Map.entry("plains_tower", "beacon_tower -493, 68, -1518 NONE"),
@@ -193,6 +195,7 @@ public final class RpgStructureGameTests {
         int total = 0;
         int wrong = 0;
         int ground = 0;
+        int trunks = 0;
         // Asks for all its chunks at once, so that they are made side by side.
         w.level().getChunkSource().addTicketWithRadius(TicketType.UNKNOWN, ChunkPos.containing(s.middle()), s.structure().reach() / 16 + 2);
         Map<String, Integer> here = new HashMap<>();
@@ -217,6 +220,14 @@ public final class RpgStructureGameTests {
                     ground++;
                     continue;
                 }
+                // Where a tree of a dense wood has come up through a lawn or a path, there is dirt below its trunk.
+                if (actual.is(Blocks.DIRT)) {
+                    BlockState above = chunks.computeIfAbsent(ChunkPos.containing(pos), c -> settled(w, c)).getBlockState(pos.above());
+                    if (above.is(BlockTags.LOGS) || above.is(Blocks.MUSHROOM_STEM)) {
+                        trunks++;
+                        continue;
+                    }
+                }
                 wrong++;
                 here.merge(expected + " -> " + actual.getBlock(), 1, Integer::sum);
             }
@@ -226,7 +237,7 @@ public final class RpgStructureGameTests {
         System.out.printf("RPG_STRUCTURE %s at %d %d %d %s: %d blocks, %d with a vein, %d different: %s%n", s.id(), s.middle().getX(), s.middle().getY(),
                 s.middle().getZ(), s.rotation(), total, ground, wrong, worst);
         here.forEach((k, v) -> lost.merge(k, v, Integer::sum));
-        if (wrong > Math.max(8, total * 0.001) || ground > total * 0.05) {
+        if (wrong > Math.max(8, total * 0.001) || trunks > total * 0.01 || ground > total * 0.05) {
             faults.add(s.id() + " differs from its templates in " + wrong + " of " + total + " blocks: " + worst);
         }
     }
@@ -271,7 +282,7 @@ public final class RpgStructureGameTests {
         Map<String, Integer> lost = new HashMap<>();
         List<String> faults = new ArrayList<>();
         Set<String> built = built(w);
-        ctx.assertTrue(built.size() == 20 && !built.contains("volcano_town"), "built places are " + built);
+        ctx.assertTrue(built.size() == 22 && !built.contains("volcano_town"), "built places are " + built);
         for (PlaceSlot slot : w.layout().places()) {
             RegionLayout.Point c = w.layout().centerOf(slot);
             List<Standing> here = startsAt(w, sites, new ChunkPos(c.blockX() >> 4, c.blockZ() >> 4));

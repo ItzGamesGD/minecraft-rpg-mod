@@ -240,6 +240,22 @@
                 "depth": 0.7,
                 "radius": 30,
                 "facing": "east"
+              },
+              {
+                "id": "forest_rest",
+                "region": "forest",
+                "kind": "glade",
+                "along": 0.3358,
+                "depth": 0.404,
+                "radius": 18
+              },
+              {
+                "id": "mage_tower",
+                "region": "forest",
+                "kind": "clearing",
+                "along": 0.479167,
+                "depth": 0.835,
+                "radius": 44
               }
             ],
             "start": {
@@ -279,6 +295,32 @@
                 ],
                 "signs": [
                   { "at": 12, "text": "sign.rpgmod.path.hunting" }
+                ]
+              },
+              {
+                "id": "tower_road",
+                "width": 3,
+                "through": [
+                  { "place": "forest_village", "x": -6, "z": 90 },
+                  { "place": "forest_village", "x": 26, "z": 96 },
+                  { "place": "forest_village", "x": 150, "z": 160 },
+                  { "place": "forest_rest", "x": -40, "z": -490 },
+                  { "place": "forest_rest", "x": 24, "z": -300 },
+                  { "place": "forest_rest", "x": -34, "z": -130 },
+                  { "place": "forest_rest", "x": -5, "z": -18 },
+                  { "place": "forest_rest", "x": -5, "z": 18 },
+                  { "place": "forest_rest", "x": 34, "z": 130 },
+                  { "place": "mage_tower", "x": 120, "z": -300 },
+                  { "place": "mage_tower", "x": 170, "z": -160 },
+                  { "place": "mage_tower", "x": 40, "z": -90 },
+                  { "place": "mage_tower", "x": 0, "z": -44 },
+                  { "place": "mage_tower", "x": 0, "z": -30 }
+                ],
+                "signs": [
+                  { "at": 12, "text": "sign.rpgmod.tower.fork" },
+                  { "at": 300, "text": "sign.rpgmod.tower.edge" },
+                  { "at": 640, "text": "sign.rpgmod.tower.rest" },
+                  { "at": 1330, "text": "sign.rpgmod.tower.tower" }
                 ]
               }
             ],
@@ -483,6 +525,14 @@
             "volcano_peak": "rpgmod:volcano",
             "desert_mesa": "minecraft:badlands"
           },
+          "trail_biomes": {
+            "tower_road": {
+              "biome": "rpgmod:shadow_wood",
+              "reach": 104,
+              "from": 320,
+              "to": 1360
+            }
+          },
           "place_biomes": {
             "forest_town": {
               "biome": "rpgmod:elven_glade",
@@ -503,6 +553,14 @@
             "forest_start": {
               "biome": "rpgmod:elven_glade",
               "reach": 1.05
+            },
+            "forest_rest": {
+              "biome": "rpgmod:elven_glade",
+              "reach": 1.3
+            },
+            "mage_tower": {
+              "biome": "rpgmod:elven_glade",
+              "reach": 1.25
             },
             "plains_town": {
               "biome": "rpgmod:heartland",

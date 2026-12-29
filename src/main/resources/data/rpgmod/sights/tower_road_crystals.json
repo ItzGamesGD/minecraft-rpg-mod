@@ -1,0 +1,8 @@
+{
+  "trail": "tower_road", "at": 1240, "side": 8,
+  "things": [
+    {"prop": "crystals", "at": [0, 0], "yaw": 60},
+    {"prop": "scorched", "at": [-3.6, 0.6], "yaw": 0},
+    {"prop": "crystals_small", "at": [1.6, 4.2], "yaw": 200}
+  ]
+}

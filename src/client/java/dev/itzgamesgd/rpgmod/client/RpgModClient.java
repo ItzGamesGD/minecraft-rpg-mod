@@ -7,6 +7,7 @@ import dev.itzgamesgd.rpgmod.client.combat.boss.BossRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.boss.LeaderRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.fight.FightEffects;
 import dev.itzgamesgd.rpgmod.client.combat.mob.BanditRenderer;
+import dev.itzgamesgd.rpgmod.client.combat.mob.BeastRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.mob.GoblinRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.skill.SkillHud;
 import dev.itzgamesgd.rpgmod.client.combat.status.StatusHud;
@@ -103,6 +104,7 @@ public final class RpgModClient implements ClientModInitializer {
         ClientScreens.register(dialogue, view -> new DialogueScreen(dialogue, view));
         for (Goblin.Kind kind : Goblin.Kind.values()) {
             if (kind.goblin()) EntityRendererRegistry.register(Goblins.type(kind), context -> new GoblinRenderer(context, kind));
+            else if (kind.beast()) EntityRendererRegistry.register(Goblins.type(kind), context -> new BeastRenderer(context, kind));
             else EntityRendererRegistry.register(Goblins.type(kind), context -> new BanditRenderer(context, kind));
         }
         EntityRendererRegistry.register(Bosses.type(Bosses.Kind.BANDIT_CHIEF), context -> new BossRenderer(context, "bandit_chief", 1.3F));

@@ -1,0 +1,13 @@
+{
+  "strike_ticks": 13,
+  "swing_ticks": 28,
+  "reach": 2.4,
+  "habits": [
+    {
+      "from": 3.5, "range": 11, "again": 120,
+      "animation": "gore", "strikes": [{ "at": 28, "until": 44 }], "length": 72,
+      "shape": "body", "width": 2, "damage": 1.4, "parryable": false, "aims": 10,
+      "moves": [{ "from": 27, "to": 44, "way": "ahead", "blocks": 12 }]
+    }
+  ]
+}

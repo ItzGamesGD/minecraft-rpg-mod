@@ -1,0 +1,8 @@
+{
+  "trail": "tower_road", "at": 326, "side": 6,
+  "things": [
+    {"prop": "barricade_broken", "at": [0, 0], "yaw": 70},
+    {"prop": "lamp", "at": [-2.4, 3], "yaw": 0},
+    {"prop": "split_shield", "at": [1.6, -3], "yaw": 30}
+  ]
+}
