@@ -28,10 +28,6 @@
       "weight": 1
     },
     {
-      "structure": "rpgmod:imperial_capital",
-      "weight": 1
-    },
-    {
       "structure": "rpgmod:beacon_tower",
       "weight": 1
     },
@@ -84,7 +80,7 @@
       "weight": 1
     },
     {
-      "structure": "rpgmod:capital_north",
+      "structure": "rpgmod:imperial_capital",
       "weight": 1
     },
     {
@@ -96,7 +92,19 @@
       "weight": 1
     },
     {
+      "structure": "rpgmod:capital_southwest",
+      "weight": 1
+    },
+    {
       "structure": "rpgmod:capital_west",
+      "weight": 1
+    },
+    {
+      "structure": "rpgmod:capital_north",
+      "weight": 1
+    },
+    {
+      "structure": "rpgmod:capital_northeast",
       "weight": 1
     }
   ]

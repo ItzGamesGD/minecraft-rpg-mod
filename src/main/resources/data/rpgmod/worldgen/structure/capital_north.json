@@ -8,165 +8,149 @@
     "plains"
   ],
   "min": [
-    -126,
-    -3,
-    -62
+    -118,
+    -4,
+    -67
   ],
   "size": [
-    253,
-    83,
-    122
+    238,
+    44,
+    136
   ],
   "parts": [
     {
       "template": "rpgmod:site/capital_north/0_0",
       "offset": [
-        -126,
-        -3,
-        -62
+        -118,
+        -4,
+        -67
       ]
     },
     {
       "template": "rpgmod:site/capital_north/0_1",
       "offset": [
-        -126,
-        -3,
-        -14
+        -118,
+        -4,
+        -19
       ]
     },
     {
       "template": "rpgmod:site/capital_north/0_2",
       "offset": [
-        -126,
-        -3,
-        34
+        -118,
+        -4,
+        29
       ]
     },
     {
       "template": "rpgmod:site/capital_north/1_0",
       "offset": [
-        -78,
-        -3,
-        -62
+        -70,
+        -4,
+        -67
       ]
     },
     {
       "template": "rpgmod:site/capital_north/1_1",
       "offset": [
-        -78,
-        -3,
-        -14
+        -70,
+        -4,
+        -19
       ]
     },
     {
       "template": "rpgmod:site/capital_north/1_2",
       "offset": [
-        -78,
-        -3,
-        34
+        -70,
+        -4,
+        29
       ]
     },
     {
       "template": "rpgmod:site/capital_north/2_0",
       "offset": [
-        -30,
-        -3,
-        -62
+        -22,
+        -4,
+        -67
       ]
     },
     {
       "template": "rpgmod:site/capital_north/2_1",
       "offset": [
-        -30,
-        -3,
-        -14
+        -22,
+        -4,
+        -19
       ]
     },
     {
       "template": "rpgmod:site/capital_north/2_2",
       "offset": [
-        -30,
-        -3,
-        34
+        -22,
+        -4,
+        29
       ]
     },
     {
       "template": "rpgmod:site/capital_north/3_0",
       "offset": [
-        18,
-        -3,
-        -62
+        26,
+        -4,
+        -67
       ]
     },
     {
       "template": "rpgmod:site/capital_north/3_1",
       "offset": [
-        18,
-        -3,
-        -14
+        26,
+        -4,
+        -19
       ]
     },
     {
       "template": "rpgmod:site/capital_north/3_2",
       "offset": [
-        18,
-        -3,
-        34
+        26,
+        -4,
+        29
       ]
     },
     {
       "template": "rpgmod:site/capital_north/4_0",
       "offset": [
-        66,
-        -3,
-        -62
+        74,
+        -4,
+        -67
       ]
     },
     {
       "template": "rpgmod:site/capital_north/4_1",
       "offset": [
-        66,
-        -3,
-        -14
+        74,
+        -4,
+        -19
       ]
     },
     {
       "template": "rpgmod:site/capital_north/4_2",
       "offset": [
-        66,
-        -3,
-        34
-      ]
-    },
-    {
-      "template": "rpgmod:site/capital_north/5_0",
-      "offset": [
-        114,
-        -3,
-        -62
-      ]
-    },
-    {
-      "template": "rpgmod:site/capital_north/5_1",
-      "offset": [
-        114,
-        -3,
-        -14
+        74,
+        -4,
+        29
       ]
     }
   ],
   "foundation": {
     "template": "rpgmod:site/capital_north/foundation",
     "offset": [
-      -126,
-      -4,
-      -62
+      -118,
+      -5,
+      -67
     ],
     "block": "minecraft:cobblestone"
   },
   "place": "plains_town",
   "offset": [
-    0,
-    -124
+    -36,
+    -153
   ]
 }

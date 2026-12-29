@@ -104,7 +104,7 @@ public final class LoopViewClientTest implements FabricClientGameTest {
 
     private void kingdom() {
         // Where whoever lost to the bandit chief wakes up. The fight is AmbushViewClientTest's.
-        talk(town, 3, 183, 180);
+        talk(town, 3, 217, 180);
         play.hear("guard-found-them");
         asks("guild_start.smith");
         go(town, 0, 24, 180);

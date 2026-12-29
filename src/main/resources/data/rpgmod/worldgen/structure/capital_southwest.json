@@ -1,0 +1,132 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "plains"
+  ],
+  "min": [
+    -76,
+    -4,
+    -79
+  ],
+  "size": [
+    156,
+    44,
+    156
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/capital_southwest/0_0",
+      "offset": [
+        -76,
+        -4,
+        -79
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_southwest/0_1",
+      "offset": [
+        -76,
+        -4,
+        -31
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_southwest/0_2",
+      "offset": [
+        -76,
+        -4,
+        17
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_southwest/1_0",
+      "offset": [
+        -28,
+        -4,
+        -79
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_southwest/1_1",
+      "offset": [
+        -28,
+        -4,
+        -31
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_southwest/1_2",
+      "offset": [
+        -28,
+        -4,
+        17
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_southwest/1_3",
+      "offset": [
+        -28,
+        -4,
+        65
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_southwest/2_0",
+      "offset": [
+        20,
+        -4,
+        -79
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_southwest/2_1",
+      "offset": [
+        20,
+        -4,
+        -31
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_southwest/2_2",
+      "offset": [
+        20,
+        -4,
+        17
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_southwest/2_3",
+      "offset": [
+        20,
+        -4,
+        65
+      ]
+    },
+    {
+      "template": "rpgmod:site/capital_southwest/3_1",
+      "offset": [
+        68,
+        -4,
+        -31
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/capital_southwest/foundation",
+    "offset": [
+      -76,
+      -5,
+      -79
+    ],
+    "block": "minecraft:cobblestone"
+  },
+  "place": "plains_town",
+  "offset": [
+    -125,
+    125
+  ]
+}

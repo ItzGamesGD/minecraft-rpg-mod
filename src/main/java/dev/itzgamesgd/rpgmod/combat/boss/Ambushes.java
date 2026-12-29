@@ -71,7 +71,7 @@ public final class Ambushes {
     /** This far off the road still counts as walking along it. */
     private static final double OFF_ROAD = 48;
     /** Whoever comes to any gate of the rescuer's town some other way is met this far from its middle. */
-    private static final double AROUND_THE_TOWN = 290;
+    private static final double AROUND_THE_TOWN = 324;
     /** Who walks with the player is in it as well, if their quest waits for the same. */
     private static final double TOGETHER = 24;
     private static final int ENTRANCE_TICKS = 50;

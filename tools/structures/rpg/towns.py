@@ -14,8 +14,10 @@ from yard import *
 # Where npcs, waypoints and those who arrive at one stand: x, z and how much room they get.
 PEOPLE = {
     "forest_village": ((0, 3, 3), (0, 1, 3), (-2, -11, 2.5), (33, 24, 4), (3, 54, 3)),
-    "imperial_capital": ((0, 20, 4), (0, 18, 4), (6, 22, 2.5), (-26, 24, 2.5), (-23, 24, 2.5), (-15, 24, 2), (-50, -6, 2.5), (-46, -5, 2.5)),
-    "imperial_capital_outer": ((3, 180, 3), (3, 183, 3), (-4, 181, 1.5), (-46, 112, 1.5), (33, 134, 1.5), (20, 112, 1.5), (-33, 134, 1.5), (-55, 121, 1.5), (-128, 16, 1.5), (-125, -44, 1.5), (-4, -101, 1.5), (4, -101, 1.5), (-10, -126, 1.5), (98, 9, 1.5), (154, 8, 1.5)),
+    "imperial_capital": ((0, 20, 4), (0, 18, 4), (6, 22, 2.5), (-26, 24, 2.5), (-23, 24, 2.5), (-15, 24, 2), (-50, -6, 2.5), (-46, -5, 2.5),
+                         # the merchant and their cart, the house that is being built, and other scenes of the story
+                         (6, 64, 3), (12, 64, 5), (-44, 13, 4.5), (-45, -10, 3), (-43, -13, 1), (14, 43, 2.4)),
+    "imperial_capital_outer": ((3, 214, 3), (3, 217, 3), (-4, 215, 1.5), (-46, 127, 1.5), (-33, 127, 1.5), (-46, 145, 1.5), (-33, 145, 1.5), (-5, 172, 1.5), (-139, 5, 1.5), (-159, -44, 1.5)),
 }
 
 
@@ -57,16 +59,15 @@ def dress_village(c: Canvas):
     c.scatter(-52, -52, 52, 52, .10, Mix(("bush", 3), ("fern", 3), ("firefly_bush", 1), ("sweet_berry_bush[age=1]", 0.4), ("leaf_litter[facing=north,segment_amount=3]", 2), seed=222), 17)
 
 
-def dress_capital(c: Canvas, town_house):
+def dress_capital(c: Canvas, wall, fill_streets):
     hard = ("stone_bricks", "cobblestone", "andesite", "gravel", "polished_andesite", "polished_diorite", "mossy_cobblestone", "smooth_stone")
     alley = Mix(("cobblestone", 4), ("stone_bricks", 2), ("andesite", 2), ("gravel", 1), ("mossy_cobblestone", 1), seed=223)
     c.box(-78, 0, 5, -48, 0, 8, alley, only=["grass_block"])  # around the smithy, which stands in the way to the west gate
     c.box(-27, 0, 22, -6, 0, 26, alley, only=["grass_block"])  # between the park and the statue, to the big hall's door
     _market_ground(c, alley)
-    o = Outside(c, hard + ("red_wool",), PEOPLE["imperial_capital"], reach=81)
+    o = Outside(c, hard + ("red_wool",), PEOPLE["imperial_capital"], reach=wall - 5)
     anywhere = np.ones_like(o.taken)
-    _castle_front(c)
-    _ivy(c)
+    _ivy(c, wall)
     # the market south-east of the fountain: two rows of stalls and lamps strung across
     wares = (("fruit", "red"), ("cloth", "purple"), ("pots", "orange"), ("fish", "light_blue"), ("bread", "yellow"), ("flowers", "pink"))
     for k, (goods, color) in enumerate(wares):
@@ -78,24 +79,22 @@ def dress_capital(c: Canvas, town_house):
     _park(c, o)
     # the knights' yard beside their hall, the stables and what is parked there, the churchyard
     o.put(drill_yard(), -35, -13)
-    o.put(stable(), 30, -21)
+    o.put(stable(), 28, -21)
     for piece, x, z, t in ((carriage("blue"), 25, -11, 1), (wagon("white", "dark_oak"), 34, -11, 3), (hay_cart(), 41, -13, 0)):
         o.put(piece, x, z, t, must=False)
-    o.put(graves(17, 9, "stone_brick_wall", 3), 60, -16, 2, ground=anywhere)
-    for k, x in enumerate(range(42, 76, 5)):
-        o.put((tub("quartz", "cherry", 5), bench("birch"), topiary("azalea_leaves", "cone"), bust())[k % 4], x, 15, 0, ground=anywhere)
-    _court(c, o, anywhere)
+    o.put(graves(17, 9, "stone_brick_wall", 3), 56, -24, 2, ground=anywhere)
+    for k, x in enumerate(range(44, 84, 5)):
+        o.put((tub("quartz", "cherry", 5), bench("birch"), topiary("azalea_leaves", "cone"), bust())[k % 4], x, 16, 0, ground=anywhere, must=False)
     _smithy_front(c, o, anywhere)
-    # more houses where a gap was
-    o.fill([lambda n=n: snug(town_house(n)) for n in (1, 5, 3, 8, 11, 6, 14, 2)], 8, seed=5)
+    fill_streets(o)
     # trees and flags along the streets
     kinds = ("cherry", "oak", "azalea")
-    for k, r in enumerate(range(30, 80, 9)):
+    for k, r in enumerate(range(30, wall - 6, 9)):
         for n, (dx, dz) in enumerate(((0, 1), (1, 0), (0, -1), (-1, 0))):
             for s in (-6, 6):
                 o.put(tub("stone_brick", kinds[(k + n) % 3]), dx * r + s * abs(dz), dz * r + s * abs(dx), ground=anywhere, must=False)
-    for k, (x, z) in enumerate(ring(43.5, 20, .08) + ring(52.5, 24, .02)):
-        if min(abs(x), abs(z)) < 7 or z < -34 and abs(x) < 38:  # not in the main streets, and not in the castle
+    for k, (x, z) in enumerate(ring(43.5, 20, .08) + ring(52.5, 24, .02) + ring(83, 40, .03)):
+        if min(abs(x), abs(z)) < 7 or z < -34 and abs(x) < 66:  # not in the main streets, and not in the palace
             continue
         o.put(post(("blue", "red")[k % 2]), round(x), round(z), 2 if z > 0 else 0, ground=anywhere, must=False)
     lost = o.ways(alley)
@@ -108,12 +107,12 @@ def dress_capital(c: Canvas, town_house):
     crops = ("carrots[age=7]", "beetroots[age=3]")
     o.fill([lambda: fruit_tree("cherry", 6, 1), lambda: patch(7, 5, crops, "dark_oak", False), lambda: pergola("dark_oak"), lambda: fruit_tree("oak", 6, 2), lambda: round_bed(2, rim="stone_brick"),
             well, lambda: table("dark_oak"), lambda: washing(("white", "red", "white")), hives, lambda: woodshed("dark_oak"), lambda: patch(7, 7, crops[::-1], "dark_oak")],
-           44, seed=6)
+           80, seed=6)
     o.fill([topiary, lambda: fruit_tree("birch", 5, 3), lambda: bed(5, 3, ("red_tulip", "white_tulip"), "stone_brick"), lambda: topiary("oak", "cone"), lambda: bench("dark_oak"),
-            lambda: bed(3, 3, ("cornflower", "allium"), "stone_brick"), bust], 50, seed=7)
+            lambda: bed(3, 3, ("cornflower", "allium"), "stone_brick"), bust], 90, seed=7)
     paved = o.floor(hard) & ~o.street & (o.away(o.street) > 1)
     o.fill([crates, lambda: wagon("light_gray", "dark_oak"), basin, lambda: tub("stone_brick", "azalea"), lambda: hay_cart(wood="dark_oak"), lambda: bench("dark_oak"), lambda: workbench("dark_oak"),
-            lambda: parasol("orange")], 40, seed=8, ground=paved)
+            lambda: parasol("orange")], 70, seed=8, ground=paved)
     o.edging(.4, seed=2)
 
 
@@ -146,19 +145,6 @@ def _park(c, o):
     o.taken |= park
 
 
-def _court(c, o, anywhere):
-    """The castle's forecourt: clipped trees and flower beds on both sides of the carpet, and the household's things to the sides."""
-    for s in (-1, 1):
-        for z in (-43, -48):
-            o.put(topiary("oak", "cone"), 6 * s, z, ground=anywhere, must=False)
-        o.put(bed(7, 5, ("red_tulip", "blue_orchid", "white_tulip"), "stone_brick", "rose_bush"), 12 * s, -44, ground=anywhere, must=False)
-        o.put(bust(), 18 * s, -43, ground=anywhere, must=False)
-    o.put(carriage("red"), 23, -48, 2, ground=anywhere, must=False)
-    sides = (abs(o.X) >= 18) & (abs(o.X) <= 27) & (o.Z >= -73) & (o.Z <= -46) & o.open_sky()
-    o.fill([lambda: woodshed("dark_oak"), crates, lambda: tub("stone_brick", "cherry"), lambda: wagon("light_gray", "dark_oak"), lambda: workbench("dark_oak"), basin, haystacks, lambda: bench("dark_oak"),
-            lambda: tub("stone_brick", "azalea")], 14, seed=9, ground=sides, within=sides)
-
-
 def _smithy_front(c, o, anywhere):
     """The smithy shows what it is: flags on the wall, and work left outside the door."""
     for z, color in ((-17, "red"), (-14, "blue"), (-2, "blue"), (1, "red")):
@@ -172,33 +158,13 @@ def _smithy_front(c, o, anywhere):
             o.taken[o.at(-51, z)] = True
 
 
-def _castle_front(c):
-    """Buttresses, flags and lamps on the castle's bare front wall."""
-    for x in (8, 14, 20):
-        for s in (-1, 1):
-            c.box(s * x, 1, -37, s * x, 11, -37, STONE)
-            c.set(s * x, 12, -37, stair("stone_brick", "north"))
-            c.set(s * x, 1, -36, stair("stone_brick", "north"))
-    for x in (11, 17):
-        for s in (-1, 1):
-            c.banner(s * x, 10, -37, "south", "blue" if x == 11 else "red")
-            c.box(s * x, 4, -38, s * x, 6, -38, "iron_bars")
-    for s in (-1, 1):
-        c.box(s * 4, 1, -37, s * 4, 8, -37, "polished_andesite")
-        c.set(s * 5, 5, -37, "wall_torch[facing=south]")
-        c.banner(s * 6, 9, -37, "south", "yellow")
-    c.box(-4, 8, -37, 4, 8, -37, "polished_andesite")
-    for x in (-3, 3):
-        c.set(x, 7, -37, HANG)
-
-
-def _ivy(c):
+def _ivy(c, wall):
     """Green on the city wall, inside and out."""
     leaf = Mix((leaves("oak"), 4), (leaves("azalea_leaves"), 1), (leaves("flowering_azalea_leaves"), 1), seed=226)
-    for r in (81.6, 86.8):
+    for r in (wall - 4.4, wall + .8):
         def test(X, Y, Z):
-            # Not in the towers nor before their doors: one stands every 30 degrees.
-            tower = np.radians(15 - abs((np.degrees(np.arctan2(Z, X)) - 15) % 30 - 15)) * r
+            # Not in the towers nor before their doors: one stands every 22.5 degrees.
+            tower = np.radians(11.25 - abs((np.degrees(np.arctan2(Z, X)) - 11.25) % 22.5 - 11.25)) * r
             high = 8 * noise(np.floor(np.arctan2(Z, X) * r / 3), 1, 0, 42)
             return (abs(np.hypot(X, Z) - r) <= .55) & (Y <= high - 2.5) & (abs(X) > 12) & (abs(Z) > 12) & (tower > 6.5)
-        c.shape(-88, 1, -88, 88, 7, 88, test, leaf, only="empty")
+        c.shape(-wall - 2, 1, -wall - 2, wall + 2, 7, wall + 2, test, leaf, only="empty")

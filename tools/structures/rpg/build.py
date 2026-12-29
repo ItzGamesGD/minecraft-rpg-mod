@@ -26,6 +26,7 @@ from furnish import furnish
 from registry import ROOMS, SHELVED, SITES
 import grounds  # noqa: F401  (registers the hunting grounds and dungeon rooms)
 import places  # noqa: F401  (registers the reserved places)
+import capital  # noqa: F401  (registers the inner city of the capital)
 import kingdom  # noqa: F401  (registers the outer city of the capital)
 import wild  # noqa: F401  (registers the scattered structures)
 

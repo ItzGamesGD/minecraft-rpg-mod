@@ -211,7 +211,7 @@ class StructureDataTest {
         RegionLayout.Point village = layout.centerOf(place(layout, "forest_village"));
         assertTrue(Math.hypot(layout.start().x() - village.x(), layout.start().z() - village.z()) < 450, "the village should be a short walk away");
         RegionLayout.Point gate = road.way().getLast();
-        assertEquals(92.0, gate.z() - layout.centerOf(place(layout, "plains_town")).z(), 1.0E-6);
+        assertEquals(124.0, gate.z() - layout.centerOf(place(layout, "plains_town")).z(), 1.0E-6);
         JsonObject none = RegionLayoutTest.shipped();
         none.remove("start");
         assertEquals(new RegionLayout.Point(0.0, 0.0), RegionLayout.parse(none).start());

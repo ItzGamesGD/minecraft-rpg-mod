@@ -106,8 +106,8 @@
                 "kind": "town",
                 "along": 0.5,
                 "depth": 0.25,
-                "radius": 192,
-                "reach": 1.35
+                "radius": 226,
+                "reach": 1.16
               },
               {
                 "id": "plains_tower",
@@ -259,8 +259,8 @@
                   { "place": "forest_village", "x": -14, "z": 96 },
                   { "place": "forest_village", "x": 0, "z": 66 },
                   { "place": "forest_village", "x": 0, "z": -66 },
-                  { "place": "plains_town", "x": 0, "z": 182 },
-                  { "place": "plains_town", "x": 0, "z": 92 }
+                  { "place": "plains_town", "x": 0, "z": 216 },
+                  { "place": "plains_town", "x": 0, "z": 124 }
                 ],
                 "signs": [
                   { "at": 36, "text": "sign.rpgmod.road.village" },
