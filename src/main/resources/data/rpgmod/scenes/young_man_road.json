@@ -1,0 +1,24 @@
+{
+  "person": "young_man",
+  "move": {
+    "type": "along",
+    "hand": "minecraft:iron_sword",
+    "shield": true,
+    "stays": [
+      {
+        "place": "plains_town",
+        "blocks": 224
+      }
+    ],
+    "joins": {
+      "type": "rpgmod:near",
+      "place": "forest_village",
+      "blocks": 70
+    }
+  },
+  "there": [
+    "say.rpgmod.young_man.road.0",
+    "say.rpgmod.young_man.road.1",
+    "say.rpgmod.young_man.road.2"
+  ]
+}

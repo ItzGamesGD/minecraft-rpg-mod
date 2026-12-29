@@ -7,6 +7,7 @@
       "does": [{"look": [2, -80]}, {"wait": 120}, {"look": [-8, -76]}, {"wait": 60}, {"look": [10, -76]}, {"wait": 60}],
       "meets": {"within": 9, "does": [{"look": "player"}, {"swing": 3, "every": 9}, {"wait": 60}]},
       "says": [
+        {"text": "say.rpgmod.young_man_guards.5", "when": {"type": "rpgmod:quest_finished", "quest": "mage_tower"}},
         {"text": "say.rpgmod.young_man_guards.4", "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}},
         {"text": "say.rpgmod.young_man_guards.3", "when": {"type": "rpgmod:story", "from": "breakthrough.highest", "until": "undercroft_again.report"}},
         {"text": "say.rpgmod.young_man_guards.0", "when": {"type": "rpgmod:story", "from": "stone_buyer.merchant", "until": "spreading_stones.ask"}},

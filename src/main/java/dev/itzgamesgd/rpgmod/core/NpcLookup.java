@@ -3,6 +3,7 @@ package dev.itzgamesgd.rpgmod.core;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -15,6 +16,9 @@ public interface NpcLookup {
 
     /** The same as this player finds them: someone of the story is wherever this player's own one is (decision 0085). */
     Optional<BlockPos> column(ServerPlayer player, String npcId);
+
+    /** Where the feet of someone on a floor of a building are. Empty for whoever stands under the open sky. */
+    Optional<BlockPos> indoors(ServerLevel level, String npcId);
 
     /** Whoever has come to tell this player something in a scene, a file of {@code scenes}, once they are to be seen. */
     Optional<BlockPos> teller(ServerPlayer player, String scene);

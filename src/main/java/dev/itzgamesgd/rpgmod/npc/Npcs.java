@@ -160,10 +160,21 @@ public final class Npcs implements NpcLookup {
         return npcs.get(RpgIds.id(npcId)).isPresent() || others.stream().anyMatch(more -> more.knows(npcId));
     }
 
+    @Override
+    public Optional<BlockPos> indoors(ServerLevel level, String npcId) {
+        return npcs.get(RpgIds.id(npcId)).flatMap(npc -> npc.floor().flatMap(floor -> places.anchor(level.getServer(), npc.place()).map(anchor -> floor.at(level, anchor, anchor.column(npc.dx(), npc.dz())))));
+    }
+
+    /** Where its feet are. */
+    private static BlockPos at(ServerLevel level, NpcDefinition npc, PlaceLookup.Anchor anchor) {
+        BlockPos column = anchor.column(npc.dx(), npc.dz());
+        return npc.floor().map(floor -> floor.at(level, anchor, column)).orElseGet(() -> column.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ())));
+    }
+
     /** The one that stands at its place, if it is there now. */
     Optional<Mannequin> figure(ServerLevel level, String id) {
-        return column(level.getServer(), id).flatMap(column -> level.getEntitiesOfClass(Mannequin.class,
-                new AABB(column.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ()))).inflate(4, 16, 4),
+        return npcs.get(RpgIds.id(id)).flatMap(npc -> places.anchor(level.getServer(), npc.place()).map(anchor -> at(level, npc, anchor))).flatMap(at -> level.getEntitiesOfClass(Mannequin.class,
+                new AABB(at).inflate(4, 16, 4),
                 m -> idOf(m).filter(id::equals).isPresent()).stream().findFirst());
     }
 
@@ -175,7 +186,7 @@ public final class Npcs implements NpcLookup {
         npcs.all().forEach((file, npc) -> places.anchor(server, npc.place()).ifPresent(anchor -> {
             BlockPos column = anchor.column(npc.dx(), npc.dz());
             if (!level.areEntitiesLoaded(ChunkPos.pack(column)) || !level.isPositionEntityTicking(column)) return;
-            BlockPos at = column.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ()));
+            BlockPos at = at(level, npc, anchor);
             boolean known = npc.when().isEmpty() || level.players().stream().anyMatch(player -> player.distanceToSqr(Vec3.atCenterOf(at)) < KNOWN * KNOWN && npc.when().get().test(player));
             if (known) ensure(level, file.getPath(), at, anchor.yaw(npc.yaw()));
             // Whoever is to be elsewhere does not vanish before anyone's eyes.

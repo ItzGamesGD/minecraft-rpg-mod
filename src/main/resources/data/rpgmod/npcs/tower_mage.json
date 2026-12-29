@@ -1,0 +1,18 @@
+{
+  "name": "npc.rpgmod.tower_mage",
+  "place": "mage_tower",
+  "offset": [
+    -3,
+    0
+  ],
+  "yaw": -90,
+  "floor": {
+    "ground": [
+      0,
+      -20
+    ],
+    "up": 18
+  },
+  "dialogue": "tower_mage",
+  "skin": "mage_master"
+}

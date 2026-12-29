@@ -88,7 +88,7 @@ public final class StoryMenu {
         Quest goal = quests.files().get(RpgIds.id(quest));
         if (goal == null || stage < 0 || stage >= goal.stages().size() || away(player)) return false;
         RpgScreens.close(player);
-        Quest.Stage[] before = {null};
+        List<Quest.Stage> before = new ArrayList<>();
         Notices.quietly(player, () -> {
             start.get().orElseThrow().startOver(player);
             String begun = "";
@@ -99,11 +99,11 @@ public final class StoryMenu {
                 now.stage().when().ifPresent(when -> when.fulfil(player));
                 // Nobody has to go along to where they do not stay.
                 quests.end(player, now, effect -> !(effect instanceof Trip));
-                before[0] = now.stage();
+                before.add(now.stage());
             }
         });
         rested(player);
-        place(player, before[0], goal.stages().get(stage));
+        place(player, before, goal.stages().get(stage));
         Notices.card(player, Notice.Look.PLACE, Component.translatable(goal.name()), Component.translatable(goal.stages().get(stage).text()));
         return true;
     }
@@ -120,16 +120,20 @@ public final class StoryMenu {
     }
 
     /** To where whoever has just ended the stage before stands. Somebody turns up on the way to its target and not there. */
-    private void place(ServerPlayer player, Quest.Stage before, Quest.Stage goal) {
+    private void place(ServerPlayer player, List<Quest.Stage> all, Quest.Stage goal) {
         ServerLevel level = player.level();
+        Quest.Stage before = all.isEmpty() ? null : all.getLast();
         Optional<Effect> trip = before == null ? Optional.empty() : before.effects().stream().filter(effect -> effect instanceof Trip).findFirst();
         if (trip.isPresent()) {
             Rules.apply(List.of(trip.get()), player);
             return;
         }
-        BlockPos spot = before == null ? level.getRespawnData().pos() : spot(player, before.event().equals(Quest.SCENE_BEGUN) ? goal.target() : before.target()).or(() -> spot(player, goal.target())).orElse(player.blockPosition());
+        BlockPos spot = before == null ? level.getRespawnData().pos() : spot(player, before.event().equals(Quest.SCENE_BEGUN) ? goal.target() : before.target())
+                // Whoever is to get somewhere is not there yet, but still where the story was last.
+                .or(() -> goal.event().equals(Quest.PLACE_ENTERED) ? all.reversed().stream().flatMap(stage -> spot(player, stage.target()).stream()).findFirst() : Optional.empty())
+                .or(() -> spot(player, goal.target())).orElse(player.blockPosition());
         BlockPos to = quests.column(player, goal.target()).orElse(spot);
-        BlockPos at = beside(player, level, spot);
+        BlockPos at = before != null && before.target() instanceof Quest.Target.Npc(String id) ? quests.indoors(level, id).map(floor -> beside(player, level, floor)).orElseGet(() -> onTheStreet(player, level, spot)) : onTheStreet(player, level, spot);
         float yaw = (float) Math.toDegrees(Mth.atan2(at.getX() - to.getX(), to.getZ() - at.getZ()));
         player.stopRiding();
         player.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), yaw, 0, true);
@@ -147,8 +151,18 @@ public final class StoryMenu {
         };
     }
 
+    /** In the same room as whoever stands there, on its floor. */
+    private static BlockPos beside(ServerPlayer player, ServerLevel level, BlockPos feet) {
+        level.getChunk(feet);
+        for (int turn = 0; turn < 8; turn++) {
+            BlockPos at = feet.offset(Mth.floor(BESIDE * Math.cos(turn * Math.PI / 4) + 0.5), 0, Mth.floor(BESIDE * Math.sin(turn * Math.PI / 4) + 0.5));
+            if (!level.getBlockState(at.below()).getCollisionShape(level, at.below()).isEmpty() && level.noCollision(player.getDimensions(Pose.STANDING).makeBoundingBox(Vec3.atBottomCenterOf(at)))) return at;
+        }
+        return feet;
+    }
+
     /** Out on the street beside whoever stands there: not on the roof above them, nor in the water or a tree. */
-    private static BlockPos beside(ServerPlayer player, ServerLevel level, BlockPos spot) {
+    private static BlockPos onTheStreet(ServerPlayer player, ServerLevel level, BlockPos spot) {
         BlockPos best = null;
         for (int far = BESIDE; far <= 2 * BESIDE; far++) {
             for (int turn = 0; turn < 8; turn++) {

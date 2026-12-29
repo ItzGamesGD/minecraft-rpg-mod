@@ -1,6 +1,7 @@
 {
   "text": [
-    {"text": "dialogue.rpgmod.guild_clerk.hello.end", "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}},
+    {"text": "dialogue.rpgmod.guild_clerk.hello.magestone", "when": {"type": "rpgmod:quest_finished", "quest": "mage_tower"}},
+    {"text": "dialogue.rpgmod.guild_clerk.hello.end", "when": {"type": "rpgmod:story", "from": "mage_tower.letter", "until": "mage_tower.mage"}},
     {"text": "dialogue.rpgmod.guild_clerk.hello.stones", "when": {"type": "rpgmod:story", "from": "spreading_stones.ask", "until": "undercroft_again.report"}},
     {"text": "dialogue.rpgmod.guild_clerk.hello.known", "when": {"type": "rpgmod:story", "from": "undercroft.ask", "until": "spreading_stones.ask"}},
     "dialogue.rpgmod.guild_clerk.hello.0",

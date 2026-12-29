@@ -1,0 +1,13 @@
+{
+  "person": "courier",
+  "move": {
+    "type": "come",
+    "far": 24
+  },
+  "there": [
+    "say.rpgmod.courier_returns.0",
+    "say.rpgmod.courier_returns.1",
+    "say.rpgmod.courier_returns.2",
+    "say.rpgmod.courier_returns.3"
+  ]
+}

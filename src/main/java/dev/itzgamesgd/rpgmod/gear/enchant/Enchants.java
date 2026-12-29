@@ -11,6 +11,7 @@ import dev.itzgamesgd.rpgmod.core.interact.Interactions;
 import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -92,6 +93,7 @@ public final class Enchants {
         this.held = held;
         this.window = new EnchantWindow(this, held);
         Interactions.register(RpgIds.id(UNLOCK), window::openFromTalk);
+        Rules.condition("rpgmod:enchanted", fields -> new Enchanted(this));
         RpgEvents.listen(BlowAnswered.class, e -> trigger(e.player(), e.parried() ? Enchant.Trigger.PARRIED : Enchant.Trigger.DODGED));
         RpgEvents.listen(MobKilled.class, e -> trigger(e.player(), Enchant.Trigger.KILLED));
         ServerTickEvents.END_SERVER_TICK.register(this::expireSpeeds);
@@ -200,6 +202,11 @@ public final class Enchants {
         change(player, s -> s.withChosen(Optional.of(id), s.usedFree()));
         clearSpeed(player);
         return true;
+    }
+
+    /** The first one of the window, as if the player had chosen it for free. */
+    void first(ServerPlayer player) {
+        ids().stream().findFirst().ifPresent(id -> change(player, s -> new EnchantState(Optional.of(id), true)));
     }
 
     /** For operators and tests: clears the player's enchant and resets free-use state. */

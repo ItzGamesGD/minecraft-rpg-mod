@@ -10,6 +10,7 @@
     {"text": "sight.rpgmod.notice.deputy", "at": [-22.6, 26], "yaw": 180, "up": 1.09, "size": 0.66, "when": {"type": "rpgmod:story", "from": "merchant_road.upgrade", "until": "stone_buyer.merchant"}},
     {"text": "sight.rpgmod.notice.buyer", "at": [-22.6, 26], "yaw": 180, "up": 1.09, "size": 0.66, "when": {"type": "rpgmod:story", "from": "stone_buyer.merchant", "until": "spreading_stones.ask"}},
     {"text": "sight.rpgmod.notice.stones", "at": [-22.6, 26], "yaw": 180, "up": 1.09, "size": 0.66, "when": {"type": "rpgmod:story", "from": "spreading_stones.ask", "until": "undercroft_again.report"}},
-    {"text": "sight.rpgmod.notice.thanks", "at": [-22.6, 26], "yaw": 180, "up": 1.09, "size": 0.66, "when": {"type": "rpgmod:story", "from": "undercroft_again.report"}}
+    {"text": "sight.rpgmod.notice.thanks", "at": [-22.6, 26], "yaw": 180, "up": 1.09, "size": 0.66, "when": {"type": "rpgmod:story", "from": "undercroft_again.report", "until": "mage_tower.after"}},
+    {"text": "sight.rpgmod.notice.magestone", "at": [-22.6, 26], "yaw": 180, "up": 1.09, "size": 0.66, "when": {"type": "rpgmod:story", "from": "mage_tower.after"}}
   ]
 }

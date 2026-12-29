@@ -67,6 +67,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -596,6 +597,11 @@ public final class Quests implements StoryLookup {
             case Quest.Target.Escort(String id) -> escorts.where(player, id);
             case Quest.Target.Trail(String id, int at) -> trails.column(server, id, at, 0);
         };
+    }
+
+    /** Where someone stands who is on a floor of a building. */
+    Optional<BlockPos> indoors(ServerLevel level, String npc) {
+        return npcs.indoors(level, npc);
     }
 
     /** The stage's text, with how many there are if it needs more than one. For a delivery that is what the player carries. */

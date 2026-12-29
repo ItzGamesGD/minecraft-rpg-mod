@@ -1,0 +1,25 @@
+{
+  "person": "young_man",
+  "move": {
+    "type": "go",
+    "place": "mage_tower",
+    "at": [
+      0,
+      3
+    ],
+    "yaw": 180,
+    "floor": {
+      "ground": [
+        0,
+        -20
+      ],
+      "up": 18
+    }
+  },
+  "first": [
+    "say.rpgmod.young_man.tower.first"
+  ],
+  "there": [
+    "say.rpgmod.young_man.tower.there"
+  ]
+}

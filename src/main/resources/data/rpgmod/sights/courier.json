@@ -1,6 +1,6 @@
 {
   "place": "plains_town", "ground": [0, 34],
-  "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"},
+  "when": {"type": "rpgmod:story", "from": "breakthrough.highest", "until": "undercroft_again.report"},
   "people": {
     "courier": {
       "who": "sight.rpgmod.who.courier", "at": [-22.6, 22.6], "yaw": 60, "skin": "courier", "hand": "minecraft:paper",

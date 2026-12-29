@@ -24,6 +24,7 @@
       "skin": "mage_apprentice",
       "who": "townsfolk.rpgmod.mage_apprentice",
       "says": [
+        {"text": "say.rpgmod.mage_tower.sweeper.2", "when": {"type": "rpgmod:story", "from": "mage_tower.letters"}},
         "say.rpgmod.mage_tower.sweeper.0",
         "say.rpgmod.mage_tower.sweeper.1"
       ]
@@ -51,6 +52,7 @@
       "skin": "mage_gardener",
       "hand": "minecraft:blue_orchid",
       "says": [
+        {"text": "say.rpgmod.mage_tower.gardener.2", "when": {"type": "rpgmod:story", "from": "mage_tower.enchant"}},
         "say.rpgmod.mage_tower.gardener.0",
         "say.rpgmod.mage_tower.gardener.1"
       ]
@@ -65,6 +67,7 @@
       "skin": "mage_elder",
       "hand": "minecraft:book",
       "says": [
+        {"text": "say.rpgmod.mage_tower.librarian.2", "when": {"type": "rpgmod:quest_finished", "quest": "mage_tower"}},
         "say.rpgmod.mage_tower.librarian.0",
         "say.rpgmod.mage_tower.librarian.1"
       ]
@@ -78,6 +81,7 @@
       "skin": "mage_elder_woman",
       "hand": "minecraft:spyglass",
       "says": [
+        {"text": "say.rpgmod.mage_tower.stargazer.2", "when": {"type": "rpgmod:quest_finished", "quest": "mage_tower"}},
         "say.rpgmod.mage_tower.stargazer.0",
         "say.rpgmod.mage_tower.stargazer.1"
       ]

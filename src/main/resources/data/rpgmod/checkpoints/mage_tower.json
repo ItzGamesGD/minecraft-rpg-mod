@@ -1,0 +1,8 @@
+{
+  "effects": [
+    {
+      "type": "rpgmod:reach_level",
+      "level": 11
+    }
+  ]
+}

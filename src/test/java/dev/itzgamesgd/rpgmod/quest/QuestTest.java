@@ -41,6 +41,7 @@ class QuestTest {
         Rules.condition("rpgmod:requests_done", fields -> new Asked("requests", fields.whole("count", 1, 100)));
         Rules.condition("rpgmod:request_taken", fields -> new Asked("taken", 1));
         Rules.condition("rpgmod:waypoint_found", fields -> new Asked("waypoint " + fields.text("waypoint"), 1));
+        Rules.condition("rpgmod:enchanted", fields -> new Asked("enchant", 1));
         Rules.condition("rpgmod:weapon_at_least", fields -> new Asked("weapon", 100 * fields.whole("tier", 0, 9) + fields.whole("level", 0, 99)));
     }
 

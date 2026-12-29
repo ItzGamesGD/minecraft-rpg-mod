@@ -1,0 +1,51 @@
+{
+  "text": [
+    {
+      "text": "dialogue.rpgmod.tower_mage.hello.end",
+      "when": {
+        "type": "rpgmod:quest_finished",
+        "quest": "mage_tower"
+      }
+    },
+    "dialogue.rpgmod.tower_mage.hello.0",
+    "dialogue.rpgmod.tower_mage.hello.1"
+  ],
+  "options": [
+    {
+      "label": "dialogue.rpgmod.tower_mage.enchant",
+      "action": "rpgmod:enchanting"
+    },
+    {
+      "label": "dialogue.rpgmod.tower_mage.how",
+      "say": "dialogue.rpgmod.tower_mage.how.say",
+      "when": {
+        "type": "rpgmod:story",
+        "from": "mage_tower.enchant"
+      }
+    },
+    {
+      "label": "dialogue.rpgmod.tower_mage.stone",
+      "say": "dialogue.rpgmod.tower_mage.stone.say",
+      "when": {
+        "type": "rpgmod:story",
+        "from": "mage_tower.enchant"
+      }
+    },
+    {
+      "label": "dialogue.rpgmod.tower_mage.ruin",
+      "say": "dialogue.rpgmod.tower_mage.ruin.say",
+      "when": {
+        "type": "rpgmod:quest_finished",
+        "quest": "mage_tower"
+      }
+    },
+    {
+      "label": "dialogue.rpgmod.tower_mage.elf",
+      "say": "dialogue.rpgmod.tower_mage.elf.say",
+      "when": {
+        "type": "rpgmod:quest_finished",
+        "quest": "mage_tower"
+      }
+    }
+  ]
+}

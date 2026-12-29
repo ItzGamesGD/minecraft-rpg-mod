@@ -68,7 +68,9 @@ class SceneFilesTest {
     @Test
     void whoeverGoesSomewhereHasRoomThere() throws IOException {
         for (Map.Entry<String, Scene> file : scenes().entrySet()) {
-            if (file.getValue().move() instanceof Scene.Move.Go go) TownsfolkFilesTest.roomAt(go.place(), go.at().x(), go.at().z(), file.getKey());
+            if (!(file.getValue().move() instanceof Scene.Move.Go go)) continue;
+            if (go.floor().isPresent()) TownsfolkFilesTest.roomOn(go.floor().get(), go.place(), go.at().x(), go.at().z(), file.getKey());
+            else TownsfolkFilesTest.roomAt(go.place(), go.at().x(), go.at().z(), file.getKey());
         }
     }
 

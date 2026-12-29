@@ -52,8 +52,12 @@ public record Scene(String person, Move move, Optional<Brings> brings, List<Stri
         record Lead(String trail, int to) implements Move {
         }
 
-        /** Runs to a spot in a place and stays there: {@code {"type": "go", "place": "forest_village", "at": [-4, -10], "yaw": 0}}. */
-        record Go(String place, Line.Spot at, float yaw) implements Move {
+        /**
+         * Runs to a spot in a place and stays there: {@code {"type": "go", "place": "forest_village", "at": [-4, -10], "yaw": 0}}.
+         *
+         * @param floor optional: up in a building instead of under the open sky
+         */
+        record Go(String place, Line.Spot at, float yaw, Optional<Floor> floor) implements Move {
         }
 
         /**
@@ -135,7 +139,7 @@ public record Scene(String person, Move move, Optional<Brings> brings, List<Stri
             case "come" -> new Move.Come(fields.whole("far", 4, 64), fields.optionalText("trail"),
                     fields.has("start") ? Optional.of(start(Fields.of(fields.get("start"), fields.at("start")))) : Optional.empty());
             case "lead" -> new Move.Lead(fields.text("trail"), fields.whole("to", 1, 100000));
-            case "go" -> new Move.Go(fields.text("place"), Line.Spot.parse(fields.get("at"), fields.at("at")), Json.integer(fields.get("yaw"), fields.at("yaw")));
+            case "go" -> new Move.Go(fields.text("place"), Line.Spot.parse(fields.get("at"), fields.at("at")), Json.integer(fields.get("yaw"), fields.at("yaw")), Floor.of(fields));
             case "along" -> {
                 List<Start> stays = new ArrayList<>();
                 if (fields.has("stays")) for (JsonElement one : fields.list("stays")) stays.add(start(Fields.of(one, fields.at("stays") + "[" + stays.size() + "]")));
