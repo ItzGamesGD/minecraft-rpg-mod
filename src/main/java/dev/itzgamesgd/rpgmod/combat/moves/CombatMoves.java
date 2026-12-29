@@ -167,7 +167,7 @@ public final class CombatMoves {
         state.counterUsed();
         setCounter(player, 1);
         MoveCues.COUNTER.play(target, 0.6);
-        FightLooks.met(player, target, RpgSounds.HIT_HEAVY);
+        FightLooks.met(player, target, RpgSounds.HIT_HEAVY, "counter");
         if (target instanceof Mob mob) stagger(Staggers.Cause.COUNTER, mob, player, rules(player).counter().staggerTicks(), 1);
     }
 

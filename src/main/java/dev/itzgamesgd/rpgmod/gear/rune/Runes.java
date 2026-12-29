@@ -148,6 +148,11 @@ public final class Runes implements RuneLookup {
         return worn(player).map(Rune.ForClass::skills).orElse(List.of());
     }
 
+    @Override
+    public String looks(ServerPlayer player) {
+        return worn(player).isEmpty() ? "" : state(player).worn().flatMap(this::rune).flatMap(Rune::looks).orElse("");
+    }
+
     /** Whether the player could wear it, owned or not, or why not. */
     Outcome wearable(ServerPlayer player, String id) {
         Rune rune = rune(id).orElse(null);

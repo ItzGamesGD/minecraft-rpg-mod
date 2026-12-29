@@ -49,6 +49,8 @@ final class SkillCast {
     private boolean missed;
     private final Map<Integer, Flight> flights = new HashMap<>();
     private int tick;
+    /** Up to where the trail of a dash is seen. */
+    private Vec3 trailed;
 
     /** Where a wave is and where it goes: along the ground, or straight on. */
     private record Flight(Vec3 at, Vec3 way, boolean low) {
@@ -88,23 +90,38 @@ final class SkillCast {
             SkillPart part = parts.get(i);
             int since = tick - part.at();
             if (since < 0 || since >= part.ticks()) {
-                if (since == part.ticks() && part instanceof SkillPart.Dash) land(player);
+                if (part instanceof SkillPart.Dash && since >= part.ticks() && since < part.ticks() + 2) {
+                    trail(player);
+                    if (since == part.ticks()) land(player);
+                }
                 continue;
             }
             if (i >= needHit && since == 0) missed = struck.isEmpty();
             if (i >= needHit && missed) continue;
             switch (part) {
-                case SkillPart.Dash dash -> dash(player, dash);
+                case SkillPart.Dash dash -> {
+                    trail(player);
+                    dash(player, dash);
+                }
                 case SkillPart.Strike strike -> strike(player, strike, i);
                 case SkillPart.Wave wave -> fly(player, wave, i);
                 case SkillPart.Look look -> look(player, look);
-                case SkillPart.Cut cut -> FightLooks.cut(player, cut.area().angle() >= 360 ? 0.75 : 0.5, cut.area().reach(), cut.area().angle(), cut.tilt(), 0, cut.color());
+                case SkillPart.Cut cut -> {
+                    if (cut.wide()) FightLooks.wide(player, cut.area().reach(), cut.area().angle(), cut.tilt(), cut.color());
+                    else FightLooks.cut(player, cut.area().angle() >= 360 ? 0.75 : 0.5, cut.area().reach(), cut.area().angle(), cut.tilt(), 0, cut.color(), cut.look());
+                }
                 // Never quite the same twice.
                 case SkillPart.Sound sound -> sound.event().ifPresent(event -> player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                         event, SoundSource.PLAYERS, (float) sound.volume(), (float) sound.pitch() * (0.97F + 0.06F * player.getRandom().nextFloat())));
             }
         }
         return ++tick <= Skill.ticks(parts);
+    }
+
+    private void trail(ServerPlayer player) {
+        Vec3 before = trailed;
+        trailed = player.position();
+        if (before != null) FightLooks.trail(player, before);
     }
 
     /** The player's own client moves them, so walls stop them as when walking; for as long as it lasts a step can be a block high. */

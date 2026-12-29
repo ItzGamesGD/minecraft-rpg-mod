@@ -17,6 +17,7 @@ import net.minecraft.resources.Identifier;
  *   "name": "rune.rpgmod.fire_1",
  *   "icon": "rpgmod:rune_fire_1",            // a sprite of 16 x 16
  *   "grade": 1,
+ *   "looks": "fire",                         // optional: which pictures the player's blows have (decision 0087)
  *   "merges_into": "fire_2",                 // what two of it become; none for the highest
  *   "classes": {
  *     "swordsman": {
@@ -27,7 +28,7 @@ import net.minecraft.resources.Identifier;
  * }
  * }</pre>
  */
-public record Rune(String name, Identifier icon, int grade, Optional<String> mergesInto, Map<String, ForClass> classes) {
+public record Rune(String name, Identifier icon, int grade, Optional<String> looks, Optional<String> mergesInto, Map<String, ForClass> classes) {
     public record ForClass(Identifier weapon, List<Identifier> skills) {
         public ForClass {
             skills = List.copyOf(skills);
@@ -50,7 +51,7 @@ public record Rune(String name, Identifier icon, int grade, Optional<String> mer
             classes.put(entry.getKey(), new ForClass(Identifier.parse(each.text("weapon")), skills));
             each.end();
         });
-        Rune rune = new Rune(fields.text("name"), Identifier.parse(fields.text("icon")), fields.whole("grade", 1, 100), fields.optionalText("merges_into"), classes);
+        Rune rune = new Rune(fields.text("name"), Identifier.parse(fields.text("icon")), fields.whole("grade", 1, 100), fields.optionalText("looks"), fields.optionalText("merges_into"), classes);
         fields.end();
         return rune;
     }

@@ -2,6 +2,7 @@
   "name": "rune.rpgmod.lightning_1",
   "icon": "rpgmod:icon/rune_lightning_1",
   "grade": 1,
+  "looks": "lightning",
   "merges_into": "lightning_2",
   "classes": {
     "swordsman": {

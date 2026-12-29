@@ -7,9 +7,9 @@
   "parts": [
     { "type": "sound", "sound": "rpgmod:skill.gather", "volume": 1, "pitch": 1 },
     { "type": "strike", "at": 5, "reach": 4, "angle": 160, "damage": 1.2, "knockback": 0.5, "marks": [{ "type": "burn", "damage": 0.2, "seconds": 3 }] },
-    { "type": "cut", "at": 5, "reach": 4.8, "angle": 160, "tilt": 12, "color": "#FF8A3C" },
-    { "type": "look", "at": 5, "ticks": 2, "particle": "minecraft:flame", "reach": 2, "angle": 150, "count": 18, "height": 0.9 },
-    { "type": "look", "at": 6, "ticks": 2, "particle": "minecraft:flame", "reach": 3.6, "angle": 150, "count": 26, "height": 0.7 },
+    { "type": "cut", "at": 5, "reach": 4.8, "angle": 160, "tilt": 12, "color": "#FF8A3C", "look": "wide_slash_fire" },
+    { "type": "look", "at": 5, "ticks": 2, "particle": "minecraft:flame", "reach": 2, "angle": 150, "count": 6, "height": 0.9 },
+    { "type": "look", "at": 6, "ticks": 2, "particle": "minecraft:flame", "reach": 3.6, "angle": 150, "count": 9, "height": 0.7 },
     { "type": "sound", "at": 5, "sound": "rpgmod:skill.flames", "volume": 1, "pitch": 1 }
   ]
 }

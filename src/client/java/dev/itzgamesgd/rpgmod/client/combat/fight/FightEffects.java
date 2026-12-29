@@ -39,6 +39,9 @@ public final class FightEffects {
             .withLocation(RpgIds.id("pipeline/light")).withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
             .withDepthStencilState(new DepthStencilState(DepthStencilState.DEFAULT.depthTest(), false)).build())).setOitPipelines(RenderPipelines.OIT_LIGHTNING).createRenderSetup());
 
+    /** How bright the light is that goes with a picture. */
+    private static final float GLOW = 0.4F;
+
     /** @param off from its owner to it, for one that goes with them */
     private record Seen(Effect effect, float since, Vec3 off) {
     }
@@ -60,7 +63,7 @@ public final class FightEffects {
             in(now);
             if (!now.tickRateManager().runsNormally()) return;
             ticks++;
-            SEEN.removeIf(seen -> ticks - seen.since > life(seen.effect.kind()));
+            SEEN.removeIf(seen -> ticks - seen.since > Math.max(life(seen.effect.kind()), Pictures.life(seen.effect.look())));
             GroundMarks.tick(now);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> in(null));
@@ -86,7 +89,7 @@ public final class FightEffects {
             case WAVE -> 3;
             case HIT -> 5;
             case THRUST, HEAVY_HIT -> 7;
-            case SLASH, PARRY -> 8;
+            case SLASH, PARRY, TRAIL -> 8;
             case SLAM, GLINT, VANISH -> 10;
         };
     }
@@ -179,21 +182,41 @@ public final class FightEffects {
                 boolean mine = effect.by() == self;
                 Brush brush = new Brush(pose, buffer, at(seen).subtract(camera));
                 switch (effect.kind()) {
-                    case SLASH -> slash(brush.facing(effect.yaw(), effect.pitch(), effect.tilt()), effect, t, left);
+                    case SLASH -> {
+                        // Around a picture there is only a glow. A ring grows, which the light does not, and the plain one is as it was given.
+                        if (!Pictures.has(effect.look())) slash(brush.facing(effect.yaw(), effect.pitch(), effect.tilt()), effect, t, left);
+                        else if (!effect.look().equals("wide_slash") && !effect.look().startsWith("ring")) slash(brush.facing(effect.yaw(), effect.pitch(), effect.tilt()), effect, t, GLOW * left);
+                    }
                     case WAVE -> wave(brush.facing(effect.yaw(), effect.pitch(), 0), effect, t);
                     case THRUST -> thrust(brush.facing(effect.yaw(), effect.pitch(), 0), effect, t, left);
                     case SLAM -> slam(brush, effect, t, left);
                     case GLINT -> glint(brush.towards(screen), effect, t, left);
-                    case HIT, HEAVY_HIT -> hit(brush.towards(screen).before(mine ? 0.7F : 1), effect, t, left, seen.hashCode());
+                    case HIT, HEAVY_HIT -> hit(brush.towards(screen).before(mine ? 0.7F : 1), effect, t, Pictures.has(effect.look()) ? GLOW * left : left, seen.hashCode());
                     case PARRY -> parry(brush.towards(screen).before(mine ? 0.4F : 1), effect, t, left);
                     case VANISH -> vanish(brush.facing(yaw(screen), 0, 0), effect, t, left);
+                    case TRAIL -> {
+                    }
                 }
             }
         });
+        all.stream().map(seen -> seen.effect.look()).filter(Pictures::has).distinct().forEach(look -> context.submitNodeCollector().submitCustomGeometry(context.poseStack(), Pictures.type(look), (pose, buffer) -> {
+            for (Seen seen : all) {
+                if (!seen.effect.look().equals(look)) continue;
+                Effect effect = seen.effect;
+                Brush brush = new Brush(pose, buffer, at(seen).subtract(camera));
+                boolean flat = effect.kind() == Effect.Kind.HIT || effect.kind() == Effect.Kind.HEAVY_HIT;
+                // A little nearer than the light behind it.
+                if (flat) brush.towards(screen).before(effect.by() == self ? 0.66F : 0.98F);
+                else brush.facing(effect.yaw(), effect.pitch(), effect.tilt());
+                Pictures.draw(look, brush, now - seen.since, flat ? 1 : effect.size(), effect.tilt(), effect.at(), effect.yaw());
+            }
+        }));
     }
 
     private static Vec3 at(Seen seen) {
-        Entity owner = seen.effect.kind() == Effect.Kind.GLINT ? level.getEntity(seen.effect.entity()) : null;
+        // A drawn blade goes with whoever swings it: in the middle of a dash it would be left behind.
+        boolean along = seen.effect.kind() == Effect.Kind.GLINT || seen.effect.kind() == Effect.Kind.SLASH && Pictures.has(seen.effect.look());
+        Entity owner = along ? level.getEntity(seen.effect.entity()) : null;
         return owner == null ? seen.effect.at() : owner.getPosition(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)).add(seen.off);
     }
 
