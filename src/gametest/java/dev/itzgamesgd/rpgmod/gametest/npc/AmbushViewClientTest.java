@@ -141,7 +141,7 @@ public final class AmbushViewClientTest implements FabricClientGameTest {
         context.waitTicks(10);
         picture("dark");
         PlaceLookup.Anchor town = server.computeOnServer(s -> new RpgWorld().anchor(s, "plains_town").orElseThrow());
-        BlockPos spot = town.column(4, 93);
+        BlockPos spot = town.column(3, 183);
         if (server.computeOnServer(s -> Math.hypot(player(s).getX() - spot.getX() - 0.5, player(s).getZ() - spot.getZ() - 0.5)) > 2) throw new AssertionError("they wake somewhere else");
         if (letter()) throw new AssertionError("they still have the letter");
         if (!items().equals(before)) throw new AssertionError("something is lost: " + before + ", now " + items());
