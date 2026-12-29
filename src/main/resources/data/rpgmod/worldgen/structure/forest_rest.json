@@ -1,0 +1,40 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "forest"
+  ],
+  "min": [
+    -16,
+    -2,
+    -16
+  ],
+  "size": [
+    33,
+    13,
+    33
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/forest_rest/0_0",
+      "offset": [
+        -16,
+        -2,
+        -16
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/forest_rest/foundation",
+    "offset": [
+      -16,
+      -3,
+      -16
+    ],
+    "block": "minecraft:dirt"
+  },
+  "place": "forest_rest"
+}

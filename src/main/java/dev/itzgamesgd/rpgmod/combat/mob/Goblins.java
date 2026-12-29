@@ -25,12 +25,12 @@ import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
-/** The entity types of the goblins and the bandits and where they appear. */
+/** The entity types of the goblins, the bandits and the beasts and where they appear. */
 public final class Goblins {
     /** Blocks around the world's start that stay free of them. */
     private static final int QUIET = 48;
-    /** Places goblins stay out of, and off anyone inside, with how far from the middle that holds (decisions 0031 to 0033). */
-    private static final Map<String, Integer> SAFE = Map.of("forest_village", 58, "forest_clearing", 30);
+    /** Places goblins and beasts stay out of, and off anyone inside, with how far from the middle that holds (decisions 0031 to 0033). */
+    private static final Map<String, Integer> SAFE = Map.of("forest_village", 58, "forest_clearing", 30, "forest_rest", 24, "mage_tower", 50);
     /** They do not appear this close to such a place either. */
     private static final int MARGIN = 16;
     private static PlaceLookup places;
@@ -63,7 +63,7 @@ public final class Goblins {
             ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, RpgIds.id(kind.id()));
             EntityType<Goblin> type = Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder
                     .<Goblin>of((t, level) -> new Goblin(t, level, kind), MobCategory.MONSTER)
-                    .sized(0.65F, kind.height).eyeHeight(kind.height * 0.82F).clientTrackingRange(8).notInPeaceful().noLootTable().build(key));
+                    .sized(kind.width(), kind.height).eyeHeight(kind.height * 0.82F).clientTrackingRange(8).notInPeaceful().noLootTable().build(key));
             TYPES.put(kind, type);
             FabricDefaultAttributeRegistry.register(type, kind.attributes());
             // By day too: they are what the forest is hunted for. Only in the 'RPG' world.
@@ -71,7 +71,7 @@ public final class Goblins {
                     (t, level, reason, pos, random) -> inRpgWorld(regions, level.getLevel(), pos) && !nearStart(level.getLevel(), pos)
                             && safePlace(level.getLevel(), pos.getX(), pos.getZ(), MARGIN).isEmpty());
         }
-        // The land biomes of the forest region.
+        // The land biomes of the forest region. The dark wood says itself who is there (decision 0088).
         var forest = BiomeSelectors.includeByKey(Biomes.FOREST, Biomes.BIRCH_FOREST, Biomes.FLOWER_FOREST, Biomes.DARK_FOREST);
         BiomeModifications.addSpawn(forest, MobCategory.MONSTER, type(Goblin.Kind.MOSSEAR), 90, 2, 4);
         BiomeModifications.addSpawn(forest, MobCategory.MONSTER, type(Goblin.Kind.OLIVEEAR), 60, 1, 2);

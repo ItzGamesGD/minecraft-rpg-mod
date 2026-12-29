@@ -1,0 +1,9 @@
+{
+  "trail": "tower_road", "at": 735, "side": 9,
+  "things": [
+    {"prop": "tent", "at": [0, 0], "yaw": -60},
+    {"prop": "camp_fire_out", "at": [-3.6, 1.6], "yaw": 0},
+    {"prop": "log_seat", "at": [-4.4, 4.4], "yaw": 30},
+    {"prop": "split_shield", "at": [-1, -3.8], "yaw": 200}
+  ]
+}

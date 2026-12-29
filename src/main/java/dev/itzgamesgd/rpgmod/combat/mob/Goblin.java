@@ -52,6 +52,8 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.animal.wolf.WolfSoundVariant;
+import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -63,7 +65,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A goblin, or a bandit, who fights the same way (decision 0040). A goblin hops when it spots someone; both runs at them, and winds up before it strikes: the blow lands only at the
+ * A goblin, or a bandit or a beast, who fight the same way (decisions 0040 and 0088). A goblin hops when it spots someone; both runs at them, and winds up before it strikes: the blow lands only at the
  * moment the animation does, so stepping back in time avoids it. The kinds differ in numbers and looks; how each
  * strikes is its {@link AttackPattern}. A dodged or parried blow can stagger it (decision 0034).
  */
@@ -81,7 +83,13 @@ public final class Goblin extends Monster implements Staggers, Fighter {
         /** The bandit chief's men. A person, not a goblin: no hop, and no place is closed to them. */
         BANDIT("bandit", 16, 2.5, 0.27, 1.95F),
         /** Leads those who are left once the chief is beaten (decision 0071). */
-        BANDIT_DEPUTY("bandit_deputy", 120, 5, 0.26, 1.95F);
+        BANDIT_DEPUTY("bandit_deputy", 120, 5, 0.26, 1.95F),
+        /** The beasts of the dark wood on the way to the mage tower (decision 0088): a quick one that comes in packs, */
+        SHADE_WOLF("shade_wolf", 34, 5.5, 0.33, 1.05F),
+        /** a heavy one that runs people down, violet stone grown out of its back, */
+        STONEBACK_BOAR("stoneback_boar", 85, 8, 0.25, 1.3F),
+        /** and the old wolf the others follow. */
+        ONE_EYED_WOLF("one_eyed_wolf", 230, 8.5, 0.31, 1.05F);
 
         private final String id;
         private final double health;
@@ -101,8 +109,26 @@ public final class Goblin extends Monster implements Staggers, Fighter {
             return id;
         }
 
+        public Family family() {
+            return switch (this) {
+                case BANDIT, BANDIT_DEPUTY -> Family.BANDITS;
+                case SHADE_WOLF, ONE_EYED_WOLF -> Family.WOLVES;
+                case STONEBACK_BOAR -> Family.BOARS;
+                default -> Family.GOBLINS;
+            };
+        }
+
         public boolean goblin() {
-            return this != BANDIT && this != BANDIT_DEPUTY;
+            return family() == Family.GOBLINS;
+        }
+
+        /** Whether it goes on four legs. */
+        public boolean beast() {
+            return family() == Family.WOLVES || family() == Family.BOARS;
+        }
+
+        float width() {
+            return this == STONEBACK_BOAR ? 1.0F : 0.65F;
         }
 
         /** Whose model and texture it is drawn with. */
@@ -118,9 +144,49 @@ public final class Goblin extends Monster implements Staggers, Fighter {
                 case STONECLAD -> all.add(Attributes.SCALE, 1.6).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ATTACK_KNOCKBACK, 1.6);
                 case STONETOUCHED -> all.add(Attributes.SCALE, 1.1).add(Attributes.KNOCKBACK_RESISTANCE, 0.4);
                 case BANDIT_DEPUTY -> all.add(Attributes.SCALE, 1.18).add(Attributes.KNOCKBACK_RESISTANCE, 0.8);
+                case STONEBACK_BOAR -> all.add(Attributes.SCALE, 1.15).add(Attributes.KNOCKBACK_RESISTANCE, 0.8).add(Attributes.ATTACK_KNOCKBACK, 1.4);
+                case ONE_EYED_WOLF -> all.add(Attributes.SCALE, 1.6).add(Attributes.KNOCKBACK_RESISTANCE, 0.8);
                 default -> all;
             };
         }
+    }
+
+    /** Those that call each other and sound alike. */
+    public enum Family {
+        GOBLINS(1.5F) {
+            @Override
+            SoundEvent[] voice() {
+                return new SoundEvent[] {SoundEvents.PIGLIN_AMBIENT, SoundEvents.PIGLIN_HURT, SoundEvents.PIGLIN_DEATH, SoundEvents.PIGLIN_ANGRY, SoundEvents.PIGLIN_STEP};
+            }
+        },
+        BANDITS(1) {
+            @Override
+            SoundEvent[] voice() {
+                return new SoundEvent[] {SoundEvents.VINDICATOR_AMBIENT, SoundEvents.VINDICATOR_HURT, SoundEvents.VINDICATOR_DEATH, SoundEvents.VINDICATOR_AMBIENT, null};
+            }
+        },
+        WOLVES(0.8F) {
+            @Override
+            SoundEvent[] voice() {
+                WolfSoundVariant.WolfSoundSet angry = SoundEvents.WOLF_SOUNDS.get(WolfSoundVariants.SoundSet.ANGRY).adultSounds();
+                return new SoundEvent[] {angry.pantSound().value(), angry.hurtSound().value(), angry.deathSound().value(), angry.growlSound().value(), angry.stepSound().value()};
+            }
+        },
+        BOARS(0.85F) {
+            @Override
+            SoundEvent[] voice() {
+                return new SoundEvent[] {SoundEvents.HOGLIN_AMBIENT, SoundEvents.HOGLIN_HURT, SoundEvents.HOGLIN_DEATH, SoundEvents.HOGLIN_ANGRY, SoundEvents.HOGLIN_STEP};
+            }
+        };
+
+        private final float pitch;
+
+        Family(float pitch) {
+            this.pitch = pitch;
+        }
+
+        /** What is heard of one: idle, hurt, dying, angry, and its steps or null for those of the ground. */
+        abstract SoundEvent[] voice();
     }
 
     /** The tick at which the blow falls in the swing animation as it was drawn. */
@@ -201,7 +267,7 @@ public final class Goblin extends Monster implements Staggers, Fighter {
     }
 
     private boolean keptOut(ServerLevel level, double x, double z) {
-        return kind.goblin() && !storms && Goblins.isSafe(level, x, z);
+        return kind.family() != Family.BANDITS && !storms && Goblins.isSafe(level, x, z);
     }
 
     @Override
@@ -321,6 +387,7 @@ public final class Goblin extends Monster implements Staggers, Fighter {
     public void setTarget(LivingEntity target) {
         boolean spotted = target != null && getTarget() == null;
         super.setTarget(target);
+        if (kind.beast() && spotted && getTarget() != null) playSound(kind.family().voice()[3], getSoundVolume(), getVoicePitch());
         if (kind.goblin() && spotted && getTarget() != null && hopLeft == 0 && onGround() && level() instanceof ServerLevel level) {
             hopLeft = HOP_TICKS;
             level.broadcastEntityEvent(this, SPOTTED_EVENT);
@@ -463,7 +530,7 @@ public final class Goblin extends Monster implements Staggers, Fighter {
     }
 
     private List<Goblin> companions(double around) {
-        return level().getEntitiesOfClass(Goblin.class, getBoundingBox().inflate(around), other -> other != this && other.isAlive() && other.kind.goblin() == kind.goblin());
+        return level().getEntitiesOfClass(Goblin.class, getBoundingBox().inflate(around), other -> other != this && other.isAlive() && other.kind.family() == kind.family());
     }
 
     private void rally(double around) {
@@ -471,7 +538,7 @@ public final class Goblin extends Monster implements Staggers, Fighter {
             other.addEffect(new MobEffectInstance(MobEffects.SPEED, RALLIED_TICKS, 1));
             other.heal(other.getMaxHealth() * RALLIED_HEALTH);
             MoveCues.RALLIED.play(other, 0.9);
-            other.playSound(kind.goblin() ? SoundEvents.PIGLIN_ANGRY : SoundEvents.VINDICATOR_AMBIENT, 0.9F, 1.3F);
+            other.playSound(kind.family().voice()[3], 0.9F, 1.3F);
             if (other.getTarget() == null && getTarget() != null) other.setTarget(getTarget());
         }
     }
@@ -584,27 +651,28 @@ public final class Goblin extends Monster implements Staggers, Fighter {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return kind.goblin() ? SoundEvents.PIGLIN_AMBIENT : SoundEvents.VINDICATOR_AMBIENT;
+        return kind.family().voice()[0];
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return kind.goblin() ? SoundEvents.PIGLIN_HURT : SoundEvents.VINDICATOR_HURT;
+        return kind.family().voice()[1];
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return kind.goblin() ? SoundEvents.PIGLIN_DEATH : SoundEvents.VINDICATOR_DEATH;
+        return kind.family().voice()[2];
     }
 
     @Override
     public float getVoicePitch() {
-        return super.getVoicePitch() * (kind.goblin() ? 1.5F : 1.0F);
+        return super.getVoicePitch() * kind.family().pitch;
     }
 
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) {
-        if (kind.goblin()) playSound(SoundEvents.PIGLIN_STEP, 0.12F, 1.3F);
+        SoundEvent step = kind.family().voice()[4];
+        if (step != null) playSound(step, 0.12F, kind.goblin() ? 1.3F : 1);
         else super.playStepSound(pos, state);
     }
 

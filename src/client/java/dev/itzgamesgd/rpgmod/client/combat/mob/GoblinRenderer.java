@@ -18,8 +18,6 @@ import net.minecraft.resources.Identifier;
 public final class GoblinRenderer extends MobRenderer<Goblin, GoblinRenderState, GoblinModel> {
     /** From how far its name can be read, squared. */
     static final double NAME = 24 * 24;
-    /** How long the hop is seen, in ticks. */
-    private static final float HOP_TICKS = Goblin.HOP_TICKS;
 
     private final Identifier texture;
     private final GoblinModel whole;
@@ -75,14 +73,6 @@ public final class GoblinRenderer extends MobRenderer<Goblin, GoblinRenderState,
     @Override
     public void extractRenderState(Goblin goblin, GoblinRenderState state, float partialTick) {
         super.extractRenderState(goblin, state, partialTick);
-        state.swinging.copyFrom(goblin.swinging);
-        state.swingSpeed = goblin.swingSpeed();
-        state.staggered = goblin.staggered();
-        state.broken = goblin.broken();
-        // Once the hop is over it must not hold back the run.
-        if (goblin.hopping.isStarted() && goblin.hopping.getTimeInMillis(state.ageInTicks) > HOP_TICKS * 50) goblin.hopping.stop();
-        state.hopping.copyFrom(goblin.hopping);
-        state.action = goblin.action();
-        state.actionTicks = goblin.actionTicks(partialTick) - Impacts.extract(goblin, state);
+        state.read(goblin, partialTick);
     }
 }

@@ -1,0 +1,11 @@
+{
+  "trail": "tower_road",
+  "at": 1085,
+  "side": 10,
+  "spread": 5,
+  "mobs": {
+    "rpgmod:one_eyed_wolf": 1,
+    "rpgmod:shade_wolf": 2
+  },
+  "respawn_seconds": 600
+}

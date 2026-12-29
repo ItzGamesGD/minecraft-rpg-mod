@@ -1,0 +1,10 @@
+{
+  "order": 5,
+  "name": "waypoint.rpgmod.forest_rest",
+  "place": "forest_rest",
+  "offset": [
+    -5,
+    9
+  ],
+  "yaw": 180
+}

@@ -106,6 +106,14 @@
     {
       "structure": "rpgmod:capital_northeast",
       "weight": 1
+    },
+    {
+      "structure": "rpgmod:mage_tower",
+      "weight": 1
+    },
+    {
+      "structure": "rpgmod:forest_rest",
+      "weight": 1
     }
   ]
 }

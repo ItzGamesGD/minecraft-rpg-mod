@@ -1,0 +1,86 @@
+{
+  "place": "mage_tower",
+  "ground": [
+    0,
+    -20
+  ],
+  "people": {
+    "sweeper": {
+      "walk": [
+        [
+          -15,
+          -10
+        ],
+        [
+          -16,
+          2
+        ],
+        [
+          -13,
+          12
+        ]
+      ],
+      "speed": 0.07,
+      "skin": "mage_apprentice",
+      "who": "townsfolk.rpgmod.mage_apprentice",
+      "says": [
+        "say.rpgmod.mage_tower.sweeper.0",
+        "say.rpgmod.mage_tower.sweeper.1"
+      ]
+    },
+    "lamp_keeper": {
+      "at": [
+        -6,
+        -31
+      ],
+      "yaw": -90,
+      "skin": "mage_apprentice_girl",
+      "hand": "minecraft:lantern",
+      "who": "townsfolk.rpgmod.mage_apprentice",
+      "says": [
+        "say.rpgmod.mage_tower.lamp_keeper.0",
+        "say.rpgmod.mage_tower.lamp_keeper.1"
+      ]
+    },
+    "gardener": {
+      "at": [
+        25,
+        5
+      ],
+      "yaw": 90,
+      "skin": "mage_gardener",
+      "hand": "minecraft:blue_orchid",
+      "says": [
+        "say.rpgmod.mage_tower.gardener.0",
+        "say.rpgmod.mage_tower.gardener.1"
+      ]
+    },
+    "librarian": {
+      "at": [
+        0,
+        2
+      ],
+      "yaw": 180,
+      "up": 9,
+      "skin": "mage_elder",
+      "hand": "minecraft:book",
+      "says": [
+        "say.rpgmod.mage_tower.librarian.0",
+        "say.rpgmod.mage_tower.librarian.1"
+      ]
+    },
+    "stargazer": {
+      "at": [
+        -9,
+        -13
+      ],
+      "yaw": 150,
+      "skin": "mage_elder_woman",
+      "hand": "minecraft:spyglass",
+      "says": [
+        "say.rpgmod.mage_tower.stargazer.0",
+        "say.rpgmod.mage_tower.stargazer.1"
+      ]
+    }
+  }
+}
