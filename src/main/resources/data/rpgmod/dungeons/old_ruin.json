@@ -7,6 +7,7 @@
     -9
   ],
   "yaw": 0,
+  "road": "temple_road",
   "when": {
     "type": "rpgmod:quest_finished",
     "quest": "sapphire_mine"

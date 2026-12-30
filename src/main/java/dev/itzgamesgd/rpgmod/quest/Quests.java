@@ -106,7 +106,7 @@ public final class Quests implements StoryLookup {
     private final Supplier<Optional<HuntLookup>> hunts;
     private final Supplier<Optional<CombatLookup>> combat;
     private final DataFolder<Quest> quests = DataFolders.register("quests", (id, json) -> Quest.parse(json), Quests::check);
-    private final Requests requests = new Requests(this::show);
+    private final Requests requests = new Requests(this::show, this::cleared);
     private final Finds finds;
     private final Traces traces = new Traces();
     private final StoryMenu menu;
@@ -587,12 +587,16 @@ public final class Quests implements StoryLookup {
         return Math.hypot(a.getX() - b.getX(), a.getZ() - b.getZ());
     }
 
+    private boolean cleared(ServerPlayer player, String dungeon) {
+        return dungeons.cleared(player, dungeon);
+    }
+
     Optional<BlockPos> column(ServerPlayer player, Quest.Target target) {
         MinecraftServer server = player.level().getServer();
         return switch (target) {
             case Quest.Target.Place(String id) -> places.anchor(server, id).map(at -> at.column(0, 0));
             case Quest.Target.Npc(String id) -> npcs.column(player, id);
-            case Quest.Target.Dungeon(String id) -> dungeons.gate(server, id);
+            case Quest.Target.Dungeon(String id) -> dungeons.way(player, id);
             case Quest.Target.Find(String id) -> finds.column(player, id);
             case Quest.Target.Escort(String id) -> escorts.where(player, id);
             case Quest.Target.Trail(String id, int at) -> trails.column(server, id, at, 0);

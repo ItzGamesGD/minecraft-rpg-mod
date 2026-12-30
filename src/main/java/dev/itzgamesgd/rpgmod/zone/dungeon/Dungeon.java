@@ -23,6 +23,7 @@ import net.minecraft.resources.Identifier;
  *   "place": "forest_hunting",               // where the gate stands: a place slot, and x and z in its structure's plan
  *   "offset": [16, 39],
  *   "yaw": 90,                               // which way the gate faces, in the plan
+ *   "road": "temple_road",                   // optional: the trail that ends at it, for those who look for it the first time
  *   "when": {...},                           // optional: whom it lets in, see Rules
  *   "start": [0, 3],                         // in the plan of the rooms, where everyone arrives and looks north
  *   "leave": [0, 6],                         // the way back out
@@ -41,7 +42,7 @@ import net.minecraft.resources.Identifier;
  * }
  * }</pre>
  */
-public record Dungeon(String name, int level, String place, Spot gate, float yaw, Optional<Condition> when, Spot start, Spot leave, List<Room> rooms,
+public record Dungeon(String name, int level, String place, Spot gate, float yaw, Optional<String> road, Optional<Condition> when, Spot start, Spot leave, List<Room> rooms,
                       Toughness toughness, List<Effect> rewards, List<Effect> first, Optional<Story> story) {
     /**
      * What the last room holds for someone whose quest has them lose here, in place of its waves, and later has them clear
@@ -133,7 +134,7 @@ public record Dungeon(String name, int level, String place, Spot gate, float yaw
         for (Spot spot : List.of(start, leave)) {
             if (!new Spot(spot.x() - entry.at().x(), spot.z() - entry.at().z()).within(entry.reach())) throw new IllegalArgumentException("start and leave must be in the first room");
         }
-        Dungeon dungeon = new Dungeon(fields.text("name"), fields.whole("level", 1, 1000), fields.text("place"), Spot.parse(fields, "offset"), (float) fields.number("yaw", -360, 360),
+        Dungeon dungeon = new Dungeon(fields.text("name"), fields.whole("level", 1, 1000), fields.text("place"), Spot.parse(fields, "offset"), (float) fields.number("yaw", -360, 360), fields.optionalText("road"),
                 fields.has("when") ? Optional.of(Rules.condition(fields.get("when"), fields.at("when"))) : Optional.empty(), start, leave, List.copyOf(rooms),
                 Toughness.parse(fields), Rules.effects(fields.list("rewards"), fields.at("rewards")), fields.has("first") ? Rules.effects(fields.list("first"), fields.at("first")) : List.of(),
                 fields.has("story") ? Optional.of(story(Fields.of(fields.get("story"), fields.at("story")), rooms.getLast().reach())) : Optional.empty());

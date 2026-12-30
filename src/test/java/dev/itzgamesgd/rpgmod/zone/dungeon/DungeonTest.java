@@ -4,7 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** Decision 0055: how a dungeon's file is read. */
@@ -26,6 +32,27 @@ class DungeonTest {
         assertEquals(1, dungeon.fights());
         assertEquals("rpgmod:room/a", dungeon.rooms().getFirst().template().toString());
         assertTrue(dungeon.rooms().getLast().door().isEmpty());
+    }
+
+    /** Decision 0095: a road that no layout has would lead nobody anywhere. */
+    @Test
+    void theRoadsThatLeadToThemAreThere() throws IOException {
+        Path data = Path.of("src/main/resources/data/rpgmod");
+        String layout = Files.readString(data.resolve("worldgen/world_preset/rpg.json"));
+        try (var files = Files.list(data.resolve("dungeons"))) {
+            List<String> roads = files.map(DungeonTest::read).filter(json -> json.has("road")).map(json -> json.get("road").getAsString()).toList();
+            assertTrue(roads.contains("temple_road"));
+        assertEquals("temple_road", parse(GOOD.replace("\"start\"", "\"road\": \"temple_road\", \"start\"")).road().orElseThrow());
+            for (String road : roads) assertTrue(layout.contains("\"id\": \"" + road + "\""), road);
+        }
+    }
+
+    private static JsonObject read(Path file) {
+        try {
+            return JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private static String with(String device) {

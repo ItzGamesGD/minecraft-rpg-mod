@@ -7,6 +7,7 @@ import dev.itzgamesgd.rpgmod.core.DungeonLookup;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.StoryLookup;
+import dev.itzgamesgd.rpgmod.core.TrailLookup;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.event.DungeonCleared;
@@ -26,6 +27,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.SortedMap;
 import java.util.UUID;
@@ -66,6 +68,10 @@ public final class Dungeons implements DungeonLookup {
     public static final String JOIN = "join";
     private static final double REACH = 6;
     private static final int GATE_EVERY_TICKS = 80;
+    /** Blocks: from where on the gate itself is shown, how far off its road one still is on it, and in what steps that leads on. */
+    private static final int NEAR = 70;
+    private static final int ON_THE_ROAD = 24;
+    private static final int AHEAD = 24;
     private static final int WINDOW_EVERY_TICKS = 10;
 
     public enum Outcome {
@@ -77,6 +83,7 @@ public final class Dungeons implements DungeonLookup {
     }
 
     private final PlaceLookup places;
+    private final TrailLookup trails;
     private final Supplier<Optional<CombatLookup>> combat;
     private final Supplier<Optional<StoryLookup>> stories;
     private final DataFolder<Dungeon> dungeons = DataFolders.register("dungeons", (id, json) -> Dungeon.parse(json), Dungeons::check);
@@ -89,8 +96,9 @@ public final class Dungeons implements DungeonLookup {
     private record Shown(String id, DungeonView view) {
     }
 
-    public Dungeons(PlaceLookup places, Supplier<Optional<CombatLookup>> combat, Supplier<Optional<StoryLookup>> stories) {
+    public Dungeons(PlaceLookup places, TrailLookup trails, Supplier<Optional<CombatLookup>> combat, Supplier<Optional<StoryLookup>> stories) {
         this.places = places;
+        this.trails = trails;
         this.combat = combat;
         this.stories = stories;
     }
@@ -118,9 +126,26 @@ public final class Dungeons implements DungeonLookup {
         return Optional.ofNullable(Identifier.tryBuild(RpgIds.MOD_ID, id)).flatMap(dungeons::get);
     }
 
-    @Override
-    public Optional<BlockPos> gate(MinecraftServer server, String id) {
+    /** The column its gate stands on. */
+    private Optional<BlockPos> gate(MinecraftServer server, String id) {
         return dungeon(id).flatMap(dungeon -> places.anchor(server, dungeon.place()).map(anchor -> anchor.column(dungeon.gate().x(), dungeon.gate().z())));
+    }
+
+    @Override
+    public Optional<BlockPos> way(ServerPlayer player, String id) {
+        MinecraftServer server = player.level().getServer();
+        BlockPos gate = gate(server, id).orElse(null);
+        String road = dungeon(id).flatMap(Dungeon::road).orElse(null);
+        if (gate == null || road == null || cleared(player, id) || Math.hypot(gate.getX() - player.getX(), gate.getZ() - player.getZ()) < NEAR) return Optional.ofNullable(gate);
+        // To where it begins, and on it a little ahead; past its end there is only the gate.
+        OptionalInt along = trails.along(server, road, player.getX(), player.getZ(), ON_THE_ROAD);
+        int at = along.isPresent() ? (along.getAsInt() / AHEAD + 2) * AHEAD : 0;
+        return trails.column(server, road, at, 0).or(() -> Optional.of(gate));
+    }
+
+    @Override
+    public boolean cleared(ServerPlayer player, String id) {
+        return record(player).times(id) > 0;
     }
 
     private static PlayerProfiles profiles(ServerPlayer player) {
