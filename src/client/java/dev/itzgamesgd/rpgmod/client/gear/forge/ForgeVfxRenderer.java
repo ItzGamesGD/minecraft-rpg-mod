@@ -11,25 +11,24 @@ import net.minecraft.util.Mth;
 
 /**
  * Renders foreground additive VFX over the Rune Forge stage: ambient drifting forge embers, weapon arcane/heat aura,
- * swinging radiant hammer, radial molten sparks, localized impact flash, and breakthrough ascending light pillar.
+ * swinging radiant hammer, radial molten sparks and the flash where it strikes.
  */
 public final class ForgeVfxRenderer extends PictureInPictureRenderer<ForgeVfxRenderer.State> {
     private static final Identifier SPARKS = RpgIds.id("textures/gui/forge/vfx_sparks.png");
     private static final Identifier FLASH = RpgIds.id("textures/gui/forge/vfx_flash.png");
-    private static final Identifier PILLAR = RpgIds.id("textures/gui/forge/vfx_pillar.png");
     private static final Identifier HAMMER = RpgIds.id("textures/gui/forge/hammer_strike.png");
     private static final Identifier EMBER = RpgIds.id("textures/gui/forge/ember_soft.png");
 
     public record State(
             float timeSec,
             float weaponRelX, float weaponRelY, float weaponRadius,
+            float strikeX, float strikeY, float bladeHalf, float bladeRot,
             int gradeColor, int runeColor, float gradeRichness,
             float presence,
             float heatIntensity,
             float hammerAlpha, float hammerRelX, float hammerRelY, float hammerSize, float hammerRotDeg,
             float sparksAlpha, float sparksRadius, float sparksRotDeg, int sparksColor,
             float flashAlpha, float flashRadius, int flashColor,
-            float pillarAlpha, float pillarWidth, float pillarHeight, int pillarColor,
             int x0, int y0, int x1, int y1
     ) implements PictureInPictureRenderState {
         @Override
@@ -68,6 +67,7 @@ public final class ForgeVfxRenderer extends PictureInPictureRenderer<ForgeVfxRen
         if (s.presence() <= 0.01F) return;
         float halfW = (s.x1() - s.x0()) * 0.5F;
         float halfH = (s.y1() - s.y0()) * 0.5F;
+        ForgeAdditiveQuads.base(pose, collector, halfW, halfH);
 
         // 1. Localized weapon arcane aura + blade-center heat glow during enhance (never full-screen!)
         float idleAura = (0.16F + 0.16F * s.gradeRichness() + 0.04F * Mth.sin(s.timeSec() * 2.4F)) * s.presence();
@@ -75,11 +75,11 @@ public final class ForgeVfxRenderer extends PictureInPictureRenderer<ForgeVfxRen
                 s.weaponRadius() * 1.15F, s.weaponRadius() * 1.15F, 0.0F, s.runeColor(), idleAura, -0.35F);
 
         if (s.heatIntensity() > 0.01F) {
-            // Soft outer warm molten bloom + brighter concentrated blade-center glow
+            // The blade itself: long and narrow, hottest in its middle.
             ForgeAdditiveQuads.quad(pose, collector, EMBER, s.weaponRelX(), s.weaponRelY(),
-                    s.weaponRadius() * 1.25F, s.weaponRadius() * 1.25F, 0.0F, 0xFF8C2A, s.heatIntensity() * 0.55F, -0.30F);
+                    s.bladeHalf() * 1.7F, s.bladeHalf() * 0.55F, s.bladeRot(), 0xFF7A1E, s.heatIntensity() * 0.75F, -0.30F);
             ForgeAdditiveQuads.quad(pose, collector, EMBER, s.weaponRelX(), s.weaponRelY(),
-                    s.weaponRadius() * 0.65F, s.weaponRadius() * 0.65F, 0.0F, 0xFFE6A8, s.heatIntensity() * 0.85F, -0.25F);
+                    s.bladeHalf() * 1.1F, s.bladeHalf() * 0.24F, s.bladeRot(), 0xFFE0A0, s.heatIntensity(), -0.25F);
         }
 
         // 2. Ambient rising forge embers & arcane motes (count & richness climb from E to S)
@@ -99,29 +99,19 @@ public final class ForgeVfxRenderer extends PictureInPictureRenderer<ForgeVfxRen
             ForgeAdditiveQuads.quad(pose, collector, EMBER, px, py, r, r, 0.0F, col, a, -0.18F);
         }
 
-        // 3. Breakthrough ascending vertical light pillar + wide soft bloom pass
-        if (s.pillarAlpha() > 0.01F) {
-            float pw = s.pillarWidth() * 0.5F;
-            float ph = s.pillarHeight() * 0.5F;
-            ForgeAdditiveQuads.quad(pose, collector, PILLAR, s.weaponRelX(), 0.0F,
-                    pw * 1.65F, ph, 0.0F, s.pillarColor(), s.pillarAlpha() * 0.38F, -0.10F);
-            ForgeAdditiveQuads.quad(pose, collector, PILLAR, s.weaponRelX(), 0.0F,
-                    pw, ph, 0.0F, s.pillarColor(), s.pillarAlpha(), -0.05F);
-        }
-
         // 4. Radial molten sparks burst on hammer impact / breakthrough peak
         if (s.sparksAlpha() > 0.01F) {
-            ForgeAdditiveQuads.quad(pose, collector, SPARKS, s.weaponRelX(), s.weaponRelY(),
+            ForgeAdditiveQuads.quad(pose, collector, SPARKS, s.strikeX(), s.strikeY(),
                     s.sparksRadius() * 1.15F, s.sparksRadius() * 1.15F, s.sparksRotDeg(), s.sparksColor(), s.sparksAlpha() * 0.35F, 0.05F);
-            ForgeAdditiveQuads.quad(pose, collector, SPARKS, s.weaponRelX(), s.weaponRelY(),
+            ForgeAdditiveQuads.quad(pose, collector, SPARKS, s.strikeX(), s.strikeY(),
                     s.sparksRadius(), s.sparksRadius(), s.sparksRotDeg(), s.sparksColor(), s.sparksAlpha(), 0.10F);
         }
 
         // 5. Localized celestial impact flash (clamped around weapon, never full-screen)
         if (s.flashAlpha() > 0.01F) {
-            ForgeAdditiveQuads.quad(pose, collector, FLASH, s.weaponRelX(), s.weaponRelY(),
+            ForgeAdditiveQuads.quad(pose, collector, FLASH, s.strikeX(), s.strikeY(),
                     s.flashRadius() * 1.25F, s.flashRadius() * 1.25F, s.timeSec() * 14.0F, s.flashColor(), s.flashAlpha() * 0.38F, 0.15F);
-            ForgeAdditiveQuads.quad(pose, collector, FLASH, s.weaponRelX(), s.weaponRelY(),
+            ForgeAdditiveQuads.quad(pose, collector, FLASH, s.strikeX(), s.strikeY(),
                     s.flashRadius(), s.flashRadius(), -s.timeSec() * 10.0F, s.flashColor(), s.flashAlpha(), 0.20F);
         }
 

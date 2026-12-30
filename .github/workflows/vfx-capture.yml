@@ -22,7 +22,7 @@ on:
       - '.github/workflows/vfx-capture.yml'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   check-and-capture:
@@ -94,29 +94,6 @@ jobs:
           run_pass large 2560 1440 "-Drpgmod.growthview.only_res=large"
 
           python3 -B tools/vfx/compose.py "$OUT/screenshots" "$OUT/composed"
-
-      - name: Publish preview captures to temporary inspection branch
-        if: github.event_name == 'pull_request' && github.head_ref == 'feature/smithing-proposals-and-growth-vfx'
-        shell: bash
-        run: |
-          set -euo pipefail
-          TMP=$(mktemp -d)
-          cp -r build/vfx-capture/composed "$TMP/composed"
-          mkdir -p "$TMP/key"
-          for name in growth-forge-02-ready.png growth-forge-01-lacking.png growth-forge-03-hover.png growth-forge-05-enhance-f1.png growth-forge-07-breakthrough-f2.png growth-forge-11-grade-s.png growth-forge-res-small-854x480.png growth-forge-res-large-2560x1440.png; do
-            if [[ -f "build/vfx-capture/screenshots/$name" ]]; then
-              cp "build/vfx-capture/screenshots/$name" "$TMP/key/$name"
-            fi
-          done
-          git -C "$TMP" init -q
-          git -C "$TMP" checkout -q -b preview/pr-95-captures
-          git -C "$TMP" config user.name "github-actions[bot]"
-          git -C "$TMP" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git -C "$TMP" add .
-          git -C "$TMP" commit -q -m "Preview captures for PR #95 (${GITHUB_SHA::7})"
-          git -C "$TMP" push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" preview/pr-95-captures:refs/heads/preview/pr-95-captures
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload Rune Forge & growth VFX screenshots, GIFs, and comparison sheets
         if: always()

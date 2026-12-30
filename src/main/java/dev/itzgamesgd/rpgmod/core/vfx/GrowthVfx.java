@@ -74,13 +74,18 @@ public final class GrowthVfx {
         }
     }
 
-    /** Plays the refined breakthrough sound layer using existing vanilla and RpgSounds events only. */
-    public static void playBreakthroughSound(ServerPlayer player) {
+    /**
+     * The sounds of a breakthrough, out of ones that are already there.
+     *
+     * @param own whether the player hears them too: their smithing window has its own, in time with its picture
+     */
+    public static void playBreakthroughSound(ServerPlayer player, boolean own) {
         ServerLevel level = player.level();
-        level.playSound(null, player.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.55F, 0.72F);
-        level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.85F, 1.15F);
-        level.playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.75F, 1.0F);
-        RpgSounds.STONE.play(player, 0.55, 1.25);
+        ServerPlayer except = own ? null : player;
+        level.playSound(except, player.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.55F, 0.72F);
+        level.playSound(except, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.85F, 1.15F);
+        level.playSound(except, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.75F, 1.0F);
+        level.playSound(except, player.blockPosition(), RpgSounds.STONE.event(), SoundSource.PLAYERS, 0.55F, 1.25F);
     }
 
     /** Plays a dev-preview sound matching the requested growth effect using existing sounds only. */
@@ -88,7 +93,7 @@ public final class GrowthVfx {
         ServerLevel level = player.level();
         switch (kind) {
             case ENHANCE -> level.playSound(null, player.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.6F, 1.2F);
-            case BREAKTHROUGH -> playBreakthroughSound(player);
+            case BREAKTHROUGH -> playBreakthroughSound(player, true);
             case RUNE_EQUIP -> {
                 level.playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.8F, 1.1F);
                 if ("fire".equals(variant)) RpgSounds.FLAMES.play(player, 0.55, 1.15);

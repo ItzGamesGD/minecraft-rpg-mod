@@ -25,6 +25,7 @@ import dev.itzgamesgd.rpgmod.client.gear.SmithingScreen;
 import dev.itzgamesgd.rpgmod.client.gear.WornArmor;
 import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeCircleRenderer;
 import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeDevConfig;
+import dev.itzgamesgd.rpgmod.client.gear.forge.ForgePillarRenderer;
 import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeVfxRenderer;
 import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeWeaponRenderer;
 import dev.itzgamesgd.rpgmod.client.growth.GrowthParticle;
@@ -149,6 +150,7 @@ public final class RpgModClient implements ClientModInitializer {
         PictureInPictureRendererRegistry.register(renderer -> new TrackerArrow());
         PictureInPictureRendererRegistry.register(renderer -> new ForgeWeaponRenderer());
         PictureInPictureRendererRegistry.register(renderer -> new ForgeCircleRenderer());
+        PictureInPictureRendererRegistry.register(renderer -> new ForgePillarRenderer());
         PictureInPictureRendererRegistry.register(renderer -> new ForgeVfxRenderer());
         HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, QuestTracker.ID, QuestTracker.INSTANCE);
         ClientHuds.register(Fades.HUD, FadeHud.INSTANCE::show);

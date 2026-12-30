@@ -13,9 +13,12 @@ import dev.itzgamesgd.rpgmod.core.ui.ScreenType;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingView;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingWindow;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
@@ -105,9 +108,16 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
 
     @Override
     protected void onValuesChanged(SmithingView previous, SmithingView current) {
-        if (!isForgeMode() || previous == null || current == null) return;
+        if (previous == null || current == null) return;
         WeaponState before = previous.state();
         WeaponState after = current.state();
+        if (!isForgeMode()) {
+            // The hammer of the forge strikes at its own moment; the old window has none and sounds at once.
+            if (after.tier() > before.tier() || after.level() > before.level()) {
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ANVIL_USE, 1.2F, 0.6F));
+            }
+            return;
+        }
         if (after.tier() > before.tier()) {
             animation.startBreakthrough(before, after, previous.weapon(), current.weapon());
         } else if (after.tier() == before.tier() && after.level() > before.level()) {
@@ -174,6 +184,7 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
             }
             // Click anywhere during enhance/breakthrough skips animation immediately for snappy consecutive smithing.
             if (animation.isPlaying()) {
+                RuneForgeRenderer.soundOfSkipping(animation);
                 animation.finishImmediately();
                 if (!onActiveButton) return true;
             }

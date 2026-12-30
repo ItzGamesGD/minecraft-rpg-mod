@@ -40,7 +40,10 @@ public record ForgeLayout(
                 ? Mth.clamp(Math.round(screenW * 0.285F), 78, 108)
                 : Mth.clamp(Math.round(screenW * 0.265F), 132, 224);
         int panelY = titleY + titleH + (compact ? 2 : 6);
-        int panelH = Math.max(96, screenH - panelY - padBottom);
+        // No taller than what they have to say, or half of them would be empty on a large screen.
+        int panelRoom = Math.max(96, screenH - panelY - padBottom);
+        int panelH = Math.min(panelRoom, 226);
+        panelY += (panelRoom - panelH) / 2;
         int leftX = padX;
         int rightX = screenW - padX - panelW;
 
@@ -60,10 +63,10 @@ public record ForgeLayout(
         int stageCx = stageX + stageW / 2;
 
         // Anvil (aspect 512:347 = 1.475) seated in lower half of center stage
-        int anvilW = Mth.clamp(Math.round(Math.min(stageW * 0.56F, stageH * 0.76F)), 48, 184);
+        int anvilW = Mth.clamp(Math.round(Math.min(stageW * 0.54F, stageH * 0.70F)), 48, 184);
         int anvilH = Math.max(32, Math.round(anvilW / 1.475F));
         int anvilX = stageCx - anvilW / 2;
-        int anvilBottom = stageY + Math.round(stageH * 0.87F);
+        int anvilBottom = stageY + Math.round(stageH * 0.93F);
         int anvilY = anvilBottom - anvilH;
 
         // Floor 3-ring perspective magic circle directly beneath the anvil (slightly wider than stage center for grandeur)
@@ -76,8 +79,8 @@ public record ForgeLayout(
         // 3D Weapon floating directly above the flat anvil face
         int weaponSize = Mth.clamp(Math.round(Math.min(stageW * 0.62F, stageH * 0.62F)), 48, 178);
         int weaponX = stageCx - weaponSize / 2;
-        int weaponCy = anvilY - Math.round(weaponSize * 0.16F);
-        int weaponY = Math.max(stageY - 4, weaponCy - weaponSize / 2);
+        int weaponCy = anvilY - Math.round(weaponSize * 0.30F);
+        int weaponY = Math.max(stageY - weaponSize / 4, weaponCy - weaponSize / 2);
 
         // Foreground additive VFX viewport spans the entire center stage + generous headroom for pillar & hammer
         int vfxW = Math.min(screenW, Math.max(stageW + 48, circleW));
@@ -101,6 +104,20 @@ public record ForgeLayout(
 
     public int stageCenterX() {
         return stageX + stageW / 2;
+    }
+
+    /** Where the hammer meets the blade: the middle of the flat face of the anvil in its picture. */
+    public float strikeX() {
+        return anvilX + anvilW * 0.64F;
+    }
+
+    public float strikeY() {
+        return anvilY + anvilH * 0.06F;
+    }
+
+    /** How large the sword is drawn: at this it is about as long as the anvil. */
+    public float weaponPixelsPerBlock() {
+        return weaponSize * 0.80F;
     }
 
     public int weaponCenterX() {

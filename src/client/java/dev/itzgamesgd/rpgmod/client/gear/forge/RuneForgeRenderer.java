@@ -5,6 +5,7 @@ import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingView;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -32,6 +33,15 @@ public final class RuneForgeRenderer {
     private static final Identifier GEM_FILLED = RpgIds.id("forge/gem_filled");
 
     private static final String[] RUNE_GLYPHS = {"ᚠ", "ᚢ", "ᚦ", "ᚨ", "ᚱ", "ᚲ", "ᚷ", "ᚹ", "ᚺ", "ᚾ", "ᛁ", "ᛃ"};
+    /** When the hammer meets the blade, as a part of the whole. */
+    private static final float STRIKE = 0.25F;
+    /** How the sword floats: its tip to the left and a little up. */
+    private static final float FLOATING = 74.0F;
+    /** How the picture of the hammer is turned when it is raised, and when its handle is level and its face is on the blade. */
+    private static final float RAISED = -40.0F;
+    private static final float DOWN = 53.6F;
+    /** The face of the anvil rises to the right in its picture, by this much. */
+    private static final float LEAN = 8.8F;
     private static final int ARCANE_VIOLET = 0xB874FF;
     private static final int WARM_GOLD = 0xFFCE6A;
     private static final int TEXT_GOLD = 0xFFF2D492;
@@ -84,10 +94,16 @@ public final class RuneForgeRenderer {
         float flicker = 0.86F + 0.14F * Mth.sin(timeSec * 5.2F) * Mth.cos(timeSec * 2.9F);
         int hearthA = Math.round(bgFade * flicker * (28.0F + 22.0F * displayGrade.richness()));
         int edgeW = Math.max(24, layout.screenW() / 7);
-        graphics.fillGradient(0, layout.screenH() / 3, edgeW, layout.screenH(),
-                ARGB.color(0, 0xFF, 0x7A, 0x22), ARGB.color(hearthA, 0xFF, 0x6E, 0x1E));
-        graphics.fillGradient(layout.screenW() - edgeW, layout.screenH() / 3, layout.screenW(), layout.screenH(),
-                ARGB.color(0, 0xFF, 0x7A, 0x22), ARGB.color(hearthA, 0xFF, 0x6E, 0x1E));
+        // In strips that fade towards the middle: one alone would end in a straight edge on the stones.
+        int strips = 12;
+        for (int i = 0; i < strips; i++) {
+            int from = edgeW * i / strips;
+            int to = edgeW * (i + 1) / strips;
+            int warm = ARGB.color(Math.round(hearthA * (1.0F - (i + 0.5F) / strips)), 0xFF, 0x6E, 0x1E);
+            int none = ARGB.color(0, 0xFF, 0x7A, 0x22);
+            graphics.fillGradient(from, layout.screenH() / 3, to, layout.screenH(), none, warm);
+            graphics.fillGradient(layout.screenW() - to, layout.screenH() / 3, layout.screenW() - from, layout.screenH(), none, warm);
+        }
 
         // Soft top/bottom vignette for clear hierarchy
         int vigA = Math.round(bgFade * 115.0F);
@@ -156,11 +172,12 @@ public final class RuneForgeRenderer {
             bloom += 0.95F * ramp;
         }
 
+        float turned = anim.turn(timeSec, spinSpeed);
         graphics.guiRenderState.addPicturesInPictureState(new ForgeCircleRenderer.State(
-                timeSec * 12.0F * spinSpeed,
-                -timeSec * 10.5F * spinSpeed,
-                timeSec * 7.5F * spinSpeed,
-                -timeSec * 4.8F * spinSpeed,
+                turned * 12.0F,
+                -turned * 10.5F,
+                turned * 7.5F,
+                -turned * 4.8F,
                 aCore, a1, a2, a3,
                 cCore, c1, c2, c3,
                 bloom,
@@ -175,10 +192,7 @@ public final class RuneForgeRenderer {
         ForgeAnimation.Phase phase = anim.phase();
         if (phase == ForgeAnimation.Phase.ENHANCING) {
             if (anim.consumeCue(0, 0.04F)) playUi(SoundEvents.AMETHYST_BLOCK_STEP, 0.95F, 0.35F);
-            if (anim.consumeCue(1, 0.24F)) {
-                playUi(SoundEvents.ANVIL_USE, 1.12F, 0.58F);
-                playUi(SoundEvents.AMETHYST_BLOCK_CHIME, 1.15F, 0.42F);
-            }
+            if (anim.consumeCue(1, STRIKE)) strikeSound();
             if (anim.consumeCue(2, 0.54F)) playUi(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.32F, 0.45F);
         } else if (phase == ForgeAnimation.Phase.BREAKTHROUGH) {
             if (anim.consumeCue(0, 0.05F)) playUi(SoundEvents.BEACON_ACTIVATE, 1.18F, 0.48F);
@@ -187,6 +201,21 @@ public final class RuneForgeRenderer {
                 playUi(RpgSounds.LEVEL_UP.event(), 1.05F, 0.55F);
                 playUi(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.25F, 0.55F);
             }
+        }
+    }
+
+    private static void strikeSound() {
+        playUi(SoundEvents.ANVIL_USE, 1.12F, 0.58F);
+        playUi(SoundEvents.AMETHYST_BLOCK_CHIME, 1.15F, 0.42F);
+    }
+
+    /** Whoever does not wait for the hammer still hears that it is done. */
+    public static void soundOfSkipping(ForgeAnimation anim) {
+        if (!anim.isPlaying()) return;
+        if (anim.phase() == ForgeAnimation.Phase.ENHANCING) {
+            if (anim.consumeCue(1, 0.0F)) strikeSound();
+        } else if (anim.consumeCue(2, 0.0F)) {
+            playUi(RpgSounds.LEVEL_UP.event(), 1.05F, 0.55F);
         }
     }
 
@@ -219,8 +248,8 @@ public final class RuneForgeRenderer {
         // 1. Center Blacksmith Anvil seated over the floor magic circle
         int impactShakeX = 0;
         int impactShakeY = 0;
-        if (phase == ForgeAnimation.Phase.ENHANCING && p >= 0.24F && p <= 0.40F) {
-            float decay = 1.0F - (p - 0.24F) / 0.16F;
+        if (phase == ForgeAnimation.Phase.ENHANCING && p >= STRIKE && p <= 0.40F) {
+            float decay = 1.0F - (p - STRIKE) / 0.15F;
             impactShakeX = Math.round(Mth.sin(p * 180.0F) * 2.5F * decay);
             impactShakeY = Math.round(Mth.cos(p * 140.0F) * 2.0F * decay);
         } else if (phase == ForgeAnimation.Phase.BREAKTHROUGH && p >= 0.24F && p <= 0.54F) {
@@ -244,62 +273,77 @@ public final class RuneForgeRenderer {
         }
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, ANVIL, ax, ay, layout.anvilW(), layout.anvilH(), anvilTint);
 
+        // The pillar of a breakthrough rises behind the title, the panels and the sword.
+        if (phase == ForgeAnimation.Phase.BREAKTHROUGH) drawPillar(graphics, layout, anim);
+
         // 2. Top Ornate Title Bar
         int titleOffY = Math.round(-uiSlide * (layout.titleH() + 12));
         drawTitleBar(graphics, font, layout, layout.titleY() + titleOffY, uiAlpha, grade);
 
         // 3. Left Status Panel (Grade Emblem + Weapon Name + +1..+10 Rune Gems)
         int leftOffX = Math.round(-uiSlide * (layout.leftW() + 18));
-        drawLeftPanel(graphics, font, layout, view, anim, grade, layout.leftX() + leftOffX, layout.leftY(), uiAlpha, timeSec);
+        drawLeftPanel(graphics, font, layout, view, anim, grade, layout.leftX() + leftOffX, layout.leftY(), uiAlpha, timeSec, mouseX, mouseY);
 
         // 4. Right Stats & Materials Panel
         int rightOffX = Math.round(uiSlide * (layout.rightW() + 18));
         drawRightPanel(graphics, font, layout, view, layout.rightX() + rightOffX, layout.rightY(), uiAlpha, mouseX, mouseY);
 
-        // 5. Floating 3D Weapon Model (0092) above the anvil
+        // 5. The sword: it floats above the anvil, lies down on it for the hammer, and stands up in the light of a breakthrough.
         ItemStack shownWeapon = view.weapon();
-        float yaw = timeSec * 22.0F + userYaw;
-        float pitch = 10.0F + userPitch;
-        float roll = -8.0F + Mth.sin(timeSec * 1.3F) * 2.5F;
-        float zoom = 1.0F;
-        float bobY = Mth.sin(timeSec * 2.2F) * 3.2F - (1.0F - weaponSettle) * 34.0F;
-
+        float lying = 0.0F;
+        float standing = 0.0F;
+        float turns = 0.0F;
         if (phase == ForgeAnimation.Phase.ENHANCING) {
-            shownWeapon = p < 0.30F ? anim.fromWeapon() : anim.toWeapon();
-            float hitDip = pulse(p, 0.22F, 0.28F, 0.44F);
-            float bounceUp = pulse(p, 0.42F, 0.62F, 0.92F);
-            bobY += hitDip * 8.0F - bounceUp * 6.0F;
-            zoom = 1.0F + bounceUp * 0.14F - hitDip * 0.06F;
-            yaw += easeOutCubic(p) * 180.0F;
+            shownWeapon = p < STRIKE ? anim.fromWeapon() : anim.toWeapon();
+            lying = smooth(p / 0.13F) * (1.0F - smooth((p - 0.46F) / 0.22F));
         } else if (phase == ForgeAnimation.Phase.BREAKTHROUGH) {
             shownWeapon = p < 0.50F ? anim.fromWeapon() : anim.toWeapon();
-            float rise = pulse(p, 0.16F, 0.52F, 0.92F);
-            bobY -= rise * 14.0F;
-            zoom = 1.0F + rise * 0.22F;
-            yaw += easeOutCubic(p) * 540.0F;
-            roll = -8.0F * (1.0F - rise);
+            standing = smooth(p / 0.26F) * (1.0F - smooth((p - 0.80F) / 0.20F));
+            // Two full turns, over before the light fades: the new sword then shows its broad side.
+            turns = 720.0F * smooth(p / 0.66F);
         }
-
+        float free = 1.0F - lying;
+        float perBlock = layout.weaponPixelsPerBlock() * (1.0F - 0.12F * standing);
+        float floatingY = layout.weaponCenterY() + Mth.sin(timeSec * 2.2F) * 2.6F - (1.0F - weaponSettle) * 34.0F;
+        float along = ForgeWeaponRenderer.BLADE * perBlock;
+        float weaponX = Mth.lerp(lying, layout.weaponCenterX(), layout.strikeX() + along) + impactShakeX;
+        // On its grip it is taller than the room above the anvil: it stands before it, with its tip under the title.
+        floatingY = Mth.lerp(standing, floatingY, layout.titleY() + layout.titleH() + 6 + 0.76F * perBlock);
+        float weaponY = Mth.lerp(lying, floatingY, layout.strikeY() - along * Mth.sin(LEAN * Mth.DEG_TO_RAD)) + impactShakeY;
         if (weaponSettle > 0.02F && !shownWeapon.isEmpty()) {
-            int wx0 = layout.weaponX() + impactShakeX;
-            int wy0 = layout.weaponY() + impactShakeY;
-            graphics.guiRenderState.addPicturesInPictureState(new ForgeWeaponRenderer.State(
-                    shownWeapon, yaw, pitch, roll, zoom, bobY,
-                    wx0, wy0, wx0 + layout.weaponSize(), wy0 + layout.weaponSize()
-            ));
-            // Hover tooltip on the 3D weapon when idle
-            if (!anim.isPlaying() && presence >= 0.95F
-                    && mouseX >= wx0 && mouseX <= wx0 + layout.weaponSize()
-                    && mouseY >= wy0 && mouseY <= wy0 + layout.weaponSize()) {
-                graphics.setTooltipForNextFrame(font, shownWeapon, mouseX, mouseY);
-            }
+            int reach = Math.round(layout.weaponSize() * 1.2F);
+            int middleX = layout.weaponCenterX();
+            int middleY = layout.weaponCenterY();
+            graphics.guiRenderState.addPicturesInPictureState(new ForgeWeaponRenderer.State(shownWeapon,
+                    LEAN * lying,
+                    (Mth.sin(timeSec * 0.7F) * 24.0F * (1.0F - standing) + Mth.wrapDegrees(userYaw)) * free + turns,
+                    Mth.lerp(lying, 8.0F * (1.0F - standing) + userPitch, 66.0F),
+                    Mth.lerp(lying, FLOATING * (1.0F - standing), 90.0F),
+                    perBlock, weaponX - middleX, weaponY - middleY,
+                    middleX - reach, middleY - reach, middleX + reach, middleY + reach));
         }
 
         // 6. Foreground Additive VFX (embers, blade heat, light hammer strike, sparks, flash, breakthrough pillar)
-        submitForegroundVfx(graphics, layout, anim, grade, timeSec, presence, bobY);
+        float blade = (Mth.lerp(lying, 90.0F - FLOATING, -LEAN)) * (1.0F - standing) + 90.0F * standing;
+        submitForegroundVfx(graphics, layout, anim, grade, timeSec, presence, weaponX - along * (1.0F - standing), weaponY + along * lying * 0.15F, along * 1.9F, blade);
 
         // 7. Rising arcane rune glyphs (ambient on S-grade, strong during breakthrough) & crisp impact typography
-        drawFloatingRunesAndCallouts(graphics, font, layout, view, anim, grade, timeSec, uiAlphaF);
+        boolean untouched = userYaw == 0.0F && userPitch == 0.0F && layout.insideStage(mouseX, mouseY);
+        drawFloatingRunesAndCallouts(graphics, font, layout, view, anim, grade, timeSec, uiAlphaF, untouched);
+    }
+
+    private static void drawPillar(GuiGraphicsExtractor graphics, ForgeLayout layout, ForgeAnimation anim) {
+        float p = anim.progress();
+        float alpha = pulse(p, 0.18F, 0.48F, 0.90F);
+        if (alpha <= 0.01F) return;
+        float shift = easeOutCubic(Mth.clamp((p - 0.44F) / 0.22F, 0.0F, 1.0F));
+        int color = blendRgb(ARCANE_VIOLET, ForgeGrade.ofTier(anim.toState().tier()).primary(), shift);
+        float width = layout.anvilW() * (0.95F + 0.65F * pulse(p, 0.25F, 0.50F, 0.88F));
+        int half = Math.round(width);
+        int middle = layout.stageCenterX();
+        // From the middle of the circle up and out of the picture.
+        graphics.guiRenderState.addPicturesInPictureState(new ForgePillarRenderer.State(alpha, width, color,
+                middle - half, -layout.screenH() / 8, middle + half, layout.circleY() + layout.circleH() * 5 / 8));
     }
 
     private static void drawTitleBar(GuiGraphicsExtractor graphics, Font font, ForgeLayout layout, int y,
@@ -321,14 +365,14 @@ public final class RuneForgeRenderer {
     }
 
     private static void drawLeftPanel(GuiGraphicsExtractor graphics, Font font, ForgeLayout layout, SmithingView view,
-                                      ForgeAnimation anim, ForgeGrade grade, int x, int y, int alpha, float timeSec) {
+                                      ForgeAnimation anim, ForgeGrade grade, int x, int y, int alpha, float timeSec, int mouseX, int mouseY) {
         if (alpha <= 4) return;
         int w = layout.leftW();
         int h = layout.leftH();
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, PANEL, x, y, w, h, ARGB.color(alpha, 0xFF, 0xFF, 0xFF));
 
         boolean compact = layout.compact();
-        int pad = compact ? 8 : Math.max(12, Math.round(w * 0.085F));
+        int pad = compact ? 10 : Math.max(12, Math.round(w * 0.085F));
         int innerX = x + pad;
         int innerW = Math.max(24, w - 2 * pad);
         int cx = x + w / 2;
@@ -389,15 +433,18 @@ public final class RuneForgeRenderer {
         curY = embY + embSize + (compact ? 2 : 5);
 
         // 2. Weapon Name (cleanly fitted to panel inner width)
-        ItemStack shownWeapon = phase == ForgeAnimation.Phase.BREAKTHROUGH && p < 0.50F ? anim.fromWeapon() : view.weapon();
+        boolean before = (phase == ForgeAnimation.Phase.ENHANCING && p < 0.48F) || (phase == ForgeAnimation.Phase.BREAKTHROUGH && p < 0.50F);
+        ItemStack shownWeapon = before ? anim.fromWeapon() : view.weapon();
         FormattedCharSequence name = RpgStyle.fit(font, shownWeapon.getHoverName(), innerW);
         graphics.text(font, name, cx - font.width(name) / 2, curY, withAlpha(TEXT_CREAM, alpha));
         curY += font.lineHeight + (compact ? 2 : 4);
 
+        if (!anim.isPlaying() && alpha > 240 && mouseX >= innerX && mouseX < innerX + innerW && mouseY >= embY && mouseY < curY) {
+            graphics.setTooltipForNextFrame(font, shownWeapon, mouseX, mouseY);
+        }
+
         // 3. Stage Readout (+level / +max, or cracked status in coral red)
-        WeaponState shownState = (phase == ForgeAnimation.Phase.ENHANCING && p < 0.48F)
-                || (phase == ForgeAnimation.Phase.BREAKTHROUGH && p < 0.50F)
-                ? anim.fromState() : view.state();
+        WeaponState shownState = before ? anim.fromState() : view.state();
         Component stageLine;
         int stageColor;
         if (shownState.cracked()) {
@@ -461,9 +508,11 @@ public final class RuneForgeRenderer {
         Component foot = view.next().isPresent()
                 ? Component.translatable("screen.rpgmod.smithing.forge.next_tier", view.next().get().getHoverName())
                 : Component.translatable("screen.rpgmod.smithing.grade", grade.letter());
-        FormattedCharSequence fittedFoot = RpgStyle.fit(font, foot, innerW);
         int footCol = view.next().isPresent() ? withAlpha(TEXT_GOLD, alpha) : withAlpha(TEXT_MUTED, alpha);
-        graphics.text(font, fittedFoot, cx - font.width(fittedFoot) / 2, footY, footCol);
+        List<FormattedCharSequence> lines = font.split(foot, innerW);
+        for (int i = 0; i < lines.size(); i++) {
+            graphics.text(font, lines.get(i), cx - font.width(lines.get(i)) / 2, footY - (lines.size() - 1 - i) * (font.lineHeight + 1), footCol);
+        }
     }
 
     private static void drawRightPanel(GuiGraphicsExtractor graphics, Font font, ForgeLayout layout, SmithingView view,
@@ -474,7 +523,7 @@ public final class RuneForgeRenderer {
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, PANEL, x, y, w, h, ARGB.color(alpha, 0xFF, 0xFF, 0xFF));
 
         boolean compact = layout.compact();
-        int pad = compact ? 8 : Math.max(12, Math.round(w * 0.085F));
+        int pad = compact ? 10 : Math.max(12, Math.round(w * 0.085F));
         int innerX = x + pad;
         int innerW = Math.max(24, w - 2 * pad);
         int curY = y + (compact ? 8 : 13);
@@ -513,31 +562,37 @@ public final class RuneForgeRenderer {
 
         if (view.opens().isPresent()) {
             Component opens = Component.translatable("screen.rpgmod.smithing.opens", view.opens().get());
-            graphics.text(font, RpgStyle.fit(font, opens, innerW), innerX, curY, withAlpha(TEXT_ENOUGH, alpha));
-            curY += font.lineHeight + (compact ? 2 : 4);
+            for (FormattedCharSequence line : font.split(opens, innerW)) {
+                graphics.text(font, line, innerX, curY, withAlpha(TEXT_ENOUGH, alpha));
+                curY += font.lineHeight + 1;
+            }
+            curY += compact ? 1 : 3;
         }
 
         // Divider before required materials
         graphics.fill(innerX, curY, innerX + innerW, curY + 1, ARGB.color(Math.round(alpha * 0.42F), 0xB8, 0x94, 0x52));
         curY += (compact ? 4 : 6);
 
-        // 2. Required Materials & Gold
-        if (!compact) {
+        // 2. What it costs. Every cost has to be seen: where there is little room the heading goes first, then the names.
+        List<FormattedCharSequence> note = font.split(view.note(), innerW);
+        int noteTop = y + h - pad - note.size() * (font.lineHeight + 1) + 1;
+        int count = view.costs().size();
+        int room = noteTop - 4 - curY;
+        int rowGap = compact ? 2 : 4;
+        int named = 22;
+        int heading = font.lineHeight + 4;
+        boolean names = !compact && room >= count * named + (count - 1) * rowGap;
+        if (count > 0 && !compact && room - heading >= count * (names ? named : 17) + (count - 1) * rowGap) {
             Component costHead = Component.translatable("screen.rpgmod.smithing.forge.materials");
             graphics.text(font, RpgStyle.fit(font, costHead, innerW), innerX, curY, withAlpha(TEXT_GOLD, alpha));
-            curY += font.lineHeight + 4;
+            curY += heading;
+            room -= heading;
         }
-
-        int noteAreaH = font.lineHeight + (compact ? 5 : 8);
-        int maxCostBottom = y + h - pad - noteAreaH;
-        int count = view.costs().size();
-        int rowGap = compact ? 2 : 4;
-        int rowH = compact ? 18 : Math.min(28, Math.max(22, (maxCostBottom - curY - Math.max(0, count - 1) * rowGap) / Math.max(1, count)));
+        int rowH = Mth.clamp((room - Math.max(0, count - 1) * rowGap) / Math.max(1, count), 16, names ? 28 : 18);
 
         for (int i = 0; i < count; i++) {
             SmithingView.Cost cost = view.costs().get(i);
             int ry = curY + i * (rowH + rowGap);
-            if (ry + rowH > maxCostBottom + 2) break;
 
             int cardBg = ARGB.color(Math.round(alpha * 0.56F), 0x10, 0x0C, 0x1A);
             int border = cost.paid()
@@ -558,8 +613,10 @@ public final class RuneForgeRenderer {
             int amtColor = cost.paid() ? withAlpha(TEXT_ENOUGH, alpha) : withAlpha(TEXT_LACKING, alpha);
             Component ratio = Component.literal("%,d / %,d".formatted(cost.good().count(), cost.need()));
 
-            if (compact) {
+            if (!names) {
                 Component shortRatio = Component.literal("%,d/%,d".formatted(cost.good().count(), cost.need()));
+                // What is needed has to be seen whole; the color says whether there is enough of it.
+                if (font.width(shortRatio) > textRoom) shortRatio = Component.literal("%,d".formatted(cost.need()));
                 graphics.text(font, RpgStyle.fit(font, shortRatio, textRoom), textX, ry + (rowH - font.lineHeight) / 2 + 1, amtColor);
                 if (mouseX >= innerX && mouseX <= innerX + innerW && mouseY >= ry && mouseY <= ry + rowH) {
                     graphics.setTooltipForNextFrame(font, Component.empty().append(cost.good().name()).append(" ").append(ratio), mouseX, mouseY);
@@ -571,92 +628,95 @@ public final class RuneForgeRenderer {
         }
 
         // 3. Bottom Note / Status Line
-        int noteY = y + h - pad - font.lineHeight + 1;
         int noteColor = (view.ready() || view.finished()) ? withAlpha(TEXT_MUTED, alpha) : withAlpha(TEXT_LACKING, alpha);
-        FormattedCharSequence fittedNote = RpgStyle.fit(font, view.note(), innerW);
-        graphics.text(font, fittedNote, innerX + (innerW - font.width(fittedNote)) / 2, noteY, noteColor);
+        for (int i = 0; i < note.size(); i++) {
+            graphics.text(font, note.get(i), innerX + (innerW - font.width(note.get(i))) / 2, noteTop + i * (font.lineHeight + 1), noteColor);
+        }
     }
 
     private static void submitForegroundVfx(GuiGraphicsExtractor graphics, ForgeLayout layout, ForgeAnimation anim,
-                                            ForgeGrade grade, float timeSec, float presence, float weaponBobY) {
+                                            ForgeGrade grade, float timeSec, float presence,
+                                            float bladeX, float bladeY, float bladeHalf, float bladeRot) {
         float vfxCx = layout.vfxX() + layout.vfxW() * 0.5F;
         float vfxCy = layout.vfxY() + layout.vfxH() * 0.5F;
-        float wRelX = layout.weaponCenterX() - vfxCx;
-        float wRelY = layout.weaponCenterY() + weaponBobY - vfxCy;
+        float wRelX = bladeX - vfxCx;
+        float wRelY = bladeY - vfxCy;
+        float strikeX = layout.strikeX() - vfxCx;
+        float strikeY = layout.strikeY() - vfxCy;
         float wRadius = layout.weaponSize() * 0.52F;
 
         ForgeAnimation.Phase phase = anim.phase();
         float p = anim.progress();
 
         float heat = 0.0F;
-        float hammerA = 0.0F, hammerX = wRelX, hammerY = wRelY, hammerSize = layout.weaponSize() * 0.92F, hammerRot = 0.0F;
+        float hammerA = 0.0F, hammerX = strikeX, hammerY = strikeY, hammerSize = layout.weaponSize() * 1.02F, hammerRot = 0.0F;
         float sparksA = 0.0F, sparksR = wRadius * 0.6F, sparksRot = 0.0F;
         int sparksCol = 0xFFBA56;
         float flashA = 0.0F, flashR = wRadius * 0.6F;
         int flashCol = 0xFFE8B0;
-        float pillarA = 0.0F, pillarW = layout.anvilW() * 0.95F, pillarH = layout.vfxH() * 0.96F;
-        int pillarCol = ARCANE_VIOLET;
 
         if (phase == ForgeAnimation.Phase.ENHANCING) {
-            // 0.00..0.34: Radiant light hammer swings down onto weapon
-            if (p <= 0.36F) {
-                float swing = easeInCubic(Mth.clamp(p / 0.25F, 0.0F, 1.0F));
-                float fadeOut = p < 0.25F ? Mth.clamp(p / 0.08F, 0.0F, 1.0F) : 1.0F - (p - 0.25F) / 0.11F;
-                hammerA = Mth.clamp(fadeOut, 0.0F, 1.0F) * 0.95F;
-                hammerX = wRelX + Mth.lerp(swing, wRadius * 0.72F, wRadius * 0.06F);
-                hammerY = wRelY + Mth.lerp(swing, -wRadius * 0.92F, -wRadius * 0.08F);
-                hammerRot = Mth.lerp(swing, 26.0F, -28.0F);
+            // The hammer is held at the end of its handle, left of the blade: it is raised, falls faster and faster,
+            // meets the blade with its face and springs back.
+            if (p <= 0.42F) {
+                hammerRot = p < 0.13F ? Mth.lerp(easeOutCubic(p / 0.13F), 4.0F, RAISED)
+                        : p < STRIKE ? Mth.lerp(easeInCubic((p - 0.13F) / (STRIKE - 0.13F)), RAISED, DOWN)
+                        : Mth.lerp(easeOutCubic((p - STRIKE) / 0.17F), DOWN, DOWN - 34.0F);
+                hammerA = p < STRIKE ? Mth.clamp(p / 0.07F, 0.0F, 1.0F) : 1.0F - easeInCubic((p - STRIKE) / 0.17F);
+                float turn = hammerRot * Mth.DEG_TO_RAD;
+                float gripX = strikeX - 0.379F * hammerSize;
+                float gripY = strikeY - 0.215F * hammerSize;
+                hammerX = gripX + (0.19F * Mth.cos(turn) + 0.26F * Mth.sin(turn)) * hammerSize;
+                hammerY = gripY + (0.19F * Mth.sin(turn) - 0.26F * Mth.cos(turn)) * hammerSize;
             }
             // 0.23..0.76: Anvil sparks burst radially + localized impact flare
-            if (p >= 0.23F && p <= 0.78F) {
-                float spT = (p - 0.23F) / 0.55F;
+            if (p >= STRIKE && p <= 0.80F) {
+                float spT = (p - STRIKE) / 0.55F;
                 sparksA = (1.0F - spT * spT) * 1.15F;
-                sparksR = wRadius * (0.45F + easeOutCubic(spT) * 1.35F);
+                sparksR = wRadius * (0.30F + easeOutCubic(spT) * 1.15F);
                 sparksRot = spT * 28.0F;
                 sparksCol = blendRgb(0xFFAE42, grade.runeGlow(), 0.25F + 0.35F * spT);
             }
-            if (p >= 0.23F && p <= 0.62F) {
-                float flT = (p - 0.23F) / 0.39F;
+            if (p >= STRIKE && p <= 0.64F) {
+                float flT = (p - STRIKE) / 0.39F;
                 flashA = pulse(flT, 0.0F, 0.18F, 1.0F) * 0.98F;
-                flashR = wRadius * (0.55F + easeOutCubic(flT) * 0.85F);
+                flashR = wRadius * (0.45F + easeOutCubic(flT) * 0.55F);
                 flashCol = blendRgb(0xFFF2CC, ARCANE_VIOLET, flT * 0.55F);
             }
             // 0.24..0.84: Blade incandescent heat glow from center
-            heat = pulse(p, 0.24F, 0.42F, 0.88F);
+            heat = pulse(p, STRIKE, 0.31F, 0.86F);
         } else if (phase == ForgeAnimation.Phase.BREAKTHROUGH) {
             ForgeGrade toGrade = ForgeGrade.ofTier(anim.toState().tier());
-            float shift = easeOutCubic(Mth.clamp((p - 0.44F) / 0.22F, 0.0F, 1.0F));
-            pillarCol = blendRgb(ARCANE_VIOLET, toGrade.primary(), shift);
-            // 0.20..0.88: Ascending light pillar piercing anvil & weapon
-            pillarA = pulse(p, 0.18F, 0.48F, 0.90F) * 1.12F;
-            pillarW = layout.anvilW() * (0.72F + 0.52F * pulse(p, 0.25F, 0.50F, 0.88F));
+            strikeX = wRelX;
+            strikeY = wRelY;
             // Sparks & localized flare at ascension peak
-            if (p >= 0.38F && p <= 0.88F) {
-                float spT = (p - 0.38F) / 0.50F;
-                sparksA = (1.0F - spT * spT) * 1.10F;
-                sparksR = wRadius * (0.55F + easeOutCubic(spT) * 1.55F);
+            if (p >= 0.46F && p <= 0.86F) {
+                float spT = (p - 0.46F) / 0.40F;
+                sparksA = (1.0F - spT) * 0.85F;
+                sparksR = wRadius * (0.45F + easeOutCubic(spT) * 1.45F);
                 sparksRot = -spT * 42.0F;
                 sparksCol = blendRgb(ARCANE_VIOLET, toGrade.highlight(), 0.60F);
             }
-            if (p >= 0.42F && p <= 0.78F) {
-                float flT = (p - 0.42F) / 0.36F;
-                flashA = pulse(flT, 0.0F, 0.22F, 1.0F) * 1.05F;
-                flashR = wRadius * (0.72F + easeOutCubic(flT) * 0.95F);
+            if (p >= 0.42F && p <= 0.66F) {
+                float flT = (p - 0.42F) / 0.24F;
+                // Brightest where the old sword becomes the new one, and gone before the new one is to be looked at.
+                flashA = pulse(flT, 0.0F, 0.33F, 1.0F) * 0.80F;
+                flashR = wRadius * (0.80F + easeOutCubic(flT) * 0.50F);
                 flashCol = toGrade.highlight();
             }
-            heat = pulse(p, 0.28F, 0.52F, 0.85F) * 0.85F;
+            heat = pulse(p, 0.40F, 0.50F, 0.70F) * 0.60F;
         }
 
         graphics.guiRenderState.addPicturesInPictureState(new ForgeVfxRenderer.State(
                 timeSec,
                 wRelX, wRelY, wRadius,
+                strikeX, strikeY, bladeHalf, bladeRot,
                 grade.primary(), grade.runeGlow(), grade.richness(),
                 presence,
                 heat,
                 hammerA, hammerX, hammerY, hammerSize, hammerRot,
                 sparksA, sparksR, sparksRot, sparksCol,
                 flashA, flashR, flashCol,
-                pillarA, pillarW, pillarH, pillarCol,
                 layout.vfxX(), layout.vfxY(),
                 layout.vfxX() + layout.vfxW(), layout.vfxY() + layout.vfxH()
         ));
@@ -664,7 +724,7 @@ public final class RuneForgeRenderer {
 
     private static void drawFloatingRunesAndCallouts(GuiGraphicsExtractor graphics, Font font, ForgeLayout layout,
                                                      SmithingView view, ForgeAnimation anim, ForgeGrade grade,
-                                                     float timeSec, float uiAlphaF) {
+                                                     float timeSec, float uiAlphaF, boolean hintWanted) {
         ForgeAnimation.Phase phase = anim.phase();
         float p = anim.progress();
         int cx = layout.stageCenterX();
@@ -687,10 +747,8 @@ public final class RuneForgeRenderer {
                     if (a > 0.06F) {
                         int rc = blendRgb(grade.runeGlow(), 0xFFF4DC, 0.35F);
                         int fill = ARGB.color(Math.round(a * 235.0F), (rc >> 16) & 0xFF, (rc >> 8) & 0xFF, rc & 0xFF);
-                        int glow = ARGB.color(Math.round(a * 90.0F), (grade.primary() >> 16) & 0xFF, (grade.primary() >> 8) & 0xFF, grade.primary() & 0xFF);
-                        int out = ARGB.color(Math.round(a * 160.0F), 0x0C, 0x08, 0x16);
                         drawGlowingScaledText(graphics, font, RUNE_GLYPHS[i % RUNE_GLYPHS.length],
-                                rx, ry, layout.compact() ? 0.95F : 1.2F, fill, glow, out);
+                                rx, ry, 1.0F, fill, 0, 0);
                     }
                 }
             }
@@ -717,7 +775,8 @@ public final class RuneForgeRenderer {
             ForgeGrade fromG = ForgeGrade.ofTier(anim.fromState().tier());
             ForgeGrade toG = ForgeGrade.ofTier(anim.toState().tier());
             float scale = (layout.compact() ? 1.55F : 2.35F) * (1.30F - 0.30F * easeOutBack(popT));
-            int textY = layout.weaponY() + Math.round(Mth.lerp(easeOutCubic(popT), -16.0F, layout.compact() ? 4.0F : 10.0F));
+            // Low, before the foot of the anvil: above it stands the new sword.
+            int textY = layout.buttonY() - Math.round(Mth.lerp(easeOutCubic(popT), layout.compact() ? 24.0F : 36.0F, layout.compact() ? 11.0F : 17.0F));
             String banner = fromG.letter() + " → " + toG.letter();
             int a = Math.round(Mth.clamp(fade, 0.0F, 1.0F) * 255.0F);
             int hc = toG.highlight();
@@ -728,13 +787,12 @@ public final class RuneForgeRenderer {
             drawGlowingScaledText(graphics, font, banner, cx, textY, scale, fill, glow, out);
         }
 
-        // 4. Subtle drag-to-rotate hint below weapon on roomy screens while idle
-        if (!layout.compact() && !anim.isPlaying() && uiAlphaF > 0.9F && layout.stageH() >= 180) {
+        // 4. That the sword can be turned, for whoever has the mouse there and has not done it yet.
+        if (hintWanted && !anim.isPlaying() && uiAlphaF > 0.9F) {
             Component hint = Component.translatable("screen.rpgmod.smithing.forge.drag_hint");
-            FormattedCharSequence fitted = RpgStyle.fit(font, hint, layout.stageW());
-            int hy = layout.buttonY() - font.lineHeight - 4;
-            graphics.text(font, fitted, cx - font.width(fitted) / 2, hy,
-                    ARGB.color(Math.round(uiAlphaF * 135.0F), 0xC8, 0xBE, 0xD8));
+            if (font.width(hint) <= layout.stageW()) {
+                drawGlowingScaledText(graphics, font, hint.getString(), cx, layout.buttonY() - font.lineHeight / 2 - 2, 1.0F, TEXT_CREAM, 0, 0xD0100A18);
+            }
         }
     }
 
@@ -758,10 +816,12 @@ public final class RuneForgeRenderer {
             graphics.text(font, text, ox, oy + 2, glowArgb, false);
         }
         // Crisp 4-way dark outline
-        graphics.text(font, text, ox - 1, oy, outlineArgb, false);
-        graphics.text(font, text, ox + 1, oy, outlineArgb, false);
-        graphics.text(font, text, ox, oy - 1, outlineArgb, false);
-        graphics.text(font, text, ox, oy + 1, outlineArgb, false);
+        if (ARGB.alpha(outlineArgb) > 2) {
+            graphics.text(font, text, ox - 1, oy, outlineArgb, false);
+            graphics.text(font, text, ox + 1, oy, outlineArgb, false);
+            graphics.text(font, text, ox, oy - 1, outlineArgb, false);
+            graphics.text(font, text, ox, oy + 1, outlineArgb, false);
+        }
         // Foreground core
         graphics.text(font, text, ox, oy, fillArgb, false);
         graphics.pose().popMatrix();
@@ -790,6 +850,11 @@ public final class RuneForgeRenderer {
         if (t <= start || t >= end) return 0.0F;
         if (t < peak) return easeOutCubic((t - start) / Math.max(0.001F, peak - start));
         return 1.0F - easeInCubic((t - peak) / Math.max(0.001F, end - peak));
+    }
+
+    private static float smooth(float t) {
+        t = Mth.clamp(t, 0.0F, 1.0F);
+        return t * t * (3.0F - 2.0F * t);
     }
 
     private static float easeOutCubic(float t) {

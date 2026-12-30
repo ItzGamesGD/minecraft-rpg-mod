@@ -62,6 +62,7 @@ public final class ForgeCircleRenderer extends PictureInPictureRenderer<ForgeCir
     protected void renderToTexture(State s, PoseStack pose, SubmitNodeCollector collector) {
         float baseR = Math.min((s.x1() - s.x0()) * 0.44F, (s.y1() - s.y0()) * 0.86F);
         if (baseR <= 4.0F) return;
+        ForgeAdditiveQuads.base(pose, collector, (s.x1() - s.x0()) * 0.5F, (s.y1() - s.y0()) * 0.5F);
 
         // Soft floor under-glow bloom ellipse anchored beneath the anvil
         float underGlow = Math.min(0.65F, (s.alphaCore() * 0.35F + s.alpha1() * 0.25F) * (0.65F + 0.35F * s.bloomBoost()));

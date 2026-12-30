@@ -30,6 +30,8 @@ public final class ForgeActionButton extends AbstractButton {
     private static final Identifier BREAK_HOVER = RpgIds.id("forge/button_break_hover");
     private static final float CLICK_VOL = 0.45F;
 
+    /** As it was given: the game greys the message of a button that is off, and its outline with it. */
+    private final Component label;
     private final boolean breakthrough;
     private final Runnable onPress;
     private boolean forceHover;
@@ -38,6 +40,7 @@ public final class ForgeActionButton extends AbstractButton {
 
     public ForgeActionButton(int x, int y, int width, int height, Component label, boolean breakthrough, Runnable onPress) {
         super(x, y, width, height, label);
+        this.label = label;
         this.breakthrough = breakthrough;
         this.onPress = onPress;
     }
@@ -92,7 +95,7 @@ public final class ForgeActionButton extends AbstractButton {
         // Centered outlined label nestled below the top crest medallion inside the dark center plate
         Font font = Minecraft.getInstance().font;
         int innerW = Math.max(24, Math.round(w * 0.68F));
-        FormattedCharSequence fitted = RpgStyle.fit(font, getMessage(), innerW);
+        FormattedCharSequence fitted = RpgStyle.fit(font, label, innerW);
         int textX = drawX + (w - font.width(fitted)) / 2;
         int textY = drawY + Math.round(h * 0.56F) - font.lineHeight / 2;
         int textColor = !active ? ARGB.color(alpha, 0x8F, 0x89, 0x98)

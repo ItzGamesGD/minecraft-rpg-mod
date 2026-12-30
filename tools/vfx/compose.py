@@ -101,7 +101,7 @@ def main(argv: list[str]) -> int:
             ],
             [
                 ("Before: Old Compact Smithing Panel", src / "growth-forge-old.png"),
-                ("In-Game: Enhance Impact (+4 -> +5)", src / "growth-forge-05-enhance-f1.png"),
+                ("In-Game: Enhance Impact (+4 -> +5)", src / "growth-forge-05-enhance-f2.png"),
                 ("In-Game: Breakthrough Pillar (E -> D)", src / "growth-forge-07-breakthrough-f2.png"),
             ],
         ],
@@ -115,14 +115,14 @@ def main(argv: list[str]) -> int:
         [
             [
                 ("Enhance 1: Hammer Swing", src / "growth-forge-05-enhance-f0.png"),
-                ("Enhance 2: Impact Sparks & Flash", src / "growth-forge-05-enhance-f1.png"),
+                ("Enhance 2: Impact Sparks & Flash", src / "growth-forge-05-enhance-f2.png"),
                 ("Enhance 3: Ring Ripple & Gem Lit", src / "growth-forge-05-enhance-f3.png"),
                 ("Enhance 4: +5 Drop Callout", src / "growth-forge-05-enhance-f4.png"),
             ],
             [
                 ("Breakthrough 1: 3-Ring Ignition", src / "growth-forge-07-breakthrough-f0.png"),
                 ("Breakthrough 2: Light Pillar Rise", src / "growth-forge-07-breakthrough-f1.png"),
-                ("Breakthrough 3: Crest Shatter & Peak", src / "growth-forge-07-breakthrough-f2.png"),
+                ("Breakthrough 3: Crest Shatter & Change", src / "growth-forge-07-breakthrough-f2.png"),
                 ("Breakthrough 4: D-Grade Reveal", src / "growth-forge-07-breakthrough-f4.png"),
             ],
         ],
@@ -153,17 +153,17 @@ def main(argv: list[str]) -> int:
 
     # 4. Resolutions (Small 854x480@scale3 & Large 2560x1440) + Unchanged RpgScreens + Growth VFX
     build_grid(
-        "Responsive Resolutions (854x480@3 / 2560x1440) & Unchanged Screens / Growth VFX",
+        "Responsive Resolutions (854x480 / 2560x1440) & Unchanged Screens / Growth VFX",
         [
             [
-                ("Small Screen: 854x480 (GUI Scale 3 = 285x160)", src / "growth-forge-res-small-854x480.png"),
+                ("Small Screen: 854x480 (427x240)", src / "growth-forge-res-small-854x480.png"),
                 ("Large Screen: 2560x1440 (GUI Scale 3)", src / "growth-forge-res-large-2560x1440.png"),
                 ("Unchanged StatusScreen (RpgScreen)", src / "growth-other-status.png"),
             ],
             [
                 ("Unchanged RuneScreen (RpgScreen)", src / "growth-other-rune.png"),
                 ("Rune Equip / Combine Glow", src / "growth-rune-combine-glow.png"),
-                ("World Growth VFX (Breakthrough)", src / "growth-world-breakthrough.png"),
+                ("World Growth VFX (Breakthrough)", src / "growth-world-breakthrough-1.png"),
             ],
         ],
         540, 304,

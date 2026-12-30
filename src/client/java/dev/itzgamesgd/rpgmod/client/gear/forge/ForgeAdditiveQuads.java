@@ -2,20 +2,43 @@ package dev.itzgamesgd.rpgmod.client.gear.forge;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import dev.itzgamesgd.rpgmod.core.RpgIds;
+import java.util.function.Function;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import net.minecraft.util.Util;
 
 /**
- * Shared GPU additive quad helper ({@link RenderTypes#eyes}) for the Rune Forge PiP renderers.
- * Scales RGB and alpha by intensity so luminance-alpha textures composite additively inside PiP with zero dark box.
+ * Quads of light for the pictures of the Rune Forge: brightness is in their alpha, as it is in the textures.
  */
 final class ForgeAdditiveQuads {
     private static final int GRID = 6;
     private static final float EYE = 3.2F;
+
+    /**
+     * Light: it is added to what lies beneath and hides nothing. The alpha of the picture stays as it is, so that the
+     * window, which lays the picture over the scene, adds it too instead of covering the sword with a brown haze.
+     */
+    private static final RenderPipeline LIGHT_PIPELINE = RenderPipelines.register(RenderPipeline
+            .builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET, RenderPipelines.EYES_SNIPPET)
+            .withLocation(RpgIds.id("pipeline/forge_light"))
+            .withColorTargetState(new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE)))
+            .withDepthStencilState(new DepthStencilState(DepthStencilState.DEFAULT.depthTest(), false)).build());
+    private static final Function<Identifier, RenderType> LIGHT = Util.memoize(texture -> RenderType.create("rpgmod_forge_light",
+            RenderSetup.builder(LIGHT_PIPELINE).setOitPipelines(RenderPipelines.OIT_EYES).withTexture("Sampler0", texture).createRenderSetup()));
+    private static final Identifier WHITE = Identifier.withDefaultNamespace("textures/misc/white.png");
 
     private ForgeAdditiveQuads() {
     }
@@ -27,7 +50,7 @@ final class ForgeAdditiveQuads {
     static void floorPlane(PoseStack pose, SubmitNodeCollector collector, Identifier texture,
                            float radiusPx, float spinDeg, float tiltDeg, int rgb, float intensity, float zLayer) {
         if (intensity <= 0.008F || radiusPx <= 1.0F) return;
-        float k = Mth.clamp(intensity, 0.0F, 1.35F);
+        float k = Mth.clamp(intensity, 1.0F, 1.4F);
         int r = Math.min(255, Math.round(((rgb >> 16) & 0xFF) * k));
         int g = Math.min(255, Math.round(((rgb >> 8) & 0xFF) * k));
         int b = Math.min(255, Math.round((rgb & 0xFF) * k));
@@ -40,7 +63,7 @@ final class ForgeAdditiveQuads {
         float ct = Mth.cos(tiltRad);
         float st = Mth.sin(tiltRad);
 
-        collector.submitCustomGeometry(pose, RenderTypes.eyes(texture), (at, buffer) -> {
+        collector.submitCustomGeometry(pose, LIGHT.apply(texture), (at, buffer) -> {
             for (int iy = 0; iy < GRID; iy++) {
                 float v0 = iy / (float) GRID;
                 float v1 = (iy + 1) / (float) GRID;
@@ -87,11 +110,26 @@ final class ForgeAdditiveQuads {
                 .setNormal(at, 0.0F, 0.0F, 1.0F);
     }
 
+    /** The window leaves out whatever has no alpha at all, light included: this gives the whole picture the least there is. */
+    static void base(PoseStack pose, SubmitNodeCollector collector, float halfW, float halfH) {
+        collector.submitCustomGeometry(pose, RenderTypes.eyes(WHITE), (at, buffer) -> {
+            v(at, buffer, -halfW, -halfH, -0.6F, 0.0F, 0.0F, 0, 0, 0, 1);
+            v(at, buffer, -halfW, halfH, -0.6F, 0.0F, 1.0F, 0, 0, 0, 1);
+            v(at, buffer, halfW, halfH, -0.6F, 1.0F, 1.0F, 0, 0, 0, 1);
+            v(at, buffer, halfW, -halfH, -0.6F, 1.0F, 0.0F, 0, 0, 0, 1);
+
+            v(at, buffer, halfW, -halfH, -0.6F, 1.0F, 0.0F, 0, 0, 0, 1);
+            v(at, buffer, halfW, halfH, -0.6F, 1.0F, 1.0F, 0, 0, 0, 1);
+            v(at, buffer, -halfW, halfH, -0.6F, 0.0F, 1.0F, 0, 0, 0, 1);
+            v(at, buffer, -halfW, -halfH, -0.6F, 0.0F, 0.0F, 0, 0, 0, 1);
+        });
+    }
+
     /** Submits a screen-aligned additive quad centered at {@code (cx, cy)} in PiP pixel coordinates. */
     static void quad(PoseStack pose, SubmitNodeCollector collector, Identifier texture,
                      float cx, float cy, float halfW, float halfH, float rotDeg, int rgb, float intensity, float zLayer) {
         if (intensity <= 0.008F || halfW <= 0.5F || halfH <= 0.5F) return;
-        float k = Mth.clamp(intensity, 0.0F, 1.4F);
+        float k = Mth.clamp(intensity, 1.0F, 1.4F);
         int r = Math.min(255, Math.round(((rgb >> 16) & 0xFF) * k));
         int g = Math.min(255, Math.round(((rgb >> 8) & 0xFF) * k));
         int b = Math.min(255, Math.round((rgb & 0xFF) * k));
@@ -110,7 +148,7 @@ final class ForgeAdditiveQuads {
         float x3 = cx + (halfW * c - -halfH * s);
         float y3 = cy + (halfW * s + -halfH * c);
 
-        collector.submitCustomGeometry(pose, RenderTypes.eyes(texture), (at, buffer) -> {
+        collector.submitCustomGeometry(pose, LIGHT.apply(texture), (at, buffer) -> {
             v(at, buffer, x0, y0, zLayer, 0.0F, 0.0F, r, g, b, a);
             v(at, buffer, x1, y1, zLayer, 0.0F, 1.0F, r, g, b, a);
             v(at, buffer, x2, y2, zLayer, 1.0F, 1.0F, r, g, b, a);

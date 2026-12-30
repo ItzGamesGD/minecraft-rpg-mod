@@ -41,6 +41,8 @@ public final class ForgeAnimation {
     private ItemStack toWeapon = ItemStack.EMPTY;
     private int firedCues;
     private float frozenProgress = -1.0F;
+    private float lastTurnSec = -1.0F;
+    private float turned;
 
     public void resetOpen() {
         this.openedMs = Util.getMillis();
@@ -169,6 +171,14 @@ public final class ForgeAnimation {
 
     public ItemStack toWeapon() {
         return toWeapon;
+    }
+
+    /** How far the rings of the circle have turned. Adding it up keeps them from jumping when they change their speed. */
+    public float turn(float timeSec, float speed) {
+        float passed = lastTurnSec < 0.0F ? 0.0F : Mth.clamp(timeSec - lastTurnSec, 0.0F, 0.1F);
+        lastTurnSec = timeSec;
+        turned += passed * speed;
+        return turned;
     }
 
     public boolean consumeCue(int index, float threshold) {

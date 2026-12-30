@@ -132,13 +132,14 @@ public final class SmithingWindow {
         if (action.equals(SMITH)) {
             if (smithing.smith(player, asked) == Smithing.Outcome.DONE) sound(player, SoundEvents.ANVIL_USE, 1.2F);
         } else if (smithing.breakThrough(player, asked) == Smithing.Outcome.DONE) {
-            GrowthVfx.playBreakthroughSound(player);
+            GrowthVfx.playBreakthroughSound(player, false);
         }
         // Refused or not, show how things stand now.
         show(player);
     }
 
+    /** For the others around: whoever smiths hears it from their own window, when the hammer strikes. */
     private static void sound(ServerPlayer player, SoundEvent sound, float pitch) {
-        player.level().playSound(null, player.blockPosition(), sound, SoundSource.PLAYERS, 0.6F, pitch);
+        player.level().playSound(player, player.blockPosition(), sound, SoundSource.PLAYERS, 0.6F, pitch);
     }
 }

@@ -18,12 +18,24 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class ForgeWeaponRenderer extends PictureInPictureRenderer<ForgeWeaponRenderer.State> {
     private static final int FULL_LIGHT = 0xF000F0;
+    /** From the middle of the block its model is drawn in to the middle of the sword. */
+    public static final float MIDDLE = 0.24F;
+    /** From the middle of the sword to the middle of its blade, in blocks. */
+    public static final float BLADE = 0.22F;
 
-    public record State(ItemStack stack, float yawDeg, float pitchDeg, float rollDeg, float zoom, float offsetYPx,
+    /**
+     * How the sword is held in the scene. Its blade runs up from the grip in its own model.
+     *
+     * @param lean  turns the whole picture, as the face of the anvil leans
+     * @param roll  0 stands it on its grip, 90 lays the tip to the left
+     * @param pixelsPerBlock how large it is
+     * @param offX  how far its middle is from the middle of the picture
+     */
+    public record State(ItemStack stack, float lean, float yaw, float pitch, float roll, float pixelsPerBlock, float offX, float offY,
                         int x0, int y0, int x1, int y1) implements PictureInPictureRenderState {
         @Override
         public float scale() {
-            return Math.max(18.0F, Math.min(x1 - x0, y1 - y0) * 0.62F * zoom);
+            return Math.max(12.0F, pixelsPerBlock);
         }
 
         @Override
@@ -60,15 +72,17 @@ public final class ForgeWeaponRenderer extends PictureInPictureRenderer<ForgeWea
         Minecraft minecraft = Minecraft.getInstance();
         itemState.clear();
         minecraft.getItemModelResolver().updateForTopItem(
-                itemState, state.stack(), ItemDisplayContext.FIXED, minecraft.level, null, 0);
+                itemState, state.stack(), ItemDisplayContext.NONE, minecraft.level, null, 0);
         if (itemState.isEmpty()) return;
         pose.pushPose();
-        float s = Math.max(1.0F, state.scale());
-        pose.translate(0.0F, state.offsetYPx() / s, 0.0F);
+        float s = state.scale();
+        pose.translate(state.offX() / s, state.offY() / s, 0.0F);
         pose.scale(1.0F, -1.0F, 1.0F);
-        pose.rotateDegrees(Axis.XP, state.pitchDeg());
-        pose.rotateDegrees(Axis.YP, state.yawDeg());
-        pose.rotateDegrees(Axis.ZP, state.rollDeg());
+        pose.rotateDegrees(Axis.ZP, state.lean());
+        pose.rotateDegrees(Axis.YP, state.yaw());
+        pose.rotateDegrees(Axis.XP, state.pitch());
+        pose.rotateDegrees(Axis.ZP, state.roll());
+        pose.translate(0.0F, -MIDDLE, 0.0F);
         itemState.submit(pose, collector, FULL_LIGHT, OverlayTexture.NO_OVERLAY, 0);
         pose.popPose();
     }
