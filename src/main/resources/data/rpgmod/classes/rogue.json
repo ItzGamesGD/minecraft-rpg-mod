@@ -14,9 +14,10 @@
   "preview": {
     "weapon": "minecraft:golden_sword",
     "outfit": [
-      "minecraft:leather_helmet",
-      "minecraft:leather_chestplate",
-      "minecraft:leather_boots"
+      { "item": "minecraft:leather_helmet", "worn": "rpgmod:rogue" },
+      { "item": "minecraft:leather_chestplate", "worn": "rpgmod:rogue" },
+      { "item": "minecraft:leather_leggings", "worn": "rpgmod:rogue" },
+      { "item": "minecraft:leather_boots", "worn": "rpgmod:rogue" }
     ]
   }
 }

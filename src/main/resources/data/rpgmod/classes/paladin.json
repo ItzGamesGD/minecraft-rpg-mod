@@ -13,11 +13,13 @@
   },
   "preview": {
     "weapon": "minecraft:mace",
+    "weapon_model": "rpgmod:paladin_mace",
     "outfit": [
-      "minecraft:golden_helmet",
-      "minecraft:iron_chestplate",
-      "minecraft:iron_leggings",
-      "minecraft:iron_boots"
+      { "item": "minecraft:iron_helmet", "worn": "rpgmod:paladin" },
+      { "item": "minecraft:iron_chestplate", "worn": "rpgmod:paladin" },
+      { "item": "minecraft:iron_leggings", "worn": "rpgmod:paladin" },
+      { "item": "minecraft:iron_boots", "worn": "rpgmod:paladin" },
+      { "item": "minecraft:shield", "model": "rpgmod:paladin_shield" }
     ]
   }
 }

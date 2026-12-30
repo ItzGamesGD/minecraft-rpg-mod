@@ -1,11 +1,10 @@
-"""Draws the skill, rune, currency and stat icons, the story's keepsakes and the swordsman's swords. See README.md.
+"""Draws the skill, rune, currency and stat icons and the story's flat keepsakes. See README.md.
 Usage: python tools/icons/build.py [--preview out.png]
 
-Icons are typed in as text: each character is one pixel, a material and a step of its color ramp. Swords are worked out
-along the blade, so all five share one hilt. Both get their dark outline at the end, in the color of what it surrounds.
+Icons are typed in as text: each character is one pixel, a material and a step of its color ramp. They
+get their dark outline at the end, in the color of what it surrounds. What has a shape comes from tools/items.
 """
 import argparse
-from math import comb
 from pathlib import Path
 
 import numpy as np
@@ -313,23 +312,6 @@ def chief_letter():
 """, "health", (6, 6)))
 
 
-def violet_stone():
-    """Rough, and lit from inside."""
-    return typed("""
-....2333....
-..23344432..
-.2344555432.
-234455544322
-334555443321
-345554433221
-334544332211
-233443322211
-.2333222211.
-..22222111..
-....2111....
-""", "violet", (2, 3))
-
-
 def bandit_ledger():
     """Bound in leather, with the violet stone's sign on it."""
     book = typed("""
@@ -486,135 +468,6 @@ nd.........
 """, at=(3, 2)))
 
 
-# ---------------------------------------------------------------- swords
-
-def blade_canvas():
-    """u runs along the sword from pommel (0) to tip (62), v across it: negative towards the light."""
-    c = Canvas(32)
-    c.u, c.v = c.x + 31 - c.y, c.x - (31 - c.y)
-    return c
-
-
-def hilt(c, gem=None, wings=0):
-    d = np.hypot(c.x - 3, c.y - 28)
-    c.put(d <= 2.1, "gold", 4 - (c.v > 0) - (d > 1.5) * (c.v > 0))
-    grip = (c.u >= 9) & (c.u <= 18) & (np.abs(c.v) <= 2)
-    c.put(grip, "leather", 3 - (c.v > 0) - (c.u % 4 < 2) + (c.v < 0))
-    bend = np.maximum(np.abs(c.v) - 7, 0) * (0.5 + wings * 0.3)
-    guard = (c.u >= 18 + bend) & (c.u <= 21 + bend + wings) & (np.abs(c.v) <= 12 + wings * 2)
-    c.put(guard, "gold", 3 + (c.u >= 20 + bend) - (c.v > 3) + (c.v < -3))
-    if gem:
-        d = np.hypot(c.u - 20, c.v) / 1.414
-        c.put(d <= 2.3, "gold", 1)
-        c.put(d <= 1.6, gem, 3 - np.sign(c.v))
-    return c
-
-
-def steel(c, t):
-    """Shade across a blade; t is -1 at the edge towards the light and 1 at the other."""
-    return np.select([t < -0.6, t < -0.05, (t < 0.3) & (c.u < 48), t < 0.75], [5, 4, 2, 3], 2)
-
-
-def taper(c, width, start, tip):
-    return np.minimum(width, (tip - c.u) * width / (tip - start))
-
-
-def swordsman_sword():
-    c = blade_canvas()
-    w = taper(c, 4.2, 50, 61)
-    c.put((c.u >= 21) & (np.abs(c.v) <= w), "steel", steel(c, c.v / 4.2))
-    return hilt(c).outline()
-
-
-def swordsman_sword_cracked():
-    """The same sword with a crack from the light edge through its middle, violet where the stone struck it (decision 0058)."""
-    c = swordsman_sword()
-    way = [(38, -4), (36, -2), (38, 0), (35, 2), (36, 4)]
-    side = [(38, 0), (42, 1), (44, 3)]
-    for points, last in ((way, 0), (side, 0)):
-        for (au, av), (bu, bv) in zip(points, points[1:]):
-            for t in np.linspace(0, 1, 12):
-                u, v = au + (bu - au) * t, av + (bv - av) * t
-                x, y = round((u + v) / 2), round(31 - (u - v) / 2)
-                if c.material[y, x] == "steel":
-                    c.material[y, x], c.step[y, x] = "crack", 1
-    for x, y in ((19, 12), (20, 13)):
-        c.material[y, x], c.step[y, x] = "crack", 2
-    return c
-
-
-def tongue(c, points, width, material, hot, cool):
-    """A flame: a curved strand, fat at the start, hot along the middle."""
-    points = np.array(points, dtype=float)
-    t = np.linspace(0, 1, 120)
-    n = len(points) - 1
-    curve = sum(comb(n, i) * (t ** i * (1 - t) ** (n - i))[:, None] * points[i] for i in range(n + 1))
-    d = (np.hypot(c.x[..., None] - curve[:, 0], c.y[..., None] - curve[:, 1]) / (width * (1 - 0.8 * t) + 0.25)).min(axis=-1)
-    c.put(d <= 1, material, hot + (cool - hot) * d)
-
-
-def sword_fire_1():
-    c = blade_canvas()
-    middle = 2.1 * np.sin((c.u - 21) / 6.4)
-    w = taper(c, 4.4, 48, 61)
-    t = (c.v - middle) / 4.4
-    here = (c.u >= 21) & (np.abs(c.v - middle) <= w)
-    c.put(here, "steel", steel(c, t))
-    c.put(here & (np.abs(t) <= 0.36) & (c.u > 23), "fire", 4 - (c.u > 40) - (t > 0.1))
-    return hilt(c, "fire").outline()
-
-
-def sword_fire_2():
-    c = blade_canvas()
-    for points, width in (([(14, 16), (10, 13), (11, 8)], 2.6), ([(18, 12), (14, 8), (17, 2)], 2.8),
-                          ([(17, 18), (22, 20), (25, 15)], 2.4), ([(22, 12), (27, 13), (29, 8)], 2.4)):
-        tongue(c, points, width, "fire", 3, 1.6)
-    middle = 1.5 * np.sin((c.u - 21) / 6.4)
-    w = taper(c, 5.6, 44, 61)
-    t = np.abs(c.v - middle) / 5.6
-    c.put((c.u >= 21) & (np.abs(c.v - middle) <= w), "fire", 5.4 - 3 * t)
-    return hilt(c, "health", 1).outline()
-
-
-def bolt_blade(c, width, tip):
-    """A blade that jumps sideways like a bolt; returns where it is and how far each pixel is from its middle."""
-    middle = 5 * (((c.u - 21) / 13) % 1) - 2.5
-    room = np.where(c.u >= 47, np.maximum(tip - c.u, 0) * 0.25, 9)
-    across = c.v - np.rint(np.clip(middle, -room, room))
-    return (c.u >= 21) & (np.abs(across) <= taper(c, width, tip - 11, tip)), across
-
-
-def sword_lightning_1():
-    c = blade_canvas()
-    here, across = bolt_blade(c, 4.4, 60)
-    c.put(here, "lightning", np.select([across < -1, across < 2], [4, 3], 2))
-    c.put(here & (np.abs(across) <= 1), "spark", 3)
-    return hilt(c, "lightning").outline()
-
-
-def branch(c, points):
-    """A side bolt: straight pieces that thin out to a point, drawn above the blade and mirrored below it."""
-    for side in (0, 1):
-        reach = np.full(c.x.shape, 9.0)
-        for i, ((ax, ay), (bx, by)) in enumerate(zip(points, points[1:])):
-            if side:
-                ax, ay, bx, by = 31 - ay, 31 - ax, 31 - by, 31 - bx
-            along = np.clip(((c.x - ax) * (bx - ax) + (c.y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1)
-            far = np.hypot(c.x - ax - along * (bx - ax), c.y - ay - along * (by - ay))
-            reach = np.minimum(reach, far / (1.5 - 0.32 * (i + along)))
-        c.put(reach <= 1, "lightning", 3 - side + (reach < 0.4))
-
-
-def sword_lightning_2():
-    c = blade_canvas()
-    branch(c, [(14, 14), (10, 11), (13, 8), (11, 2)])
-    branch(c, [(20, 9), (17, 6), (19, 4), (18, 1)])
-    here, across = bolt_blade(c, 5.6, 60)
-    c.put(here, "lightning", np.select([across < -3, across < 3], [5, 3], 2))
-    c.put(here & (np.abs(across) <= 2), "spark", np.where(np.abs(across) < 2, 4, 3))
-    return hilt(c, "lightning", 1).outline()
-
-
 ICON_FILES = {
     "dash_slash": dash_slash,
     "area_slash": area_slash,
@@ -636,31 +489,21 @@ ICON_FILES = {
 }
 KEEPSAKE_FILES = {
     "chief_letter": chief_letter,
-    "violet_stone": violet_stone,
     "bandit_ledger": bandit_ledger,
     "armor_shard": armor_shard,
-}
-ITEM_FILES = {
-    "swordsman_sword": swordsman_sword,
-    "swordsman_sword_cracked": swordsman_sword_cracked,
-    "swordsman_sword_fire_1": sword_fire_1,
-    "swordsman_sword_fire_2": sword_fire_2,
-    "swordsman_sword_lightning_1": sword_lightning_1,
-    "swordsman_sword_lightning_2": sword_lightning_2,
 }
 
 
 def pictures():
     icons = {ICONS / f"{name}.png": draw().image() for name, draw in ICON_FILES.items()}
-    return icons | {ITEMS / f"{name}.png": draw().image() for name, draw in KEEPSAKE_FILES.items()} | {ITEMS / f"{name}.png": draw().image() for name, draw in ITEM_FILES.items()}
+    return icons | {ITEMS / f"{name}.png": draw().image() for name, draw in KEEPSAKE_FILES.items()}
 
 
 def preview(path):
     """Everything enlarged; below that at the game's own sizes, in the window's slots and over grass and sky."""
     icons = [draw().image() for draw in (*ICON_FILES.values(), *KEEPSAKE_FILES.values())]
-    swords = [draw().image() for draw in ITEM_FILES.values()]
     slot = Image.open(TEXTURES / "gui/sprites/slot.png").convert("RGBA")
-    sheet = Image.new("RGB", (1280, 900), (30, 22, 17))
+    sheet = Image.new("RGB", (1280, 590), (30, 22, 17))
 
     def put(image, x, y, zoom):
         big = image.resize((image.width * zoom, image.height * zoom), Image.NEAREST)
@@ -668,20 +511,13 @@ def preview(path):
 
     for i, icon in enumerate(icons):
         put(icon, 24 + i % 10 * 124, 20 + i // 10 * 150, 7)
-    for i, sword in enumerate(swords):
-        put(sword, 10 + i * 211, 340, 6)
-    y = 580
+    y = 330
     for zoom in (1, 2, 3):
         for i, icon in enumerate(icons):
             x = 24 + i * (24 * zoom + (4 if zoom < 3 else -6))
             put(slot, x, y, zoom)
             put(icon, x + 4 * zoom, y + 4 * zoom, zoom)
         y += 24 * zoom + 10
-    for i, ground in enumerate(((30, 22, 17), (92, 132, 68), (146, 186, 232), (52, 54, 60))):
-        sheet.paste(ground, (i * 320, y, i * 320 + 320, 900))
-        for j, sword in enumerate(swords):
-            put(sword, i * 320 + 16 + j * 50, y + 20, 1)
-            put(sword, i * 320 + 2 + j * 51, y + 70, 2)
     sheet.save(path, quality=92, subsampling=0)
 
 
@@ -695,7 +531,7 @@ def main():
     for path, image in pictures().items():
         path.parent.mkdir(parents=True, exist_ok=True)
         image.save(path, optimize=True)
-    print(f"{len(ICON_FILES)} icons, {len(KEEPSAKE_FILES)} keepsakes, {len(ITEM_FILES)} swords")
+    print(f"{len(ICON_FILES)} icons, {len(KEEPSAKE_FILES)} keepsakes")
 
 
 if __name__ == "__main__":

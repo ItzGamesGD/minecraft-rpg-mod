@@ -1,0 +1,2922 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "free",
+    "box_uv": false,
+    "earto_handheld": {
+      "origin": [
+        0,
+        4.35,
+        0
+      ]
+    }
+  },
+  "name": "swordsman_sword",
+  "model_identifier": "earto_model",
+  "visible_box": [
+    4,
+    4,
+    2
+  ],
+  "variable_placeholders": "",
+  "variable_placeholder_buttons": [],
+  "resolution": {
+    "width": 128,
+    "height": 128
+  },
+  "elements": [
+    {
+      "name": "Steel pommel",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.58,
+        0,
+        -0.98
+      ],
+      "to": [
+        1.58,
+        1.42,
+        0.98
+      ],
+      "autouv": 0,
+      "color": 3,
+      "origin": [
+        0,
+        0.71,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "116ef7d3-682a-46cb-88e9-78a377fbd60e"
+    },
+    {
+      "name": "Pommel crown",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.43,
+        1.42,
+        -0.85
+      ],
+      "to": [
+        1.43,
+        1.62,
+        0.85
+      ],
+      "autouv": 0,
+      "color": 4,
+      "origin": [
+        0,
+        1.52,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "93510246-675a-48f7-8300-41c5dc68ebb4"
+    },
+    {
+      "name": "Leather grip core",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.05,
+        1.6,
+        -0.57
+      ],
+      "to": [
+        1.05,
+        7.16,
+        0.57
+      ],
+      "autouv": 0,
+      "color": 7,
+      "origin": [
+        0,
+        4.38,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "40329fd0-c0d0-48b2-86c6-8201a06264a7"
+    },
+    {
+      "name": "Top grip collar",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.28,
+        6.97,
+        -0.76
+      ],
+      "to": [
+        1.28,
+        7.34,
+        0.76
+      ],
+      "autouv": 0,
+      "color": 3,
+      "origin": [
+        0,
+        7.154999999999999,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "f9a7235b-2f6d-494a-80d6-2a3b81c6865b"
+    },
+    {
+      "name": "Straight forged steel crossguard",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -3.56,
+        7.2,
+        -0.88
+      ],
+      "to": [
+        3.56,
+        8.53,
+        0.88
+      ],
+      "autouv": 0,
+      "color": 3,
+      "origin": [
+        0,
+        7.865,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "22370c54-993a-45e0-8d74-b5833652c925"
+    },
+    {
+      "name": "Squared quillon",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -4.26,
+        6.99,
+        -1.075
+      ],
+      "to": [
+        -2.99,
+        8.74,
+        1.075
+      ],
+      "autouv": 0,
+      "color": 4,
+      "origin": [
+        -3.625,
+        7.865,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "899dcdea-663d-4753-8b9d-1ba959117a15"
+    },
+    {
+      "name": "Bronze stud seat",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.4,
+        7.55,
+        -0.962
+      ],
+      "to": [
+        0.4,
+        8.17,
+        -0.866
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        0,
+        7.859999999999999,
+        -0.9139999999999999
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            33,
+            65,
+            63,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            33,
+            65,
+            63,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            65,
+            63,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            65,
+            63,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            33,
+            65,
+            63,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            33,
+            65,
+            63,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "16db5b36-f992-4c7c-805b-751a554e5054"
+    },
+    {
+      "name": "Small bronze guard stud",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.28,
+        7.63,
+        -1.055
+      ],
+      "to": [
+        0.28,
+        8.09,
+        -0.951
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        7.859999999999999,
+        -1.003
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            1,
+            65,
+            31,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            1,
+            65,
+            31,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            1,
+            65,
+            31,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            1,
+            65,
+            31,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            1,
+            65,
+            31,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            1,
+            65,
+            31,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "109c0045-cc07-4f19-8b24-04f567ef6031"
+    },
+    {
+      "name": "Restored continuous blade",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -2.68,
+        8.43,
+        -0.65
+      ],
+      "to": [
+        2.68,
+        21.51,
+        0.65
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        14.97,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            95,
+            1,
+            65,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            95,
+            1,
+            65,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            63,
+            1,
+            33,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            95,
+            1,
+            65,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            64,
+            72.605108,
+            96,
+            124
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            96,
+            72.605108,
+            64,
+            124
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "cb7b5a5b-f408-4bcb-8563-dd969f106f6d"
+    },
+    {
+      "name": "First tip step",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.96,
+        21.51,
+        -0.65
+      ],
+      "to": [
+        1.96,
+        22.32,
+        0.65
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        21.915,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            95,
+            1,
+            65,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            95,
+            1,
+            65,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            63,
+            1,
+            33,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            95,
+            1,
+            65,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            68.2985075,
+            69.422397,
+            91.7014925,
+            72.605108
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            91.7014925,
+            69.422397,
+            68.2985075,
+            72.605108
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "4f99cce4-0b1b-411f-855b-5955847e14d5"
+    },
+    {
+      "name": "Second tip step",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.18,
+        22.32,
+        -0.65
+      ],
+      "to": [
+        1.18,
+        23.06,
+        0.65
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        22.69,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            95,
+            1,
+            65,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            95,
+            1,
+            65,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            63,
+            1,
+            33,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            95,
+            1,
+            65,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            72.955224,
+            66.514735,
+            87.044776,
+            69.422397
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            87.044776,
+            66.514735,
+            72.955224,
+            69.422397
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "4ad22f2a-13ac-413b-83f1-116199b81e4d"
+    },
+    {
+      "name": "Squared tip",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.81,
+        23.06,
+        -0.65
+      ],
+      "to": [
+        0.81,
+        23.7,
+        0.65
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        23.38,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            95,
+            1,
+            65,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            95,
+            1,
+            65,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            63,
+            1,
+            33,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            95,
+            1,
+            65,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            75.164179,
+            64,
+            84.835821,
+            66.514735
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            84.835821,
+            64,
+            75.164179,
+            66.514735
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "1816717e-cad2-492b-86cf-9a657e44c214"
+    },
+    {
+      "name": "Squared quillon",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        2.99,
+        6.99,
+        -1.075
+      ],
+      "to": [
+        4.26,
+        8.74,
+        1.075
+      ],
+      "autouv": 0,
+      "color": 4,
+      "origin": [
+        3.625,
+        7.865,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "059815aa-71f2-4423-86db-6cfc69cab35a"
+    },
+    {
+      "name": "Bronze stud seat, reverse",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.4,
+        7.55,
+        0.866
+      ],
+      "to": [
+        0.4,
+        8.17,
+        0.962
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        0,
+        7.859999999999999,
+        0.9139999999999999
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            33,
+            65,
+            63,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            33,
+            65,
+            63,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            65,
+            63,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            65,
+            63,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            33,
+            65,
+            63,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            33,
+            65,
+            63,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "c93097eb-d273-4fe1-8c9f-98ca61e39702"
+    },
+    {
+      "name": "Small bronze guard stud, reverse",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.28,
+        7.63,
+        0.951
+      ],
+      "to": [
+        0.28,
+        8.09,
+        1.055
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        7.859999999999999,
+        1.003
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            1,
+            65,
+            31,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            1,
+            65,
+            31,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            1,
+            65,
+            31,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            1,
+            65,
+            31,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            1,
+            65,
+            31,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            1,
+            65,
+            31,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "093b071d-121b-4e50-8a62-fae54ecc9b6c"
+    },
+    {
+      "name": "Overlapping new chestnut wrap",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.24,
+        1.76,
+        -0.76
+      ],
+      "to": [
+        1.24,
+        2.81,
+        0.76
+      ],
+      "autouv": 0,
+      "color": 5,
+      "origin": [
+        0,
+        2.28,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        -8
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "97be2145-b359-41cb-8fc7-d0e66b66e6ec"
+    },
+    {
+      "name": "Burnished leather edge",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.252,
+        2.683,
+        -0.773
+      ],
+      "to": [
+        1.252,
+        2.811,
+        0.773
+      ],
+      "autouv": 0,
+      "color": 6,
+      "origin": [
+        0,
+        2.28,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        -8
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "b9285ab8-e8bf-4af5-88d5-bbbf6d0a77c6"
+    },
+    {
+      "name": "Overlapping new chestnut wrap",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.24,
+        2.8,
+        -0.79
+      ],
+      "to": [
+        1.24,
+        3.85,
+        0.79
+      ],
+      "autouv": 0,
+      "color": 5,
+      "origin": [
+        0,
+        3.32,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        -11
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "7259fe23-de91-4cfe-859c-d973a2054ad9"
+    },
+    {
+      "name": "Burnished leather edge",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.252,
+        3.723,
+        -0.803
+      ],
+      "to": [
+        1.252,
+        3.851,
+        0.803
+      ],
+      "autouv": 0,
+      "color": 6,
+      "origin": [
+        0,
+        3.32,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        -11
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "d8ff5ef5-2ba2-464b-8946-aafd7d09e7f1"
+    },
+    {
+      "name": "Overlapping new chestnut wrap",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.25,
+        3.85,
+        -0.8
+      ],
+      "to": [
+        1.25,
+        4.9,
+        0.8
+      ],
+      "autouv": 0,
+      "color": 5,
+      "origin": [
+        0,
+        4.37,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        -13
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "bd8ffd49-ef6f-4670-853a-2a76c3e445ff"
+    },
+    {
+      "name": "Burnished leather edge",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.262,
+        4.773,
+        -0.813
+      ],
+      "to": [
+        1.262,
+        4.901,
+        0.813
+      ],
+      "autouv": 0,
+      "color": 6,
+      "origin": [
+        0,
+        4.37,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        -13
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "7aac7677-d8a0-4976-87eb-3659611e3eab"
+    },
+    {
+      "name": "Overlapping new chestnut wrap",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.26,
+        4.92,
+        -0.8
+      ],
+      "to": [
+        1.26,
+        5.97,
+        0.8
+      ],
+      "autouv": 0,
+      "color": 5,
+      "origin": [
+        0,
+        5.44,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        -12
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "3744f60c-8b3b-4c60-8022-247343e6a6f4"
+    },
+    {
+      "name": "Burnished leather edge",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.272,
+        5.843,
+        -0.813
+      ],
+      "to": [
+        1.272,
+        5.971,
+        0.813
+      ],
+      "autouv": 0,
+      "color": 6,
+      "origin": [
+        0,
+        5.44,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        -12
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "2319ec21-87fa-4660-8945-b3405602c0f3"
+    },
+    {
+      "name": "Overlapping new chestnut wrap",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.24,
+        5.97,
+        -0.78
+      ],
+      "to": [
+        1.24,
+        7.02,
+        0.78
+      ],
+      "autouv": 0,
+      "color": 5,
+      "origin": [
+        0,
+        6.49,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        -8
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "dea2a9b0-fd1e-4875-876b-2e344bbf6d58"
+    },
+    {
+      "name": "Burnished leather edge",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.252,
+        6.893,
+        -0.793
+      ],
+      "to": [
+        1.252,
+        7.021,
+        0.793
+      ],
+      "autouv": 0,
+      "color": 6,
+      "origin": [
+        0,
+        6.49,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        -8
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "ad948c1f-ad33-4248-831e-bb2155d372b6"
+    },
+    {
+      "name": "Folded leather tail",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.495,
+        2.217914,
+        -0.09
+      ],
+      "to": [
+        -1.115,
+        3.052086,
+        0.21
+      ],
+      "autouv": 0,
+      "color": 7,
+      "origin": [
+        -1.305,
+        2.635,
+        0.06
+      ],
+      "rotation": [
+        0,
+        0,
+        76.184975
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "eb9ba458-0a96-41e5-880f-358991dba0d4"
+    },
+    {
+      "name": "Folded leather tail",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -2.045,
+        2.158971,
+        -0.09
+      ],
+      "to": [
+        -1.595,
+        2.921029,
+        0.21
+      ],
+      "autouv": 0,
+      "color": 5,
+      "origin": [
+        -1.82,
+        2.54,
+        0.06
+      ],
+      "rotation": [
+        0,
+        0,
+        127.69424
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "1911f15b-5c74-483e-8830-024f072de62a"
+    },
+    {
+      "name": "Folded leather tail",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -2.425,
+        1.189147,
+        -0.09
+      ],
+      "to": [
+        -1.935,
+        2.510853,
+        0.21
+      ],
+      "autouv": 0,
+      "color": 5,
+      "origin": [
+        -2.18,
+        1.85,
+        0.06
+      ],
+      "rotation": [
+        0,
+        0,
+        165.465545
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "6dc4346f-64cf-4392-8a75-145c6aba0cff"
+    },
+    {
+      "name": "Folded leather tail",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -2.74,
+        0.431138,
+        -0.09
+      ],
+      "to": [
+        -2.24,
+        1.478862,
+        0.21
+      ],
+      "autouv": 0,
+      "color": 5,
+      "origin": [
+        -2.49,
+        0.955,
+        0.06
+      ],
+      "rotation": [
+        0,
+        0,
+        156.175739
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "43ee35bb-6217-46da-8371-b25a4d6d7e31"
+    }
+  ],
+  "outliner": [
+    {
+      "name": "root",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "color": 0,
+      "uuid": "33001fdf-cf55-483c-8cad-1834d7abe2b7",
+      "export": true,
+      "isOpen": true,
+      "locked": false,
+      "visibility": true,
+      "autouv": 0,
+      "children": [
+        {
+          "name": "hand_grip",
+          "uuid": "b7305aa4-7daf-488b-8300-94bce0934ea9",
+          "origin": [
+            0,
+            4.35,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "export": true,
+          "visibility": true,
+          "children": [
+            "116ef7d3-682a-46cb-88e9-78a377fbd60e",
+            "93510246-675a-48f7-8300-41c5dc68ebb4",
+            "40329fd0-c0d0-48b2-86c6-8201a06264a7",
+            "f9a7235b-2f6d-494a-80d6-2a3b81c6865b",
+            "22370c54-993a-45e0-8d74-b5833652c925",
+            "899dcdea-663d-4753-8b9d-1ba959117a15",
+            "16db5b36-f992-4c7c-805b-751a554e5054",
+            "109c0045-cc07-4f19-8b24-04f567ef6031",
+            "cb7b5a5b-f408-4bcb-8563-dd969f106f6d",
+            "4f99cce4-0b1b-411f-855b-5955847e14d5",
+            "4ad22f2a-13ac-413b-83f1-116199b81e4d",
+            "1816717e-cad2-492b-86cf-9a657e44c214",
+            "059815aa-71f2-4423-86db-6cfc69cab35a",
+            "c93097eb-d273-4fe1-8c9f-98ca61e39702",
+            "093b071d-121b-4e50-8a62-fae54ecc9b6c",
+            "97be2145-b359-41cb-8fc7-d0e66b66e6ec",
+            "b9285ab8-e8bf-4af5-88d5-bbbf6d0a77c6",
+            "7259fe23-de91-4cfe-859c-d973a2054ad9",
+            "d8ff5ef5-2ba2-464b-8946-aafd7d09e7f1",
+            "bd8ffd49-ef6f-4670-853a-2a76c3e445ff",
+            "7aac7677-d8a0-4976-87eb-3659611e3eab",
+            "3744f60c-8b3b-4c60-8022-247343e6a6f4",
+            "2319ec21-87fa-4660-8945-b3405602c0f3",
+            "dea2a9b0-fd1e-4875-876b-2e344bbf6d58",
+            "ad948c1f-ad33-4248-831e-bb2155d372b6",
+            "eb9ba458-0a96-41e5-880f-358991dba0d4",
+            "1911f15b-5c74-483e-8830-024f072de62a",
+            "6dc4346f-64cf-4392-8a75-145c6aba0cff",
+            "43ee35bb-6217-46da-8371-b25a4d6d7e31"
+          ]
+        }
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "path": "",
+      "name": "texture.png",
+      "folder": "",
+      "namespace": "",
+      "id": "0",
+      "width": 128,
+      "height": 128,
+      "uv_width": 128,
+      "uv_height": 128,
+      "particle": false,
+      "render_mode": "default",
+      "render_sides": "auto",
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "sync_to_project": "",
+      "visible": true,
+      "internal": true,
+      "saved": false,
+      "uuid": "38a3c50b-7c1f-4635-8f15-50743eca97c3",
+      "source": "data:image/png;base64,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"
+    }
+  ],
+  "animations": [],
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -45,
+        25
+      ],
+      "translation": [
+        -4.9,
+        7,
+        -1.3
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        -45,
+        25
+      ],
+      "translation": [
+        -4.9,
+        7,
+        -1.3
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        45,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        1.935705,
+        1.935705
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        45,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        1.935705,
+        1.935705
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    }
+  }
+}

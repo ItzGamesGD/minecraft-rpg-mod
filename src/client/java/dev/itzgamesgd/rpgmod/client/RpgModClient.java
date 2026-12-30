@@ -21,6 +21,7 @@ import dev.itzgamesgd.rpgmod.client.gear.RuneKey;
 import dev.itzgamesgd.rpgmod.client.gear.RuneScreen;
 import dev.itzgamesgd.rpgmod.client.gear.ShopScreen;
 import dev.itzgamesgd.rpgmod.client.gear.SmithingScreen;
+import dev.itzgamesgd.rpgmod.client.gear.WornArmor;
 import dev.itzgamesgd.rpgmod.client.npc.DialogueScreen;
 import dev.itzgamesgd.rpgmod.client.npc.SpeechHud;
 import dev.itzgamesgd.rpgmod.client.quest.ObjectiveHud;
@@ -110,6 +111,7 @@ public final class RpgModClient implements ClientModInitializer {
             else EntityRendererRegistry.register(Goblins.type(kind), context -> new BanditRenderer(context, kind));
         }
         EntityRendererRegistry.register(WarBanner.type(), WarBannerRenderer::new);
+        WornArmor.install();
         EntityRendererRegistry.register(Bosses.type(Bosses.Kind.BANDIT_CHIEF), context -> new BossRenderer(context, "bandit_chief", 1.3F));
         EntityRendererRegistry.register(Bosses.type(Bosses.Kind.GOBLIN_LEADER), LeaderRenderer::new);
         EntityRendererRegistry.register(Bosses.type(Bosses.Kind.SPARRING_KNIGHT), context -> new BossRenderer(context, "npc/knight", 1.05F));

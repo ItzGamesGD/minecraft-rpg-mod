@@ -1,0 +1,4727 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "free",
+    "box_uv": false,
+    "earto_handheld": {
+      "origin": [
+        0,
+        4.02,
+        0
+      ]
+    }
+  },
+  "name": "cracked_sword",
+  "model_identifier": "earto_model",
+  "visible_box": [
+    4,
+    4,
+    2
+  ],
+  "variable_placeholders": "",
+  "variable_placeholder_buttons": [],
+  "resolution": {
+    "width": 128,
+    "height": 128
+  },
+  "elements": [
+    {
+      "name": "Square iron pommel",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.56,
+        0,
+        -1.16
+      ],
+      "to": [
+        1.56,
+        1.44,
+        1.16
+      ],
+      "autouv": 0,
+      "color": 4,
+      "origin": [
+        0,
+        0.72,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "116ef7d3-682a-46cb-88e9-78a377fbd60e"
+    },
+    {
+      "name": "Recessed iron socket",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.32,
+        1.44,
+        -0.98
+      ],
+      "to": [
+        1.32,
+        1.66,
+        0.98
+      ],
+      "autouv": 0,
+      "color": 2,
+      "origin": [
+        0,
+        1.5499999999999998,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            65,
+            65,
+            95,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            65,
+            65,
+            95,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            65,
+            65,
+            95,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            65,
+            65,
+            95,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            65,
+            65,
+            95,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            65,
+            65,
+            95,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "47dd56c2-c7a7-47aa-8789-ff6a0190ecc9"
+    },
+    {
+      "name": "Exposed handle core",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.04,
+        1.62,
+        -0.72
+      ],
+      "to": [
+        1.04,
+        6.55,
+        0.72
+      ],
+      "autouv": 0,
+      "color": 6,
+      "origin": [
+        0,
+        4.085,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            65,
+            33,
+            95,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "40329fd0-c0d0-48b2-86c6-8201a06264a7"
+    },
+    {
+      "name": "Dull iron crossguard",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -3.56,
+        6.53,
+        -0.9
+      ],
+      "to": [
+        3.56,
+        8.05,
+        0.9
+      ],
+      "autouv": 0,
+      "color": 3,
+      "origin": [
+        0,
+        7.290000000000001,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "a9d4034d-a07d-4ef3-8db1-cd4119b6a455"
+    },
+    {
+      "name": "Squared guard end",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -4.51,
+        6.25,
+        -1.11
+      ],
+      "to": [
+        -3.56,
+        8.12,
+        1.11
+      ],
+      "autouv": 0,
+      "color": 4,
+      "origin": [
+        -4.035,
+        7.185,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "899dcdea-663d-4753-8b9d-1ba959117a15"
+    },
+    {
+      "name": "Squared guard end",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        3.56,
+        6.25,
+        -1.11
+      ],
+      "to": [
+        4.51,
+        8.12,
+        1.11
+      ],
+      "autouv": 0,
+      "color": 4,
+      "origin": [
+        4.035,
+        7.185,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            1,
+            33,
+            31,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "059815aa-71f2-4423-86db-6cfc69cab35a"
+    },
+    {
+      "name": "Blade web · 1",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -2.16,
+        8.02,
+        -0.56
+      ],
+      "to": [
+        2.16,
+        14.25,
+        0.56
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        11.135,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            6,
+            18.575,
+            22,
+            30.412
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            18.575,
+            22,
+            30.412
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            1,
+            1,
+            31,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            1,
+            1,
+            31,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            19.64,
+            101,
+            2.3599999999999994,
+            125.92
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            2.3599999999999994,
+            101,
+            19.64,
+            125.92
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "96fb3bb1-7628-4ca4-852b-ccf3d0c9ecf7"
+    },
+    {
+      "name": "Left cutting edge · 1",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        2.16,
+        8.02,
+        -0.44
+      ],
+      "to": [
+        2.5,
+        14.25,
+        0.44
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        2.33,
+        11.135,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            38,
+            18.575,
+            54,
+            30.412
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            38,
+            18.575,
+            54,
+            30.412
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            2.3599999999999994,
+            101,
+            1,
+            125.92
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            1,
+            101,
+            2.3599999999999994,
+            125.92
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "44844cd6-c866-4d4e-8c11-e11d79694c6a"
+    },
+    {
+      "name": "Right cutting edge · 1",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -2.5,
+        8.02,
+        -0.44
+      ],
+      "to": [
+        -2.16,
+        14.25,
+        0.44
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        -2.33,
+        11.135,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            38,
+            18.575,
+            54,
+            30.412
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            38,
+            18.575,
+            54,
+            30.412
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            21,
+            101,
+            19.64,
+            125.92
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            19.64,
+            101,
+            21,
+            125.92
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "6d0e4069-753b-4778-8b31-f50c8d0d80ed"
+    },
+    {
+      "name": "Blade web · 2",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.91,
+        14.25,
+        -0.56
+      ],
+      "to": [
+        2.16,
+        15,
+        0.56
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0.625,
+        14.625,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            6,
+            17.15,
+            22,
+            18.575
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            17.15,
+            22,
+            18.575
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            1,
+            1,
+            31,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            1,
+            1,
+            31,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            14.64,
+            98,
+            2.3599999999999994,
+            101
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            2.3599999999999994,
+            98,
+            14.64,
+            101
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "97c49134-df91-4f6d-8c51-569ec9e3311e"
+    },
+    {
+      "name": "Left cutting edge · 2",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        2.16,
+        14.25,
+        -0.44
+      ],
+      "to": [
+        2.5,
+        15,
+        0.44
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        2.33,
+        14.625,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            38,
+            17.15,
+            54,
+            18.575
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            38,
+            17.15,
+            54,
+            18.575
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            2.3599999999999994,
+            98,
+            1,
+            101
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            1,
+            98,
+            2.3599999999999994,
+            101
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "2bfb6d7d-7352-416e-82cd-a9a22f5ef031"
+    },
+    {
+      "name": "Right cutting edge · 2",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.25,
+        14.25,
+        -0.44
+      ],
+      "to": [
+        -0.91,
+        15,
+        0.44
+      ],
+      "autouv": 0,
+      "color": 2,
+      "origin": [
+        -1.08,
+        14.625,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            70,
+            17.15,
+            86,
+            18.575
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            70,
+            17.15,
+            86,
+            18.575
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            65,
+            1,
+            95,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            65,
+            1,
+            95,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            16,
+            98,
+            14.64,
+            101
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            14.64,
+            98,
+            16,
+            101
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "d4efe36f-1da1-46f8-8a6a-5c515d936665"
+    },
+    {
+      "name": "Blade web · 3",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.66,
+        15,
+        -0.56
+      ],
+      "to": [
+        2.16,
+        15.75,
+        0.56
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0.75,
+        15.375,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            6,
+            15.725,
+            22,
+            17.15
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            15.725,
+            22,
+            17.15
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            1,
+            1,
+            31,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            1,
+            1,
+            31,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            13.64,
+            95,
+            2.3599999999999994,
+            98
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            2.3599999999999994,
+            95,
+            13.64,
+            98
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "7fe86d73-6aa3-46a4-8cdd-11af889eb4c6"
+    },
+    {
+      "name": "Left cutting edge · 3",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        2.16,
+        15,
+        -0.44
+      ],
+      "to": [
+        2.5,
+        15.75,
+        0.44
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        2.33,
+        15.375,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            38,
+            15.725,
+            54,
+            17.15
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            38,
+            15.725,
+            54,
+            17.15
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            2.3599999999999994,
+            95,
+            1,
+            98
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            1,
+            95,
+            2.3599999999999994,
+            98
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "5561d61d-aa24-4330-88e6-3d2848c307e6"
+    },
+    {
+      "name": "Right cutting edge · 3",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1,
+        15,
+        -0.44
+      ],
+      "to": [
+        -0.66,
+        15.75,
+        0.44
+      ],
+      "autouv": 0,
+      "color": 2,
+      "origin": [
+        -0.83,
+        15.375,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            70,
+            15.725,
+            86,
+            17.15
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            70,
+            15.725,
+            86,
+            17.15
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            65,
+            1,
+            95,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            65,
+            1,
+            95,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            15,
+            95,
+            13.64,
+            98
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            13.64,
+            95,
+            15,
+            98
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "8e0af42f-5cfb-4449-8c25-97c7d620ab67"
+    },
+    {
+      "name": "Blade web · 4",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.16,
+        15.75,
+        -0.56
+      ],
+      "to": [
+        2.16,
+        16.5,
+        0.56
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0.5,
+        16.125,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            6,
+            14.299999999999999,
+            22,
+            15.725
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            14.299999999999999,
+            22,
+            15.725
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            1,
+            1,
+            31,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            1,
+            1,
+            31,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            15.64,
+            92,
+            2.3599999999999994,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            2.3599999999999994,
+            92,
+            15.64,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "7d852794-91f4-4249-8b7c-1c43fc196cad"
+    },
+    {
+      "name": "Left cutting edge · 4",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        2.16,
+        15.75,
+        -0.44
+      ],
+      "to": [
+        2.5,
+        16.5,
+        0.44
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        2.33,
+        16.125,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            38,
+            14.299999999999999,
+            54,
+            15.725
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            38,
+            14.299999999999999,
+            54,
+            15.725
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            2.3599999999999994,
+            92,
+            1,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            1,
+            92,
+            2.3599999999999994,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "59240049-85e8-4d01-844c-9fbc8e1477b7"
+    },
+    {
+      "name": "Right cutting edge · 4",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.5,
+        15.75,
+        -0.44
+      ],
+      "to": [
+        -1.16,
+        16.5,
+        0.44
+      ],
+      "autouv": 0,
+      "color": 2,
+      "origin": [
+        -1.33,
+        16.125,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            70,
+            14.299999999999999,
+            86,
+            15.725
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            70,
+            14.299999999999999,
+            86,
+            15.725
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            65,
+            1,
+            95,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            65,
+            1,
+            95,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            17,
+            92,
+            15.64,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            15.64,
+            92,
+            17,
+            95
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "1753d7a3-6f34-4c1f-806c-9763bfb75ad4"
+    },
+    {
+      "name": "Blade web · 5",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.66,
+        16.5,
+        -0.56
+      ],
+      "to": [
+        2.16,
+        16.75,
+        0.56
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0.25,
+        16.625,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            6,
+            13.825,
+            22,
+            14.299999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            13.825,
+            22,
+            14.299999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            1,
+            1,
+            31,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            1,
+            1,
+            31,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            17.64,
+            91,
+            2.3599999999999994,
+            92
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            2.3599999999999994,
+            91,
+            17.64,
+            92
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "c6b19562-e742-43e1-8936-49a0771cc363"
+    },
+    {
+      "name": "Left cutting edge · 5",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        2.16,
+        16.5,
+        -0.44
+      ],
+      "to": [
+        2.5,
+        16.75,
+        0.44
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        2.33,
+        16.625,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            38,
+            13.825,
+            54,
+            14.299999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            38,
+            13.825,
+            54,
+            14.299999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            2.3599999999999994,
+            91,
+            1,
+            92
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            1,
+            91,
+            2.3599999999999994,
+            92
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "2e6e8f9a-3765-47b3-8b46-3260c6351689"
+    },
+    {
+      "name": "Right cutting edge · 5",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -2,
+        16.5,
+        -0.44
+      ],
+      "to": [
+        -1.66,
+        16.75,
+        0.44
+      ],
+      "autouv": 0,
+      "color": 2,
+      "origin": [
+        -1.83,
+        16.625,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            70,
+            13.825,
+            86,
+            14.299999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            70,
+            13.825,
+            86,
+            14.299999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            65,
+            1,
+            95,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            65,
+            1,
+            95,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            19,
+            91,
+            17.64,
+            92
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            17.64,
+            91,
+            19,
+            92
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "dfd20950-5d54-4d1d-8dd1-1edb91463ac6"
+    },
+    {
+      "name": "Blade web · 6",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.66,
+        16.75,
+        -0.56
+      ],
+      "to": [
+        1.66,
+        17.25,
+        0.56
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        17,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            6,
+            12.875,
+            22,
+            13.825
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            12.875,
+            22,
+            13.825
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            1,
+            1,
+            31,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            1,
+            1,
+            31,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            17.64,
+            89,
+            4.36,
+            91
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            4.36,
+            89,
+            17.64,
+            91
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "f75c8c92-7237-44a8-8147-5a3240f5a6b5"
+    },
+    {
+      "name": "Left cutting edge · 6",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        1.66,
+        16.75,
+        -0.44
+      ],
+      "to": [
+        2,
+        17.25,
+        0.44
+      ],
+      "autouv": 0,
+      "color": 2,
+      "origin": [
+        1.83,
+        17,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            70,
+            12.875,
+            86,
+            13.825
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            70,
+            12.875,
+            86,
+            13.825
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            65,
+            1,
+            95,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            65,
+            1,
+            95,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            4.36,
+            89,
+            3,
+            91
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            3,
+            89,
+            4.36,
+            91
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "73394527-e026-48e9-867b-83f7dcd7425b"
+    },
+    {
+      "name": "Right cutting edge · 6",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -2,
+        16.75,
+        -0.44
+      ],
+      "to": [
+        -1.66,
+        17.25,
+        0.44
+      ],
+      "autouv": 0,
+      "color": 2,
+      "origin": [
+        -1.83,
+        17,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            70,
+            12.875,
+            86,
+            13.825
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            70,
+            12.875,
+            86,
+            13.825
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            65,
+            1,
+            95,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            65,
+            1,
+            95,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            19,
+            89,
+            17.64,
+            91
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            17.64,
+            89,
+            19,
+            91
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "f68ef53a-f4b2-4fda-8ca8-77df5925acf4"
+    },
+    {
+      "name": "Blade web · 7",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.91,
+        17.25,
+        -0.56
+      ],
+      "to": [
+        1.91,
+        17.5,
+        0.56
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        17.375,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            6,
+            12.399999999999999,
+            22,
+            12.875
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            12.399999999999999,
+            22,
+            12.875
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            1,
+            1,
+            31,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            1,
+            1,
+            31,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            18.64,
+            88,
+            3.3600000000000003,
+            89
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            3.3600000000000003,
+            88,
+            18.64,
+            89
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "58654784-8b44-4931-8ebd-5f5c46506e9f"
+    },
+    {
+      "name": "Left cutting edge · 7",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        1.91,
+        17.25,
+        -0.44
+      ],
+      "to": [
+        2.25,
+        17.5,
+        0.44
+      ],
+      "autouv": 0,
+      "color": 2,
+      "origin": [
+        2.08,
+        17.375,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            70,
+            12.399999999999999,
+            86,
+            12.875
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            70,
+            12.399999999999999,
+            86,
+            12.875
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            65,
+            1,
+            95,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            65,
+            1,
+            95,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            3.3600000000000003,
+            88,
+            2,
+            89
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            2,
+            88,
+            3.3600000000000003,
+            89
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "787a79d4-2533-490a-8ec0-48c5f9ebe09d"
+    },
+    {
+      "name": "Right cutting edge · 7",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -2.25,
+        17.25,
+        -0.44
+      ],
+      "to": [
+        -1.91,
+        17.5,
+        0.44
+      ],
+      "autouv": 0,
+      "color": 2,
+      "origin": [
+        -2.08,
+        17.375,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            70,
+            12.399999999999999,
+            86,
+            12.875
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            70,
+            12.399999999999999,
+            86,
+            12.875
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            65,
+            1,
+            95,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            65,
+            1,
+            95,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            20,
+            88,
+            18.64,
+            89
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            18.64,
+            88,
+            20,
+            89
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "27b2d3af-5a07-4676-825f-949372faed2a"
+    },
+    {
+      "name": "Blade web · 8",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.91,
+        17.5,
+        -0.56
+      ],
+      "to": [
+        2.16,
+        17.75,
+        0.56
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0.125,
+        17.625,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            6,
+            11.924999999999999,
+            22,
+            12.399999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            11.924999999999999,
+            22,
+            12.399999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            1,
+            1,
+            31,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            1,
+            1,
+            31,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            18.64,
+            87,
+            2.3599999999999994,
+            88
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            2.3599999999999994,
+            87,
+            18.64,
+            88
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "22fd98fa-6a22-42c6-862d-4214afe3f527"
+    },
+    {
+      "name": "Left cutting edge · 8",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        2.16,
+        17.5,
+        -0.44
+      ],
+      "to": [
+        2.5,
+        17.75,
+        0.44
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        2.33,
+        17.625,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            38,
+            11.924999999999999,
+            54,
+            12.399999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            38,
+            11.924999999999999,
+            54,
+            12.399999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            2.3599999999999994,
+            87,
+            1,
+            88
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            1,
+            87,
+            2.3599999999999994,
+            88
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "3863d3f5-2fd6-497e-8707-248308d3b050"
+    },
+    {
+      "name": "Right cutting edge · 8",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -2.25,
+        17.5,
+        -0.44
+      ],
+      "to": [
+        -1.91,
+        17.75,
+        0.44
+      ],
+      "autouv": 0,
+      "color": 2,
+      "origin": [
+        -2.08,
+        17.625,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            70,
+            11.924999999999999,
+            86,
+            12.399999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            70,
+            11.924999999999999,
+            86,
+            12.399999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            65,
+            1,
+            95,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            65,
+            1,
+            95,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            20,
+            87,
+            18.64,
+            88
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            18.64,
+            87,
+            20,
+            88
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "09ba6d98-4fb5-4986-8550-6d3cf026a833"
+    },
+    {
+      "name": "Blade web · 9",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -2.16,
+        17.75,
+        -0.56
+      ],
+      "to": [
+        2.16,
+        21.75,
+        0.56
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        19.75,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            6,
+            4.324999999999999,
+            22,
+            11.924999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            4.324999999999999,
+            22,
+            11.924999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            1,
+            1,
+            31,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            1,
+            1,
+            31,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            19.64,
+            71,
+            2.3599999999999994,
+            87
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            2.3599999999999994,
+            71,
+            19.64,
+            87
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "a8be098c-69d2-4e25-8a84-25fa523a6fa7"
+    },
+    {
+      "name": "Left cutting edge · 9",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        2.16,
+        17.75,
+        -0.44
+      ],
+      "to": [
+        2.5,
+        21.75,
+        0.44
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        2.33,
+        19.75,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            38,
+            4.324999999999999,
+            54,
+            11.924999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            38,
+            4.324999999999999,
+            54,
+            11.924999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            2.3599999999999994,
+            71,
+            1,
+            87
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            1,
+            71,
+            2.3599999999999994,
+            87
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "87f6afc7-6ba6-4f71-8b37-b45bfe1a1860"
+    },
+    {
+      "name": "Right cutting edge · 9",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -2.5,
+        17.75,
+        -0.44
+      ],
+      "to": [
+        -2.16,
+        21.75,
+        0.44
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        -2.33,
+        19.75,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            38,
+            4.324999999999999,
+            54,
+            11.924999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            38,
+            4.324999999999999,
+            54,
+            11.924999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            21,
+            71,
+            19.64,
+            87
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            19.64,
+            71,
+            21,
+            87
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "e7d82012-6d14-4cbf-840e-1c94f94558d4"
+    },
+    {
+      "name": "Blade web · 10",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.53,
+        21.75,
+        -0.56
+      ],
+      "to": [
+        1.53,
+        22.5,
+        0.56
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        22.125,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            6,
+            2.9,
+            22,
+            4.324999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            2.9,
+            22,
+            4.324999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            1,
+            1,
+            31,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            1,
+            1,
+            31,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            17.12,
+            68,
+            4.88,
+            71
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            4.88,
+            68,
+            17.12,
+            71
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "c6d8d6ca-06af-4931-89e9-91d994aa47fd"
+    },
+    {
+      "name": "Left cutting edge · 10",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        1.53,
+        21.75,
+        -0.44
+      ],
+      "to": [
+        1.75,
+        22.5,
+        0.44
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        1.64,
+        22.125,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            38,
+            2.9,
+            54,
+            4.324999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            38,
+            2.9,
+            54,
+            4.324999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            4.88,
+            68,
+            4,
+            71
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            4,
+            68,
+            4.88,
+            71
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "c488d5ee-7cbc-48e7-894a-09b4bad86785"
+    },
+    {
+      "name": "Right cutting edge · 10",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.75,
+        21.75,
+        -0.44
+      ],
+      "to": [
+        -1.53,
+        22.5,
+        0.44
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        -1.64,
+        22.125,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            38,
+            2.9,
+            54,
+            4.324999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            38,
+            2.9,
+            54,
+            4.324999999999999
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            18,
+            68,
+            17.12,
+            71
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            17.12,
+            68,
+            18,
+            71
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "afcdf74f-a369-4b3f-8e66-20bf85797d9c"
+    },
+    {
+      "name": "Blade web · 11",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.63,
+        22.5,
+        -0.56
+      ],
+      "to": [
+        0.63,
+        23.5,
+        0.56
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        23,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            6,
+            1,
+            22,
+            2.9
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            1,
+            22,
+            2.9
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            1,
+            1,
+            31,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            1,
+            1,
+            31,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            13.52,
+            64,
+            8.48,
+            68
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            8.48,
+            64,
+            13.52,
+            68
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "a3088afe-9f53-4da7-8e6f-ce3fc123cc85"
+    },
+    {
+      "name": "Left cutting edge · 11",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        0.63,
+        22.5,
+        -0.44
+      ],
+      "to": [
+        0.85,
+        23.5,
+        0.44
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        0.74,
+        23,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            38,
+            1,
+            54,
+            2.9
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            38,
+            1,
+            54,
+            2.9
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            8.48,
+            64,
+            7.6,
+            68
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            7.6,
+            64,
+            8.48,
+            68
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "84ca4c0c-0800-4da8-81f8-307e2e37afb4"
+    },
+    {
+      "name": "Right cutting edge · 11",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.85,
+        22.5,
+        -0.44
+      ],
+      "to": [
+        -0.63,
+        23.5,
+        0.44
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        -0.74,
+        23,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            38,
+            1,
+            54,
+            2.9
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            38,
+            1,
+            54,
+            2.9
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            1,
+            63,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            14.4,
+            64,
+            13.52,
+            68
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            13.52,
+            64,
+            14.4,
+            68
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "f9d99401-56f6-42c2-8ad0-6d217575cdff"
+    },
+    {
+      "name": "Bed of the iron blade",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.87,
+        7.86,
+        -0.72
+      ],
+      "to": [
+        1.87,
+        8.24,
+        0.72
+      ],
+      "autouv": 0,
+      "color": 3,
+      "origin": [
+        0,
+        8.05,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            97,
+            1,
+            127,
+            31
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "e6c2c6fd-2bb4-47a2-816e-de7871a76dd4"
+    },
+    {
+      "name": "Scuffed leather wrap · 1",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.15,
+        1.7,
+        -0.83
+      ],
+      "to": [
+        1.15,
+        2.06,
+        0.83
+      ],
+      "autouv": 0,
+      "color": 5,
+      "origin": [
+        0,
+        1.88,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        1
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "97be2145-b359-41cb-8fc7-d0e66b66e6ec"
+    },
+    {
+      "name": "Scuffed leather wrap · 2",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.25,
+        2.04,
+        -0.92
+      ],
+      "to": [
+        1.25,
+        3.15,
+        0.92
+      ],
+      "autouv": 0,
+      "color": 5,
+      "origin": [
+        0,
+        2.595,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        -7
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "7259fe23-de91-4cfe-859c-d973a2054ad9"
+    },
+    {
+      "name": "Scuffed leather wrap · 3",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.25,
+        4.04,
+        -0.92
+      ],
+      "to": [
+        1.25,
+        5.16,
+        0.92
+      ],
+      "autouv": 0,
+      "color": 5,
+      "origin": [
+        0,
+        4.6,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        -8
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "bd8ffd49-ef6f-4670-853a-2a76c3e445ff"
+    },
+    {
+      "name": "Scuffed leather wrap · 4",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.23,
+        5.12,
+        -0.9
+      ],
+      "to": [
+        1.23,
+        6.38,
+        0.9
+      ],
+      "autouv": 0,
+      "color": 5,
+      "origin": [
+        0,
+        5.75,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        -4
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "3744f60c-8b3b-4c60-8022-247343e6a6f4"
+    },
+    {
+      "name": "Unwinding leather · 1",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.56,
+        2.095227,
+        -0.015
+      ],
+      "to": [
+        -1.01,
+        2.954773,
+        0.235
+      ],
+      "autouv": 0,
+      "color": 7,
+      "origin": [
+        -1.285,
+        2.525,
+        0.11
+      ],
+      "rotation": [
+        1.737699,
+        0,
+        99.605204
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "e20e1cdb-4c5a-4e74-8c65-e4ae4996bbf5"
+    },
+    {
+      "name": "Unwinding leather · 2",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -2.105,
+        1.952321,
+        -0.015
+      ],
+      "to": [
+        -1.515,
+        2.647679,
+        0.235
+      ],
+      "autouv": 0,
+      "color": 5,
+      "origin": [
+        -1.81,
+        2.3,
+        0.11
+      ],
+      "rotation": [
+        -2.18174,
+        0,
+        130.364537
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "838de79d-6126-4d06-82e7-116100f00d6d"
+    },
+    {
+      "name": "Unwinding leather · 3",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -2.41,
+        1.214851,
+        -0.07
+      ],
+      "to": [
+        -1.77,
+        2.225149,
+        0.18
+      ],
+      "autouv": 0,
+      "color": 5,
+      "origin": [
+        -2.09,
+        1.72,
+        0.055
+      ],
+      "rotation": [
+        -6.148453,
+        0,
+        168.95906
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "2f364bf0-092b-4f1a-82d4-786fac865e80"
+    },
+    {
+      "name": "Unwinding leather · 4",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -2.69,
+        0.537374,
+        -0.2
+      ],
+      "to": [
+        -2.01,
+        1.452626,
+        0.05
+      ],
+      "autouv": 0,
+      "color": 5,
+      "origin": [
+        -2.35,
+        0.995,
+        -0.075
+      ],
+      "rotation": [
+        -13.185876,
+        0,
+        150.255119
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            97,
+            33,
+            127,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "north": {
+          "uv": [
+            33,
+            33,
+            63,
+            63
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "255063d6-7750-48af-8789-4b00e567906a"
+    }
+  ],
+  "outliner": [
+    {
+      "name": "root",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "color": 0,
+      "uuid": "33001fdf-cf55-483c-8cad-1834d7abe2b7",
+      "export": true,
+      "isOpen": true,
+      "locked": false,
+      "visibility": true,
+      "autouv": 0,
+      "children": [
+        {
+          "name": "hand_grip",
+          "uuid": "b7305aa4-7daf-488b-8300-94bce0934ea9",
+          "origin": [
+            0,
+            4.02,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "export": true,
+          "visibility": true,
+          "children": [
+            "116ef7d3-682a-46cb-88e9-78a377fbd60e",
+            "47dd56c2-c7a7-47aa-8789-ff6a0190ecc9",
+            "40329fd0-c0d0-48b2-86c6-8201a06264a7",
+            "a9d4034d-a07d-4ef3-8db1-cd4119b6a455",
+            "899dcdea-663d-4753-8b9d-1ba959117a15",
+            "059815aa-71f2-4423-86db-6cfc69cab35a",
+            "96fb3bb1-7628-4ca4-852b-ccf3d0c9ecf7",
+            "44844cd6-c866-4d4e-8c11-e11d79694c6a",
+            "6d0e4069-753b-4778-8b31-f50c8d0d80ed",
+            "97c49134-df91-4f6d-8c51-569ec9e3311e",
+            "2bfb6d7d-7352-416e-82cd-a9a22f5ef031",
+            "d4efe36f-1da1-46f8-8a6a-5c515d936665",
+            "7fe86d73-6aa3-46a4-8cdd-11af889eb4c6",
+            "5561d61d-aa24-4330-88e6-3d2848c307e6",
+            "8e0af42f-5cfb-4449-8c25-97c7d620ab67",
+            "7d852794-91f4-4249-8b7c-1c43fc196cad",
+            "59240049-85e8-4d01-844c-9fbc8e1477b7",
+            "1753d7a3-6f34-4c1f-806c-9763bfb75ad4",
+            "c6b19562-e742-43e1-8936-49a0771cc363",
+            "2e6e8f9a-3765-47b3-8b46-3260c6351689",
+            "dfd20950-5d54-4d1d-8dd1-1edb91463ac6",
+            "f75c8c92-7237-44a8-8147-5a3240f5a6b5",
+            "73394527-e026-48e9-867b-83f7dcd7425b",
+            "f68ef53a-f4b2-4fda-8ca8-77df5925acf4",
+            "58654784-8b44-4931-8ebd-5f5c46506e9f",
+            "787a79d4-2533-490a-8ec0-48c5f9ebe09d",
+            "27b2d3af-5a07-4676-825f-949372faed2a",
+            "22fd98fa-6a22-42c6-862d-4214afe3f527",
+            "3863d3f5-2fd6-497e-8707-248308d3b050",
+            "09ba6d98-4fb5-4986-8550-6d3cf026a833",
+            "a8be098c-69d2-4e25-8a84-25fa523a6fa7",
+            "87f6afc7-6ba6-4f71-8b37-b45bfe1a1860",
+            "e7d82012-6d14-4cbf-840e-1c94f94558d4",
+            "c6d8d6ca-06af-4931-89e9-91d994aa47fd",
+            "c488d5ee-7cbc-48e7-894a-09b4bad86785",
+            "afcdf74f-a369-4b3f-8e66-20bf85797d9c",
+            "a3088afe-9f53-4da7-8e6f-ce3fc123cc85",
+            "84ca4c0c-0800-4da8-81f8-307e2e37afb4",
+            "f9d99401-56f6-42c2-8ad0-6d217575cdff",
+            "e6c2c6fd-2bb4-47a2-816e-de7871a76dd4",
+            "97be2145-b359-41cb-8fc7-d0e66b66e6ec",
+            "7259fe23-de91-4cfe-859c-d973a2054ad9",
+            "bd8ffd49-ef6f-4670-853a-2a76c3e445ff",
+            "3744f60c-8b3b-4c60-8022-247343e6a6f4",
+            "e20e1cdb-4c5a-4e74-8c65-e4ae4996bbf5",
+            "838de79d-6126-4d06-82e7-116100f00d6d",
+            "2f364bf0-092b-4f1a-82d4-786fac865e80",
+            "255063d6-7750-48af-8789-4b00e567906a"
+          ]
+        }
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "path": "",
+      "name": "texture.png",
+      "folder": "",
+      "namespace": "",
+      "id": "0",
+      "width": 128,
+      "height": 128,
+      "uv_width": 128,
+      "uv_height": 128,
+      "particle": false,
+      "render_mode": "default",
+      "render_sides": "auto",
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "sync_to_project": "",
+      "visible": true,
+      "internal": true,
+      "saved": false,
+      "uuid": "38a3c50b-7c1f-4635-8f15-50743eca97c3",
+      "source": "data:image/png;base64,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"
+    }
+  ],
+  "animations": [],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        45,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2.110714,
+        2.110714
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        45,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2.110714,
+        2.110714
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        26,
+        31
+      ],
+      "translation": [
+        -5.65,
+        5.95,
+        -2.65
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        26,
+        31
+      ],
+      "translation": [
+        -5.65,
+        5.95,
+        -2.65
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
+      ]
+    }
+  }
+}

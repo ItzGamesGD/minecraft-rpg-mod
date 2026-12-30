@@ -73,6 +73,27 @@ public record Fixture(String kind) {
             block.put("properties", properties);
         }
         data.put("block_state", block);
+        return shaped(level, EntityTypes.BLOCK_DISPLAY, id, at, yaw, data, scale, translation, turned, bright, glide);
+    }
+
+    /**
+     * A model of our own, at another size.
+     *
+     * @param model  the item model, as in {@code minecraft:item_model}
+     * @param middle how high its middle is above the floor; it turns about it
+     */
+    public Entity model(ServerLevel level, String id, BlockPos at, String model, float size, float middle, boolean bright, int glide) {
+        CompoundTag data = new CompoundTag();
+        CompoundTag item = new CompoundTag();
+        item.putString("id", "minecraft:firework_star");
+        CompoundTag components = new CompoundTag();
+        components.putString("minecraft:item_model", model);
+        item.put("components", components);
+        data.put("item", item);
+        return shaped(level, EntityTypes.ITEM_DISPLAY, id, at, 0, data, new float[] {size, size, size}, new float[] {0, middle, 0}, STRAIGHT, bright, glide);
+    }
+
+    private Entity shaped(ServerLevel level, EntityType<?> type, String id, BlockPos at, float yaw, CompoundTag data, float[] scale, float[] translation, float[] turned, boolean bright, int glide) {
         CompoundTag shape = new CompoundTag();
         shape.put("scale", floats(scale));
         shape.put("translation", floats(translation));
@@ -86,7 +107,7 @@ public record Fixture(String kind) {
             data.put("brightness", light);
         }
         if (glide > 0) data.putInt("teleport_duration", glide);
-        return add(level, EntityTypes.BLOCK_DISPLAY, id, at, 0, yaw, data);
+        return add(level, type, id, at, 0, yaw, data);
     }
 
     /** Words that always face whoever looks. */

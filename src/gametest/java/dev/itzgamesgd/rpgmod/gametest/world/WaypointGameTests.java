@@ -52,7 +52,7 @@ public final class WaypointGameTests {
         BlockPos at = ctx.absolutePos(new BlockPos(3, 2, 3));
         WaypointStone.ensure(ctx.getLevel(), "test", "waypoint.rpgmod.kingdom", at);
         List<Entity> parts = parts(ctx, at);
-        ctx.assertTrue(parts.size() == 7, "five blocks, a name and something to touch, not " + parts.size());
+        ctx.assertTrue(parts.size() == 7, "five models, a name and something to touch, not " + parts.size());
         WaypointStone.ensure(ctx.getLevel(), "test", "waypoint.rpgmod.kingdom", at);
         ctx.assertTrue(parts(ctx, at).equals(parts), "a second look changes nothing");
         parts.getFirst().discard();

@@ -7,6 +7,7 @@
   "class.rpgmod.paladin": "성기사",
   "class.rpgmod.archer": "궁수",
   "item.rpgmod.swordsman_sword": "모험가의 검",
+  "item.rpgmod.knight_helmet": "기사의 투구",
   "message.rpgmod.class.chosen": "%s 직업을 선택했습니다.",
   "message.rpgmod.class.already": "이미 직업을 선택했습니다: %s",
   "message.rpgmod.class.locked": "아직 선택할 수 없는 직업입니다: %s",

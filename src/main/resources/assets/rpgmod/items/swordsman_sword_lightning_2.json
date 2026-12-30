@@ -1,6 +1,1 @@
-{
-  "model": {
-    "type": "minecraft:model",
-    "model": "rpgmod:item/swordsman_sword_lightning_2"
-  }
-}
+{"model":{"type":"minecraft:range_dispatch","property":"minecraft:custom_model_data","index":0,"entries":[{"threshold":1,"model":{"type":"minecraft:model","model":"rpgmod:item/swordsman_sword_ascended_lightning_2"}}],"fallback":{"type":"minecraft:model","model":"rpgmod:item/swordsman_sword_lightning_2"}}}

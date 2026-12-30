@@ -7,6 +7,7 @@
   "class.rpgmod.paladin": "Paladin",
   "class.rpgmod.archer": "Archer",
   "item.rpgmod.swordsman_sword": "Adventurer's Sword",
+  "item.rpgmod.knight_helmet": "Knight's Helmet",
   "message.rpgmod.class.chosen": "You chose the %s class.",
   "message.rpgmod.class.already": "You already have a class: %s",
   "message.rpgmod.class.locked": "Not open yet: %s",

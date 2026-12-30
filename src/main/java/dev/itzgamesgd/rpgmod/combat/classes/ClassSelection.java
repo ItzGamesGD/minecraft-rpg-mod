@@ -19,12 +19,15 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.equipment.EquipmentAssets;
+import net.minecraft.world.item.equipment.Equippable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -114,7 +117,7 @@ public final class ClassSelection implements StartLookup {
     public ClassView view() {
         return new ClassView(choice.roster().classes().stream().map(c -> new ClassView.Entry(c.id(), c.name(), c.selectable(),
                 weapon(c.show()),
-                c.show().outfit().stream().map(ClassSelection::item).filter(stack -> !stack.isEmpty()).toList(),
+                c.show().outfit().stream().map(ClassSelection::piece).filter(stack -> !stack.isEmpty()).toList(),
                 c.show().health(), c.show().mana(), c.show().stats())).toList());
     }
 
@@ -122,6 +125,16 @@ public final class ClassSelection implements StartLookup {
         ItemStack weapon = show.weapon().map(ClassSelection::item).orElse(ItemStack.EMPTY);
         if (!weapon.isEmpty()) show.weaponModel().ifPresent(model -> weapon.set(DataComponents.ITEM_MODEL, model));
         return weapon;
+    }
+
+    private static ItemStack piece(ClassDefinition.Piece piece) {
+        ItemStack stack = item(piece.item());
+        if (stack.isEmpty()) return stack;
+        piece.model().ifPresent(model -> stack.set(DataComponents.ITEM_MODEL, model));
+        Equippable goes = stack.get(DataComponents.EQUIPPABLE);
+        if (goes != null) piece.worn().ifPresent(look -> stack.set(DataComponents.EQUIPPABLE,
+                Equippable.builder(goes.slot()).setAsset(ResourceKey.create(EquipmentAssets.ROOT_ID, look)).build()));
+        return stack;
     }
 
     private static ItemStack item(Identifier id) {

@@ -76,6 +76,7 @@ class ClassDataTest {
         var c = java.util.regex.Pattern.compile("\"(message\\.rpgmod\\.class\\.[a-z_]+)\"").matcher(code);
         while (c.find()) keys.add(c.group(1));
         keys.add("item.rpgmod.swordsman_sword");
+        keys.add("item.rpgmod.knight_helmet");
         for (String key : keys) {
             assertTrue(ko.has(key), "ko_kr is missing " + key);
             assertTrue(en.has(key), "en_us is missing " + key);
