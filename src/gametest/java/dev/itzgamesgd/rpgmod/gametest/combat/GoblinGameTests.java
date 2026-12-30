@@ -31,12 +31,32 @@ public final class GoblinGameTests {
 
     @GameTest(maxTicks = 200)
     public void everyKindFinallyLandsABlow(GameTestHelper ctx) {
+        landABlow(ctx, 0);
+    }
+
+    @GameTest(maxTicks = 200)
+    public void everyKindFinallyLandsABlowSecondEight(GameTestHelper ctx) {
+        landABlow(ctx, 8);
+    }
+
+    @GameTest(maxTicks = 200)
+    public void everyKindFinallyLandsABlowThirdEight(GameTestHelper ctx) {
+        ctx.assertTrue(Goblin.Kind.values().length <= 24, "the kinds beyond the twenty-fourth need a test of their own");
+        landABlow(ctx, 16);
+    }
+
+    /**
+     * Eight kinds from the given one on: four from one side, four from the other, all of them on the test's own ground,
+     * as nothing moves beyond it. No two share a place, or the broad ones shove the others and their cows away.
+     */
+    private static void landABlow(GameTestHelper ctx, int first) {
         floor(ctx);
         var cows = new java.util.EnumMap<Goblin.Kind, LivingEntity>(Goblin.Kind.class);
-        // Four from one side, four from the other, all of them on the test's own ground: nothing moves beyond it.
         for (Goblin.Kind kind : Goblin.Kind.values()) {
-            int x = kind.ordinal() % 4 * 2;
-            boolean south = kind.ordinal() >= 4;
+            int place = kind.ordinal() - first;
+            if (place < 0 || place >= 8) continue;
+            int x = place % 4 * 2;
+            boolean south = place >= 4;
             var cow = ctx.spawnWithNoFreeWill(EntityTypes.COW, x, 2, south ? 4 : 3);
             Goblin goblin = ctx.spawn(Goblins.type(kind), new BlockPos(x, 2, south ? 7 : 0));
             goblin.setPersistenceRequired();
