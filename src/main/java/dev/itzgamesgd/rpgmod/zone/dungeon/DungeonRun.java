@@ -3,8 +3,11 @@ package dev.itzgamesgd.rpgmod.zone.dungeon;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -65,6 +68,8 @@ public final class DungeonRun {
     private boolean begun;
     /** Whether the last room holds what the story put there: decided as the first of them walks in. */
     private boolean story;
+    /** Of the rooms that have one, by the room's number. */
+    private final Map<Integer, Device.Working> devices = new HashMap<>();
     private boolean won;
     private int wonFor;
     private int goneFor;
@@ -118,15 +123,16 @@ public final class DungeonRun {
     }
 
     /** Puts up the next room. False once all are there, or if one is missing from the mod. */
-    boolean buildNext(ServerLevel level) {
+    boolean buildNext(ServerLevel level, Dungeons dungeons) {
         if (built >= dungeon.rooms().size()) return false;
         Dungeon.Room next = dungeon.rooms().get(built++);
         StructureTemplate template = level.getServer().getStructureTemplateManager().get(next.template()).orElse(null);
         if (template == null) return false;
         BlockPos corner = middle(next).offset(-template.getSize().getX() / 2, -2, -template.getSize().getZ() / 2);
         template.placeInWorld(level, corner, corner, new StructurePlaceSettings(), level.getRandom(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-        // A room without a fight is only a way in.
-        if (next.waves().isEmpty() && built - 1 == room) room++;
+        next.device().ifPresent(device -> devices.put(built - 1, device.build(level, middle(next), dungeons)));
+        // A room with nothing to do in it is only a way in.
+        if (next.quiet() && built - 1 == room) room++;
         else next.door().ifPresent(door -> bar(level, next, door, true));
         return true;
     }
@@ -151,7 +157,7 @@ public final class DungeonRun {
 
     /** One tick of it. False once it is over and everyone still in it is to be brought out. */
     boolean tick(ServerLevel level, Dungeons dungeons) {
-        buildNext(level);
+        buildNext(level, dungeons);
         // Whoever was taken elsewhere, by a command say, is out of it.
         members.removeIf(id -> level.getServer().getPlayerList().getPlayer(id) != null && level.getServer().getPlayerList().getPlayer(id).level() != level);
         if (members.isEmpty()) return false;
@@ -182,7 +188,14 @@ public final class DungeonRun {
         mobs.removeIf(mob -> !mob.isAlive() || mob.isRemoved());
         if (!mobs.isEmpty() || built <= room) return;
         BlockPos middle = middle(now);
-        if (wave < 0 && alive.stream().noneMatch(p -> Math.abs(p.getX() - middle.getX() - 0.5) <= now.reach() && Math.abs(p.getZ() - middle.getZ() - 0.5) <= now.reach())) return;
+        List<ServerPlayer> in = alive.stream().filter(p -> Math.abs(p.getX() - middle.getX() - 0.5) <= now.reach() && Math.abs(p.getZ() - middle.getZ() - 0.5) <= now.reach()).toList();
+        if (wave < 0 && in.isEmpty()) return;
+        Device.Working device = devices.get(room);
+        if (device != null && !device.solved()) {
+            begun = true;
+            device.tick(level, in);
+            return;
+        }
         if (wave < 0 && room == dungeon.rooms().size() - 1) story = dungeon.story().isPresent() && alive.stream().anyMatch(player -> dungeons.losesHere(player, id) || dungeons.paysBackHere(player, id));
         List<List<Dungeon.Enemy>> waves = story() ? List.of(dungeon.story().orElseThrow().wave()) : now.waves();
         if (++wave < waves.size()) {
@@ -259,8 +272,19 @@ public final class DungeonRun {
         }
     }
 
-    /** For operators and tests: what is there now falls at once. */
+    /** Somebody touched a block in there. True if it is a stone of the room they are in. */
+    boolean touched(ServerLevel level, BlockPos at, ServerPlayer by) {
+        return devices.values().stream().anyMatch(device -> device.touched(level, at, by));
+    }
+
+    /** What has to be solved in the room that is to be won next. For tests. */
+    public Optional<Device.Working> device() {
+        return Optional.ofNullable(devices.get(room)).filter(device -> !device.solved());
+    }
+
+    /** For operators and tests: what is there now falls at once, and what has to be solved is. */
     public void slay(ServerLevel level) {
+        if (begun) device().ifPresent(device -> device.solve(level));
         List.copyOf(mobs).forEach(mob -> mob.kill(level));
     }
 

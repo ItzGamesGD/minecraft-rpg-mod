@@ -162,8 +162,8 @@ public final class BossSites {
         send(made, site, site.minions().atStart(), at.column(site.entranceX(), site.entranceZ()), at.column(site.entranceZ(), -site.entranceX()));
     }
 
-    private void say(Boss speaker, List<ServerPlayer> listeners, Optional<String> text) {
-        text.ifPresent(key -> voices.get().ifPresent(voice -> listeners.forEach(p -> voice.speak(p, speaker, Component.translatable(key)))));
+    static void say(Boss speaker, List<ServerPlayer> listeners, Optional<String> text) {
+        text.ifPresent(key -> installed.voices.get().ifPresent(voice -> listeners.forEach(p -> voice.speak(p, speaker, Component.translatable(key)))));
     }
 
     /** More of them, from both sides, when the boss calls. */

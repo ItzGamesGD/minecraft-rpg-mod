@@ -18,8 +18,11 @@ import net.minecraft.world.phys.Vec3;
  * @param damage    a boss's as it is; of others, times their own
  * @param parryable false: only a dodge or leaving helps
  * @param stone     whether violet stone shoots out of the ground where it falls
+ * @param more      how many others fall together with it: of a circle around it, of a line to both sides of it (decision 0094)
+ * @param apart     how far those are from it and from each other: of a circle in blocks, of a line in degrees
  */
-public record Blow(int at, int until, Optional<Integer> aims, Shape shape, double reach, double degrees, double width, double damage, boolean parryable, boolean stone) {
+public record Blow(int at, int until, Optional<Integer> aims, Shape shape, double reach, double degrees, double width, double damage, boolean parryable, boolean stone,
+                   int more, double apart) {
     public enum Shape {
         /** In front. */
         ARC,
@@ -61,13 +64,17 @@ public record Blow(int at, int until, Optional<Integer> aims, Shape shape, doubl
         Shape shape = Shape.parse(either(fields, usual, "shape"));
         boolean parryable = either(fields, usual, "parryable").truth("parryable");
         if (shape == Shape.ARC && !parryable) throw new IllegalArgumentException(fields.at("parryable") + " must be true for an arc: only circles and lines show on the ground");
+        int more = has(fields, usual, "more") ? either(fields, usual, "more").whole("more", 1, 12) : 0;
+        if (more > 0 && (shape == Shape.ARC || shape == Shape.AROUND || shape == Shape.BODY || shape == Shape.RETURNS)) throw new IllegalArgumentException(fields.at("more") + " is only for circles, lines and what is thrown");
+        if (more % 2 != 0 && shape != Shape.CIRCLE) throw new IllegalArgumentException(fields.at("more") + " must be even: as many to one side as to the other");
         return new Blow(at, shape == Shape.BODY ? either(fields, usual, "until").whole("until", at, Attack.LONGEST) : at,
                 has(fields, usual, "aims") ? Optional.of(either(fields, usual, "aims").whole("aims", 0, Attack.LONGEST)) : Optional.empty(), shape,
                 shape == Shape.BODY ? 1 : either(fields, usual, "reach").number("reach", 0.5, 20),
                 shape == Shape.ARC ? either(fields, usual, "degrees").number("degrees", 10, 360) : 360,
                 shape.straight() ? either(fields, usual, "width").number("width", 0.5, 8) : 0,
                 either(fields, usual, "damage").number("damage", 0, 1000), parryable,
-                has(fields, usual, "stone") && either(fields, usual, "stone").truth("stone"));
+                has(fields, usual, "stone") && either(fields, usual, "stone").truth("stone"),
+                more, more > 0 ? either(fields, usual, "apart").number("apart", 1, 60) : 0);
     }
 
     private static boolean has(Fields fields, Fields usual, String field) {

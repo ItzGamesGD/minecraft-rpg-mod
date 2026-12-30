@@ -45,7 +45,7 @@ class AttackPatternTest {
         try (Stream<Path> all = Files.list(MOBS)) {
             files = all.toList();
         }
-        assertEquals(15, files.size());
+        assertEquals(17, files.size());
         Set<String> ways = new HashSet<>();
         for (Path file : files) {
             String mob = file.getFileName().toString().replace(".json", "");
@@ -59,6 +59,21 @@ class AttackPatternTest {
             }
             pattern.bursts().ifPresent(burst -> assertTrue(burst.after() >= 14, mob + " gives too little time"));
         }
+    }
+
+    /** Decision 0094: its front never opens by itself, and it turns more slowly than one walks around it. */
+    @Test
+    void oneGetsBehindTheKeeper() throws IOException {
+        AttackPattern keeper = AttackPattern.parse(file("ruin_keeper"));
+        AttackPattern.Shield shield = keeper.shield().orElseThrow();
+        assertTrue(shield.always() && shield.degrees() >= 180 && shield.lets() <= 0.2);
+        // Walking, at 4.3 blocks a second, on the circle its blow just reaches.
+        double around = Math.toDegrees(4.3 / 20 / keeper.reach());
+        assertTrue(keeper.turns() > 0 && keeper.turns() < around + 0.5, keeper.turns() + " against " + around);
+        assertFalse(AttackPattern.parse(file("orc_shield")).shield().orElseThrow().always());
+        assertEquals(0, AttackPattern.parse(file("orc_shield")).turns());
+        // Only one that runs into something can run into a wall.
+        assertTrue(AttackPattern.parse(file("ruin_goblin")).habits().getFirst().crashes() >= 40);
     }
 
     @Test

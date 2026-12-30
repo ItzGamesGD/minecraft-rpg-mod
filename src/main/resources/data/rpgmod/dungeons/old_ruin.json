@@ -1,0 +1,319 @@
+{
+  "name": "dungeon.rpgmod.old_ruin",
+  "level": 14,
+  "place": "forest_boss",
+  "offset": [
+    0,
+    -9
+  ],
+  "yaw": 0,
+  "when": {
+    "type": "rpgmod:quest_finished",
+    "quest": "sapphire_mine"
+  },
+  "start": [
+    0,
+    3
+  ],
+  "leave": [
+    0,
+    6
+  ],
+  "rooms": [
+    {
+      "template": "old_ruin_entry",
+      "at": [
+        0,
+        0
+      ],
+      "reach": 8,
+      "door": [
+        0,
+        -10
+      ]
+    },
+    {
+      "template": "old_ruin_hall",
+      "at": [
+        0,
+        -25
+      ],
+      "reach": 10,
+      "door": [
+        0,
+        -12
+      ],
+      "waves": [
+        [
+          {
+            "mob": "rpgmod:ruin_goblin",
+            "at": [
+              -5,
+              -4
+            ]
+          },
+          {
+            "mob": "rpgmod:ruin_goblin",
+            "at": [
+              5,
+              -4
+            ]
+          },
+          {
+            "mob": "rpgmod:ruin_goblin",
+            "at": [
+              0,
+              -7
+            ]
+          }
+        ],
+        [
+          {
+            "mob": "rpgmod:ruin_keeper",
+            "at": [
+              0,
+              -7
+            ]
+          },
+          {
+            "mob": "rpgmod:ruin_goblin",
+            "at": [
+              -7,
+              -3
+            ]
+          },
+          {
+            "mob": "rpgmod:ruin_goblin",
+            "at": [
+              7,
+              -3
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "template": "old_ruin_stones",
+      "at": [
+        0,
+        -52
+      ],
+      "reach": 10,
+      "door": [
+        0,
+        -12
+      ],
+      "device": {
+        "type": "stones",
+        "at": [
+          [
+            -8,
+            -1
+          ],
+          [
+            -4,
+            -6
+          ],
+          [
+            4,
+            -6
+          ],
+          [
+            8,
+            -1
+          ]
+        ],
+        "damage": 6
+      },
+      "waves": [
+        [
+          {
+            "mob": "rpgmod:ruin_keeper",
+            "at": [
+              -1,
+              -8
+            ]
+          },
+          {
+            "mob": "rpgmod:ruin_keeper",
+            "at": [
+              -8,
+              -7
+            ]
+          },
+          {
+            "mob": "rpgmod:ruin_goblin",
+            "at": [
+              7,
+              -7
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "template": "old_ruin_spikes",
+      "at": [
+        0,
+        -86
+      ],
+      "reach": 17,
+      "door": [
+        0,
+        -19
+      ],
+      "device": {
+        "type": "spikes",
+        "end": [
+          0,
+          -15
+        ],
+        "damage": 9,
+        "warned": 24,
+        "every": 34,
+        "beats": [
+          [
+            [
+              -5,
+              10,
+              5,
+              12
+            ],
+            [
+              -5,
+              4,
+              5,
+              6
+            ],
+            [
+              -5,
+              -2,
+              0,
+              0
+            ],
+            [
+              1,
+              -5,
+              5,
+              -3
+            ],
+            [
+              -5,
+              -8,
+              0,
+              -6
+            ],
+            [
+              1,
+              -11,
+              5,
+              -9
+            ]
+          ],
+          [
+            [
+              -5,
+              7,
+              5,
+              9
+            ],
+            [
+              -5,
+              1,
+              5,
+              3
+            ],
+            [
+              1,
+              -2,
+              5,
+              0
+            ],
+            [
+              -5,
+              -5,
+              0,
+              -3
+            ],
+            [
+              1,
+              -8,
+              5,
+              -6
+            ],
+            [
+              -5,
+              -11,
+              0,
+              -9
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "template": "old_ruin_heart",
+      "at": [
+        0,
+        -125
+      ],
+      "reach": 15,
+      "waves": [
+        [
+          {
+            "mob": "rpgmod:fallen_elf",
+            "at": [
+              0,
+              -8
+            ]
+          }
+        ]
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 150
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": 200
+    },
+    {
+      "type": "rpgmod:give_money",
+      "currency": "sapphire",
+      "amount": 4
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 15
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": 30
+    },
+    {
+      "type": "rpgmod:find_rune",
+      "from": [
+        "fire_1",
+        "lightning_1"
+      ],
+      "at_first": 0.15,
+      "rise": 0.02
+    }
+  ],
+  "first": [
+    {
+      "type": "rpgmod:give_rune",
+      "rune": "fire_1"
+    },
+    {
+      "type": "rpgmod:give_money",
+      "currency": "sapphire",
+      "amount": 10
+    }
+  ]
+}

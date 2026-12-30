@@ -75,6 +75,7 @@
       "dev.itzgamesgd.rpgmod.gametest.npc.RequestViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.StoryViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.DungeonViewClientTest",
+      "dev.itzgamesgd.rpgmod.gametest.npc.RuinViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.HuntViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.LoopViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.RuneViewClientTest",

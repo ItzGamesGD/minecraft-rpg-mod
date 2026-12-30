@@ -52,6 +52,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -259,7 +260,7 @@ public final class Dungeons implements DungeonLookup {
         if (run == null) return Outcome.BEGUN;
         if (!join) {
             // The room everyone arrives in; the others go up while they look around.
-            if (!run.buildNext(inside)) return Outcome.UNKNOWN;
+            if (!run.buildNext(inside, this)) return Outcome.UNKNOWN;
             runs.add(run);
         }
         run(player).ifPresent(before -> before.leave(player));
@@ -281,6 +282,23 @@ public final class Dungeons implements DungeonLookup {
             if (runs.stream().noneMatch(run -> run.slot == candidate)) return slot;
             slot++;
         }
+    }
+
+    /** Somebody touched a block. True if that was a stone of the room they are in. */
+    public boolean touched(ServerPlayer player, BlockPos at) {
+        return player.isAlive() && !player.isSpectator() && run(player).filter(run -> run.touched(player.level(), at, player)).isPresent();
+    }
+
+    void warn(ServerLevel level, List<Device.Stretch> floors, int y, int ticks) {
+        combat.get().ifPresent(c -> c.warnOfSpikes(level, boxes(floors, y), ticks));
+    }
+
+    void spikes(ServerLevel level, List<Device.Stretch> floors, int y, double damage, List<ServerPlayer> players) {
+        combat.get().ifPresent(c -> c.spikes(level, boxes(floors, y), damage, players));
+    }
+
+    private static List<AABB> boxes(List<Device.Stretch> floors, int y) {
+        return floors.stream().map(floor -> new AABB(floor.x0(), y, floor.z0(), floor.x1() + 1, y + 1, floor.z1() + 1)).toList();
     }
 
     // ---- the end

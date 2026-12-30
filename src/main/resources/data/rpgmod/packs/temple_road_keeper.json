@@ -1,0 +1,10 @@
+{
+  "trail": "temple_road",
+  "at": 385,
+  "side": 0,
+  "spread": 1,
+  "mobs": {
+    "rpgmod:ruin_keeper": 1
+  },
+  "respawn_seconds": 240
+}

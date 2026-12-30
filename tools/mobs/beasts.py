@@ -85,18 +85,19 @@ BEASTS = {"shade_wolf": (wolf("wolf", "belly"), (0xF2, 0xC4, 0x4A), (1, -1)),
 class Sheet:
     """One picture for all faces of a beast, filled from the top left, row by row."""
 
-    def __init__(self, seed):
-        self.image = np.zeros((SIZE, SIZE, 4), np.uint8)
-        self.glow = np.zeros((SIZE, SIZE, 4), np.uint8)
+    def __init__(self, seed, size=SIZE):
+        self.size = size
+        self.image = np.zeros((size, size, 4), np.uint8)
+        self.glow = np.zeros((size, size, 4), np.uint8)
         self.random = np.random.default_rng(seed)
         self.x = self.y = self.row = 0
 
     def face(self, wide, high, what, side):
         w, h = max(1, round(wide)), max(1, round(high))
-        if self.x + w > SIZE:
+        if self.x + w > self.size:
             self.x, self.y, self.row = 0, self.y + self.row, 0
         x, y = self.x, self.y
-        assert y + h <= SIZE, "the picture is full"
+        assert y + h <= self.size, "the picture is full"
         self.x, self.row = x + w, max(self.row, h)
         if what == "stone":
             pixels = np.resize(stone(), (16, 16, 3))[:h, :w] if h <= 16 and w <= 16 else stone()[:h, :w]

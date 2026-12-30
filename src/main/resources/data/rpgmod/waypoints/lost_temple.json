@@ -1,0 +1,10 @@
+{
+  "order": 8,
+  "name": "waypoint.rpgmod.lost_temple",
+  "place": "forest_boss",
+  "offset": [
+    7,
+    53
+  ],
+  "yaw": 0
+}

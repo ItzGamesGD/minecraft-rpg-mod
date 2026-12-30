@@ -4,6 +4,7 @@ import dev.itzgamesgd.rpgmod.RpgMod;
 import dev.itzgamesgd.rpgmod.client.combat.ClassScreen;
 import dev.itzgamesgd.rpgmod.client.combat.MoveKeys;
 import dev.itzgamesgd.rpgmod.client.combat.boss.BossRenderer;
+import dev.itzgamesgd.rpgmod.client.combat.boss.ElfRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.boss.LeaderRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.fight.FightEffects;
 import dev.itzgamesgd.rpgmod.client.combat.mob.BanditRenderer;
@@ -110,7 +111,7 @@ public final class RpgModClient implements ClientModInitializer {
         ScreenType<DialogueView> dialogue = NpcModule.npcs().screen();
         ClientScreens.register(dialogue, view -> new DialogueScreen(dialogue, view));
         for (Goblin.Kind kind : Goblin.Kind.values()) {
-            if (kind.goblin() || kind.orc()) EntityRendererRegistry.register(Goblins.type(kind), context -> new GoblinRenderer(context, kind));
+            if (kind.goblin() || kind.orc() || kind == Goblin.Kind.RUIN_KEEPER) EntityRendererRegistry.register(Goblins.type(kind), context -> new GoblinRenderer(context, kind));
             else if (kind.beast()) EntityRendererRegistry.register(Goblins.type(kind), context -> new BeastRenderer(context, kind));
             else EntityRendererRegistry.register(Goblins.type(kind), context -> new BanditRenderer(context, kind));
         }
@@ -118,6 +119,7 @@ public final class RpgModClient implements ClientModInitializer {
         WornArmor.install();
         EntityRendererRegistry.register(Bosses.type(Bosses.Kind.BANDIT_CHIEF), context -> new BossRenderer(context, "bandit_chief", 1.3F));
         EntityRendererRegistry.register(Bosses.type(Bosses.Kind.GOBLIN_LEADER), LeaderRenderer::new);
+        EntityRendererRegistry.register(Bosses.type(Bosses.Kind.FALLEN_ELF), ElfRenderer::new);
         EntityRendererRegistry.register(Bosses.type(Bosses.Kind.SPARRING_KNIGHT), context -> new BossRenderer(context, "npc/knight", 1.05F));
         EntityRendererRegistry.register(Bosses.type(Bosses.Kind.STONE_MERCENARY), context -> BossRenderer.stony(context, "npc/stone_mercenary", 1.22F));
         // The town's own blocks are what one sees of it.
