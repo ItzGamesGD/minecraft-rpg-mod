@@ -1,0 +1,40 @@
+{
+  "place": "plains_mine",
+  "ground": [
+    -43,
+    29
+  ],
+  "when": {
+    "type": "rpgmod:any_of",
+    "conditions": [
+      {
+        "type": "rpgmod:request_at",
+        "request": "buried_seeds",
+        "stage": "orcs"
+      },
+      {
+        "type": "rpgmod:request_at",
+        "request": "buried_seeds",
+        "stage": "jar"
+      }
+    ]
+  },
+  "things": [
+    {
+      "prop": "seed_jar",
+      "at": [
+        -44,
+        31
+      ],
+      "yaw": 20,
+      "find": {
+        "text": "find.rpgmod.seed_jar",
+        "when": {
+          "type": "rpgmod:request_at",
+          "request": "buried_seeds",
+          "stage": "jar"
+        }
+      }
+    }
+  ]
+}

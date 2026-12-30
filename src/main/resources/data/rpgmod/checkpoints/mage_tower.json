@@ -2,7 +2,7 @@
   "effects": [
     {
       "type": "rpgmod:reach_level",
-      "level": 11
+      "level": 10
     }
   ]
 }

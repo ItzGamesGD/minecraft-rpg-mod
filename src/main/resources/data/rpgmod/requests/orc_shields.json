@@ -1,0 +1,33 @@
+{
+  "name": "request.rpgmod.orc_shields",
+  "first": true,
+  "goal": {
+    "text": "request.rpgmod.orc_shields.goal",
+    "target": "plains_mine",
+    "event": "rpgmod:mob_killed",
+    "match": {
+      "mob": "rpgmod:orc_shield"
+    },
+    "count": 5
+  },
+  "when": {
+    "type": "rpgmod:quest_finished",
+    "quest": "sapphire_mine"
+  },
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 120
+    },
+    {
+      "type": "rpgmod:give_money",
+      "currency": "sapphire",
+      "amount": 8
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 12
+    }
+  ]
+}

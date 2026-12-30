@@ -748,6 +748,87 @@ def crystals_dead():
     return p.block("smooth_basalt", (0.4, 0.8, 0.4), (0, 0.36, 0), (20, 8, 6)).block("tuff", (0.3, 0.5, 0.3), (0.5, 0.2, 0.3), (50, 22, 0))
 
 
+# ---- the sapphire mine (decision 0091)
+
+@prop
+def mine_box():
+    """What the orcs fill with magestone: a crate of dark wood with a peak and an arrow daubed on it."""
+    p = Prop().block("dark_oak_planks", (1.2, 0.62, 0.8), (0, 0.31, 0)).block("amethyst_block", (1.02, 0.3, 0.64), (0, 0.6, 0))
+    for x in (-0.6, 0.6):
+        p.block("stripped_dark_oak_log", (0.1, 0.68, 0.86), (x, 0.34, 0))
+    for z in (-0.39, 0.39):
+        p.block("stripped_dark_oak_log[axis=x]", (1.26, 0.09, 0.07), (0, 0.62, z))
+    p.block("amethyst_cluster[facing=up]", (0.66, 0.6, 0.6), (0.16, 1.02, 0.04), bright=True)
+    p.block("amethyst_cluster[facing=up]", (0.5, 0.44, 0.5), (-0.28, 0.95, -0.05), (30, 12, 0), True)
+    for x, y, long, roll in ((0.2, 0.33, 0.34, 52), (0.38, 0.33, 0.34, -52), (-0.22, 0.31, 0.4, 0), (-0.1, 0.37, 0.18, -40), (-0.1, 0.25, 0.18, 40)):
+        p.block("white_concrete", (long, 0.045, 0.02), (x, y, 0.405), (0, 0, roll))
+    return p.wall(1.1, 0.8)
+
+
+@prop
+def cart_sapphires():
+    """The first load of the mine, on a cart."""
+    p = Prop().block("oak_planks", (1.1, 0.36, 0.7), (0, 1.06, -0.75))
+    rng = random.Random(91)
+    for i in range(9):
+        p.block("lapis_block" if i % 3 else "blue_stained_glass", (0.26, 0.22, 0.24), (rng.uniform(-0.38, 0.38), 1.27 + 0.1 * (i > 5), -0.75 + rng.uniform(-0.2, 0.2)), (rng.uniform(0, 90), 14, 8))
+    return p
+
+
+@prop
+def seed_jar():
+    """Dug out from under a floor: a jar, and a pouch with a leaf on it that the fire has not touched."""
+    p = Prop().block("soul_soil", (1.3, 0.16, 1.1), (0, 0.04, 0)).block("coarse_dirt", (0.5, 0.24, 0.4), (0.62, 0.12, 0.24), (30, 0, 10))
+    p.block("brown_terracotta", (0.56, 0.5, 0.56), (0, 0.3, 0), (10, 0, 0)).block("terracotta", (0.44, 0.12, 0.44), (0, 0.6, 0), (10, 0, 0)).block("hay_block", (0.34, 0.04, 0.34), (0, 0.65, 0), (10, 0, 0))
+    pouch = Prop().block("green_wool", (0.24, 0.24, 0.2), (0, 0.12, 0)).block("green_wool", (0.14, 0.08, 0.12), (0, 0.27, 0)).block("lime_wool", (0.1, 0.1, 0.02), (0, 0.12, 0.1), (0, 0, 45))
+    return p.put(pouch, (0.34, 0.12, 0.42), (-20, 0, 0))
+
+
+@prop
+def garden():
+    """A few steps of dug ground with the first wheat."""
+    p = Prop().block("farmland[moisture=7]", (2.4, 0.18, 1.7), (0, 0.07, 0))
+    for i in range(8):
+        p.block(f"wheat[age={1 + i % 3}]", (0.62, 0.62, 0.62), (-0.9 + 0.6 * (i % 4), 0.45, -0.45 + 0.9 * (i // 4)))
+    return p
+
+
+@prop
+def garden_flower():
+    """What came of the elves' seeds in the middle of it."""
+    p = Prop().block("moss_block", (0.9, 0.06, 0.8), (0, 0.17, 0), (15, 0, 0)).block("lily_of_the_valley", (1.2, 1.2, 1.2), (0, 0.76, 0), bright=True)
+    return p.block("short_grass", (0.6, 0.5, 0.6), (0.4, 0.42, 0.2)).block("short_grass", (0.6, 0.5, 0.6), (-0.42, 0.42, -0.16), (40, 0, 0))
+
+
+@prop
+def orc_drawing():
+    """Scratched into a wall by a child: two big orcs, a small one between them, and only the eyes of one big one are violet."""
+    p = Prop().block("deepslate_tiles", (2.3, 1.7, 0.08), (0, 1.25, 0))
+
+    def line(x, y, wide, high, roll=0, what="calcite"):
+        p.block(what, (wide, high, 0.03), (x, y, 0.05), (0, 0, roll))
+
+    for x, y, k, eyes in ((-0.68, 0.62, 1.15, "calcite"), (0, 0.56, 0.72, "calcite"), (0.68, 0.62, 1.25, "purple_concrete_powder")):
+        for up in (0.68, 0.92):
+            line(x, y + up * k, 0.3 * k, 0.04)
+        line(x, y + 0.5 * k, 0.05, 0.36 * k)
+        for s in (-1, 1):
+            line(x + 0.15 * s * k, y + 0.8 * k, 0.04, 0.26 * k)
+            line(x + 0.07 * s * k, y + 0.82 * k, 0.07, 0.07, 0, eyes)
+            line(x + 0.1 * s * k, y + 0.16 * k, 0.05, 0.36 * k, 28 * s)
+            line(x + 0.16 * s * k, y + 0.5 * k, 0.34 * k, 0.04, -35 * s)
+    line(0, 1.98, 1.6, 0.04)  # the tent over them
+    for s in (-1, 1):
+        line(0.95 * s, 1.86, 0.4, 0.04, -40 * s)
+    return p
+
+
+@prop
+def bread_left():
+    """For whoever comes by in the night."""
+    return (Prop().block("cobblestone", (0.6, 0.3, 0.5), (0, 0.15, 0), (12, 0, 0)).block("white_wool", (0.5, 0.03, 0.42), (0, 0.315, 0), (12, 0, 0)).item("bread", 0.6, (0, 0.36, 0), (12, 90, 0)))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="write nothing, only compare")

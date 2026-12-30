@@ -39,6 +39,8 @@ import net.minecraft.world.phys.Vec3;
 public final class FavorViewClientTest implements FabricClientGameTest {
     /** A step that is a fight, which is not fought here. */
     private static final String FIGHT = "";
+    /** Instead of a stage: once all of the story there is so far has been told. */
+    private static final String OVER = "";
 
     /**
      * @param from  the stage of the story somebody asks for it in
@@ -51,7 +53,9 @@ public final class FavorViewClientTest implements FabricClientGameTest {
             new Favor("hide_and_seek", "undercroft.smith", List.of("lost_children/mother", "lost_children/elf", "lost_children/dwarf", "lost_children/demon", "lost_children/mother")),
             new Favor("withered_flowers", "merchant_road.ask", List.of("forest_village/herbalist", "withered_first", "withered_second", "flower_alive", "forest_village/herbalist")),
             new Favor("old_promise", "stone_buyer.pay", List.of("imperial_capital/guest_1", "old_stele", "old_chisel", "imperial_capital/apprentice", "imperial_capital/guest_1")),
-            new Favor("hunters_bow", "breakthrough.highest", List.of("hunters_hurt/hunter", FIGHT, "bow_lost", "hunters_hurt/hunter")));
+            new Favor("hunters_bow", "breakthrough.highest", List.of("hunters_hurt/hunter", FIGHT, "bow_lost", "hunters_hurt/hunter")),
+            new Favor("buried_seeds", OVER, List.of("farm_family/farmer", FIGHT, "seed_jar", "farm_family/farmer")),
+            new Favor("quiet_orc", OVER, List.of("mine_retaken/youngest", "orc_drawing", "mine_retaken/youngest")));
 
     private ClientGameTestContext context;
     private TestDedicatedServerContext server;
@@ -82,7 +86,10 @@ public final class FavorViewClientTest implements FabricClientGameTest {
     }
 
     private void all(Favor favor) {
-        server.runOnServer(s -> QuestSkips.to(RpgWorldView.player(s), favor.from));
+        server.runOnServer(s -> {
+            if (favor.from.equals(OVER)) QuestSkips.over(RpgWorldView.player(s));
+            else QuestSkips.to(RpgWorldView.player(s), favor.from);
+        });
         for (int i = 0; i < favor.steps.size(); i++) {
             String step = favor.steps.get(i), name = favor.id + "-" + (i + 1), before = goal();
             if (step.equals(FIGHT)) server.runOnServer(s -> RpgWorldView.command(s, "rpgmod request finish " + RpgWorldView.player(s).getScoreboardName()));
@@ -100,6 +107,11 @@ public final class FavorViewClientTest implements FabricClientGameTest {
                 else {
                     context.waitTicks(40);
                     picture(name + "-found");
+                    // And the thing itself, without the band and the cards before it.
+                    context.getInput().pressKey(options -> options.keyToggleGui);
+                    context.waitTicks(4);
+                    picture(name + "-itself");
+                    context.getInput().pressKey(options -> options.keyToggleGui);
                 }
             }
             until(name + " is done", () -> !goal().equals(before));

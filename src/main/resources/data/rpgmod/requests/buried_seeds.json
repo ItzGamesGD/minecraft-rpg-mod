@@ -1,0 +1,118 @@
+{
+  "name": "request.rpgmod.buried_seeds",
+  "asks": "sight.rpgmod.who.mine_farmer",
+  "when": {
+    "type": "rpgmod:quest_finished",
+    "quest": "sapphire_mine"
+  },
+  "stages": [
+    {
+      "text": "request.rpgmod.buried_seeds.farmer",
+      "target": {
+        "npc": "farm_family/farmer"
+      },
+      "event": "rpgmod:agreed",
+      "match": {
+        "npc": "farm_family/farmer"
+      },
+      "lines": {
+        "ask": [
+          "request.rpgmod.buried_seeds.farmer.ask.0",
+          {
+            "text": "request.rpgmod.buried_seeds.farmer.ask.1",
+            "answers": [
+              {
+                "label": "answer.rpgmod.buried_seeds.farmer.ask.1.what",
+                "says": "request.rpgmod.buried_seeds.farmer.ask.1.what"
+              },
+              {
+                "label": "answer.rpgmod.buried_seeds.farmer.ask.1.child",
+                "says": "request.rpgmod.buried_seeds.farmer.ask.1.child"
+              }
+            ]
+          }
+        ],
+        "offer": "request.rpgmod.buried_seeds.farmer.offer",
+        "done": "request.rpgmod.buried_seeds.farmer.done.0"
+      }
+    },
+    {
+      "text": "request.rpgmod.buried_seeds.orcs",
+      "target": "plains_mine",
+      "event": "rpgmod:mob_killed",
+      "match": {
+        "mob": "rpgmod:orc_warrior"
+      },
+      "count": 4
+    },
+    {
+      "text": "request.rpgmod.buried_seeds.jar",
+      "target": {
+        "find": "seed_jar"
+      },
+      "event": "rpgmod:searched",
+      "match": {
+        "find": "seed_jar"
+      },
+      "lines": {
+        "done": [
+          "request.rpgmod.buried_seeds.jar.done.0",
+          "request.rpgmod.buried_seeds.jar.done.1"
+        ]
+      }
+    },
+    {
+      "text": "request.rpgmod.buried_seeds.report",
+      "target": {
+        "npc": "farm_family/farmer"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "farm_family/farmer"
+      },
+      "lines": {
+        "done": [
+          "request.rpgmod.buried_seeds.report.done.0",
+          "request.rpgmod.buried_seeds.report.done.1",
+          {
+            "text": "request.rpgmod.buried_seeds.report.done.2",
+            "answers": [
+              {
+                "label": "answer.rpgmod.buried_seeds.report.done.2.sow",
+                "says": "request.rpgmod.buried_seeds.report.done.2.sow",
+                "effects": [
+                  {
+                    "type": "rpgmod:unlock",
+                    "unlock": "seeds_sown"
+                  }
+                ]
+              },
+              {
+                "label": "answer.rpgmod.buried_seeds.report.done.2.keep",
+                "says": "request.rpgmod.buried_seeds.report.done.2.keep",
+                "effects": [
+                  {
+                    "type": "rpgmod:unlock",
+                    "unlock": "seeds_kept"
+                  }
+                ]
+              }
+            ]
+          },
+          "request.rpgmod.buried_seeds.report.done.3"
+        ]
+      }
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 250
+    },
+    {
+      "type": "rpgmod:give_money",
+      "currency": "sapphire",
+      "amount": 30
+    }
+  ]
+}

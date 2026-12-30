@@ -1,0 +1,106 @@
+{
+  "person": "foreman",
+  "move": {
+    "type": "along",
+    "hand": "minecraft:iron_pickaxe"
+  },
+  "talks": [
+    {
+      "when": {
+        "type": "rpgmod:on_trail",
+        "trail": "mine_road",
+        "from": 98,
+        "to": 140
+      },
+      "after": 1,
+      "toward": {
+        "trail": "mine_road",
+        "at": 118
+      },
+      "says": [
+        "say.rpgmod.foreman.road.wreck.0",
+        "say.rpgmod.foreman.road.wreck.1"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:on_trail",
+        "trail": "mine_road",
+        "from": 236,
+        "to": 272
+      },
+      "after": 1,
+      "toward": {
+        "trail": "mine_road",
+        "at": 255
+      },
+      "says": [
+        "say.rpgmod.foreman.road.camp"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:on_trail",
+        "trail": "mine_road",
+        "from": 284,
+        "to": 318
+      },
+      "after": 1,
+      "toward": {
+        "trail": "mine_road",
+        "at": 300
+      },
+      "says": [
+        "say.rpgmod.foreman.road.burnt"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:on_trail",
+        "trail": "mine_road",
+        "from": 20,
+        "to": 98
+      },
+      "after": 3,
+      "says": [
+        "say.rpgmod.foreman.road.sapphire"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:on_trail",
+        "trail": "mine_road",
+        "from": 140,
+        "to": 236
+      },
+      "after": 4,
+      "says": [
+        {
+          "text": "say.rpgmod.foreman.road.why",
+          "answers": [
+            {
+              "label": "answer.rpgmod.foreman.road.why.lived",
+              "says": "say.rpgmod.foreman.road.why.lived"
+            },
+            {
+              "label": "answer.rpgmod.foreman.road.why.pickaxe",
+              "says": "say.rpgmod.foreman.road.why.pickaxe"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:on_trail",
+        "trail": "mine_road",
+        "from": 140,
+        "to": 420
+      },
+      "after": 12,
+      "says": [
+        "say.rpgmod.foreman.road.youngest"
+      ]
+    }
+  ]
+}

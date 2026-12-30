@@ -1,0 +1,41 @@
+{
+  "place": "plains_mine",
+  "ground": [
+    0,
+    -46
+  ],
+  "when": {
+    "type": "rpgmod:quest_finished",
+    "quest": "sapphire_mine"
+  },
+  "things": [
+    {
+      "prop": "orc_drawing",
+      "at": [
+        -2.45,
+        -54.5
+      ],
+      "yaw": -90,
+      "find": {
+        "text": "find.rpgmod.orc_drawing",
+        "when": {
+          "type": "rpgmod:request_at",
+          "request": "quiet_orc",
+          "stage": "drawing"
+        }
+      }
+    },
+    {
+      "prop": "bread_left",
+      "at": [
+        -1.5,
+        -52.6
+      ],
+      "yaw": 40,
+      "when": {
+        "type": "rpgmod:unlocked",
+        "unlock": "bread_for_orc"
+      }
+    }
+  ]
+}

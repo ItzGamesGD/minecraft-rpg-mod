@@ -1,0 +1,15 @@
+{
+  "person": "foreman",
+  "move": {
+    "type": "along",
+    "hand": "minecraft:iron_pickaxe"
+  },
+  "talks": [
+    {
+      "after": 2,
+      "says": [
+        "say.rpgmod.foreman.pit"
+      ]
+    }
+  ]
+}

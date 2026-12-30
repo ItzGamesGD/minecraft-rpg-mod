@@ -1,0 +1,15 @@
+{
+  "person": "foreman",
+  "move": {
+    "type": "go",
+    "place": "plains_town",
+    "at": [
+      217,
+      4
+    ],
+    "yaw": 90
+  },
+  "there": [
+    "say.rpgmod.foreman.waits"
+  ]
+}

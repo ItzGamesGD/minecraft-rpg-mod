@@ -1,0 +1,14 @@
+{
+  "parts": [
+    {"block": "minecraft:oak_planks", "size": [1.1, 0.36, 0.7], "at": [0, 1.06, -0.75]},
+    {"block": "minecraft:blue_stained_glass", "size": [0.26, 0.22, 0.24], "at": [-0.317, 1.27, -0.881], "turn": [61.5, 14, 8]},
+    {"block": "minecraft:lapis_block", "size": [0.26, 0.22, 0.24], "at": [-0.257, 1.27, -0.57], "turn": [76, 14, 8]},
+    {"block": "minecraft:lapis_block", "size": [0.26, 0.22, 0.24], "at": [0.184, 1.27, -0.764], "turn": [74.4, 14, 8]},
+    {"block": "minecraft:blue_stained_glass", "size": [0.26, 0.22, 0.24], "at": [-0.195, 1.27, -0.709], "turn": [33.4, 14, 8]},
+    {"block": "minecraft:lapis_block", "size": [0.26, 0.22, 0.24], "at": [-0.007, 1.27, -0.564], "turn": [19.5, 14, 8]},
+    {"block": "minecraft:lapis_block", "size": [0.26, 0.22, 0.24], "at": [0.194, 1.27, -0.643], "turn": [7.9, 14, 8]},
+    {"block": "minecraft:blue_stained_glass", "size": [0.26, 0.22, 0.24], "at": [0.374, 1.37, -0.771], "turn": [48.9, 14, 8]},
+    {"block": "minecraft:lapis_block", "size": [0.26, 0.22, 0.24], "at": [-0.15, 1.37, -0.727], "turn": [86.4, 14, 8]},
+    {"block": "minecraft:lapis_block", "size": [0.26, 0.22, 0.24], "at": [-0.115, 1.37, -0.657], "turn": [70.6, 14, 8]}
+  ]
+}
