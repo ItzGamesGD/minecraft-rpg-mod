@@ -22,6 +22,8 @@ import dev.itzgamesgd.rpgmod.client.gear.RuneScreen;
 import dev.itzgamesgd.rpgmod.client.gear.ShopScreen;
 import dev.itzgamesgd.rpgmod.client.gear.SmithingScreen;
 import dev.itzgamesgd.rpgmod.client.gear.WornArmor;
+import dev.itzgamesgd.rpgmod.client.gear.smithing.SmithingDevConfig;
+import dev.itzgamesgd.rpgmod.client.gear.smithing.WeaponPreviewRenderer;
 import dev.itzgamesgd.rpgmod.client.growth.GrowthParticle;
 import dev.itzgamesgd.rpgmod.client.growth.GrowthWorldEffects;
 import dev.itzgamesgd.rpgmod.client.npc.DialogueScreen;
@@ -132,6 +134,7 @@ public final class RpgModClient implements ClientModInitializer {
         FightEffects.install();
         GrowthParticle.install();
         GrowthWorldEffects.install();
+        SmithingDevConfig.install();
         MusicPlayer.install();
         ClientHuds.register(QuestModule.quests().hud(), ObjectiveHud.INSTANCE::show);
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, QuestModule.quests().hud().id(), ObjectiveHud.INSTANCE);
@@ -140,6 +143,7 @@ public final class RpgModClient implements ClientModInitializer {
         ClientHuds.register(Notices.type(), NoticeHud.INSTANCE::show);
         HudElementRegistry.attachElementAfter(VanillaHudElements.CHAT, Notices.type().id(), NoticeHud.INSTANCE);
         PictureInPictureRendererRegistry.register(renderer -> new TrackerArrow());
+        PictureInPictureRendererRegistry.register(renderer -> new WeaponPreviewRenderer());
         HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, QuestTracker.ID, QuestTracker.INSTANCE);
         ClientHuds.register(Fades.HUD, FadeHud.INSTANCE::show);
         HudElementRegistry.addLast(Fades.HUD.id(), FadeHud.INSTANCE);
