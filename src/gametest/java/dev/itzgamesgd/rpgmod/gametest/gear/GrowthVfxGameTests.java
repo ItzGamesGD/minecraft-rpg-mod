@@ -53,13 +53,19 @@ public final class GrowthVfxGameTests {
         ctx.succeed();
     }
 
+    private static AutoCloseable listenFor(ServerPlayer player, List<GrowthEffect> sent) {
+        return GrowthVfx.listen(effect -> {
+            if (effect.entityId() == player.getId()) sent.add(effect);
+        });
+    }
+
     @GameTest
     public void smithingAndBreakthroughSendGrowthEffectsOnlyOnSuccess(GameTestHelper ctx) throws Exception {
         ServerPlayer player = swordsman(ctx);
         Smithing smithing = GearModule.smithing();
         SmithingTrack.Tier first = smithing.track("swordsman").orElseThrow().tiers().getFirst();
         List<GrowthEffect> sent = new ArrayList<>();
-        try (AutoCloseable ignored = GrowthVfx.listen(sent::add)) {
+        try (AutoCloseable ignored = listenFor(player, sent)) {
             // Refused enhance sends nothing.
             ctx.assertTrue(smithing.smith(player, 1) == Smithing.Outcome.NOT_ENOUGH, "should refuse without materials");
             ctx.assertTrue(sent.isEmpty(), "refused enhance must not send VFX, sent " + sent);
@@ -79,7 +85,9 @@ public final class GrowthVfxGameTests {
 
             // Unlocked & paid breakthrough sends BREAKTHROUGH with D-grade color.
             QuestSkips.to(player, "spreading_stones", 0);
+            smithing.set(player, new WeaponState(0, first.maxLevel(), false));
             supply(player, first.breakthrough().orElseThrow().cost());
+            sent.clear();
             ctx.assertTrue(smithing.breakThrough(player, 1) == Smithing.Outcome.DONE, "breakthrough should succeed");
             ctx.assertTrue(sent.size() == 1 && sent.getFirst().kind() == GrowthEffect.Kind.BREAKTHROUGH
                     && sent.getFirst().color() == GrowthVfx.gradeColor(1), "expected BREAKTHROUGH effect, got " + sent);
@@ -97,7 +105,7 @@ public final class GrowthVfxGameTests {
         runes.give(player, "lightning_1");
 
         List<GrowthEffect> sent = new ArrayList<>();
-        try (AutoCloseable ignored = GrowthVfx.listen(sent::add)) {
+        try (AutoCloseable ignored = listenFor(player, sent)) {
             ctx.assertTrue(runes.wear(player, "fire_1") == Runes.Outcome.DONE, "fire_1 equip");
             ctx.assertTrue(sent.size() == 1 && sent.getFirst().kind() == GrowthEffect.Kind.RUNE_EQUIP
                     && "fire".equals(sent.getFirst().variant())
@@ -126,7 +134,7 @@ public final class GrowthVfxGameTests {
         ServerPlayer player = swordsman(ctx);
         PlayerGrowth growth = (PlayerGrowth) RpgMod.services().require(GrowthLookup.class);
         List<GrowthEffect> sent = new ArrayList<>();
-        try (AutoCloseable ignored = GrowthVfx.listen(sent::add)) {
+        try (AutoCloseable ignored = listenFor(player, sent)) {
             // 5 XP is not enough to level from 1 to 2.
             growth.give(player, 5);
             ctx.assertTrue(sent.isEmpty(), "partial XP without level up must not send VFX, got " + sent);
@@ -145,7 +153,7 @@ public final class GrowthVfxGameTests {
         MinecraftServer server = ctx.getLevel().getServer();
         PlayerProfile before = PlayerProfiles.of(server).get(player.getUUID());
         List<GrowthEffect> sent = new ArrayList<>();
-        try (AutoCloseable ignored = GrowthVfx.listen(sent::add)) {
+        try (AutoCloseable ignored = listenFor(player, sent)) {
             for (String cmd : List.of(
                     "rpgmod vfx growth enhance_spark",
                     "rpgmod vfx growth breakthrough_ring",

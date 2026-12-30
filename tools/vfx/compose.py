@@ -100,12 +100,20 @@ def main(argv: list[str]) -> int:
     # Crop centered around the smithing panel in a 1280x720 window.
     panel_crop = (0.20, 0.04, 0.80, 0.96)
 
+    missing: list[str] = []
+
+    def require_crop(name: str, box: tuple[float, float, float, float] | None = None) -> Image.Image | None:
+        img = load_crop(src / name, box)
+        if img is None:
+            missing.append(name)
+        return img
+
     # 1. Core comparison sheet: 5 proposals x 3 core scenes (Ready, Enhance Climax, Breakthrough Climax).
     core_rows = []
     for pid, label in PROPOSALS:
-        ready = load_crop(src / f"growth-p{pid}-02-ready.png", panel_crop)
-        enhance = load_crop(src / f"growth-p{pid}-04-enhance-f3.png", panel_crop)
-        breakthrough = load_crop(src / f"growth-p{pid}-05-breakthrough-f3.png", panel_crop)
+        ready = require_crop(f"growth-p{pid}-02-ready.png", panel_crop)
+        enhance = require_crop(f"growth-p{pid}-04-enhance-f3.png", panel_crop)
+        breakthrough = require_crop(f"growth-p{pid}-05-breakthrough-f3.png", panel_crop)
         core_rows.append((label, [ready, enhance, breakthrough]))
     make_grid(
         core_rows,
@@ -118,10 +126,10 @@ def main(argv: list[str]) -> int:
     # 2. Extended sheet: Lacking, Hover, Max, Grade S contrast across all 5 proposals.
     ext_rows = []
     for pid, label in PROPOSALS:
-        lacking = load_crop(src / f"growth-p{pid}-01-lacking.png", panel_crop)
-        hover = load_crop(src / f"growth-p{pid}-03-hover.png", panel_crop)
-        maxed = load_crop(src / f"growth-p{pid}-06-max.png", panel_crop)
-        grade_s = load_crop(src / f"growth-p{pid}-07-grade-s.png", panel_crop)
+        lacking = require_crop(f"growth-p{pid}-01-lacking.png", panel_crop)
+        hover = require_crop(f"growth-p{pid}-03-hover.png", panel_crop)
+        maxed = require_crop(f"growth-p{pid}-06-max.png", panel_crop)
+        grade_s = require_crop(f"growth-p{pid}-07-grade-s.png", panel_crop)
         ext_rows.append((label, [lacking, hover, maxed, grade_s]))
     make_grid(
         ext_rows,
@@ -134,19 +142,19 @@ def main(argv: list[str]) -> int:
     # 3. Growth VFX & Before/Rune sheet.
     vfx_rows = [
         ("Before & Rune UI", [
-            load_crop(src / "growth-default-ready.png", panel_crop),
-            load_crop(src / "growth-rune-equip-glow.png", panel_crop),
-            load_crop(src / "growth-rune-combine-glow.png", panel_crop),
+            require_crop("growth-default-ready.png", panel_crop),
+            require_crop("growth-rune-equip-glow.png", panel_crop),
+            require_crop("growth-rune-combine-glow.png", panel_crop),
         ]),
         ("World VFX (1/2)", [
-            load_crop(src / "growth-world-enhance.png"),
-            load_crop(src / "growth-world-breakthrough.png"),
-            load_crop(src / "growth-world-level-up.png"),
+            require_crop("growth-world-enhance.png"),
+            require_crop("growth-world-breakthrough.png"),
+            require_crop("growth-world-level-up.png"),
         ]),
         ("World VFX (2/2)", [
-            load_crop(src / "growth-world-rune-fire.png"),
-            load_crop(src / "growth-world-rune-lightning.png"),
-            load_crop(src / "growth-pa-07-grade-s.png", panel_crop),
+            require_crop("growth-world-rune-fire.png"),
+            require_crop("growth-world-rune-lightning.png"),
+            require_crop("growth-pa-07-grade-s.png", panel_crop),
         ]),
     ]
     make_grid(
@@ -159,12 +167,15 @@ def main(argv: list[str]) -> int:
 
     # 4. Frame GIFs for every proposal (enhance & breakthrough).
     for pid, _ in PROPOSALS:
-        enh_frames = [img for i in range(6) if (img := load_crop(src / f"growth-p{pid}-04-enhance-f{i}.png", panel_crop)) is not None]
-        bt_frames = [img for i in range(6) if (img := load_crop(src / f"growth-p{pid}-05-breakthrough-f{i}.png", panel_crop)) is not None]
+        enh_frames = [img for i in range(6) if (img := require_crop(f"growth-p{pid}-04-enhance-f{i}.png", panel_crop)) is not None]
+        bt_frames = [img for i in range(6) if (img := require_crop(f"growth-p{pid}-05-breakthrough-f{i}.png", panel_crop)) is not None]
         make_gif(enh_frames, gifs / f"proposal-{pid}-enhance.gif", duration_ms=310)
         make_gif(bt_frames, gifs / f"proposal-{pid}-breakthrough.gif", duration_ms=380)
 
-    print(f"Composed comparison sheets and GIFs into {out}")
+    if missing:
+        print("Missing expected screenshots:", ", ".join(missing), file=sys.stderr)
+        return 1
+    print(f"Composed 3 comparison sheets and 10 animation GIFs into {out} (0 missing screenshots).")
     return 0
 
 
