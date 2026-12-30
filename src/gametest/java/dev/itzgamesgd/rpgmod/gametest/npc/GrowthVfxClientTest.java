@@ -65,10 +65,7 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
             }
 
             // Force GUI scale 2 on 1280x720 (640x360 logical) for crisp standard composition.
-            context.runOnClient(c -> {
-                c.options.guiScale().set(2);
-                c.resizeDisplay();
-            });
+            context.runOnClient(c -> c.options.guiScale().set(2));
             context.waitTicks(4);
 
             // 1. Capture Before (old compact smithing panel via /rpgmod ui smithing old).
@@ -98,11 +95,10 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
     }
 
     private static void captureResolutionPass(ClientGameTestContext context, TestDedicatedServerContext server, String mode) {
-        int guiScale = "small".equals(mode) ? 3 : 3;
+        int guiScale = 3;
         context.runOnClient(c -> {
             ForgeDevConfig.set(ForgeMode.FORGE);
             c.options.guiScale().set(guiScale);
-            c.resizeDisplay();
         });
         context.waitTicks(4);
         run(server,
