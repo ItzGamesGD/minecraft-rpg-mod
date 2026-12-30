@@ -25,7 +25,7 @@ import net.minecraft.resources.Identifier;
  *   "recovery": { "health": 1, "mana": 4 }, // each second: health out of a fight, mana always
  *   "stats": { "attack": 4, ... },    // 1 to 5 for each of STATS, to compare classes; nothing in combat reads them
  *   "skills": [ { "skill": "rpgmod:dash_slash", "level": 1 }, ... ], // in the order of the keys, open from this level (decision 0049)
- *   "preview": { "weapon": "minecraft:iron_sword", "weapon_model": "rpgmod:swordsman_sword", "outfit": [ "minecraft:iron_helmet" ] }, // on the screen's figure
+ *   "preview": { "weapon": "minecraft:iron_sword", "weapon_model": "rpgmod:swordsman_sword", "outfit": [ "minecraft:iron_boots", { "item": "minecraft:iron_helmet", "worn": "rpgmod:knight" } ] }, // on the screen's figure; "worn" is its look on the body, "model" in the hand
  *   "kit": {                          // given once, when the class is picked
  *     "weapon": { item stack },       // the class weapon, the main gear (DESIGN §1)
  *     "items": [ { item stack }, ... ]
@@ -44,10 +44,21 @@ public record ClassDefinition(String id, int order, String name, boolean selecta
     public static final int MOST_SKILLS = 3;
 
     /** What the selection screen shows besides the name. {@code stats} follows {@link #STATS}; the weapon may look like another model. */
-    public record Show(int health, int mana, List<Integer> stats, Optional<Identifier> weapon, Optional<Identifier> weaponModel, List<Identifier> outfit) {
+    public record Show(int health, int mana, List<Integer> stats, Optional<Identifier> weapon, Optional<Identifier> weaponModel, List<Piece> outfit) {
         public Show {
             stats = List.copyOf(stats);
             outfit = List.copyOf(outfit);
+        }
+    }
+
+    /** Something the figure wears or holds. {@code worn} is a look for the body (assets/.../worn), {@code model} one for the hand. */
+    public record Piece(Identifier item, Optional<Identifier> worn, Optional<Identifier> model) {
+        static Piece parse(JsonElement json, String where) {
+            if (json.isJsonPrimitive()) return new Piece(Identifier.parse(json.getAsString()), Optional.empty(), Optional.empty());
+            Fields fields = Fields.of(json, where);
+            Piece piece = new Piece(Identifier.parse(fields.text("item")), fields.optionalText("worn").map(Identifier::parse), fields.optionalText("model").map(Identifier::parse));
+            fields.end();
+            return piece;
         }
     }
 
@@ -104,13 +115,13 @@ public record ClassDefinition(String id, int order, String name, boolean selecta
         }
         Optional<Identifier> weapon = Optional.empty();
         Optional<Identifier> model = Optional.empty();
-        List<Identifier> outfit = new ArrayList<>();
+        List<Piece> outfit = new ArrayList<>();
         if (json.has("preview")) {
             JsonObject preview = object(json.get("preview"), id, "preview");
             if (preview.has("weapon")) weapon = Optional.of(Identifier.parse(preview.get("weapon").getAsString()));
             if (preview.has("weapon_model")) model = Optional.of(Identifier.parse(preview.get("weapon_model").getAsString()));
             if (preview.has("outfit")) {
-                for (JsonElement item : preview.getAsJsonArray("outfit")) outfit.add(Identifier.parse(item.getAsString()));
+                for (JsonElement item : preview.getAsJsonArray("outfit")) outfit.add(Piece.parse(item, "class " + id + ": preview.outfit[" + outfit.size() + "]"));
             }
         }
         return new Show(json.has("health") ? integer(json, id, "health") : 20, json.has("mana") ? integer(json, id, "mana") : 100,

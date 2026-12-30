@@ -16,9 +16,12 @@
 
 | id | 종류 | 상태 | 지금 대신 쓰는 것 | 쓰는 곳 |
 |---|---|---|---|---|
-| `rpgmod:swordsman_sword` | 아이템 (직업 무기) | 임시 | 철 검 + `custom_data` 표시, 모습은 아래의 검 그림 | 기사의 시작 무기 "모험가의 검" (결정 0017, 이름은 0020) |
+| `rpgmod:swordsman_sword` | 아이템 (직업 무기) | 완성 | 철 검 + `custom_data` 표시, 모습은 아래의 검 모델 | 기사의 시작 무기 "모험가의 검" (결정 0017, 이름은 0020) |
 | `rpgmod:iron_scrap` | 아이템 (강화 재료) | 바닐라 대체 | 철 조각 + `custom_data` 표시 | 모든 강화 단계 (결정 0024) |
-| `rpgmod:item/swordsman_sword`, `swordsman_sword_cracked`, `swordsman_sword_fire_1`, `_fire_2`, `_lightning_1`, `_lightning_2` | 아이템 그림 (`textures/item`) | 임시 | `tools/icons/build.py`가 그린 그림 | 모험가의 검과 룬을 장착한 모습 (결정 0045, 0056) |
+| `rpgmod:swordsman_sword`(E와 D), `swordsman_sword_cracked`와 룬 모습 `_fire_1`, `_fire_2`, `_lightning_1`, `_lightning_2` | 아이템 모델 (`items`, `models/item`) | 완성 | 제작자가 준 Blockbench 모델 (`tools/items/source`). 룬의 불꽃과 번개는 `tools/items/build.py`가 얹은 임시 그림 | 모험가의 검 (결정 0092) |
+| `rpgmod:violet_stone` | 아이템 모델 | 완성 | 제작자가 준 Blockbench 모델 (`tools/items/source`) | 보랏빛 돌 (결정 0092) |
+| `rpgmod:knight_helmet` | 아이템과 입은 모습 (`worn`) | 완성 | 제작자가 준 Blockbench 모델 (`tools/items/source`). 바탕은 가죽 투구, 방어력 없음 | 기사의 시작 장비, 직업 선택창 (결정 0092) |
+| `rpgmod:paladin`, `rogue`, `paladin_mace`, `paladin_shield` | 입은 모습, 아이템 모델 | 완성 | 제작자가 준 Blockbench 모델 (`tools/items/source`). 도적의 무기는 아직 바닐라 금 검 | 직업 선택창 (결정 0092) |
 | `rpgmod:icon/dash_slash`, `area_slash`와 각각의 `_fire`, `_lightning` | 스킬 아이콘 (`textures/gui/sprites/icon`) | 임시 | `tools/icons/build.py`가 그린 그림 | 화면 오른쪽 아래, 상태창 (결정 0045, 0049, 0056, 0065) |
 | `rpgmod:icon/rune_fire_1`, `rune_fire_2`, `rune_lightning_1`, `rune_lightning_2` | 룬 아이콘 (`textures/gui/sprites/icon`) | 임시 | `tools/icons/build.py`가 그린 그림 | 룬 보관함 (결정 0045, 0050) |
 | `rpgmod:icon/gold`, `sapphire`, `crystal` (`_small`도) | 화폐 아이콘 (`textures/gui/sprites/icon`) | 임시 | `tools/icons/build.py`가 그린 그림, 작은 것은 `tools/ui/build.py` | 지역 화폐 (결정 0045, 0051) |
@@ -31,7 +34,7 @@
 | `rpgmod:bandit_chief` | 보스 | 임시 | 사람 몸을 키운 모습 + `tools/skins/build.py`가 그린 스킨, 철 도끼. 소리는 바닐라 변명자. 3D 모델은 현서님이 맡기는 중 | 산적 두목 (결정 0038) |
 | `rpgmod:health_potion` | 아이템 | 바닐라 대체 | 바닐라 물약 + 이름과 색 | 시작 장비, 상자, 이야기의 답례 (결정 0046, 0069) |
 | 단단한 강철 | 재료 아이템 | 임시 | 앵무조개 껍데기에 철 주괴 모델을 씌움(철 주괴를 그대로 쓰면 바닐라 도전 과제가 뜬다) | 강화 재료 (결정 0051) |
-| 웨이포인트 | 표시용 엔티티 | 임시 | 바닐라 블록(심층암, 석영, 금, 하늘색 유리, 바다 랜턴)을 줄이고 돌려서 씀 | 웨이포인트 (결정 0052) |
+| `rpgmod:waypoint_base`, `_crystal`, `_core`, `_ring_outer`, `_ring_inner` | 표시용 엔티티 | 완성 | 제작자가 준 Blockbench 모델 (`tools/items/source`) | 웨이포인트 (결정 0052, 모습은 0092) |
 | 환전상 | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 왕국의 환전상 (결정 0052) |
 | `rpgmod:stoneclad_goblin` | 몹 | 임시 | 현서님이 준 올리브귀 고블린 모델에 `tools/mobs/build.py`가 회색 돌판과 보랏빛 줄을 입힌 것. 소리는 바닐라 피글린 | 지하 유적의 돌 갑옷 고블린 (결정 0070) |
 | 순찰대장, 순찰대원 | 이야기의 사람 | 임시 | 기사와 수도 경비병의 스킨에 바닐라 무기와 방패 | 마을의 밤 (결정 0070) |
@@ -91,7 +94,7 @@
 
 | 순서 | 무엇 | 지금 모습 | 필요한 것 |
 |---|---|---|---|
-| 1 | 모험가의 검 | 납작한 그림을 세운 것. 1인칭에서 늘 보인다. E와 D의 모습이 같다 | 3D 검. E, D 두 모습과 불·번개 룬 모습 |
+| 1 | 모험가의 검 | **바꿈** (0092) | 룬의 불꽃과 번개는 아직 스크립트가 그린 것 |
 | 2 | 오크 네 종류 (0091) | 코드로 만든 임시 모델 | 몸 하나에 무기와 갑옷만 다르게: 전사, 방패병, 투창병, 백인장 |
 | 3 | 돌에 물든 용병 | 사람 몸을 키움. 검은 네더라이트 검, 돌은 자수정 블록 | 갑옷 입은 검사. 2단계에 몸에서 돋는 마석, 전용 대검 |
 | 4 | 고블린 우두머리 | 올리브귀 고블린의 색만 바꿈. 첫 보스인데 부하와 얼굴이 같다 | 덩치가 다른 전용 몸과 무기 |

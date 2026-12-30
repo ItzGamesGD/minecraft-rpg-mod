@@ -176,6 +176,9 @@ public final class RuneGameTests {
 
     @GameTest(maxTicks = 100)
     public void fireBurnsOn(GameTestHelper ctx) {
+        // Rain hurts a blaze, and may fall in the test world at any time.
+        ctx.getLevel().getServer().setWeatherParameters(12000, 0, false, false);
+        ctx.getLevel().setRainLevel(0);
         ServerPlayer player = swordsman(ctx);
         GearModule.runes().give(player, "fire_1");
         GearModule.runes().wear(player, "fire_1");

@@ -13,6 +13,7 @@ import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.ItemLore;
 
@@ -29,6 +30,9 @@ final class WeaponItem {
     static void show(ItemStack stack, SmithingTrack track, WeaponState weapon, Optional<Identifier> look, Optional<String> enchant) {
         // A rune covers the crack.
         stack.set(DataComponents.ITEM_MODEL, look.orElse(weapon.cracked() ? track.cracked() : track.model()));
+        // The item's definition picks the better sword from tier D on (tools/items/build.py).
+        if (weapon.tier() > 0) stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of((float) weapon.tier()), List.of(), List.of(), List.of()));
+        else stack.remove(DataComponents.CUSTOM_MODEL_DATA);
         stack.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
         ItemAttributeModifiers now = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
         // Replaces the modifier of the same id.

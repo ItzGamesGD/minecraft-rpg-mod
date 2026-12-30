@@ -23,6 +23,7 @@
     "weapon": "minecraft:iron_sword",
     "weapon_model": "rpgmod:swordsman_sword",
     "outfit": [
+      { "item": "minecraft:iron_helmet", "worn": "rpgmod:knight" },
       "minecraft:iron_chestplate",
       "minecraft:iron_leggings",
       "minecraft:iron_boots"
@@ -46,6 +47,17 @@
       }
     },
     "items": [
+      {
+        "id": "minecraft:leather_helmet",
+        "count": 1,
+        "components": {
+          "minecraft:item_name": { "translate": "item.rpgmod.knight_helmet" },
+          "minecraft:item_model": "rpgmod:knight_helmet",
+          "minecraft:equippable": { "slot": "head", "asset_id": "rpgmod:knight", "equip_sound": "minecraft:item.armor.equip_iron" },
+          "minecraft:attribute_modifiers": [],
+          "minecraft:unbreakable": {}
+        }
+      },
       {
         "id": "minecraft:leather_chestplate",
         "count": 1

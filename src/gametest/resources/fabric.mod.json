@@ -77,6 +77,7 @@
       "dev.itzgamesgd.rpgmod.gametest.npc.HuntViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.LoopViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.RuneViewClientTest",
+      "dev.itzgamesgd.rpgmod.gametest.npc.ItemViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.TierViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.SkillViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.StrikeViewClientTest",

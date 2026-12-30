@@ -154,20 +154,20 @@ public final class HubViewClientTest implements FabricClientGameTest {
                 int seen = context.computeOnClient(c -> {
                     int drawn = 0;
                     for (Entity entity : c.level.entitiesForRendering()) {
-                        if (part(entity, column) && ((Display.BlockDisplay) entity).blockRenderState() != null && !((Display.BlockDisplay) entity).blockRenderState().blockState().isAir()) drawn++;
+                        if (part(entity, column) && ((Display.ItemDisplay) entity).itemRenderState() != null && !((Display.ItemDisplay) entity).itemRenderState().itemStack().isEmpty()) drawn++;
                     }
                     return drawn;
                 });
-                if (seen != 5) throw new AssertionError("only " + seen + " of its blocks are drawn");
+                if (seen != 5) throw new AssertionError("only " + seen + " of its models are drawn");
                 return;
             }
-            if (parts > 5) throw new AssertionError(parts + " blocks in one waypoint");
+            if (parts > 5) throw new AssertionError(parts + " models in one waypoint");
         }
         throw new AssertionError("there is no waypoint");
     }
 
     private static boolean part(Entity entity, BlockPos column) {
-        return entity instanceof Display.BlockDisplay && !entity.isVehicle() && Math.hypot(entity.getX() - column.getX() - 0.5, entity.getZ() - column.getZ() - 0.5) < 2;
+        return entity instanceof Display.ItemDisplay && !entity.isVehicle() && Math.hypot(entity.getX() - column.getX() - 0.5, entity.getZ() - column.getZ() - 0.5) < 2;
     }
 
     private static void found(TestDedicatedServerContext server, Set<String> expected) {

@@ -42,7 +42,8 @@ public record MobModelFile(ModelPart root, Map<String, AnimationDefinition> anim
         }
     }
 
-    static MobModelFile parse(JsonObject json) {
+    /** Animations may be left out. */
+    public static MobModelFile parse(JsonObject json) {
         int width = json.getAsJsonArray("texture").get(0).getAsInt();
         int height = json.getAsJsonArray("texture").get(1).getAsInt();
         Map<String, Bone> bones = new LinkedHashMap<>();
@@ -65,7 +66,7 @@ public record MobModelFile(ModelPart root, Map<String, AnimationDefinition> anim
             else bones.get(bone.parent()).children().put(order.get(i).getKey(), part);
         }
         Map<String, AnimationDefinition> animations = new HashMap<>();
-        json.getAsJsonObject("animations").entrySet().forEach(e -> animations.put(e.getKey(), animation(e.getValue().getAsJsonObject())));
+        if (json.has("animations")) json.getAsJsonObject("animations").entrySet().forEach(e -> animations.put(e.getKey(), animation(e.getValue().getAsJsonObject())));
         return new MobModelFile(root, animations);
     }
 
