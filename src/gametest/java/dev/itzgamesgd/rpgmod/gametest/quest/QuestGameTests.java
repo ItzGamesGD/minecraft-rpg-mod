@@ -11,6 +11,7 @@ import dev.itzgamesgd.rpgmod.core.event.PlaceEntered;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.event.SceneBegun;
 import dev.itzgamesgd.rpgmod.core.event.SceneTold;
+import dev.itzgamesgd.rpgmod.core.event.LookedInto;
 import dev.itzgamesgd.rpgmod.core.event.TalkedTo;
 import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
 import dev.itzgamesgd.rpgmod.core.item.Keepsakes;
@@ -536,6 +537,37 @@ public final class QuestGameTests {
             ctx.getLevel().getServer().getPlayerList().remove(player);
             ctx.succeed();
         });
+    }
+
+    /** Decision 0091: who has the mine, the way there with the foreman, their leader, what they were after, and what she kept quiet about. */
+    @GameTest(maxTicks = 100)
+    public void theMineIsTakenBackFromTheOrcs(GameTestHelper ctx) {
+        ServerPlayer player = join(ctx);
+        QuestSkips.to(player, "sapphire_mine", 0);
+        Entity clerk = stand(ctx, "guild_clerk");
+        NpcModule.npcs().talk(player, "guild_clerk");
+        pages(ctx, player, 5, "0:0");
+        expect(ctx, player, "1:0", "the foreman waits at the gate");
+        ctx.assertTrue(QuestModule.quests().current(player).orElseThrow().stage().scene().equals(Optional.of("foreman_waits")), "and is there");
+        RpgEvents.post(new TalkedTo(player, "foreman"));
+        kill(ctx, "rpgmod:orc_centurion", player);
+        expect(ctx, player, "2:0", "nobody has been there yet");
+        enter(player, "plains_mine");
+        kill(ctx, "rpgmod:orc_warrior", player);
+        expect(ctx, player, "3:0", "it is their leader who counts");
+        kill(ctx, "rpgmod:orc_centurion", player);
+        expect(ctx, player, "4:0", "he is down");
+        RpgEvents.post(new LookedInto(player, "mine_boxes"));
+        expect(ctx, player, "5:0", "that is what they were after");
+        RpgEvents.post(new TalkedTo(player, "foreman"));
+        expect(ctx, player, "6:0", "she has told what she knew");
+        int before = PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID()).money("sapphire");
+        RpgEvents.post(new TalkedTo(player, "royal_banker"));
+        ctx.assertTrue(QuestModule.quests().finished(player, "sapphire_mine"), "that is all of it for now");
+        ctx.assertTrue(PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID()).money("sapphire") - before == 40, "it pays in sapphires");
+        clerk.discard();
+        ctx.getLevel().getServer().getPlayerList().remove(player);
+        ctx.succeed();
     }
 
     /** What a hand meets where that chest stands. The test world has no such place. */

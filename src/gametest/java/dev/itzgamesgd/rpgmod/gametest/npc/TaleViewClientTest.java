@@ -7,6 +7,7 @@ import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
+import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.npc.NpcModule;
 import dev.itzgamesgd.rpgmod.npc.Npcs;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
@@ -37,7 +38,8 @@ import net.minecraft.world.level.pathfinder.Path;
 /**
  * Decision 0090 in a real new 'RPG' world: the courier with the answer, the road with the young man, the mage on the third
  * floor and the enchant, and what is different afterwards. Opt-in with {@code -Drpgmod.taleview=true}, one of its parts with
- * {@code -Drpgmod.taleview.part=letter|road|wood|tower|after}.
+ * {@code -Drpgmod.taleview.part=letter|road|wood|tower|after}. The parts {@code mine} and {@code retaken} are the story of the
+ * sapphire mine and what is different after it (decision 0091).
  */
 public final class TaleViewClientTest implements FabricClientGameTest {
     private static final String ROAD = "tower_road";
@@ -45,6 +47,9 @@ public final class TaleViewClientTest implements FabricClientGameTest {
     private static final Map<Integer, String> SAID = Map.ofEntries(Map.entry(322, "edge.0"), Map.entry(466, "cart"), Map.entry(604, "stones"), Map.entry(730, "camp"),
             Map.entry(925, "graves.0"), Map.entry(1020, "wolf"), Map.entry(1235, "crystals"), Map.entry(1352, "lights"));
     private static final int UP = 18;
+    private static final String MINE_ROAD = "mine_road";
+    /** What the foreman says where, along the other road. */
+    private static final Map<Integer, String> FOREMAN_SAID = Map.of(112, "road.wreck.0", 250, "road.camp", 294, "road.burnt");
 
     private ClientGameTestContext context;
     private TestDedicatedServerContext server;
@@ -84,6 +89,8 @@ public final class TaleViewClientTest implements FabricClientGameTest {
             if (part.isEmpty() || part.equals("wood")) wood();
             if (part.isEmpty() || part.equals("tower")) tower();
             if (part.isEmpty() || part.equals("after")) after();
+            if (part.isEmpty() || part.equals("mine")) mine();
+            if (part.isEmpty() || part.equals("mine") || part.equals("retaken")) retaken();
             System.out.println("RPG_TALEVIEW_COMPLETE");
         }
     }
@@ -109,9 +116,9 @@ public final class TaleViewClientTest implements FabricClientGameTest {
         safe(true);
         SAID.keySet().stream().sorted().filter(at -> at > from && at < to).forEach(at -> {
             // A little before it first: the ground takes its time, and he speaks as soon as he is there.
-            along(at - 34);
+            along(ROAD, at - 34);
             until("he is there", 20 * 40, () -> near() && play.said().isEmpty());
-            along(at);
+            along(ROAD, at);
             String line = "say.rpgmod.young_man.road." + SAID.get(at);
             until("he says " + line, 20 * 60, () -> play.said().equals(line));
             context.waitTicks(10);
@@ -122,8 +129,8 @@ public final class TaleViewClientTest implements FabricClientGameTest {
         safe(false);
     }
 
-    private void along(int at) {
-        BlockPos here = column(at), on = column(at + 12);
+    private void along(String road, int at) {
+        BlockPos here = column(road, at), on = column(road, at + 12);
         RpgWorldView.go(server, connection, here, 0, (float) Math.toDegrees(Math.atan2(here.getX() - on.getX(), on.getZ() - here.getZ())), 2);
     }
 
@@ -222,6 +229,122 @@ public final class TaleViewClientTest implements FabricClientGameTest {
         play.close();
     }
 
+    // ---- the sapphire mine
+
+    private void mine() {
+        PlaceLookup.Anchor town = anchor("plains_town"), mine = anchor("plains_mine");
+        skip("sapphire_mine.clerk");
+        RpgWorldView.go(server, connection, town.column(-23, 24), 0, town.yaw(90), 4);
+        talk("guild_clerk", "mine-clerk");
+        play.close();
+        reach("sapphire_mine.foreman");
+        RpgWorldView.go(server, connection, town.column(215, 0), 0, town.yaw(-90), 0);
+        play.look("foreman-waits", 4);
+        play.talkToHim("foreman");
+        play.close();
+        reach("sapphire_mine.road");
+        safe(true);
+        FOREMAN_SAID.keySet().stream().sorted().forEach(at -> {
+            along(MINE_ROAD, at - 34);
+            until("she is there", 20 * 40, () -> near() && play.said().isEmpty());
+            along(MINE_ROAD, at);
+            String line = "say.rpgmod.foreman." + FOREMAN_SAID.get(at);
+            until("she says " + line, 20 * 60, () -> play.said().equals(line));
+            context.waitTicks(10);
+            picture("mine-road-" + at);
+            play.beside(4);
+            picture("mine-road-" + at + "-her");
+        });
+        RpgWorldView.go(server, connection, mine.column(0, 60), 0, mine.yaw(180), 4);
+        reach("sapphire_mine.centurion");
+        until("she explains it", 20 * 40, () -> play.said().endsWith("mine.first"));
+        play.beside(4);
+        picture("mine-first");
+        // Down to where he stands, who is there again as soon as there is no more peace.
+        safe(false);
+        pit(0, -24, 180);
+        until("he is there", 20 * 60, () -> server.computeOnServer(s -> centurion(s).isPresent()));
+        until("she has come down", 20 * 40, this::near);
+        context.waitTicks(40);
+        picture("mine-centurion");
+        server.runOnServer(s -> centurion(s).orElseThrow().hurtServer(s.overworld(), s.overworld().damageSources().playerAttack(player(s)), 10000));
+        reach("sapphire_mine.boxes");
+        safe(true);
+        until("she sees the boxes", 20 * 60, () -> play.said().endsWith("foreman.pit"));
+        play.beside(4);
+        picture("mine-pit");
+        pit(5, -45, 200);
+        context.waitTicks(40);
+        picture("mine-boxes");
+        for (int i = 0; i < 10 && play.stage().equals("sapphire_mine.boxes"); i++) {
+            double[] at = server.computeOnServer(s -> {
+                BlockPos column = NpcModule.sights().where(player(s), "mine_boxes").orElseThrow();
+                return new double[] {column.getX() + 0.5, column.getZ() + 0.5};
+            });
+            context.runOnClient(c -> {
+                c.player.setYRot((float) Math.toDegrees(Math.atan2(c.player.getX() - at[0], at[1] - c.player.getZ())));
+                c.player.setXRot(24);
+            });
+            context.waitTicks(2);
+            context.getInput().pressKey(options -> options.keyUse);
+            context.waitTicks(20);
+        }
+        picture("mine-boxes-found");
+        reach("sapphire_mine.truth");
+        play.hear("truth");
+        play.close();
+        reach("sapphire_mine.report");
+        RpgWorldView.go(server, connection, mine.column(8, 55), 0, mine.yaw(-90), 4);
+        until("she is back at the entrance", 20 * 60, this::near);
+        play.look("mine-foreman-stays", 4);
+        BlockPos banker = server.computeOnServer(s -> NpcModule.npcs().column(s, "royal_banker").orElseThrow());
+        RpgWorldView.go(server, connection, banker.offset(2, 0, 2), 0, 0, 4);
+        talk("royal_banker", "mine-report");
+        play.close();
+        until("all is told", 100, () -> play.stage().isEmpty());
+        picture("mine-end");
+        safe(false);
+    }
+
+    /** What is different once the mine is taken back. */
+    private void retaken() {
+        server.runOnServer(s -> QuestSkips.over(player(s)));
+        safe(true);
+        PlaceLookup.Anchor town = anchor("plains_town"), mine = anchor("plains_mine");
+        // What was skipped to get here is still being announced.
+        context.getInput().pressKey(options -> options.keyToggleGui);
+        RpgWorldView.go(server, connection, mine.column(1, 59), 0, mine.yaw(180), 0);
+        context.waitTicks(80);
+        picture("retaken-entrance");
+        RpgWorldView.go(server, connection, mine.column(4, 56), 0, mine.yaw(-140), 6);
+        context.waitTicks(60);
+        picture("retaken-miners");
+        RpgWorldView.go(server, connection, mine.column(-1, 57), 0, mine.yaw(80), 14);
+        context.waitTicks(40);
+        picture("retaken-cart");
+        RpgWorldView.go(server, connection, town.column(214, 0), 0, town.yaw(-35), 8);
+        context.waitTicks(60);
+        picture("farm-family");
+        // From here on with what the windows show.
+        context.getInput().pressKey(options -> options.keyToggleGui);
+        RpgWorldView.go(server, connection, town.column(-23, 24), 0, town.yaw(90), 4);
+        talk("guild_clerk", "clerk-retaken");
+        ScreenClicks.click(context, "의뢰를 볼게요");
+        context.waitTicks(20);
+        picture("board");
+        play.close();
+        safe(false);
+    }
+
+    private void pit(int x, int z, float yaw) {
+        PlaceLookup.Anchor mine = anchor("plains_mine");
+        RpgWorldView.go(server, connection, mine.column(x, z), 0, mine.yaw(yaw), 8);
+    }
+
+    private static Optional<Goblin> centurion(MinecraftServer s) {
+        return s.overworld().getEntitiesOfClass(Goblin.class, player(s).getBoundingBox().inflate(48), orc -> orc.kind() == Goblin.Kind.ORC_CENTURION && orc.isAlive()).stream().findFirst();
+    }
+
     /** Whether somebody can walk all the way up from the yard. */
     private static void climbs(MinecraftServer s, PlaceLookup.Anchor tower) {
         int ground = ground(s, tower);
@@ -281,7 +404,11 @@ public final class TaleViewClientTest implements FabricClientGameTest {
     }
 
     private BlockPos column(int at) {
-        return server.computeOnServer(s -> new RpgWorld().column(s, ROAD, at, 0).orElseThrow());
+        return column(ROAD, at);
+    }
+
+    private BlockPos column(String road, int at) {
+        return server.computeOnServer(s -> new RpgWorld().column(s, road, at, 0).orElseThrow());
     }
 
     private PlaceLookup.Anchor anchor(String place) {

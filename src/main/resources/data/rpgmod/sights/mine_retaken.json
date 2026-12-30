@@ -1,0 +1,194 @@
+{
+  "place": "plains_mine",
+  "ground": [
+    6,
+    54
+  ],
+  "when": {
+    "type": "rpgmod:quest_finished",
+    "quest": "sapphire_mine"
+  },
+  "things": [
+    {
+      "prop": "cart",
+      "at": [
+        -7,
+        55
+      ],
+      "yaw": 0
+    },
+    {
+      "prop": "cart_sapphires",
+      "at": [
+        -7,
+        55
+      ],
+      "yaw": 0
+    },
+    {
+      "prop": "camp_fire",
+      "at": [
+        9.6,
+        51.6
+      ],
+      "yaw": 0
+    },
+    {
+      "prop": "spear_rack",
+      "at": [
+        -6.4,
+        50.4
+      ],
+      "yaw": 90
+    }
+  ],
+  "people": {
+    "foreman": {
+      "name": "npc.rpgmod.foreman",
+      "at": [
+        12,
+        54
+      ],
+      "yaw": 45,
+      "skin": "foreman",
+      "hand": "minecraft:diamond_pickaxe",
+      "does": [
+        {
+          "wait": 90
+        },
+        {
+          "look": [
+            9.6,
+            51.6
+          ]
+        },
+        {
+          "wait": 60
+        },
+        {
+          "look": [
+            6.4,
+            50.8
+          ]
+        },
+        {
+          "wait": 80
+        }
+      ],
+      "says": [
+        {
+          "text": "say.rpgmod.mine_retaken.foreman.2",
+          "when": {
+            "type": "rpgmod:favor_done",
+            "request": "quiet_orc"
+          }
+        },
+        "say.rpgmod.mine_retaken.foreman.0",
+        "say.rpgmod.mine_retaken.foreman.1"
+      ]
+    },
+    "youngest": {
+      "who": "sight.rpgmod.who.youngest_miner",
+      "at": [
+        6.4,
+        50.8
+      ],
+      "yaw": 180,
+      "skin": "miner_boy",
+      "child": true,
+      "hand": "minecraft:stone_shovel",
+      "calls": {
+        "type": "rpgmod:favor_open",
+        "request": "quiet_orc"
+      },
+      "does": [
+        {
+          "look": [
+            2,
+            24
+          ]
+        },
+        {
+          "wait": 110
+        },
+        {
+          "swing": 3,
+          "every": 14,
+          "breaks": "minecraft:gravel"
+        },
+        {
+          "wait": 60
+        }
+      ],
+      "says": [
+        {
+          "text": "say.rpgmod.mine_retaken.youngest.1",
+          "when": {
+            "type": "rpgmod:favor_open",
+            "request": "quiet_orc"
+          }
+        },
+        {
+          "text": "say.rpgmod.mine_retaken.youngest.2",
+          "when": {
+            "type": "rpgmod:request_at",
+            "request": "quiet_orc"
+          }
+        },
+        {
+          "text": "say.rpgmod.mine_retaken.youngest.3",
+          "when": {
+            "type": "rpgmod:unlocked",
+            "unlock": "bread_for_orc"
+          }
+        },
+        {
+          "text": "say.rpgmod.mine_retaken.youngest.4",
+          "when": {
+            "type": "rpgmod:favor_done",
+            "request": "quiet_orc"
+          }
+        },
+        "say.rpgmod.mine_retaken.youngest.0"
+      ]
+    },
+    "knight": {
+      "name": "npc.rpgmod.royal_knight",
+      "at": [
+        -4.6,
+        51.4
+      ],
+      "yaw": 0,
+      "skin": "knight",
+      "hand": "minecraft:iron_sword",
+      "shield": true,
+      "does": [
+        {
+          "wait": 120
+        },
+        {
+          "look": [
+            -20,
+            40
+          ]
+        },
+        {
+          "wait": 80
+        },
+        {
+          "look": [
+            2,
+            24
+          ]
+        },
+        {
+          "wait": 90
+        }
+      ],
+      "says": [
+        "say.rpgmod.mine_retaken.knight.0",
+        "say.rpgmod.mine_retaken.knight.1"
+      ]
+    }
+  }
+}

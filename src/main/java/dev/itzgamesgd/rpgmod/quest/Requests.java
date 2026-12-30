@@ -37,7 +37,8 @@ import net.minecraft.sounds.SoundSource;
 /**
  * The guild's requests (decision 0054): three on the board, one at a time, reported to the clerk who gave them. One of the
  * three is a favor if somebody has one to ask (decision 0085): whoever takes it goes to them, and whoever meets them first
- * can take it there. For operators, {@code /rpgmod request finish <players>} does what is asked and
+ * can take it there. Those marked as first fill the board but for one place (decision 0091): whoever has come to the plains
+ * mostly finds what is asked for there. For operators, {@code /rpgmod request finish <players>} does what is asked and
  * {@code /rpgmod request new <players>} changes the board.
  */
 public final class Requests {
@@ -172,6 +173,10 @@ public final class Requests {
         return file(id).filter(Request::favor).isPresent();
     }
 
+    private boolean first(String id) {
+        return file(id).filter(Request::first).isPresent();
+    }
+
     /** What is on the player's board, by id. */
     public List<String> offers(ServerPlayer player) {
         RequestBoard board = board(player);
@@ -187,6 +192,18 @@ public final class Requests {
         others.removeIf(this::favor);
         String last = board.last();
         if (others.size() > OFFERS - offers.size()) others.remove(last);
+        List<String> first = new ArrayList<>(others.stream().filter(this::first).toList());
+        while (!first.isEmpty() && offers.stream().filter(this::first).count() < OFFERS - 1) {
+            // They do not wait for a place either.
+            if (offers.size() == OFFERS) {
+                String gives = offers.stream().filter(id -> !id.equals(taken) && !first(id) && !favor(id)).findFirst().orElse(null);
+                if (gives == null) break;
+                offers.remove(gives);
+            }
+            String next = first.remove(player.getRandom().nextInt(first.size()));
+            others.remove(next);
+            offers.add(next);
+        }
         while (offers.size() < OFFERS && !others.isEmpty()) offers.add(others.remove(player.getRandom().nextInt(others.size())));
         RequestBoard now = board.withOffers(offers);
         if (!now.equals(board(player))) put(player, now);

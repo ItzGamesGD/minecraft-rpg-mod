@@ -1,5 +1,7 @@
 {
   "text": [
+    {"text": "dialogue.rpgmod.royal_banker.hello.back", "when": {"type": "rpgmod:quest_finished", "quest": "sapphire_mine"}},
+    {"text": "dialogue.rpgmod.royal_banker.hello.low", "when": {"type": "rpgmod:story", "from": "sapphire_mine.clerk", "until": "sapphire_mine.report"}},
     "dialogue.rpgmod.royal_banker.hello.0",
     "dialogue.rpgmod.royal_banker.hello.1"
   ],

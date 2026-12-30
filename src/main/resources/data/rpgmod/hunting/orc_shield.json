@@ -15,6 +15,12 @@
       }
     },
     {
+      "type": "rpgmod:give_money",
+      "currency": "sapphire",
+      "amount": 1,
+      "chance": 0.2
+    },
+    {
       "type": "rpgmod:give_material",
       "material": "iron_scrap",
       "amount": {

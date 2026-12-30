@@ -1,0 +1,116 @@
+{
+  "name": "request.rpgmod.quiet_orc",
+  "asks": "sight.rpgmod.who.youngest_miner",
+  "when": {
+    "type": "rpgmod:quest_finished",
+    "quest": "sapphire_mine"
+  },
+  "stages": [
+    {
+      "text": "request.rpgmod.quiet_orc.youngest",
+      "target": {
+        "npc": "mine_retaken/youngest"
+      },
+      "event": "rpgmod:agreed",
+      "match": {
+        "npc": "mine_retaken/youngest"
+      },
+      "lines": {
+        "ask": [
+          "request.rpgmod.quiet_orc.youngest.ask.0",
+          {
+            "text": "request.rpgmod.quiet_orc.youngest.ask.1",
+            "answers": [
+              {
+                "label": "answer.rpgmod.quiet_orc.youngest.ask.1.unseen",
+                "says": "request.rpgmod.quiet_orc.youngest.ask.1.unseen"
+              },
+              {
+                "label": "answer.rpgmod.quiet_orc.youngest.ask.1.who",
+                "says": "request.rpgmod.quiet_orc.youngest.ask.1.who"
+              }
+            ]
+          }
+        ],
+        "offer": "request.rpgmod.quiet_orc.youngest.offer",
+        "done": "request.rpgmod.quiet_orc.youngest.done.0"
+      }
+    },
+    {
+      "text": "request.rpgmod.quiet_orc.drawing",
+      "target": {
+        "find": "orc_drawing"
+      },
+      "event": "rpgmod:searched",
+      "match": {
+        "find": "orc_drawing"
+      },
+      "lines": {
+        "done": [
+          "request.rpgmod.quiet_orc.drawing.done.0",
+          "request.rpgmod.quiet_orc.drawing.done.1"
+        ]
+      }
+    },
+    {
+      "text": "request.rpgmod.quiet_orc.report",
+      "target": {
+        "npc": "mine_retaken/youngest"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "mine_retaken/youngest"
+      },
+      "lines": {
+        "done": [
+          {
+            "text": "request.rpgmod.quiet_orc.report.done.0",
+            "answers": [
+              {
+                "label": "answer.rpgmod.quiet_orc.report.done.0.family",
+                "says": "request.rpgmod.quiet_orc.report.done.0.family"
+              },
+              {
+                "label": "answer.rpgmod.quiet_orc.report.done.0.three",
+                "says": "request.rpgmod.quiet_orc.report.done.0.three"
+              }
+            ]
+          },
+          "request.rpgmod.quiet_orc.report.done.1",
+          {
+            "text": "request.rpgmod.quiet_orc.report.done.2",
+            "answers": [
+              {
+                "label": "answer.rpgmod.quiet_orc.report.done.2.bread",
+                "says": "request.rpgmod.quiet_orc.report.done.2.bread",
+                "effects": [
+                  {
+                    "type": "rpgmod:unlock",
+                    "unlock": "bread_for_orc"
+                  }
+                ]
+              },
+              {
+                "label": "answer.rpgmod.quiet_orc.report.done.2.hide",
+                "says": "request.rpgmod.quiet_orc.report.done.2.hide"
+              }
+            ]
+          },
+          "request.rpgmod.quiet_orc.report.done.3",
+          "request.rpgmod.quiet_orc.report.done.4"
+        ]
+      }
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 250
+    },
+    {
+      "type": "rpgmod:give_money",
+      "currency": "sapphire",
+      "amount": 30
+    }
+  ]
+}

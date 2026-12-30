@@ -697,6 +697,37 @@ def bandit_bound():
     return s
 
 
+
+def foreman():
+    """Who has dug in the sapphire mine for twenty years (decision 0091): a kerchief, rolled sleeves and dust on everything."""
+    s = citizen(120, "slate", "dark_leather", skin="tan", hair="red_hair", style="bun", eye="green", apron="leather", belt="gold", sleeves=5)
+    for side in SIDES:
+        s.ring("hat", 0, "crimson", 3.2, (side,))
+        s.ring("hat", 1, "crimson", 2.6, (side,))
+        s.ring("hat", 2, "crimson", 2.0, (side,))
+    s.fill("hat", "crimson", None, ("top",), 2.8)
+    s.rows("hat", "back", 3, ["   cc   ", "  c  c  "], {"c": ("crimson", 2.4)})
+    # Dust of the stone, blue in one place.
+    s.rows("jacket", "front", 5, ["  g     ", "      g ", " b   g  "], {"g": ("gray", 2.6), "b": ("blue", 3.6)})
+    s.rows("head", "front", 5, ["g       ", " g      "], {"g": ("gray", 1.8)})
+    for arm in s.limbs("arm"):
+        s.fill(arm, "dark_leather", (9, 11), ("bottom", *SIDES), 2.2)
+        s.ring(arm, 9, "leather", 3.4)
+    return s
+
+
+def miner_boy():
+    """The youngest of the mine: a helmet with a candle, too big for him."""
+    s = citizen(121, "linen", "slate", skin="skin", hair="brown", eye="blue", vest="leather", belt="dark_leather", sleeves=6)
+    s.fill("hat", "steel", None, ("top",), 2.6)
+    for side in SIDES:
+        s.fill("hat", "steel", (0, 1), (side,), 2.2)
+        s.ring("hat", 2, "steel", 3.6, (side,))
+    s.rows("hat", "front", 0, ["   oo   ", "   ww   "], {"o": ("gold", 4), "w": ("white", 3.6)})
+    s.rows("head", "front", 5, ["      g ", " g      "], {"g": ("gray", 1.4)})
+    return s
+
+
 PEOPLE = {"royal_smith": smith, "royal_banker": royal_banker, "guild_clerk": guild_clerk, "city_guard": city_guard,
           "village_chief": village_chief, "village_farmer": village_farmer, "knight": knight, "priest": priest}
 # The chief's son (decision 0057), who was out for wood.
@@ -722,6 +753,9 @@ PEOPLE |= {"mage_apprentice": lambda: citizen(110, "blue", "slate", hair="brown"
            "mage_elder_woman": lambda: citizen(114, "slate", "slate", skin="pale", hair="white", style="long", eye="blue", dress=True, belt="gold", hat="hood", sleeves=10),
            # Who puts enchants on blades, on the third floor (decision 0090).
            "mage_master": lambda: citizen(115, "blue", "blue", skin="tan", hair="gray", beard="gray", eye="blue", dress=True, belt="gold", vest="slate", sleeves=10)}
+# Whom the orcs drove from the sapphire mine (decision 0091).
+PEOPLE |= {"foreman": foreman, "miner_boy": miner_boy,
+           "farmer_woman": lambda: citizen(122, "olive", "brown", skin="tan", hair="brown", style="long", eye="brown", hat="straw", apron="linen", dress=True, sleeves=6)}
 # Those without a name (decision 0061).
 PEOPLE |= {f"townsfolk_{name}": lambda look=look: citizen(**look) for name, look in {
     "baker": dict(seed=40, top="linen", legs="brown", hair="red_hair", apron="white", hat="white", sleeves=5),

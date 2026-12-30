@@ -1,5 +1,6 @@
 {
   "text": [
+    {"text": "dialogue.rpgmod.royal_smith.hello.sapphire", "when": {"type": "rpgmod:quest_finished", "quest": "sapphire_mine"}},
     {"text": "dialogue.rpgmod.royal_smith.hello.magestone", "when": {"type": "rpgmod:quest_finished", "quest": "mage_tower"}},
     {"text": "dialogue.rpgmod.royal_smith.hello.end", "when": {"type": "rpgmod:story", "from": "undercroft_again.smith"}},
     {"text": "dialogue.rpgmod.royal_smith.hello.steel", "when": {"type": "rpgmod:story", "from": "merchant_road.upgrade", "until": "stone_buyer.smith"}},

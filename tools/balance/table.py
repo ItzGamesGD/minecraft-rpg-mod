@@ -23,6 +23,11 @@ MINUTES = {"bandit_chief": 6, "undercroft": 6, "village_nights 1": 7, "village_n
 # Decision 0085: somebody's own story as a request. From which step on it is asked, and how long it takes with its ways:
 # through the kingdom, into the woods and back, and to the stone circle and back at a run, with the waypoints in between.
 FAVORS = {"hide_and_seek": (3, 4), "withered_flowers": (5, 5), "old_promise": (7, 5), "hunters_bow": (8, 5)}
+# The sapphire mine in the plains (decision 0091), where the bot is stopped by nothing but its wounds: enemies in a minute
+# by the steps of the D weapon, resting included, for somebody who parries every other blow.
+PLAINS_PACE = {0: 8.6, 5: 11.0}
+# The way to the mine and back with the foreman and the boxes, and the ways of the favors there; a round has the waypoint of the entrance.
+PLAINS_STORY, PLAINS_FAVORS = 12, {"buried_seeds": 6, "quiet_orc": 4}
 PACKS = [p for p in sorted((DATA / "packs").glob("goblin_ground_*.json"))]
 
 
@@ -182,6 +187,50 @@ def main():
                 minutes += MINUTES.get(quest, 0)
         print(f"{name:>13} {minutes:8.0f} {rounds:7} {level():6}   left " + ", ".join(f"{k} {v:.0f}" for k, v in have.items() if k != "xp"))
     print("of the rounds, somebody asked for", ", ".join(asked_for) or "none")
+    plains(have, level)
+
+
+def plains(have, level):
+    """From the breakthrough to D +10 on what the plains pay, with nothing exchanged (decision 0091). Follows on what is left of the forest."""
+    steps, mobs = read("smithing/swordsman.json")["tiers"][1]["steps"], mob_gains()
+    ground, fallen = {}, {}
+    for path in sorted((DATA / "packs").glob("mine_*.json")):
+        if path.stem == "mine_road":
+            continue
+        for mob, n in json.loads(path.read_text())["mobs"].items():
+            add(ground, mobs[mob], n)
+            add(fallen, {mob: n})
+    asked = [read(f"requests/{n}.json") for n in ("orc_warriors", "orc_shields", "orc_javelins", "orc_centurion")]
+    request, around = {}, 0
+    for one in asked:
+        add(request, gains(one["rewards"]), 1 / len(asked))
+        around += laps(one, fallen) / len(asked)
+    print()
+    print("the sapphire mine, one lap:", {k.split(":")[1]: v for k, v in fallen.items()}, {k: round(v, 1) for k, v in ground.items()})
+    print("one request:", {k: round(v, 1) for k, v in request.items()}, f"after {around:.1f} laps")
+    print("the story:", pays("sapphire_mine"), "favors:", {n: gains(read(f"requests/{n}.json")["rewards"]) for n in PLAINS_FAVORS})
+    for name in ("undercroft_again", "mage_tower"):
+        if (DATA / f"quests/{name}.json").exists():
+            add(have, pays(name))
+    print(f"after the mage tower level {level()}")
+    add(have, pays("sapphire_mine"))
+    favors, minutes, rounds = dict(PLAINS_FAVORS), PLAINS_STORY, 0
+    print(f"{'step':>13} {'minutes':>8} {'rounds':>7} {'level':>6}")
+    for i, cost in enumerate(steps):
+        need = {**cost["money"], **cost["materials"]}
+        while any(have.get(k, 0) < v for k, v in need.items()):
+            if favors:
+                name, takes = favors.popitem()
+                add(have, gains(read(f"requests/{name}.json")["rewards"]))
+                minutes += takes
+                continue
+            rounds += 1
+            add(have, ground, around)
+            add(have, request)
+            pace = PLAINS_PACE[0] + (PLAINS_PACE[5] - PLAINS_PACE[0]) * min(i, 5) / 5
+            minutes += TOWN + around * sum(fallen.values()) / pace
+        add(have, need, -1)
+        print(f"{f'D +{i + 1}':>13} {minutes:8.0f} {rounds:7} {level():6}   left " + ", ".join(f"{k} {v:.0f}" for k, v in have.items() if k != "xp"))
 
 
 # The fights of the story in their order: whom the player strikes down before that one, and what has paid by then, as

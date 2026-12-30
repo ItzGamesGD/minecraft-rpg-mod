@@ -20,6 +20,7 @@ import java.util.Set;
  *   "goal": { "text": "request.rpgmod.outer_goblins.goal", "target": "forest_hunting",     // like a stage of a quest
  *             "event": "rpgmod:mob_killed", "match": {"mob": "rpgmod:mossear_goblin"}, "count": 12 },
  *   "when": {"type": "rpgmod:quest_finished", "quest": "bandit_chief"},                    // optional: only offered then
+ *   "first": true,                                                                         // optional: from where the player hunts now, see Requests
  *   "rewards": [{"type": "rpgmod:give_money", "amount": 200}]
  * }
  * }</pre>
@@ -28,7 +29,7 @@ import java.util.Set;
  * their name, and {@code stages} like those of a quest, which may have effects. In the first they ask for it, whether the
  * player has seen it on the board or only comes by; the last is a talk with whoever pays.
  */
-record Request(String name, Optional<String> asks, List<Quest.Stage> stages, Optional<Condition> when, List<Effect> rewards) {
+record Request(String name, Optional<String> asks, boolean first, List<Quest.Stage> stages, Optional<Condition> when, List<Effect> rewards) {
     /** What happens out there. The others belong to a conversation or a story. */
     private static final Set<String> GOALS = Set.of(Quest.MOB_KILLED, Quest.PLACE_ENTERED, Quest.DUNGEON_CLEARED);
     private static final Set<String> FAVORS = Set.of(Quest.AGREED, Quest.MOB_KILLED, Quest.PLACE_ENTERED, Quest.TALKED_TO, Quest.SEARCHED);
@@ -46,7 +47,7 @@ record Request(String name, Optional<String> asks, List<Quest.Stage> stages, Opt
         }
         List<Effect> rewards = Rules.effects(fields.list("rewards"), fields.at("rewards"));
         if (rewards.isEmpty()) throw new IllegalArgumentException("a request without rewards");
-        Request request = new Request(fields.text("name"), asks, List.copyOf(stages),
+        Request request = new Request(fields.text("name"), asks, fields.has("first") && fields.truth("first"), List.copyOf(stages),
                 fields.has("when") ? Optional.of(Rules.condition(fields.get("when"), fields.at("when"))) : Optional.empty(), rewards);
         fields.end();
         return request;
