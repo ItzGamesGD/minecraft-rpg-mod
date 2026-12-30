@@ -8,7 +8,7 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 
-/** Any goblin: the bones {@code head} and {@code body}, and the animations run, attack and jump. */
+/** Any goblin or orc: the bones {@code head} and {@code body}, and the animations run, attack and jump. */
 public final class GoblinModel extends EntityModel<GoblinRenderState> {
     private static final float DRAWN_HOP = 23;
     /** The tick at which the blow falls in the attack as it was drawn, and how long that is. */
@@ -48,6 +48,12 @@ public final class GoblinModel extends EntityModel<GoblinRenderState> {
         else act(state.action, state.actionTicks, state.ageInTicks);
         // Drawn for a longer hop than it does.
         hop.apply(state.hopping, state.ageInTicks, DRAWN_HOP / Goblin.HOP_TICKS);
+        // In front of its chest, and it looks over the rim.
+        leftArm.x -= 5.5F * state.raised;
+        leftArm.z -= 3 * state.raised;
+        leftArm.y -= 1.5F * state.raised;
+        leftArm.xRot = Mth.lerp(state.raised, leftArm.xRot, 0.1F);
+        leftArm.zRot = Mth.lerp(state.raised, leftArm.zRot, 0);
         if (!state.staggered) return;
         // Bent over and swaying.
         body.xRot += 0.35F;
@@ -68,6 +74,44 @@ public final class GoblinModel extends EntityModel<GoblinRenderState> {
                 leftArm.xRot = Mth.lerp(how, leftArm.xRot, -2.4F);
                 leftArm.zRot -= 0.5F * how;
             }
+            case "hew" -> hew(t, strike, action.length());
+            case "hurl" -> {
+                float back = Math.min(ease(t / 10), 1 - ease((t - strike + 3) / 4));
+                float over = Math.min(ease((t - strike + 3) / 4), 1 - ease((t - strike - 5) / 10));
+                body.yRot += 0.6F * back - 0.5F * over;
+                body.xRot += 0.35F * over - 0.15F * back;
+                rightArm.xRot = Mth.lerp(Math.max(back, over), rightArm.xRot, -1.0F * over + 0.25F * back);
+                rightArm.zRot += 1.3F * back;
+                rightArm.xRot -= 0.9F * back;
+                leftArm.xRot -= 1.2F * back;
+            }
+            case "bash" -> {
+                float back = Math.min(ease(t / 8), 1 - ease((t - strike + 5) / 4));
+                float over = Math.min(ease((t - strike + 5) / 4), 1 - ease((t - strike - 6) / 12));
+                body.xRot += 0.3F * back + 0.25F * over;
+                body.yRot += -0.35F * back + 0.35F * over;
+                leftArm.x -= 5.5F * Math.max(back, over);
+                leftArm.z += 1.5F * back - 7 * over;
+                rightArm.xRot += 0.7F * back;
+            }
+            case "whirl" -> {
+                // Once around for every blow, with the axe held out.
+                float out = Math.min(ease(t / 10), 1 - ease((t - action.ends() - 6) / 10));
+                for (int blow : action.strikes()) root().yRot -= Mth.TWO_PI * ease((t - blow + 6) / 12);
+                root().yRot += 0.5F * Math.min(ease(t / 10), 1 - ease((t - strike + 6) / 6));
+                body.xRot += 0.2F * out;
+                rightArm.xRot = Mth.lerp(out, rightArm.xRot, -1.2F);
+                rightArm.zRot = Mth.lerp(out, rightArm.zRot, 1.1F);
+                leftArm.xRot = Mth.lerp(out, leftArm.xRot, 0.3F);
+                leftArm.zRot = Mth.lerp(out, leftArm.zRot, -0.9F);
+            }
+            case "plant" -> {
+                float up = Math.min(ease(t / 12), 1 - ease((t - strike + 4) / 4));
+                float down = Math.min(ease((t - strike + 4) / 4), 1 - ease((t - action.length() + 10) / 10));
+                body.xRot += 0.5F * down - 0.2F * up;
+                head.xRot -= 0.5F * up;
+                for (ModelPart arm : new ModelPart[] {rightArm, leftArm}) arm.xRot = Mth.lerp(Math.max(up, down), arm.xRot, -2.9F * up - 0.9F * down);
+            }
             default -> {
                 // The attack as it was drawn, once for every blow.
                 float before = 0;
@@ -84,6 +128,21 @@ public final class GoblinModel extends EntityModel<GoblinRenderState> {
                 }
             }
         }
+    }
+
+    /** Up over its head with both hands, held there, and down in front of it. */
+    private void hew(float t, float strike, float length) {
+        float up = Math.min(ease(t / (strike * 0.45F)), 1 - ease((t - strike + 3) / 3));
+        float down = Math.min(ease((t - strike + 3) / 3), 1 - ease((t - length + 12) / 12));
+        float both = Math.max(up, down);
+        body.xRot += 0.65F * down - 0.3F * up;
+        head.xRot += 0.2F * up - 0.35F * down;
+        rightArm.xRot = Mth.lerp(both, rightArm.xRot, -2.75F * up - 0.75F * down);
+        leftArm.xRot = Mth.lerp(both, leftArm.xRot, -2.75F * up - 0.75F * down);
+        rightArm.zRot = Mth.lerp(both, rightArm.zRot, -0.35F);
+        leftArm.zRot = Mth.lerp(both, leftArm.zRot, 0.35F);
+        rightArm.yRot = Mth.lerp(both, rightArm.yRot, 0);
+        leftArm.yRot = Mth.lerp(both, leftArm.yRot, 0);
     }
 
     /** Ducks, flies with its arms up and comes down with them. */

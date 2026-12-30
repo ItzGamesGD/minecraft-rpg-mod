@@ -52,6 +52,8 @@ final class HuntMeasure {
     private static final double PACE = 5.2;
     /** The way around the hunting ground, in its plan: three packs outside, one inside, the captain, the other inside. */
     private static final int[][] CLEARINGS = {{-18, 27}, {20, 19}, {33, -6}, {7, -4}, {1, -31}, {-27, -5}};
+    /** And around the sapphire mine: the burnt fields, the camp, the rims of the pit, the centurion in it (decision 0091). */
+    private static final int[][] MINE = {{24, 40}, {-25, 44}, {-27, 6}, {1, 3}, {28, 6}, {37, -25}, {0, -38}, {-37, -25}};
 
     /** @param x and below: the nearest goblin; {@code near} is how many stand within four blocks */
     private record Eyes(double myX, double myY, double myZ, float health, float most, float charge, boolean target, double x, double y, double z, double distance,
@@ -94,7 +96,13 @@ final class HuntMeasure {
             for (String run : runs) {
                 String[] parts = run.split("/");
                 become(parts[1].split(":"));
-                if (parts[0].equals("hunt")) hunt(ground, parts[1], Double.parseDouble(parts[2]));
+                if (parts[0].equals("hunt")) hunt("hunt", ground, CLEARINGS, parts[1], Double.parseDouble(parts[2]));
+                else if (parts[0].equals("mine")) {
+                    PlaceLookup.Anchor mine = server.computeOnServer(s -> new RpgWorld().anchor(s, "plains_mine").orElseThrow());
+                    to(mine.column(0, 56));
+                    context.waitTicks(200);
+                    hunt("mine", mine, MINE, parts[1], Double.parseDouble(parts[2]));
+                }
                 else if (parts[0].equals("hold")) hold(parts[1]);
                 else dungeon(ground, parts[1]);
             }
@@ -150,21 +158,25 @@ final class HuntMeasure {
         last = 0;
     }
 
-    private void hunt(PlaceLookup.Anchor ground, String as, double minutes) {
+    private void hunt(String what, PlaceLookup.Anchor ground, int[][] clearings, String as, double minutes) {
         start();
         int[] before = server.computeOnServer(HuntMeasure::purse);
         long from = look().time;
         long resting = 0;
         int laps = 0;
         int at = 0;
-        double[] stood = {8, 40};
+        double[] stood = {clearings[0][0], clearings[0][1] + 15};
         while (look().time - from < minutes * 1200) {
-            int[] next = CLEARINGS[at];
+            int[] next = clearings[at];
             // Whoever is hurt waits a little before the next ones.
             long rest = look().time;
             for (Eyes now = look(); now.health < now.most * 0.55; now = look()) {
-                if (now.target && now.distance < 8) fight(200);
-                else context.waitTicks(10);
+                // Or is struck from farther away.
+                if (now.health <= 0 || now.target && (now.distance < 8 || now.health < last)) fight(200);
+                else {
+                    last = now.health;
+                    context.waitTicks(10);
+                }
             }
             resting += look().time - rest;
             context.waitTicks((int) (Math.max(0, Math.hypot(next[0] - stood[0], next[1] - stood[1]) - 9) / PACE * 20));
@@ -172,20 +184,22 @@ final class HuntMeasure {
             to(ground.column(next[0], next[1] + 7));
             stood = new double[] {next[0], next[1]};
             context.waitTicks(4);
-            fight(400);
-            at = (at + 1) % CLEARINGS.length;
+            fight(1200);
+            System.out.printf("RPG_MEASURE_AT %s %d after %.1f min: %d kills, health %.0f, %d deaths%n", what, at, (look().time - from) / 1200.0, kills.values().stream().mapToInt(i -> i).sum(), look().health, deaths);
+            at = (at + 1) % clearings.length;
             if (at == 0) laps++;
         }
         double spent = (look().time - from) / 1200.0;
         int[] now = server.computeOnServer(HuntMeasure::purse);
-        System.out.printf("RPG_MEASURE hunt %s: %.1f min, %.1f laps, %d kills %s; a minute: %.1f kills, %.0f experience, %.0f gold, %.1f scrap, %.1f steel, %.0f damage taken; %d deaths, %.0f%% resting%n",
-                as, spent, laps + at / 6.0, kills.values().stream().mapToInt(i -> i).sum(), kills, kills.values().stream().mapToInt(i -> i).sum() / spent, experience() / spent,
+        System.out.printf("RPG_MEASURE %s %s: %.1f min, %.1f laps, %d kills %s; a minute: %.1f kills, %.0f experience, %.0f gold, %.1f scrap, %.1f steel, %.0f damage taken; %d deaths, %.0f%% resting%n",
+                what, as, spent, laps + at / (double) clearings.length, kills.values().stream().mapToInt(i -> i).sum(), kills, kills.values().stream().mapToInt(i -> i).sum() / spent, experience() / spent,
                 (now[0] - before[0]) / spent, (now[1] - before[1]) / spent, (now[2] - before[2]) / spent, hurt / spent, deaths, resting / 12.0 / spent);
     }
 
     /** From the numbers in the hunting files: at the highest level the player gathers no more. */
     private double experience() {
-        Map<String, Integer> each = Map.of("mossear", 4, "oliveear", 6, "coinpouch", 8, "goblin_captain", 35);
+        Map<String, Integer> each = Map.of("mossear", 4, "oliveear", 6, "coinpouch", 8, "goblin_captain", 35,
+                "orc_warrior", 14, "orc_shield", 16, "orc_javelin", 12, "orc_centurion", 130);
         return kills.entrySet().stream().mapToDouble(e -> e.getValue() * each.getOrDefault(e.getKey(), 0)).sum();
     }
 

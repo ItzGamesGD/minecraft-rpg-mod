@@ -1,0 +1,104 @@
+{
+  "type": "rpgmod:site",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "beard_thin",
+  "regions": [
+    "plains"
+  ],
+  "min": [
+    -62,
+    -13,
+    -62
+  ],
+  "size": [
+    123,
+    33,
+    127
+  ],
+  "parts": [
+    {
+      "template": "rpgmod:site/sapphire_mine/0_0",
+      "offset": [
+        -62,
+        -13,
+        -62
+      ]
+    },
+    {
+      "template": "rpgmod:site/sapphire_mine/0_1",
+      "offset": [
+        -62,
+        -13,
+        -14
+      ]
+    },
+    {
+      "template": "rpgmod:site/sapphire_mine/0_2",
+      "offset": [
+        -62,
+        -13,
+        34
+      ]
+    },
+    {
+      "template": "rpgmod:site/sapphire_mine/1_0",
+      "offset": [
+        -14,
+        -13,
+        -62
+      ]
+    },
+    {
+      "template": "rpgmod:site/sapphire_mine/1_1",
+      "offset": [
+        -14,
+        -13,
+        -14
+      ]
+    },
+    {
+      "template": "rpgmod:site/sapphire_mine/1_2",
+      "offset": [
+        -14,
+        -13,
+        34
+      ]
+    },
+    {
+      "template": "rpgmod:site/sapphire_mine/2_0",
+      "offset": [
+        34,
+        -13,
+        -62
+      ]
+    },
+    {
+      "template": "rpgmod:site/sapphire_mine/2_1",
+      "offset": [
+        34,
+        -13,
+        -14
+      ]
+    },
+    {
+      "template": "rpgmod:site/sapphire_mine/2_2",
+      "offset": [
+        34,
+        -13,
+        34
+      ]
+    }
+  ],
+  "foundation": {
+    "template": "rpgmod:site/sapphire_mine/foundation",
+    "offset": [
+      -62,
+      -14,
+      -62
+    ],
+    "block": "minecraft:stone"
+  },
+  "place": "plains_mine"
+}

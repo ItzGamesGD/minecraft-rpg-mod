@@ -1,0 +1,9 @@
+{
+  "trail": "mine_road", "at": 300, "side": -7,
+  "things": [
+    {"prop": "scorched", "at": [0, 0], "yaw": 0},
+    {"prop": "scorched", "at": [2.6, 3.4], "yaw": 60},
+    {"prop": "split_shield", "at": [-1.4, 2.2], "yaw": 30},
+    {"prop": "arrows", "at": [2.2, -2], "yaw": 10}
+  ]
+}

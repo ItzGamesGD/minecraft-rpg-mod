@@ -27,7 +27,9 @@ public record Action(String animation, List<Integer> strikes, int length, int en
             // of the small ones
             "leap", "thrust", "heavy", "rally",
             // of what goes on four legs
-            "pounce", "gore", "howl", "maul");
+            "pounce", "gore", "howl", "maul",
+            // of the orcs: with both hands from above, from behind the shoulder, with the shield, and a banner into the ground
+            "hew", "hurl", "bash", "plant");
     public static final Action NONE = new Action("", List.of(), 0);
 
     public Action(String animation, List<Integer> strikes, int length) {

@@ -1,0 +1,43 @@
+{
+  "mobs": [
+    "rpgmod:orc_warrior"
+  ],
+  "effects": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 14
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": {
+        "min": 14,
+        "max": 20
+      }
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": {
+        "min": 2,
+        "max": 4
+      }
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": {
+        "min": 1,
+        "max": 2
+      }
+    },
+    {
+      "type": "rpgmod:find_rune",
+      "from": [
+        "fire_1",
+        "lightning_1"
+      ],
+      "at_first": 0.012,
+      "rise": 0.0012
+    }
+  ]
+}

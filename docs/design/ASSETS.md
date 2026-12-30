@@ -46,6 +46,8 @@
 | `trading_stones` | 구조물 | 임시 | `tools/structures/rpg/grounds.py`가 만든 구조물 (바닐라 블록) | 거석의 원 (결정 0072) |
 | `bandit_hideout` | 구조물 | 임시 | `tools/structures/rpg/grounds.py`가 만든 구조물 (바닐라 블록) | 산적의 은신처 (결정 0071) |
 | `rpgmod:shade_wolf`, `stoneback_boar`, `one_eyed_wolf` | 몹 | 임시 | `tools/mobs/beasts.py`가 코드로 만든 모델과 그림. 소리는 바닐라 늑대와 호글린 | 마탑으로 가는 어두운 숲 (결정 0088) |
+| `rpgmod:orc_warrior`, `orc_shield`, `orc_javelin`, `orc_centurion` | 몹 | 임시 | `tools/mobs/orcs.py`가 코드로 만든 모델과 그림. 달리기는 올리브귀 고블린의 움직임을 빌린다. 소리는 바닐라 피글린 야수 | 사파이어 채굴장 (결정 0091) |
+| `rpgmod:orc_banner` | 몹 | 임시 | `tools/mobs/orcs.py`가 만든 깃발 | 백인장이 꽂는 깃발 (결정 0091) |
 | `mage_apprentice`, `mage_apprentice_girl`, `mage_gardener`, `mage_elder`, `mage_elder_woman`, `mage_master` | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 마탑의 마법사 (결정 0088, 0090) |
 | `rpgmod:goblin_captain` | 몹 | 임시 | 올리브귀 고블린 모델을 1.45배로 키움. 소리도 고블린과 같음 | 고블린 대장 (결정 0053) |
 | `goblin_hunting_ground` | 구조물 | 임시 | `tools/structures/rpg/grounds.py`가 만든 구조물 (바닐라 블록) | 고블린 사냥터 (결정 0053) |
@@ -89,7 +91,7 @@
 | 순서 | 무엇 | 지금 모습 | 필요한 것 |
 |---|---|---|---|
 | 1 | 모험가의 검 | 납작한 그림을 세운 것. 1인칭에서 늘 보인다. E와 D의 모습이 같다 | 3D 검. E, D 두 모습과 불·번개 룬 모습 |
-| 2 | 오크 네 종류 (0091) | 코드로 만들 임시 모델 | 몸 하나에 무기와 갑옷만 다르게: 전사, 방패병, 투창병, 백인장 |
+| 2 | 오크 네 종류 (0091) | 코드로 만든 임시 모델 | 몸 하나에 무기와 갑옷만 다르게: 전사, 방패병, 투창병, 백인장 |
 | 3 | 돌에 물든 용병 | 사람 몸을 키움. 검은 네더라이트 검, 돌은 자수정 블록 | 갑옷 입은 검사. 2단계에 몸에서 돋는 마석, 전용 대검 |
 | 4 | 고블린 우두머리 | 올리브귀 고블린의 색만 바꿈. 첫 보스인데 부하와 얼굴이 같다 | 덩치가 다른 전용 몸과 무기 |
 | 5 | 돌 갑옷 고블린 | 올리브귀 고블린에 돌무늬를 칠함 | 몸과 따로 떨어져 깨지는 돌 갑옷 |

@@ -83,6 +83,7 @@ public final class RpgStructureGameTests {
             Map.entry("mage_tower", "mage_tower 99, 76, 758 NONE"),
             Map.entry("forest_boss", "lost_temple -324, 76, 444 NONE"),
             Map.entry("plains_town", "imperial_capital -1, 68, -1199 NONE"),
+            Map.entry("plains_mine", "sapphire_mine 519, 70, -1480 NONE"),
             Map.entry("plains_tower", "beacon_tower -493, 68, -1518 NONE"),
             Map.entry("plains_boss", "orc_fortress -1, 69, -1822 NONE"),
             Map.entry("volcano_tower", "ember_spire 1517, 71, -493 NONE"),
@@ -282,7 +283,7 @@ public final class RpgStructureGameTests {
         Map<String, Integer> lost = new HashMap<>();
         List<String> faults = new ArrayList<>();
         Set<String> built = built(w);
-        ctx.assertTrue(built.size() == 22 && !built.contains("volcano_town"), "built places are " + built);
+        ctx.assertTrue(built.size() == 23 && !built.contains("volcano_town"), "built places are " + built);
         for (PlaceSlot slot : w.layout().places()) {
             RegionLayout.Point c = w.layout().centerOf(slot);
             List<Standing> here = startsAt(w, sites, new ChunkPos(c.blockX() >> 4, c.blockZ() >> 4));

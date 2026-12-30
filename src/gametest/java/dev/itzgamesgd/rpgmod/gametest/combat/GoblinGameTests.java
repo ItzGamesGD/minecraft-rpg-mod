@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.gametest.combat;
 
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
+import dev.itzgamesgd.rpgmod.combat.mob.WarBanner;
 import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
@@ -308,6 +309,100 @@ public final class GoblinGameTests {
             ctx.assertTrue(40 - cow.getHealth() > 7, "which hurts, for " + (40 - cow.getHealth()));
             ctx.getLevel().getServer().getPlayerList().remove(player);
             goblin.discard();
+            ctx.succeed();
+        });
+    }
+
+    // ---- what the orcs do (decision 0091)
+
+    @GameTest(maxTicks = 400)
+    public void theWarriorOfTheOrcsSwingsAxeWithBothHands(GameTestHelper ctx) {
+        hurts(ctx, Goblin.Kind.ORC_WARRIOR, 3, false);
+    }
+
+    @GameTest(maxTicks = 400)
+    public void theJavelinFlies(GameTestHelper ctx) {
+        hurts(ctx, Goblin.Kind.ORC_JAVELIN, 5, true);
+    }
+
+    @GameTest(maxTicks = 60)
+    public void nothingPushesTheWarriorOfTheOrcs(GameTestHelper ctx) {
+        floor(ctx);
+        Goblin orc = ctx.spawnWithNoFreeWill(Goblins.type(Goblin.Kind.ORC_WARRIOR), 3, 2, 3);
+        orc.knockback(1, 1, 0, ctx.getLevel().damageSources().genericKill(), 1);
+        ctx.assertTrue(orc.getDeltaMovement().horizontalDistance() < 0.01, "it stays where it is, not " + orc.getDeltaMovement());
+        ctx.succeed();
+    }
+
+    /** From the front nearly nothing gets past the shield, until a parry has lowered it; from behind everything does. */
+    @GameTest(maxTicks = 60)
+    public void theShieldStopsWhatComesFromTheFront(GameTestHelper ctx) {
+        floor(ctx);
+        ServerPlayer player = SurvivalPlayer.join(ctx);
+        PlayerProfiles.of(ctx.getLevel().getServer()).reset(player.getUUID());
+        player.setPermanentlyInvulnerable(true);
+        var cow = ctx.spawnWithNoFreeWill(EntityTypes.COW, 3, 2, 7);
+        Goblin orc = ctx.spawn(Goblins.type(Goblin.Kind.ORC_SHIELD), new BlockPos(3, 2, 3));
+        orc.setNoAi(true);
+        orc.setTarget(cow);
+        double plain = struck(ctx, orc, player, 1, 20);
+        double front = struck(ctx, orc, player, 5, 20);
+        ctx.assertTrue(plain > 15, "from behind it is hurt for " + plain);
+        ctx.assertTrue(front < plain * 0.2, "from the front only for " + front);
+        orc.stagger(dev.itzgamesgd.rpgmod.combat.moves.Staggers.Cause.PARRY, 40, 1);
+        double open = struck(ctx, orc, player, 5, 20);
+        ctx.assertTrue(open > plain * 0.9, "after a parry the shield is down: " + open);
+        ctx.getLevel().getServer().getPlayerList().remove(player);
+        orc.discard();
+        ctx.succeed();
+    }
+
+    /** What a blow from that row takes from it while it faces south. */
+    private static double struck(GameTestHelper ctx, Goblin orc, ServerPlayer player, int z, float damage) {
+        BlockPos at = ctx.absolutePos(new BlockPos(3, 2, z));
+        player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        orc.setYRot(0);
+        orc.setYBodyRot(0);
+        orc.damageCooldownTime = 0;
+        float before = orc.getHealth();
+        orc.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(player), damage);
+        return before - orc.getHealth();
+    }
+
+    /** It rouses those around it until a few blows have brought it down, and is not set up twice. */
+    @GameTest(maxTicks = 700)
+    public void theBannerOfTheCenturionRousesTheOthersUntilItFalls(GameTestHelper ctx) {
+        floor(ctx);
+        ServerPlayer player = SurvivalPlayer.join(ctx);
+        PlayerProfiles.of(ctx.getLevel().getServer()).reset(player.getUUID());
+        BlockPos at = ctx.absolutePos(new BlockPos(7, 2, 7));
+        player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        player.setPermanentlyInvulnerable(true);
+        var cow = ctx.spawnWithNoFreeWill(EntityTypes.COW, 0, 2, 7);
+        // One of its other blows would be the end of a usual cow, and of the fight.
+        cow.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+        Goblin centurion = ctx.spawn(Goblins.type(Goblin.Kind.ORC_CENTURION), new BlockPos(5, 2, 1));
+        centurion.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        Goblin other = ctx.spawnWithNoFreeWill(Goblins.type(Goblin.Kind.ORC_WARRIOR), 1, 2, 1);
+        int[] fellAt = {-1};
+        ctx.onEachTick(() -> {
+            centurion.setTarget(cow);
+            cow.setHealth(cow.getMaxHealth());
+            if (fellAt[0] < 0 && centurion.banner().isPresent() && other.roused()) {
+                ctx.assertTrue(centurion.roused(), "it stands under it as well");
+                var banner = centurion.banner().get();
+                for (int i = 0; i < WarBanner.BLOWS; i++) {
+                    ctx.assertTrue(banner.isAlive(), "it takes " + WarBanner.BLOWS + " blows, not " + i);
+                    banner.damageCooldownTime = 0;
+                    banner.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(player), 500);
+                }
+                ctx.assertTrue(centurion.banner().isEmpty(), "then it is down");
+                fellAt[0] = (int) ctx.getTick();
+            }
+            if (fellAt[0] < 0 || ctx.getTick() < fellAt[0] + 20) return;
+            ctx.assertTrue(!other.roused() && !centurion.roused(), "and nobody is roused any more");
+            ctx.getLevel().getServer().getPlayerList().remove(player);
+            centurion.discard();
             ctx.succeed();
         });
     }

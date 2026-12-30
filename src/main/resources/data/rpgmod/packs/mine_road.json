@@ -1,0 +1,10 @@
+{
+  "trail": "mine_road",
+  "at": 255,
+  "side": 9,
+  "spread": 4,
+  "mobs": {
+    "rpgmod:orc_warrior": 2
+  },
+  "respawn_seconds": 240
+}

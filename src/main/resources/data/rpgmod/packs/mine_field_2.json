@@ -1,0 +1,13 @@
+{
+  "place": "plains_mine",
+  "offset": [
+    24,
+    40
+  ],
+  "spread": 5,
+  "mobs": {
+    "rpgmod:orc_warrior": 2,
+    "rpgmod:stoneback_boar": 1
+  },
+  "respawn_seconds": 120
+}

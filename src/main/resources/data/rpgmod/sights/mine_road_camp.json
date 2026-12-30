@@ -1,0 +1,8 @@
+{
+  "trail": "mine_road", "at": 255, "side": 10,
+  "things": [
+    {"prop": "camp_fire", "at": [0, 0], "yaw": 0},
+    {"prop": "log_seat", "at": [2.2, 0], "yaw": 90},
+    {"prop": "spear_rack", "at": [-2.6, 1.6], "yaw": 30}
+  ]
+}
