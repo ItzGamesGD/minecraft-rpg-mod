@@ -1,0 +1,14 @@
+{
+  "strike_ticks": 15,
+  "swing_ticks": 38,
+  "reach": 2.6,
+  "shield": { "degrees": 150, "lets": 0.15 },
+  "habits": [
+    {
+      "from": 1, "range": 5, "again": 110,
+      "animation": "bash", "strikes": [{ "at": 20, "aims": 6 }], "length": 46,
+      "shape": "line", "reach": 3.4, "width": 1.6, "damage": 1.2, "parryable": true,
+      "moves": [{ "from": 13, "to": 19, "way": "ahead", "blocks": 3 }]
+    }
+  ]
+}

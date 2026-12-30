@@ -25,7 +25,7 @@ import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
-/** The entity types of the goblins, the bandits and the beasts and where they appear. */
+/** The entity types of the goblins, the bandits, the beasts and the orcs and where they appear. */
 public final class Goblins {
     /** Blocks around the world's start that stay free of them. */
     private static final int QUIET = 48;
@@ -71,6 +71,7 @@ public final class Goblins {
                     (t, level, reason, pos, random) -> inRpgWorld(regions, level.getLevel(), pos) && !nearStart(level.getLevel(), pos)
                             && safePlace(level.getLevel(), pos.getX(), pos.getZ(), MARGIN).isEmpty());
         }
+        WarBanner.install();
         // The land biomes of the forest region. The dark wood says itself who is there (decision 0088).
         var forest = BiomeSelectors.includeByKey(Biomes.FOREST, Biomes.BIRCH_FOREST, Biomes.FLOWER_FOREST, Biomes.DARK_FOREST);
         BiomeModifications.addSpawn(forest, MobCategory.MONSTER, type(Goblin.Kind.MOSSEAR), 90, 2, 4);

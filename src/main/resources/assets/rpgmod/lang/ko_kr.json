@@ -1687,5 +1687,18 @@
   "say.rpgmod.mage_tower.stargazer.2": "엘프도 이 탑에서 함께 별을 보던 때가 있었네. 아주 오래전 일이지.",
   "say.rpgmod.imperial_capital.friend_1.5": "마탑에서 편지가 왔대요. 그 보랏빛 돌에 이름이 있었나 봐요!",
   "sight.rpgmod.notice.magestone": "마석 주의\n\n보랏빛 돌을 주우면\n지니고 있지 말고\n길드에 맡겨 주세요",
-  "say.rpgmod.stones_sent.0": "길드에서 보낸 마석이에요. 5층에 따로 모아 둘 거예요."
+  "say.rpgmod.stones_sent.0": "길드에서 보낸 마석이에요. 5층에 따로 모아 둘 거예요.",
+  "entity.rpgmod.orc_warrior": "오크 전사",
+  "entity.rpgmod.orc_shield": "오크 방패병",
+  "entity.rpgmod.orc_javelin": "오크 투창병",
+  "entity.rpgmod.orc_centurion": "오크 백인장",
+  "entity.rpgmod.orc_banner": "오크의 깃발",
+  "message.rpgmod.shield.holds": "방패에 막혔습니다. 공격을 쳐 내거나 옆과 뒤를 노리세요.",
+  "sign.rpgmod.mine.gate.0": "사파이어 채굴장",
+  "sign.rpgmod.mine.gate.1": "오크가 차지함",
+  "sign.rpgmod.mine.half.0": "사파이어 채굴장",
+  "sign.rpgmod.mine.half.1": "이 길로 직진",
+  "sign.rpgmod.mine.near.0": "돌아가세요!",
+  "sign.rpgmod.mine.near.1": "앞에 오크 무리",
+  "waypoint.rpgmod.sapphire_mine": "사파이어 채굴장"
 }

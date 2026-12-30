@@ -1687,5 +1687,18 @@
   "say.rpgmod.mage_tower.stargazer.2": "There was a time when elves watched the stars with us here. Long ago now.",
   "say.rpgmod.imperial_capital.friend_1.5": "A letter came from the mage tower. So that violet stone has a name!",
   "sight.rpgmod.notice.magestone": "MAGESTONE\n\nDo not keep the\nviolet stones\nBring them here",
-  "say.rpgmod.stones_sent.0": "Magestone from the guild. We keep it all together on the fifth floor."
+  "say.rpgmod.stones_sent.0": "Magestone from the guild. We keep it all together on the fifth floor.",
+  "entity.rpgmod.orc_warrior": "Orc Warrior",
+  "entity.rpgmod.orc_shield": "Orc Shield Bearer",
+  "entity.rpgmod.orc_javelin": "Orc Javelin Thrower",
+  "entity.rpgmod.orc_centurion": "Orc Centurion",
+  "entity.rpgmod.orc_banner": "Orc Banner",
+  "message.rpgmod.shield.holds": "The shield holds. Parry its blow, or strike from the side or behind.",
+  "sign.rpgmod.mine.gate.0": "Sapphire Mine",
+  "sign.rpgmod.mine.gate.1": "Taken by orcs",
+  "sign.rpgmod.mine.half.0": "Sapphire Mine",
+  "sign.rpgmod.mine.half.1": "Straight ahead",
+  "sign.rpgmod.mine.near.0": "Turn back!",
+  "sign.rpgmod.mine.near.1": "Orcs ahead",
+  "waypoint.rpgmod.sapphire_mine": "Sapphire Mine"
 }

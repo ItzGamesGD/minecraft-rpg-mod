@@ -1,0 +1,43 @@
+{
+  "mobs": [
+    "rpgmod:orc_shield"
+  ],
+  "effects": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 16
+    },
+    {
+      "type": "rpgmod:give_money",
+      "amount": {
+        "min": 16,
+        "max": 22
+      }
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "iron_scrap",
+      "amount": {
+        "min": 3,
+        "max": 5
+      }
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": {
+        "min": 1,
+        "max": 2
+      }
+    },
+    {
+      "type": "rpgmod:find_rune",
+      "from": [
+        "fire_1",
+        "lightning_1"
+      ],
+      "at_first": 0.012,
+      "rise": 0.0012
+    }
+  ]
+}

@@ -13,3 +13,4 @@ python tools/mobs/build.py
 - 다른 몹으로 만드는 몹은 `FROM_OTHERS`에 적습니다. 고블린 우두머리는 올리브귀 고블린의 색을 어둡게 하고 보랏빛 돌을 박은 것입니다(결정 0058). 돌만 그린 `_glow.png`는 어두운 곳에서도 빛납니다.
 - 뼈대나 움직임이 없는 원본은 `RIGS`에 큐브 이름으로 뼈대를 나누고 다른 몹의 움직임을 빌립니다(이끼귀 고블린).
 - `beasts.py`는 Blockbench 원본 없이 코드로 짐승 셋(그늘 늑대, 돌등 멧돼지, 외눈 늑대)의 모델과 그림을 만듭니다(결정 0088). `python tools/mobs/beasts.py`로 다시 만듭니다.
+- `orcs.py`는 같은 방법으로 오크 넷과 백인장의 깃발을 만듭니다(결정 0091). `python tools/mobs/orcs.py`로 다시 만듭니다. 받은 모델로 바꿀 때는 같은 id의 `.bbmodel`을 `source/`에 넣고 `orcs.py`에서 그 몹을 뺍니다.

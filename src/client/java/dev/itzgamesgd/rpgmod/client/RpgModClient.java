@@ -9,6 +9,7 @@ import dev.itzgamesgd.rpgmod.client.combat.fight.FightEffects;
 import dev.itzgamesgd.rpgmod.client.combat.mob.BanditRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.mob.BeastRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.mob.GoblinRenderer;
+import dev.itzgamesgd.rpgmod.client.combat.mob.WarBannerRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.skill.SkillHud;
 import dev.itzgamesgd.rpgmod.client.combat.status.StatusHud;
 import dev.itzgamesgd.rpgmod.client.combat.status.StatusScreen;
@@ -42,6 +43,7 @@ import dev.itzgamesgd.rpgmod.combat.classes.ClassView;
 import dev.itzgamesgd.rpgmod.combat.dummy.Dummies;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
+import dev.itzgamesgd.rpgmod.combat.mob.WarBanner;
 import dev.itzgamesgd.rpgmod.combat.skill.Skills;
 import dev.itzgamesgd.rpgmod.combat.status.Status;
 import dev.itzgamesgd.rpgmod.combat.status.StatusView;
@@ -103,10 +105,11 @@ public final class RpgModClient implements ClientModInitializer {
         ScreenType<DialogueView> dialogue = NpcModule.npcs().screen();
         ClientScreens.register(dialogue, view -> new DialogueScreen(dialogue, view));
         for (Goblin.Kind kind : Goblin.Kind.values()) {
-            if (kind.goblin()) EntityRendererRegistry.register(Goblins.type(kind), context -> new GoblinRenderer(context, kind));
+            if (kind.goblin() || kind.orc()) EntityRendererRegistry.register(Goblins.type(kind), context -> new GoblinRenderer(context, kind));
             else if (kind.beast()) EntityRendererRegistry.register(Goblins.type(kind), context -> new BeastRenderer(context, kind));
             else EntityRendererRegistry.register(Goblins.type(kind), context -> new BanditRenderer(context, kind));
         }
+        EntityRendererRegistry.register(WarBanner.type(), WarBannerRenderer::new);
         EntityRendererRegistry.register(Bosses.type(Bosses.Kind.BANDIT_CHIEF), context -> new BossRenderer(context, "bandit_chief", 1.3F));
         EntityRendererRegistry.register(Bosses.type(Bosses.Kind.GOBLIN_LEADER), LeaderRenderer::new);
         EntityRendererRegistry.register(Bosses.type(Bosses.Kind.SPARRING_KNIGHT), context -> new BossRenderer(context, "npc/knight", 1.05F));

@@ -1,0 +1,13 @@
+{
+  "place": "plains_mine",
+  "offset": [
+    -25,
+    44
+  ],
+  "spread": 5,
+  "mobs": {
+    "rpgmod:orc_warrior": 2,
+    "rpgmod:orc_javelin": 1
+  },
+  "respawn_seconds": 120
+}

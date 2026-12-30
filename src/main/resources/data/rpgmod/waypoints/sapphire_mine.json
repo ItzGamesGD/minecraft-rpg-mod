@@ -1,0 +1,10 @@
+{
+  "order": 7,
+  "name": "waypoint.rpgmod.sapphire_mine",
+  "place": "plains_mine",
+  "offset": [
+    9,
+    57
+  ],
+  "yaw": 0
+}

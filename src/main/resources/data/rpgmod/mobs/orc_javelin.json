@@ -1,0 +1,13 @@
+{
+  "strike_ticks": 14,
+  "swing_ticks": 30,
+  "reach": 2.7,
+  "keeps_off": 13,
+  "habits": [
+    {
+      "from": 4, "range": 17, "again": 60, "throws": "minecraft:iron_spear",
+      "animation": "hurl", "strikes": [{ "at": 24, "aims": 9 }], "length": 38,
+      "shape": "thrown", "reach": 19, "width": 0.8, "damage": 1.2, "parryable": false
+    }
+  ]
+}

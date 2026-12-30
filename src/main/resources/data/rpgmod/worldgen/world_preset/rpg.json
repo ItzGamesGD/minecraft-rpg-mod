@@ -256,6 +256,14 @@
                 "along": 0.479167,
                 "depth": 0.835,
                 "radius": 44
+              },
+              {
+                "id": "plains_mine",
+                "region": "plains",
+                "kind": "hunting",
+                "along": 0.7151,
+                "depth": 0.5764,
+                "radius": 64
               }
             ],
             "start": {
@@ -321,6 +329,24 @@
                   { "at": 300, "text": "sign.rpgmod.tower.edge" },
                   { "at": 640, "text": "sign.rpgmod.tower.rest" },
                   { "at": 1330, "text": "sign.rpgmod.tower.tower" }
+                ]
+              },
+              {
+                "id": "mine_road",
+                "width": 4,
+                "through": [
+                  { "place": "plains_town", "x": 216, "z": 0 },
+                  { "place": "plains_town", "x": 246, "z": -2 },
+                  { "place": "plains_town", "x": 330, "z": -14 },
+                  { "place": "plains_town", "x": 420, "z": -30 },
+                  { "place": "plains_mine", "x": -34, "z": 146 },
+                  { "place": "plains_mine", "x": 6, "z": 100 },
+                  { "place": "plains_mine", "x": 0, "z": 61 }
+                ],
+                "signs": [
+                  { "at": 16, "text": "sign.rpgmod.mine.gate" },
+                  { "at": 230, "text": "sign.rpgmod.mine.half" },
+                  { "at": 330, "text": "sign.rpgmod.mine.near" }
                 ]
               }
             ],
