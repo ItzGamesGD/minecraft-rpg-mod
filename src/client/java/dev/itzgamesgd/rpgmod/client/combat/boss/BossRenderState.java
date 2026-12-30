@@ -11,4 +11,6 @@ public final class BossRenderState extends HumanoidRenderState {
     /** What has grown out of it, or empty. */
     final BlockModelRenderState grown = new BlockModelRenderState();
     boolean changed;
+    /** How many stones are left in its body. */
+    int stones;
 }

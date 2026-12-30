@@ -14,10 +14,18 @@ public final class GoblinModel extends EntityModel<GoblinRenderState> {
     /** The tick at which the blow falls in the attack as it was drawn, and how long that is. */
     private static final float DRAWN_STRIKE = 7.2F;
     private static final float DRAWN_ATTACK = 17;
+    /** From where a model begins down to its feet. */
+    private static final float TALL = 24;
     private final ModelPart head;
     private final ModelPart body;
     private final ModelPart rightArm;
     private final ModelPart leftArm;
+    /** What only some of them have, or null. */
+    private final ModelPart trunk;
+    private final ModelPart rightElbow;
+    private final ModelPart leftElbow;
+    private final ModelPart[] thighs;
+    private final ModelPart[] shins;
     private final KeyframeAnimation run;
     private final KeyframeAnimation attack;
     private final KeyframeAnimation hop;
@@ -29,6 +37,11 @@ public final class GoblinModel extends EntityModel<GoblinRenderState> {
         body = bones.apply("body");
         rightArm = bones.apply("right_arm");
         leftArm = bones.apply("left_arm");
+        trunk = bones.apply("root");
+        rightElbow = bones.apply("right_elbow");
+        leftElbow = bones.apply("left_elbow");
+        thighs = new ModelPart[] {bones.apply("right_thigh"), bones.apply("left_thigh")};
+        shins = new ModelPart[] {bones.apply("right_shin"), bones.apply("left_shin")};
         run = file.animations().get("run").bake(file.root());
         attack = file.animations().get("attack").bake(file.root());
         hop = file.animations().get("jump").bake(file.root());
@@ -94,6 +107,8 @@ public final class GoblinModel extends EntityModel<GoblinRenderState> {
                 leftArm.z += 1.5F * back - 7 * over;
                 rightArm.xRot += 0.7F * back;
             }
+            case "roll" -> roll(t, strike, action.ends(), action.length());
+            case "quake" -> quake(t, strike, action.length());
             case "whirl" -> {
                 // Once around for every blow, with the axe held out.
                 float out = Math.min(ease(t / 10), 1 - ease((t - action.ends() - 6) / 10));
@@ -157,6 +172,48 @@ public final class GoblinModel extends EntityModel<GoblinRenderState> {
         head.xRot -= 0.4F * ducks;
         rightArm.xRot = Mth.lerp(Math.max(ducks, Math.max(flies, down)), rightArm.xRot, 0.8F * ducks - 2.7F * flies - 0.7F * down);
         leftArm.xRot = Mth.lerp(Math.max(ducks, Math.max(flies, down)), leftArm.xRot, 0.8F * ducks - 2.7F * flies - 0.7F * down);
+    }
+
+    /** Curls up behind its shell, turns over and over from the blow on, and comes out of it on its feet. */
+    private void roll(float t, float strike, float ends, float length) {
+        float curled = Math.min(ease((t - 4) / (strike - 8)), 1 - ease((t - ends - 1) / 7));
+        head.xRot += 1.1F * curled;
+        body.xRot += 0.75F * curled;
+        for (ModelPart arm : new ModelPart[] {rightArm, leftArm}) arm.xRot = Mth.lerp(curled, arm.xRot, -1.5F);
+        rightArm.zRot = Mth.lerp(curled, rightArm.zRot, -0.5F);
+        leftArm.zRot = Mth.lerp(curled, leftArm.zRot, 0.5F);
+        for (ModelPart thigh : thighs) thigh.xRot = Mth.lerp(curled, thigh.xRot, -2.1F);
+        for (ModelPart shin : shins) shin.xRot = Mth.lerp(curled, shin.xRot, 2.2F);
+        // Around its own middle, which lies this far below where the model begins, and lower once it is a ball.
+        float middle = TALL - 9 + 2 * curled;
+        float turned = 0;
+        // It rocks back once before it goes.
+        if (t < strike) turned = -0.35F * Mth.sin(Mth.clamp((t - strike + 10) / 10, 0, 1) * Mth.PI);
+        else turned = (Math.min(t, ends) - strike) / (ends - strike) * Mth.TWO_PI * 3;
+        trunk.xRot += turned;
+        trunk.y += 2.5F * curled + middle * (1 - Mth.cos(turned));
+        trunk.z -= middle * Mth.sin(turned);
+    }
+
+    /** Both fists up over its head, its weight back; then down into the floor before it, where they are stuck for a while. */
+    private void quake(float t, float strike, float length) {
+        float up = Math.min(ease(t / (strike * 0.6F)), 1 - ease((t - strike + 4) / 4));
+        float down = Math.min(ease((t - strike + 4) / 4), 1 - ease((t - length + 18) / 16));
+        body.xRot += 0.75F * down - 0.28F * up;
+        head.xRot += 0.15F * up - 0.5F * down;
+        for (ModelPart arm : new ModelPart[] {rightArm, leftArm}) {
+            arm.xRot = Mth.lerp(Math.max(up, down), arm.xRot, -2.85F * up - 1.25F * down);
+            arm.zRot = 0;
+        }
+        rightElbow.xRot -= 0.7F * up;
+        leftElbow.xRot -= 0.7F * up;
+        trunk.y += 2.4F * down;
+        for (ModelPart thigh : thighs) thigh.xRot -= 0.75F * down;
+        for (ModelPart shin : shins) shin.xRot += 1.1F * down;
+        // Its shield goes with the arm.
+        leftArm.x += 5.5F * Math.max(up, down);
+        leftArm.z += 3 * Math.max(up, down);
+        leftArm.y += 1.5F * Math.max(up, down);
     }
 
     private static float ease(float t) {

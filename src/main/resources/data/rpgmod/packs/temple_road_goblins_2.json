@@ -1,0 +1,10 @@
+{
+  "trail": "temple_road",
+  "at": 300,
+  "side": 0,
+  "spread": 4,
+  "mobs": {
+    "rpgmod:ruin_goblin": 3
+  },
+  "respawn_seconds": 240
+}

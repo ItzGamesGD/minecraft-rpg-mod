@@ -1,0 +1,31 @@
+{
+  "trail": "temple_road",
+  "at": 345,
+  "side": -8,
+  "things": [
+    {
+      "prop": "crystals",
+      "at": [
+        0,
+        0
+      ],
+      "yaw": 80
+    },
+    {
+      "prop": "crystals_small",
+      "at": [
+        4.2,
+        1.2
+      ],
+      "yaw": 10
+    },
+    {
+      "prop": "crystals_small",
+      "at": [
+        -3.4,
+        3.2
+      ],
+      "yaw": 220
+    }
+  ]
+}

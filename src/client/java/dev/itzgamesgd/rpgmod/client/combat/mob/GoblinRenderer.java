@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.itzgamesgd.rpgmod.client.combat.fight.Impacts;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import java.util.EnumSet;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -19,6 +21,8 @@ public final class GoblinRenderer extends MobRenderer<Goblin, GoblinRenderState,
     /** From how far its name can be read, squared. */
     static final double NAME = 24 * 24;
 
+    private static final Set<Goblin.Kind> GLOW = EnumSet.of(Goblin.Kind.STONECLAD, Goblin.Kind.STONETOUCHED, Goblin.Kind.RUIN_KEEPER, Goblin.Kind.RUIN_GOBLIN);
+
     private final Identifier texture;
     private final GoblinModel whole;
     /** What is left of one whose armor broke. */
@@ -29,7 +33,7 @@ public final class GoblinRenderer extends MobRenderer<Goblin, GoblinRenderState,
         texture = RpgIds.id("textures/entity/" + kind.look() + ".png");
         whole = model;
         bare = kind == Goblin.Kind.STONECLAD ? new GoblinModel(MobModelFile.read(context.getResourceManager(), Goblin.Kind.OLIVEEAR.look())) : model;
-        if (kind != Goblin.Kind.STONECLAD && kind != Goblin.Kind.STONETOUCHED) return;
+        if (!GLOW.contains(kind)) return;
         RenderType glow = RenderTypes.eyes(RpgIds.id("textures/entity/" + kind.look() + "_glow.png"));
         addLayer(new EyesLayer<>(this) {
             @Override

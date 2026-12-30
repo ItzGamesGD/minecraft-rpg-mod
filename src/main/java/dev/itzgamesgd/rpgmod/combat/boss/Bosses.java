@@ -29,7 +29,9 @@ public final class Bosses {
         /** The knight of the training yard, who fights like a boss but only to teach (decision 0063). */
         SPARRING_KNIGHT("sparring_knight", 0.7F, 2.0F, 0xE8F0FF, SoundEvents.VINDICATOR_HURT, SoundEvents.VINDICATOR_DEATH),
         /** Whom the buyer of the violet stones brought along. Halfway through the fight they grow out of him (decision 0072). */
-        STONE_MERCENARY("stone_mercenary", 0.8F, 2.3F, 0xCDA8FF, SoundEvents.VINDICATOR_HURT, SoundEvents.VINDICATOR_DEATH);
+        STONE_MERCENARY("stone_mercenary", 0.8F, 2.3F, 0xCDA8FF, SoundEvents.VINDICATOR_HURT, SoundEvents.VINDICATOR_DEATH),
+        /** The hooded one, whom one meets again in the old ruin. It is not killed: with the stones gone it is an elf again (decision 0093). */
+        FALLEN_ELF("fallen_elf", 0.7F, 2.1F, 0xB070FF, SoundEvents.ILLUSIONER_HURT, SoundEvents.AMETHYST_CLUSTER_BREAK);
 
         private final String id;
         private final float width;
@@ -82,6 +84,7 @@ public final class Bosses {
             for (Kind kind : Kind.values()) if (!files.containsKey(RpgIds.id(kind.id))) problem.accept("nothing says how " + kind.id + " fights");
             files.forEach((id, plan) -> {
                 if (!BuiltInRegistries.ITEM.containsKey(plan.weapon())) problem.accept("bosses/" + id + ": no item is called " + plan.weapon());
+                plan.thrown().filter(item -> !BuiltInRegistries.ITEM.containsKey(item)).ifPresent(item -> problem.accept("bosses/" + id + ": no item is called " + item));
             });
             files.forEach((id, plan) -> plan.site().map(site -> site.minions().mob()).filter(mob -> !BuiltInRegistries.ENTITY_TYPE.containsKey(mob))
                     .ifPresent(mob -> problem.accept("bosses/" + id + ": no mob is called " + mob)));

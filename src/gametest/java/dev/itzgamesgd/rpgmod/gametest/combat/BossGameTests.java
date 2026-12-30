@@ -51,6 +51,8 @@ public final class BossGameTests {
     }
 
     private static final class Fight {
+        /** Of its floor, from the middle. One that keeps away from people needs more. */
+        final int wide;
         final GameTestHelper ctx;
         final ServerLevel level;
         final BlockPos middle;
@@ -66,9 +68,10 @@ public final class BossGameTests {
         Fight(GameTestHelper ctx, int floor, Bosses.Kind kind) {
             this.ctx = ctx;
             plan = Bosses.plan(Bosses.type(kind));
+            wide = kind == Bosses.Kind.FALLEN_ELF ? 13 : 8;
             level = ctx.getLevel();
             middle = ctx.absolutePos(new BlockPos(4, floor, 4));
-            for (BlockPos at : BlockPos.betweenClosed(middle.offset(-8, -1, -8), middle.offset(8, -1, 8))) level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+            for (BlockPos at : floor()) level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
             // Only the test's own chunks are awake, and which land that is differs from run to run. Whoever left it would stand still.
             for (int x = -1; x <= 1; x++) {
                 for (int z = -2; z <= 2; z++) level.setChunkForced((middle.getX() >> 4) + x, (middle.getZ() >> 4) + z, true);
@@ -82,6 +85,10 @@ public final class BossGameTests {
             boss.snapTo(boss.getX(), boss.getY(), boss.getZ(), 180, 0);
             boss.setYHeadRot(180);
             boss.setYBodyRot(180);
+        }
+
+        private Iterable<BlockPos> floor() {
+            return BlockPos.betweenClosed(middle.offset(-wide, -1, -wide), middle.offset(wide, -1, wide));
         }
 
         /** Lets it go where it likes. */
@@ -162,7 +169,7 @@ public final class BossGameTests {
             over = true;
             boss.discard();
             players.forEach(p -> level.getServer().getPlayerList().remove(p));
-            for (BlockPos at : BlockPos.betweenClosed(middle.offset(-8, -1, -8), middle.offset(8, -1, 8))) level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+            for (BlockPos at : floor()) level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
             ctx.succeed();
         }
     }
@@ -172,6 +179,8 @@ public final class BossGameTests {
         Fight fight = new Fight(ctx, floor, kind);
         ServerPlayer player = fight.join(2);
         int[] next = {0};
+        // Everything it can do, whatever it takes until it does.
+        if (fight.plan.stones().isPresent()) fight.boss.breakStones(fight.plan.stones().get().count() - 1);
         fight.boss.only(names[0]);
         fight.after(player, (name, lost) -> {
             double damage = fight.damage(name);
@@ -261,6 +270,66 @@ public final class BossGameTests {
     }
 
     /** No guard turns a red blow aside; the dodge does, and opens the counter. */
+    /** Decision 0093. What it does only once stones are broken is told to it as well. */
+    @GameTest(maxTicks = 900)
+    public void everyAttackOfTheFallenElfMeets(GameTestHelper ctx) {
+        everyAttackMeets(ctx, 195, Bosses.Kind.FALLEN_ELF, "volley", "circles", "lash", "rain", "fade");
+    }
+
+    /** Decision 0093: a blow does little while it stands; answered and struck often enough it goes down, and each time one stone breaks. */
+    @GameTest(maxTicks = 700)
+    public void theFallenElfIsFreedStoneByStone(GameTestHelper ctx) {
+        Fight fight = new Fight(ctx, 225, Bosses.Kind.FALLEN_ELF);
+        ServerPlayer player = fight.join(3);
+        player.setPermanentlyInvulnerable(true);
+        int[] since = {0};
+        fight.boss.only("");
+        fight.eachTick(() -> {
+            Boss boss = fight.boss;
+            if (!boss.fighting() || boss.entering() || boss.action().animation().equals(Action.ROAR) || ++since[0] < 5) return;
+            since[0] = 0;
+            int stones = boss.stones();
+            double third = boss.getMaxHealth() / 3;
+            ctx.assertTrue(boss.phase() == 4 - stones, stones + " stones in phase " + boss.phase());
+            float before = boss.getHealth();
+            boss.damageCooldownTime = 0;
+            fight.hurt(player, 20);
+            ctx.assertTrue(Math.abs(before - boss.getHealth() - 20 * 0.2) < 0.1, "its magic turns most of a blow aside, but it lost " + (before - boss.getHealth()));
+            boss.damageCooldownTime = 0;
+            fight.hurt(player, 5000);
+            ctx.assertTrue(boss.stones() == stones && boss.getHealth() > third * (stones - 1), "no stone breaks while it stands");
+            for (int i = 0; i < 5 && !boss.staggered(); i++) boss.stagger(dev.itzgamesgd.rpgmod.combat.moves.Staggers.Cause.PARRY, 0, 0);
+            ctx.assertTrue(boss.staggered(), "five answers bring it down");
+            boss.damageCooldownTime = 0;
+            fight.hurt(player, 5000);
+            if (stones > 1) {
+                ctx.assertTrue(boss.stones() == stones - 1 && Math.abs(boss.getHealth() - third * (stones - 1)) < 0.1, "one stone breaks, not " + (stones - boss.stones()) + ", health " + boss.getHealth());
+                return;
+            }
+            ctx.assertTrue(boss.isDeadOrDying() && !boss.isRemoved() && boss.action().animation().equals(Action.SAVED), "with the last one it is free, and kneels");
+            ctx.assertTrue(KILLERS.contains(player.getUUID()), "which counts");
+            fight.leave();
+        });
+    }
+
+    /** Decision 0093: it does not stay beside whoever comes near, and never leaves its ground for that. */
+    @GameTest(maxTicks = 300)
+    public void theFallenElfIsSomewhereElseOnceSomebodyIsNear(GameTestHelper ctx) {
+        Fight fight = new Fight(ctx, 270, Bosses.Kind.FALLEN_ELF);
+        ServerPlayer player = fight.join(3);
+        player.setPermanentlyInvulnerable(true);
+        // Whoever is rooted stays where it is.
+        fight.free();
+        fight.boss.only("fade");
+        fight.eachTick(() -> {
+            if (!fight.boss.attackName().equals("fade") || fight.boss.attackTicks() < 40) return;
+            double away = fight.boss.distanceTo(player);
+            ctx.assertTrue(away > 7, "it is only " + away + " away");
+            ctx.assertTrue(!fight.level.getBlockState(BlockPos.containing(fight.boss.position()).below()).isAir(), "there is nothing under it");
+            fight.leave();
+        });
+    }
+
     @GameTest(maxTicks = 400)
     public void bossRedBlowCanBeDodgedAndTheCounterFillsTheGauge(GameTestHelper ctx) {
         Fight fight = new Fight(ctx, 80);

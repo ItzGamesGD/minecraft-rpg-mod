@@ -30,8 +30,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Decisions 0038 and 0082: what the player sees of each attack, stopped in the middle of it. Opt-in with
- * {@code -Drpgmod.bossview=true}; {@code -Drpgmod.bossview.part=} is one of the bosses, {@code small} for what the
- * other fighters do besides their usual blow, or {@code own} for the player's own blows. With
+ * {@code -Drpgmod.bossview=true}; {@code -Drpgmod.bossview.part=} is one of the bosses, {@code small} or {@code ruin} for
+ * what the other fighters do besides their usual blow, or {@code own} for the player's own blows. With
  * {@code -Drpgmod.bossview.only=} a boss shows that attack alone.
  */
 public final class BossViewClientTest implements FabricClientGameTest {
@@ -43,6 +43,7 @@ public final class BossViewClientTest implements FabricClientGameTest {
     }
 
     private static final Map<String, List<Shots>> BOSSES = Map.of(
+            "fallen_elf", List.of(new Shots("volley", 9, 13, 22, 25, 38), new Shots("circles", 8, 18, 27, 40, 46), new Shots("fade", 3.4, 14, 27, 34, 40), new Shots("lash", 9, 16, 26, 29, 43, 53), new Shots("rain", 9, 22, 34, 60)),
             "goblin_leader", List.of(new Shots("sweep", 2.7, 11, 18, 20), new Shots("smash", 4.2, 14, 22, 27), new Shots("charge", 4.5, 8, 20, 36, 45, 50, 56, 70)),
             "bandit_chief", List.of(new Shots("sweep", 3.2, 10, 16, 18), new Shots("double", 3.2, 27), new Shots("chop", 4.4, 14, 22, 26, 44), new Shots("throw", 5, 8, 24, 32, 36, 39, 50),
                     new Shots("whirl", 4.5, 12, 26, 39, 51, 84)),
@@ -83,6 +84,7 @@ public final class BossViewClientTest implements FabricClientGameTest {
             });
             context.waitTicks(40);
             if (PART.equals("small")) small();
+            else if (PART.equals("ruin")) ruin();
             else if (PART.equals("own")) own();
             else boss();
             System.out.println("RPG_BOSSVIEW_COMPLETE " + PART);
@@ -102,6 +104,7 @@ public final class BossViewClientTest implements FabricClientGameTest {
                 stand(RpgWorldView.player(s), shots.distance);
                 boss.only(shots.attack);
             });
+            if (kind == Bosses.Kind.FALLEN_ELF) server.runOnServer(s -> boss.breakStones(boss.phaseOf(shots.attack) - boss.phase()));
             for (int tick : shots.ticks) {
                 until(boss, shots.attack + " at " + tick, () -> {
                     if (boss.attackName().equals(shots.attack)) return boss.attackTicks() - tick;
@@ -115,6 +118,10 @@ public final class BossViewClientTest implements FabricClientGameTest {
             until(boss, "the end of " + shots.attack, () -> boss.attackTicks() < 0 && !boss.staggered() ? 0 : -1);
         }
         if (!ONLY.isEmpty()) return;
+        if (kind == Bosses.Kind.FALLEN_ELF) {
+            freed(boss);
+            return;
+        }
         if (kind != Bosses.Kind.GOBLIN_LEADER) {
             server.runOnServer(s -> {
                 boss.snapTo(0.5, 101, 0.5, 0, 0);
@@ -140,7 +147,61 @@ public final class BossViewClientTest implements FabricClientGameTest {
         picture(boss, "stone-breaks");
     }
 
+    /** Down with its last stone bare, that stone broken, and what it is then. */
+    private void freed(Boss boss) {
+        server.runOnServer(s -> {
+            boss.snapTo(0.5, 101, 0.5, 0, 0);
+            stand(RpgWorldView.player(s), 3);
+            for (int i = 0; i < 8 && !boss.staggered(); i++) boss.stagger(Staggers.Cause.PARRY, 0, 0);
+        });
+        context.waitTicks(15);
+        picture(boss, "groggy");
+        server.runOnServer(s -> boss.hurtServer(s.overworld(), s.overworld().damageSources().playerAttack(RpgWorldView.player(s)), 10000));
+        for (int ticks : new int[] {5, 20, 60, 60}) {
+            context.waitTicks(ticks);
+            picture(boss, "freed-" + boss.tickCount);
+        }
+    }
+
     // ---- the others
+
+    /** Those of the old ruin (decision 0093): from all sides, their usual blow, what only they do, and what a blow from behind does. */
+    private void ruin() {
+        for (Goblin.Kind kind : new Goblin.Kind[] {Goblin.Kind.RUIN_KEEPER, Goblin.Kind.RUIN_GOBLIN}) {
+            for (int yaw : new int[] {0, 60, 180}) {
+                Goblin still = spawn(kind, 0);
+                server.runOnServer(s -> {
+                    still.setNoAi(true);
+                    still.setYRot(yaw);
+                    still.setYBodyRot(yaw);
+                    still.setYHeadRot(yaw);
+                    stand(RpgWorldView.player(s), 4.5);
+                });
+                context.waitTicks(4);
+                picture(still, kind.id() + "-turned-" + yaw);
+                server.runOnServer(s -> still.discard());
+            }
+            Goblin plain = spawn(kind, 0);
+            server.runOnServer(s -> {
+                plain.keepPlain();
+                stand(RpgWorldView.player(s), kind == Goblin.Kind.RUIN_KEEPER ? 3.3 : 2.4);
+            });
+            for (int tick : kind == Goblin.Kind.RUIN_KEEPER ? new int[] {4, 11, 17, 19, 26} : new int[] {4, 10, 13}) {
+                until(plain, "its blow at " + tick, () -> {
+                    plain.setTarget(RpgWorldView.player(plain.level().getServer()));
+                    // Not come nearer than one can look at it.
+                    if (plain.striking() < 0) plain.setPos(0.5, 101, 0.5);
+                    return plain.striking() < 0 ? -1 : plain.striking() - tick;
+                });
+                picture(plain, kind.id() + "-blow-" + tick);
+            }
+            server.runOnServer(s -> RpgWorldView.command(s, "kill @e[type=!minecraft:player]"));
+            context.waitTicks(30);
+        }
+        habit(Goblin.Kind.RUIN_KEEPER, 3, 10, 18, 24, 27, 45);
+        habit(Goblin.Kind.RUIN_GOBLIN, 7, 12, 22);
+        rolling();
+    }
 
     private void small() {
         habit(Goblin.Kind.MOSSEAR, 4.5, 5, 12, 16, 20, 25, 30);
@@ -151,6 +212,26 @@ public final class BossViewClientTest implements FabricClientGameTest {
         habit(Goblin.Kind.BANDIT, 6, 8, 16, 20, 23);
         habit(Goblin.Kind.BANDIT_DEPUTY, 2.8, 14, 22, 25, 36);
         burst();
+    }
+
+    /** From beside its way, which only then shows whether it keeps to the ground. */
+    private void rolling() {
+        Goblin goblin = spawn(Goblin.Kind.RUIN_GOBLIN, 0);
+        server.runOnServer(s -> stand(RpgWorldView.player(s), 7));
+        for (int tick : new int[] {20, 27, 29, 31, 33, 35, 38, 42, 46, 52}) {
+            until(goblin, "it rolls at " + tick, () -> {
+                goblin.setTarget(RpgWorldView.player(goblin.level().getServer()));
+                if (goblin.doing().isEmpty() && !goblin.staggered()) goblin.snapTo(0.5, 101, 0.5, 0, 0);
+                return goblin.doing().isEmpty() ? -1 : goblin.doing().get().into() - tick;
+            });
+            server.runOnServer(s -> {
+                ServerPlayer player = RpgWorldView.player(s);
+                player.teleportTo(player.level(), 6, 101, goblin.getZ(), Set.of(), 90, 0, true);
+            });
+            picture(goblin, "ruin_goblin-beside-" + tick);
+        }
+        server.runOnServer(s -> RpgWorldView.command(s, "kill @e[type=!minecraft:player]"));
+        context.waitTicks(30);
     }
 
     /** Whoever it is stays where it is until it does what only its kind does. */

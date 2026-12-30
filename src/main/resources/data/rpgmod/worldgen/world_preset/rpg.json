@@ -348,6 +348,25 @@
                   { "at": 230, "text": "sign.rpgmod.mine.half" },
                   { "at": 330, "text": "sign.rpgmod.mine.near" }
                 ]
+              },
+              {
+                "id": "temple_road",
+                "width": 3,
+                "through": [
+                  { "place": "mage_tower", "x": 40, "z": -90 },
+                  { "place": "mage_tower", "x": 8, "z": -112 },
+                  { "place": "mage_tower", "x": -90, "z": -128 },
+                  { "place": "mage_tower", "x": -190, "z": -160 },
+                  { "place": "forest_boss", "x": 120, "z": 140 },
+                  { "place": "forest_boss", "x": 34, "z": 104 },
+                  { "place": "forest_boss", "x": 0, "z": 66 },
+                  { "place": "forest_boss", "x": 0, "z": 50 }
+                ],
+                "signs": [
+                  { "at": 12, "text": "sign.rpgmod.temple.fork" },
+                  { "at": 230, "text": "sign.rpgmod.temple.half" },
+                  { "at": 400, "text": "sign.rpgmod.temple.near" }
+                ]
               }
             ],
             "landmarks": [
@@ -557,6 +576,12 @@
               "reach": 104,
               "from": 320,
               "to": 1360
+            },
+            "temple_road": {
+              "biome": "rpgmod:shadow_wood",
+              "reach": 80,
+              "from": 60,
+              "to": 420
             }
           },
           "place_biomes": {

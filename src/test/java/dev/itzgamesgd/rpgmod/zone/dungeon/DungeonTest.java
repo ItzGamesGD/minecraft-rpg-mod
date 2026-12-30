@@ -28,6 +28,28 @@ class DungeonTest {
         assertTrue(dungeon.rooms().getLast().door().isEmpty());
     }
 
+    private static String with(String device) {
+        return GOOD.replace("\"door\": [0, -9]}", "\"door\": [0, -9], \"device\": " + device + "}");
+    }
+
+    /** Decision 0093. */
+    @Test
+    void aRoomMayHaveToBeSolved() {
+        String stones = "{\"type\": \"stones\", \"at\": [[-3, -3], [3, -3], [0, 4]], \"damage\": 6}";
+        String spikes = "{\"type\": \"spikes\", \"end\": [0, -6], \"damage\": 8, \"warned\": 20, \"every\": 30, \"beats\": [[[-5, 2, 5, 4]], [[-5, -1, 0, 1], [2, -1, 5, 1]]]}";
+        assertTrue(parse(GOOD).rooms().getFirst().quiet());
+        for (String device : new String[] {stones, spikes}) {
+            Dungeon dungeon = parse(with(device));
+            assertTrue(!dungeon.rooms().getFirst().quiet() && dungeon.rooms().getLast().device().isEmpty());
+        }
+        assertEquals(3, parse(with(stones)).rooms().getFirst().device().orElseThrow().stands().size());
+        for (String bad : new String[] {
+                stones.replace("stones", "levers"), stones.replace("[3, -3]", "[-3, -3]"), stones.replace("[0, 4]", "[0, 7]"), stones.replace("6}", "6, \"extra\": 1}"),
+                spikes.replace("[0, -6]", "[0, 3]"), spikes.replace("5, 4]", "8, 4]"), spikes.replace("[-5, 2, 5, 4]", "[5, 2, -5, 4]"), spikes.replace("20", "5")}) {
+            assertThrows(IllegalArgumentException.class, () -> parse(with(bad)), bad);
+        }
+    }
+
     @Test
     void whatCannotBePlayedIsRefused() {
         for (String[] change : new String[][] {

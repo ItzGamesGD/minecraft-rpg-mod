@@ -6,7 +6,7 @@ import dev.itzgamesgd.rpgmod.core.data.Fields;
 /**
  * How a fighter moves for an {@link Attack}, from one tick of it to another.
  *
- * @param blocks how far in all; for {@link Way#BEHIND} how far behind them it stands
+ * @param blocks how far in all; for {@link Way#BEHIND} how far behind them it stands, for {@link Way#AWAY} how far from everybody at least
  * @param height of a leap; 0 stays on the ground
  */
 public record Step(int from, int to, Way way, double blocks, double height) {
@@ -20,7 +20,13 @@ public record Step(int from, int to, Way way, double blocks, double height) {
         /** Away from the target. */
         BACK,
         /** All at once behind their back. */
-        BEHIND;
+        BEHIND,
+        /** All at once to somewhere else on its ground, from where it still sees the target (decision 0093). */
+        AWAY;
+
+        boolean atOnce() {
+            return this == BEHIND || this == AWAY;
+        }
 
         private static Way parse(Fields fields) {
             String name = fields.text("way");
@@ -33,7 +39,7 @@ public record Step(int from, int to, Way way, double blocks, double height) {
         Fields fields = Fields.of(element, where);
         Way way = Way.parse(fields);
         int from = fields.whole("from", 1, Attack.LONGEST);
-        Step step = new Step(from, way == Way.BEHIND ? from : fields.whole("to", from + 1, Attack.LONGEST), way, fields.number("blocks", 0.5, 24),
+        Step step = new Step(from, way.atOnce() ? from : fields.whole("to", from + 1, Attack.LONGEST), way, fields.number("blocks", 0.5, 24),
                 fields.has("height") ? fields.number("height", 0, 4) : 0);
         fields.end();
         return step;

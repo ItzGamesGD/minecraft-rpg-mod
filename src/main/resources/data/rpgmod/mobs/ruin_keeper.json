@@ -1,0 +1,27 @@
+{
+  "strike_ticks": 18,
+  "swing_ticks": 42,
+  "reach": 3.2,
+  "turns": 3.5,
+  "shield": {
+    "degrees": 200,
+    "lets": 0.1,
+    "always": true
+  },
+  "habits": [
+    {
+      "range": 3.8,
+      "again": 120,
+      "animation": "quake",
+      "strikes": [
+        26
+      ],
+      "length": 70,
+      "shape": "around",
+      "reach": 4.2,
+      "damage": 1.4,
+      "parryable": false,
+      "stone": true
+    }
+  ]
+}

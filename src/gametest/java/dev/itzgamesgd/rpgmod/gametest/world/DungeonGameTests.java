@@ -1,6 +1,9 @@
 package dev.itzgamesgd.rpgmod.gametest.world;
 
+import dev.itzgamesgd.rpgmod.combat.boss.Boss;
+import dev.itzgamesgd.rpgmod.combat.fight.Action;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
+import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.event.DungeonCleared;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
@@ -18,6 +21,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -79,7 +83,8 @@ public final class DungeonGameTests {
         for (Dungeon dungeon : dungeons().all().values()) {
             for (Dungeon.Room room : dungeon.rooms()) {
                 var size = templates.get(room.template()).orElseThrow(() -> ctx.assertionException(room.template() + " is missing")).getSize();
-                ctx.assertTrue(size.getX() / 2 >= room.reach() && size.getZ() / 2 >= room.reach(), room.template() + " is smaller than its reach");
+                // A hallway is longer than it is wide.
+                ctx.assertTrue(Math.max(size.getX(), size.getZ()) / 2 >= room.reach(), room.template() + " is smaller than its reach");
             }
         }
         ctx.succeed();
@@ -163,6 +168,171 @@ public final class DungeonGameTests {
                         ctx.succeed();
                     });
                 });
+    }
+
+    /** Into the last dungeon, which is open to whoever has taken the mine back. */
+    private static DungeonRun ruin(ServerPlayer player) {
+        if (dungeons().enter(player, "old_ruin", false) != Dungeons.Outcome.LOCKED) throw new IllegalStateException("the ruin is open before the mine is taken back");
+        QuestSkips.over(player);
+        Dungeons.Outcome outcome = dungeons().enter(player, "old_ruin", false);
+        if (outcome != Dungeons.Outcome.DONE) throw new IllegalStateException("nobody gets into the ruin: " + outcome);
+        return run(player);
+    }
+
+    /** Whoever has come from another world is safe until their client says that it is there. */
+    private static void vulnerable(ServerPlayer player) {
+        player.hasChangedDimension();
+        player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        player.getAbilities().invulnerable = false;
+        player.setHealth(player.getMaxHealth());
+    }
+
+    /** Through the first rooms, until that one is reached. */
+    private static void to(GameTestHelper ctx, ServerPlayer player, DungeonRun run, int room) {
+        if (run.room() == room && run.device().isPresent()) return;
+        if (run.room() < room) {
+            stand(player, Math.max(1, run.room()));
+            run.slay(player.level());
+        }
+        throw ctx.assertionException("it is in room " + run.room());
+    }
+
+    /** Decision 0093: in the order in which they light up the stones let one through to the fight; in any other they hurt. */
+    @GameTest(maxTicks = 400)
+    public void theStonesAreWokenInTheirOrder(GameTestHelper ctx) {
+        ServerPlayer player = join(ctx);
+        DungeonRun run = ruin(player);
+        ServerLevel level = player.level();
+        java.util.function.BiConsumer<Integer, Boolean> lit = (which, is) -> {
+            BlockPos stone = run.device().orElseThrow().order().get(which).above();
+            ctx.assertTrue(level.getBlockState(stone).is(Blocks.SEA_LANTERN) == is, "stone " + which + (is ? " is dark" : " is lit"));
+        };
+        ctx.startSequence()
+                .thenExecuteAfter(10, () -> stand(player, 1))
+                .thenWaitUntil(() -> to(ctx, player, run, 2))
+                .thenExecute(() -> {
+                    stand(player, 2);
+                    ctx.assertTrue(run.device().orElseThrow().order().size() == 4 && run.mobs().isEmpty(), "four stones, and nobody yet");
+                })
+                // One after the other they show it.
+                .thenWaitUntil(() -> lit.accept(0, true))
+                .thenWaitUntil(() -> lit.accept(1, true))
+                .thenExecute(() -> {
+                    lit.accept(0, false);
+                    ctx.assertTrue(level.getBlockState(run.middle(2).offset(0, 1, -12)).is(Blocks.IRON_BARS), "the door is barred");
+                    List<BlockPos> order = run.device().orElseThrow().order();
+                    ctx.assertTrue(dungeons().touched(player, order.get(0).above()), "the first is the right one");
+                    lit.accept(0, true);
+                    lit.accept(1, false);
+                    // Now a wrong one, by somebody who then stays where they are.
+                    BlockPos wrong = order.get(2);
+                    player.teleportTo(wrong.getX() + 0.5, wrong.getY(), wrong.getZ() + 1.5);
+                    vulnerable(player);
+                    ctx.assertTrue(dungeons().touched(player, wrong.above()), "it is one of them");
+                    lit.accept(0, false);
+                })
+                .thenExecuteAfter(15, () -> ctx.assertTrue(player.getHealth() == player.getMaxHealth(), "there is time to leave, health " + player.getHealth()))
+                .thenExecuteAfter(15, () -> {
+                    ctx.assertTrue(player.getHealth() < player.getMaxHealth() && player.getHealth() >= player.getMaxHealth() - 10, "stone shoots up around the wrong one, health " + player.getHealth());
+                    player.getAbilities().invulnerable = true;
+                    List<BlockPos> order = run.device().orElseThrow().order();
+                    order.forEach(stone -> dungeons().touched(player, stone.above()));
+                    ctx.assertTrue(run.device().isEmpty(), "in the right order they are awake");
+                })
+                .thenExecuteAfter(5, () -> {
+                    ctx.assertTrue(run.mobs().size() == 3 && run.room() == 2, "and the fight begins, with " + run.mobs().size());
+                    leave(ctx, player);
+                })
+                .thenSucceed();
+    }
+
+    /** Decision 0093: the floor hurts whoever does not heed the red, never two stretches side by side at once, and is quiet once the stone is woken. */
+    @GameTest(maxTicks = 500)
+    public void theFloorIsStillOnceTheStoneAtItsEndIsWoken(GameTestHelper ctx) {
+        ServerPlayer player = join(ctx);
+        DungeonRun run = ruin(player);
+        ServerLevel level = player.level();
+        double[] lost = {0};
+        ctx.startSequence()
+                .thenExecuteAfter(10, () -> stand(player, 1))
+                .thenWaitUntil(() -> to(ctx, player, run, 3))
+                .thenExecute(() -> {
+                    BlockPos at = run.middle(3);
+                    player.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 11.5);
+                    vulnerable(player);
+                })
+                .thenWaitUntil(() -> {
+                    lost[0] = player.getMaxHealth() - player.getHealth();
+                    ctx.assertTrue(lost[0] > 0, "nothing shoots up");
+                })
+                .thenExecute(() -> {
+                    player.getAbilities().invulnerable = true;
+                    ctx.assertTrue(lost[0] <= 9.01, "once at a time, not for " + lost[0]);
+                    ctx.assertTrue(run.room() == 3 && level.getBlockState(run.middle(3).offset(0, 1, -19)).is(Blocks.IRON_BARS), "the door is barred");
+                    BlockPos stone = run.device().orElseThrow().order().getFirst();
+                    ctx.assertTrue(dungeons().touched(player, stone.above(2)), "it is the one");
+                })
+                .thenExecuteAfter(5, () -> {
+                    ctx.assertTrue(run.room() == 4 && level.getBlockState(run.middle(3).offset(0, 1, -19)).isAir(), "the door opens");
+                    vulnerable(player);
+                })
+                .thenExecuteAfter(80, () -> {
+                    ctx.assertTrue(player.getHealth() == player.getMaxHealth(), "and the floor is still");
+                    leave(ctx, player);
+                })
+                .thenSucceed();
+    }
+
+    /** Decision 0093: the one in the last room is freed, not slain, and with that the ruin is won. */
+    @GameTest(maxTicks = 500)
+    public void theRuinIsWonOnceTheElfIsFree(GameTestHelper ctx) {
+        ServerPlayer player = join(ctx);
+        DungeonRun run = ruin(player);
+        Boss[] elf = {null};
+        long had = PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID()).money("sapphire");
+        ctx.startSequence()
+                .thenExecuteAfter(10, () -> stand(player, 1))
+                .thenWaitUntil(() -> to(ctx, player, run, 3))
+                .thenExecute(() -> stand(player, 3))
+                .thenExecuteAfter(5, () -> run.slay(player.level()))
+                .thenExecuteAfter(5, () -> stand(player, 4))
+                .thenWaitUntil(() -> ctx.assertTrue(run.mobs().size() == 1 && run.mobs().getFirst() instanceof Boss, "it is there, " + run.mobs()))
+                .thenExecute(() -> {
+                    elf[0] = (Boss) run.mobs().getFirst();
+                    run.slay(player.level());
+                })
+                .thenExecuteAfter(40, () -> {
+                    ctx.assertTrue(run.won(), "it is won");
+                    ctx.assertTrue(PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID()).money("sapphire") >= had + 14, "with what is there for the first time and each time");
+                    ctx.assertTrue(!elf[0].isRemoved() && elf[0].action().animation().equals(Action.SAVED), "and the elf kneels there");
+                    leave(ctx, player);
+                })
+                .thenSucceed();
+    }
+
+    /** Every spot of every device has the room's own floor under it and room above it. */
+    @GameTest(maxTicks = 100)
+    public void theDevicesOfTheRuinStandOnItsFloor(GameTestHelper ctx) {
+        ServerPlayer player = join(ctx);
+        DungeonRun run = ruin(player);
+        ServerLevel level = player.level();
+        Dungeon ruin = dungeons().all().get(RpgIds.id("old_ruin"));
+        ctx.runAfterDelay(20, () -> {
+            for (int i = 0; i < ruin.rooms().size(); i++) {
+                Dungeon.Room room = ruin.rooms().get(i);
+                BlockPos middle = run.middle(i);
+                List<BlockPos> spots = new java.util.ArrayList<>();
+                room.device().ifPresent(device -> device.stands().forEach(spot -> spots.add(middle.offset(spot.x(), 0, spot.z()))));
+                for (BlockPos spot : spots) {
+                    ctx.assertTrue(level.getBlockState(spot.below()).isSolid() && level.getBlockState(spot.above(3)).isAir(), room.template() + " has no place at " + spot.subtract(middle));
+                    boolean reached = false;
+                    for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) reached |= level.getBlockState(spot.relative(side)).isAir() && level.getBlockState(spot.relative(side).above()).isAir();
+                    ctx.assertTrue(reached, "nobody gets at " + spot.subtract(middle) + " of " + room.template());
+                }
+            }
+            leave(ctx, player);
+            ctx.succeed();
+        });
     }
 
     @GameTest

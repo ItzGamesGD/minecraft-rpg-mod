@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.combat.status;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassDefinition;
+import dev.itzgamesgd.rpgmod.combat.fight.FloorSpikes;
 import dev.itzgamesgd.rpgmod.combat.moves.MoveLessons;
 import dev.itzgamesgd.rpgmod.combat.skill.Skills;
 import dev.itzgamesgd.rpgmod.core.CombatLookup;
@@ -37,9 +38,11 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.phys.AABB;
 
 /**
  * What a player sees of themselves (decision 0046): the line at the bottom of the screen, and the window with
@@ -147,6 +150,16 @@ public final class Status implements CombatLookup {
     @Override
     public void giveMana(ServerPlayer player, int amount) {
         vitals.giveMana(player, amount);
+    }
+
+    @Override
+    public void warnOfSpikes(ServerLevel level, List<AABB> floors, int ticks) {
+        floors.forEach(floor -> FloorSpikes.warn(level, floor, ticks));
+    }
+
+    @Override
+    public void spikes(ServerLevel level, List<AABB> floors, double damage, List<ServerPlayer> players) {
+        FloorSpikes.shoot(level, floors, damage, players);
     }
 
     private void pressed(ServerPlayer player, String action, String argument) {

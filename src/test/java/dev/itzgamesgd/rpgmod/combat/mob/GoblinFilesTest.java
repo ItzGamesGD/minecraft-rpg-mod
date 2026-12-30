@@ -15,7 +15,7 @@ class GoblinFilesTest {
 
     @Test
     void everyKindHasAModelATextureAndAName() throws IOException {
-        for (String id : new String[] {"mossear_goblin", "oliveear_goblin", "coinpouch_goblin", "orc_warrior", "orc_shield", "orc_javelin", "orc_centurion"}) {
+        for (String id : new String[] {"mossear_goblin", "oliveear_goblin", "coinpouch_goblin", "orc_warrior", "orc_shield", "orc_javelin", "orc_centurion", "ruin_keeper", "ruin_goblin"}) {
             JsonObject model = JsonParser.parseString(Files.readString(ASSETS.resolve("mobs/" + id + ".json"))).getAsJsonObject();
             for (String bone : new String[] {"root", "body", "head"}) assertTrue(model.getAsJsonObject("bones").has(bone), id + " has no " + bone);
             for (String move : new String[] {"run", "attack", "jump"}) assertTrue(model.getAsJsonObject("animations").has(move), id + " cannot " + move);

@@ -17,21 +17,25 @@ import net.minecraft.resources.Identifier;
  * can do is in {@code "habits"}, see {@link Habit}; one that is not over once it is dead has
  * {@code "bursts": {"after": 14, "reach": 2.4, "damage": 0.8}} (decision 0082). One with a shield has
  * {@code "shield": {"degrees": 150, "lets": 0.15}}, and one that would rather throw than come near
- * {@code "keeps_off": 9} (decision 0091).
+ * {@code "keeps_off": 9} (decision 0091). One of stone (decision 0093) holds its guard at all times, {@code "always": true} in
+ * its shield, and turns no faster than {@code "turns": 4} degrees a tick, so that one can get behind it.
  *
  * @param strike ticks from the warning until the blow
  * @param swing  ticks until the swing is over; what is left after the blow is the opening to hit back
  * @param reach  how far from its middle the blow lands, in blocks
  * @param keepsOff nearer than this, in blocks, it stays where it is and throws; 0 for whoever comes close
+ * @param turns  how many degrees it turns in a tick at most; 0 for as many as it likes
  */
-public record AttackPattern(int strike, int swing, double reach, Optional<Armor> armor, List<Habit> habits, Optional<Burst> bursts, Optional<Shield> shield, double keepsOff) {
+public record AttackPattern(int strike, int swing, double reach, Optional<Armor> armor, List<Habit> habits, Optional<Burst> bursts, Optional<Shield> shield, double keepsOff,
+                            double turns) {
     /**
      * @param degrees how wide in front of it the shield covers
      * @param lets    the share of a blow that gets through
+     * @param always  whether its own blows do not open it, and only staggering does
      */
-    public record Shield(double degrees, double lets) {
+    public record Shield(double degrees, double lets, boolean always) {
         private static Shield parse(Fields fields) {
-            Shield shield = new Shield(fields.number("degrees", 10, 360), fields.number("lets", 0, 1));
+            Shield shield = new Shield(fields.number("degrees", 10, 360), fields.number("lets", 0, 1), fields.has("always") && fields.truth("always"));
             fields.end();
             return shield;
         }
@@ -64,17 +68,19 @@ public record AttackPattern(int strike, int swing, double reach, Optional<Armor>
      *   "throws": "minecraft:iron_sword",    // optional: what flies, if it does not hold it anyway
      *   "rallies": 10,                       // optional: at its first blow it cheers on those of its kind this far around, unless it is hit before
      *   "plants": 10,                        // optional: at its first blow it sets up a banner under which those of its kind this far around fight better
+     *   "crashes": 50,                       // optional: for how many ticks it stands open once it has run into something hard
      *   "animation": "leap", "strikes": ...  // see combat.fight.Attack; damage is times its own
      * }
      * }</pre>
      */
-    public record Habit(Attack attack, double from, double range, int again, int every, boolean broken, Optional<Identifier> thrown, double rallies, double plants) {
+    public record Habit(Attack attack, double from, double range, int again, int every, boolean broken, Optional<Identifier> thrown, double rallies, double plants, int crashes) {
         private static Habit parse(JsonElement element, String where) {
             Fields fields = Fields.of(element, where);
             double range = fields.number("range", 0.5, 20);
             Habit habit = new Habit(Attack.parse(fields), fields.has("from") ? fields.number("from", 0, range) : 0, range, fields.has("again") ? fields.whole("again", 1, 2400) : 0,
                     fields.has("every") ? fields.whole("every", 2, 20) : 0, fields.has("broken") && fields.truth("broken"), fields.optionalText("throws").map(Identifier::parse),
-                    fields.has("rallies") ? fields.number("rallies", 1, 32) : 0, fields.has("plants") ? fields.number("plants", 1, 32) : 0);
+                    fields.has("rallies") ? fields.number("rallies", 1, 32) : 0, fields.has("plants") ? fields.number("plants", 1, 32) : 0,
+                    fields.has("crashes") ? fields.whole("crashes", 1, 200) : 0);
             if (habit.again == 0 == (habit.every == 0)) throw new IllegalArgumentException(where + " needs either again or every");
             fields.end();
             return habit;
@@ -97,7 +103,7 @@ public record AttackPattern(int strike, int swing, double reach, Optional<Armor>
         }
     }
 
-    static final AttackPattern FALLBACK = new AttackPattern(9, 22, 1.7, Optional.empty(), List.of(), Optional.empty(), Optional.empty(), 0);
+    static final AttackPattern FALLBACK = new AttackPattern(9, 22, 1.7, Optional.empty(), List.of(), Optional.empty(), Optional.empty(), 0, 0);
 
     static AttackPattern parse(JsonElement element) {
         Fields fields = Fields.of(element, "mob");
@@ -109,7 +115,7 @@ public record AttackPattern(int strike, int swing, double reach, Optional<Armor>
                 fields.has("armor") ? Optional.of(Armor.parse(Fields.of(fields.get("armor"), fields.at("armor")))) : Optional.empty(), List.copyOf(habits),
                 fields.has("bursts") ? Optional.of(Burst.parse(Fields.of(fields.get("bursts"), fields.at("bursts")))) : Optional.empty(),
                 fields.has("shield") ? Optional.of(Shield.parse(Fields.of(fields.get("shield"), fields.at("shield")))) : Optional.empty(),
-                fields.has("keeps_off") ? fields.number("keeps_off", 1, 20) : 0);
+                fields.has("keeps_off") ? fields.number("keeps_off", 1, 20) : 0, fields.has("turns") ? fields.number("turns", 0.5, 90) : 0);
         fields.end();
         return pattern;
     }

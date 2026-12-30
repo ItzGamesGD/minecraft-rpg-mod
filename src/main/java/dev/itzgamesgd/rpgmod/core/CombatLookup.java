@@ -1,8 +1,11 @@
 package dev.itzgamesgd.rpgmod.core;
 
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.AABB;
 
 /** What other features ask about fighting. Published by combat. */
 public interface CombatLookup {
@@ -26,4 +29,10 @@ public interface CombatLookup {
 
     /** Restores mana without going over the player's cap. */
     void giveMana(ServerPlayer player, int amount);
+
+    /** Shows on these stretches of floor that violet stone is about to shoot out of them (decision 0093). What counts is where they lie, not how high they are. */
+    void warnOfSpikes(ServerLevel level, List<AABB> floors, int ticks);
+
+    /** It does, and hurts those of them who stand there. */
+    void spikes(ServerLevel level, List<AABB> floors, double damage, List<ServerPlayer> players);
 }
