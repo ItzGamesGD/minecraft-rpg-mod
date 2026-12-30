@@ -1869,5 +1869,18 @@
   "dialogue.rpgmod.city_guard.news.say.mine": "Orcs have taken the mine in the northeast. We cannot leave the gate, and it is hard to just stand here.",
   "dialogue.rpgmod.royal_smith.hello.sapphire": "Sapphires are coming in again! Now I can work on your sword as much as I like.",
   "say.rpgmod.imperial_capital.friend_1.6": "The miners are back! They are all coming to dinner tonight.",
-  "say.rpgmod.imperial_capital.friend_2.4": "Orcs raided the mine. My cousin works there... He is alive."
+  "say.rpgmod.imperial_capital.friend_2.4": "Orcs raided the mine. My cousin works there... He is alive.",
+  "command.rpgmod.ui.smithing.set": "Smithing window proposal: %s",
+  "command.rpgmod.ui.smithing.unknown": "Unknown smithing proposal: %s (default, a, b, c, d, e)",
+  "command.rpgmod.vfx.growth.played": "Played growth VFX: %s",
+  "command.rpgmod.vfx.growth.unknown": "Unknown growth VFX: %s",
+  "screen.rpgmod.smithing.grade": "Grade %s",
+  "screen.rpgmod.smithing.enhanced": "Enhanced!",
+  "screen.rpgmod.smithing.broke_through": "Breakthrough!",
+  "screen.rpgmod.smithing.skip_hint": "Click to finish immediately",
+  "screen.rpgmod.smithing.proposal.a": "Proposal A · Forge Anvil",
+  "screen.rpgmod.smithing.proposal.b": "Proposal B · Rune Circle",
+  "screen.rpgmod.smithing.proposal.c": "Proposal C · Star Path",
+  "screen.rpgmod.smithing.proposal.d": "Proposal D · Foundry & Casting",
+  "screen.rpgmod.smithing.proposal.e": "Proposal E · Stage Showcase"
 }

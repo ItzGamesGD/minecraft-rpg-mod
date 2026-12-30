@@ -15,6 +15,8 @@ import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
+import dev.itzgamesgd.rpgmod.core.vfx.GrowthEffect;
+import dev.itzgamesgd.rpgmod.core.vfx.GrowthVfx;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -130,6 +132,7 @@ public final class PlayerGrowth implements GrowthLookup {
         int now = state(player).level();
         if (now > before) {
             announce(player, now);
+            if (!Notices.quiet(player)) GrowthVfx.send(player, GrowthEffect.Kind.LEVEL_UP, 0xFFD36B, "");
             RpgEvents.post(new LevelGained(player, before, now));
         }
         return true;

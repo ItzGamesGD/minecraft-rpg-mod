@@ -22,6 +22,8 @@ import dev.itzgamesgd.rpgmod.client.gear.RuneScreen;
 import dev.itzgamesgd.rpgmod.client.gear.ShopScreen;
 import dev.itzgamesgd.rpgmod.client.gear.SmithingScreen;
 import dev.itzgamesgd.rpgmod.client.gear.WornArmor;
+import dev.itzgamesgd.rpgmod.client.growth.GrowthParticle;
+import dev.itzgamesgd.rpgmod.client.growth.GrowthWorldEffects;
 import dev.itzgamesgd.rpgmod.client.npc.DialogueScreen;
 import dev.itzgamesgd.rpgmod.client.npc.SpeechHud;
 import dev.itzgamesgd.rpgmod.client.quest.ObjectiveHud;
@@ -128,6 +130,8 @@ public final class RpgModClient implements ClientModInitializer {
         HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Skills.current().hud().id(), SkillHud.INSTANCE);
         BarrierWalls.install();
         FightEffects.install();
+        GrowthParticle.install();
+        GrowthWorldEffects.install();
         MusicPlayer.install();
         ClientHuds.register(QuestModule.quests().hud(), ObjectiveHud.INSTANCE::show);
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, QuestModule.quests().hud().id(), ObjectiveHud.INSTANCE);

@@ -7,6 +7,7 @@ import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
 import dev.itzgamesgd.rpgmod.core.ui.ScreenType;
+import dev.itzgamesgd.rpgmod.core.vfx.GrowthVfx;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -131,8 +132,7 @@ public final class SmithingWindow {
         if (action.equals(SMITH)) {
             if (smithing.smith(player, asked) == Smithing.Outcome.DONE) sound(player, SoundEvents.ANVIL_USE, 1.2F);
         } else if (smithing.breakThrough(player, asked) == Smithing.Outcome.DONE) {
-            sound(player, SoundEvents.ANVIL_USE, 0.7F);
-            sound(player, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1);
+            GrowthVfx.playBreakthroughSound(player);
         }
         // Refused or not, show how things stand now.
         show(player);

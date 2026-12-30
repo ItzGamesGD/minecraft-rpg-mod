@@ -13,6 +13,8 @@ import dev.itzgamesgd.rpgmod.core.rule.RuleContext;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
+import dev.itzgamesgd.rpgmod.core.vfx.GrowthEffect;
+import dev.itzgamesgd.rpgmod.core.vfx.GrowthVfx;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -167,11 +169,17 @@ public final class Runes implements RuneLookup {
         if (state.count(id) == 0) return Outcome.NOT_OWNED;
         if (combat.fighting(player)) return Outcome.FIGHTING;
         if (state.worn().filter(id::equals).isPresent()) {
+            String element = rune(id).flatMap(Rune::looks).orElse("");
             change(player, s -> s.wear(Optional.empty()));
+            GrowthVfx.sendRune(player, GrowthEffect.Kind.RUNE_UNEQUIP, element);
             return Outcome.DONE;
         }
         Outcome outcome = wearable(player, id);
-        if (outcome == Outcome.DONE) change(player, s -> s.wear(Optional.of(id)));
+        if (outcome == Outcome.DONE) {
+            String element = rune(id).flatMap(Rune::looks).orElse("");
+            change(player, s -> s.wear(Optional.of(id)));
+            GrowthVfx.sendRune(player, GrowthEffect.Kind.RUNE_EQUIP, element);
+        }
         return outcome;
     }
 
@@ -186,6 +194,8 @@ public final class Runes implements RuneLookup {
         Outcome next = wearable(player, into.get());
         if (next == Outcome.TOO_HIGH) return next;
         change(player, s -> s.merge(id, into.get(), next == Outcome.DONE));
+        String element = rune(into.get()).flatMap(Rune::looks).or(() -> rune(id).flatMap(Rune::looks)).orElse("");
+        GrowthVfx.sendRune(player, GrowthEffect.Kind.RUNE_COMBINE, element);
         return Outcome.DONE;
     }
 

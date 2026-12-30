@@ -12,6 +12,8 @@ import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
+import dev.itzgamesgd.rpgmod.core.vfx.GrowthEffect;
+import dev.itzgamesgd.rpgmod.core.vfx.GrowthVfx;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -205,6 +207,7 @@ public final class Smithing implements WeaponLookup {
         WeaponState weapon = state(player);
         SmithingTrack.Tier tier = trackOf(player).orElseThrow().tier(weapon);
         pay(player, tier.next(toLevel - 1).cost(), new WeaponState(weapon.tier(), toLevel, false), toLevel == tier.maxLevel() ? Optional.of(MAX_UNLOCK) : Optional.empty());
+        GrowthVfx.send(player, GrowthEffect.Kind.ENHANCE, GrowthVfx.gradeColor(weapon.tier()), "");
         tier.next(toLevel - 1).opens().ifPresent(id -> Notices.card(player, Notice.Look.LESSON,
                 Component.translatable("message.rpgmod.technique.learned", Component.translatable("technique.rpgmod." + id)), Component.translatable("technique.rpgmod." + id + ".about")));
         return outcome;
@@ -216,6 +219,7 @@ public final class Smithing implements WeaponLookup {
         if (outcome != Outcome.DONE) return outcome;
         SmithingTrack.Tier tier = trackOf(player).orElseThrow().tier(state(player));
         pay(player, tier.breakthrough().orElseThrow().cost(), new WeaponState(toTier, 0, false), Optional.empty());
+        GrowthVfx.send(player, GrowthEffect.Kind.BREAKTHROUGH, GrowthVfx.gradeColor(toTier), "");
         return outcome;
     }
 

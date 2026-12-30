@@ -1869,5 +1869,18 @@
   "dialogue.rpgmod.city_guard.news.say.mine": "북동쪽 채굴장을 오크에게 빼앗겼습니다. 저희는 성문을 비울 수가 없어서 답답할 뿐입니다.",
   "dialogue.rpgmod.royal_smith.hello.sapphire": "사파이어가 다시 들어오는군! 이제 자네 검도 마음껏 손볼 수 있겠어.",
   "say.rpgmod.imperial_capital.friend_1.6": "채굴장 광부들이 돌아왔대요! 오늘 저녁은 우리 집에서 다 같이 먹기로 했어요.",
-  "say.rpgmod.imperial_capital.friend_2.4": "오크가 채굴장에 쳐들어왔대요. 사촌 오빠가 광부인데... 살아 있다는 말만 들었어요."
+  "say.rpgmod.imperial_capital.friend_2.4": "오크가 채굴장에 쳐들어왔대요. 사촌 오빠가 광부인데... 살아 있다는 말만 들었어요.",
+  "command.rpgmod.ui.smithing.set": "강화 창 시안 변경: %s",
+  "command.rpgmod.ui.smithing.unknown": "알 수 없는 강화 창 시안: %s (default, a, b, c, d, e)",
+  "command.rpgmod.vfx.growth.played": "성장 이펙트 재생: %s",
+  "command.rpgmod.vfx.growth.unknown": "알 수 없는 성장 이펙트: %s",
+  "screen.rpgmod.smithing.grade": "%s등급",
+  "screen.rpgmod.smithing.enhanced": "강화 성공!",
+  "screen.rpgmod.smithing.broke_through": "돌파 성공!",
+  "screen.rpgmod.smithing.skip_hint": "클릭하면 바로 완료",
+  "screen.rpgmod.smithing.proposal.a": "시안 A · 대장간 모루",
+  "screen.rpgmod.smithing.proposal.b": "시안 B · 룬 마법진",
+  "screen.rpgmod.smithing.proposal.c": "시안 C · 별자리 길",
+  "screen.rpgmod.smithing.proposal.d": "시안 D · 용광로와 주조",
+  "screen.rpgmod.smithing.proposal.e": "시안 E · 무대 연출"
 }
