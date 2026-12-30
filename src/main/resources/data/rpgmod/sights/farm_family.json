@@ -1,0 +1,184 @@
+{
+  "place": "plains_town",
+  "ground": [
+    216,
+    7
+  ],
+  "when": {
+    "type": "rpgmod:story",
+    "from": "sapphire_mine.clerk"
+  },
+  "things": [
+    {
+      "prop": "tent",
+      "at": [
+        215.8,
+        10.4
+      ],
+      "yaw": 180
+    },
+    {
+      "prop": "camp_fire",
+      "at": [
+        217,
+        7.6
+      ],
+      "yaw": 0
+    },
+    {
+      "prop": "log_seat",
+      "at": [
+        219.2,
+        7.4
+      ],
+      "yaw": 90
+    },
+    {
+      "prop": "garden",
+      "at": [
+        217.6,
+        -6.8
+      ],
+      "yaw": 0,
+      "when": {
+        "type": "rpgmod:favor_done",
+        "request": "buried_seeds"
+      }
+    },
+    {
+      "prop": "garden_flower",
+      "at": [
+        217.6,
+        -6.8
+      ],
+      "yaw": 0,
+      "when": {
+        "type": "rpgmod:unlocked",
+        "unlock": "seeds_sown"
+      }
+    }
+  ],
+  "people": {
+    "farmer": {
+      "who": "sight.rpgmod.who.mine_farmer",
+      "at": [
+        215.2,
+        6.8
+      ],
+      "yaw": -90,
+      "skin": "farmer_woman",
+      "calls": {
+        "type": "rpgmod:favor_open",
+        "request": "buried_seeds"
+      },
+      "does": [
+        {
+          "look": [
+            217,
+            7.6
+          ]
+        },
+        {
+          "swing": 1
+        },
+        {
+          "wait": 90
+        },
+        {
+          "look": [
+            219.2,
+            7.4
+          ]
+        },
+        {
+          "wait": 90
+        }
+      ],
+      "says": [
+        {
+          "text": "say.rpgmod.farm_family.farmer.1",
+          "when": {
+            "type": "rpgmod:favor_open",
+            "request": "buried_seeds"
+          }
+        },
+        {
+          "text": "say.rpgmod.farm_family.farmer.2",
+          "when": {
+            "type": "rpgmod:request_at",
+            "request": "buried_seeds"
+          }
+        },
+        {
+          "text": "say.rpgmod.farm_family.farmer.3",
+          "when": {
+            "type": "rpgmod:unlocked",
+            "unlock": "seeds_sown"
+          }
+        },
+        {
+          "text": "say.rpgmod.farm_family.farmer.4",
+          "when": {
+            "type": "rpgmod:unlocked",
+            "unlock": "seeds_kept"
+          }
+        },
+        {
+          "text": "say.rpgmod.farm_family.farmer.0",
+          "when": {
+            "type": "rpgmod:not",
+            "condition": {
+              "type": "rpgmod:favor_done",
+              "request": "buried_seeds"
+            }
+          }
+        }
+      ]
+    },
+    "girl": {
+      "who": "sight.rpgmod.who.farm_girl",
+      "at": [
+        219.2,
+        7.4
+      ],
+      "up": 0.35,
+      "yaw": 90,
+      "sits": true,
+      "child": true,
+      "skin": "townsfolk_girl",
+      "does": [
+        {
+          "wait": 100
+        },
+        {
+          "look": [
+            215.2,
+            6.8
+          ]
+        },
+        {
+          "wait": 80
+        }
+      ],
+      "says": [
+        {
+          "text": "say.rpgmod.farm_family.girl.1",
+          "when": {
+            "type": "rpgmod:favor_done",
+            "request": "buried_seeds"
+          }
+        },
+        {
+          "text": "say.rpgmod.farm_family.girl.0",
+          "when": {
+            "type": "rpgmod:not",
+            "condition": {
+              "type": "rpgmod:favor_done",
+              "request": "buried_seeds"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -77,6 +77,7 @@
     "friend_1": {
       "at": [16, 31], "yaw": -90, "skin": "townsfolk_woman_blue",
       "says": [
+        {"text": "say.rpgmod.imperial_capital.friend_1.6", "when": {"type": "rpgmod:quest_finished", "quest": "sapphire_mine"}},
         {"text": "say.rpgmod.imperial_capital.friend_1.5", "when": {"type": "rpgmod:quest_finished", "quest": "mage_tower"}},
         {"text": "say.rpgmod.imperial_capital.friend_1.2", "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}},
         {"text": "say.rpgmod.imperial_capital.friend_1.3", "when": {"type": "rpgmod:story", "from": "spreading_stones.ask", "until": "undercroft_again.report"}},
@@ -88,6 +89,7 @@
     "friend_2": {
       "at": [17, 31], "yaw": 90, "skin": "townsfolk_man_green",
       "says": [
+        {"text": "say.rpgmod.imperial_capital.friend_2.4", "when": {"type": "rpgmod:story", "from": "sapphire_mine.clerk", "until": "sapphire_mine.report"}},
         {"text": "say.rpgmod.imperial_capital.friend_2.2", "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}},
         {"text": "say.rpgmod.imperial_capital.friend_2.3", "when": {"type": "rpgmod:story", "from": "undercroft.wake", "until": "village_nights.thanks"}},
         {"text": "say.rpgmod.imperial_capital.friend_2.1", "when": {"type": "rpgmod:story", "until": "stone_buyer.merchant"}},

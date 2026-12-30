@@ -58,7 +58,7 @@ public final class StoryMenuGameTests {
         ctx.assertFalse(Keepsakes.has(player, "chief_letter"), "the bandit has the letter by then");
         go(ctx, player, "first_road", 6);
         ctx.assertTrue(Keepsakes.has(player, "chief_letter") && GearModule.smithing().state(player).cracked(), "with the letter and the cracked sword");
-        for (String quest : List.of("guild_start", "bandit_chief", "undercroft", "village_nights", "merchant_road", "stone_buyer", "spreading_stones", "breakthrough", "undercroft_again", "mage_tower")) {
+        for (String quest : List.of("guild_start", "bandit_chief", "undercroft", "village_nights", "merchant_road", "stone_buyer", "spreading_stones", "breakthrough", "undercroft_again", "mage_tower", "sapphire_mine")) {
             go(ctx, player, quest, 1);
             go(ctx, player, quest, 0);
         }

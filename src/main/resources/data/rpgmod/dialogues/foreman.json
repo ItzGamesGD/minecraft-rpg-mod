@@ -1,0 +1,20 @@
+{
+  "text": [
+    "dialogue.rpgmod.foreman.hello.0",
+    "dialogue.rpgmod.foreman.hello.1"
+  ],
+  "options": [
+    {
+      "label": "dialogue.rpgmod.foreman.how",
+      "say": "dialogue.rpgmod.foreman.how.say"
+    },
+    {
+      "label": "dialogue.rpgmod.foreman.orcs",
+      "say": "dialogue.rpgmod.foreman.orcs.say"
+    },
+    {
+      "label": "dialogue.rpgmod.foreman.dwarves",
+      "say": "dialogue.rpgmod.foreman.dwarves.say"
+    }
+  ]
+}

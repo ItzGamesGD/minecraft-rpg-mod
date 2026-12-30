@@ -1,0 +1,46 @@
+{
+  "place": "plains_mine",
+  "ground": [
+    4,
+    -44
+  ],
+  "when": {
+    "type": "rpgmod:story",
+    "from": "sapphire_mine.road",
+    "until": "sapphire_mine.report"
+  },
+  "things": [
+    {
+      "prop": "mine_box",
+      "at": [
+        5.5,
+        -48.4
+      ],
+      "yaw": 20,
+      "find": {
+        "text": "find.rpgmod.mine_boxes",
+        "when": {
+          "type": "rpgmod:story",
+          "from": "sapphire_mine.boxes",
+          "until": "sapphire_mine.truth"
+        }
+      }
+    },
+    {
+      "prop": "mine_box",
+      "at": [
+        7,
+        -47.4
+      ],
+      "yaw": -30
+    },
+    {
+      "prop": "mine_box",
+      "at": [
+        4.3,
+        -49.6
+      ],
+      "yaw": 80
+    }
+  ]
+}

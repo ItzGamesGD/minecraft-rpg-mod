@@ -1,0 +1,7 @@
+{
+  "parts": [
+    {"block": "minecraft:cobblestone", "size": [0.6, 0.3, 0.5], "at": [0, 0.15, 0], "turn": [12, 0, 0]},
+    {"block": "minecraft:white_wool", "size": [0.5, 0.03, 0.42], "at": [0, 0.315, 0], "turn": [12, 0, 0]},
+    {"item": "minecraft:bread", "size": [0.6, 0.6, 0.6], "at": [0, 0.36, 0], "turn": [12, 90, 0]}
+  ]
+}

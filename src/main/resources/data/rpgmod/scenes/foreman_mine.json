@@ -1,0 +1,45 @@
+{
+  "person": "foreman",
+  "move": {
+    "type": "along",
+    "hand": "minecraft:iron_pickaxe"
+  },
+  "talks": [
+    {
+      "after": 1,
+      "says": [
+        "say.rpgmod.foreman.mine.first"
+      ]
+    },
+    {
+      "when": {
+        "type": "rpgmod:near",
+        "place": "plains_mine",
+        "blocks": 30
+      },
+      "after": 1,
+      "toward": {
+        "place": "plains_mine",
+        "at": [
+          0,
+          -36
+        ]
+      },
+      "says": [
+        "say.rpgmod.foreman.mine.banner"
+      ]
+    },
+    {
+      "after": 6,
+      "says": [
+        "say.rpgmod.foreman.mine.shield"
+      ]
+    },
+    {
+      "after": 20,
+      "says": [
+        "say.rpgmod.foreman.mine.fence"
+      ]
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -16,6 +17,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Stream;
 import net.minecraft.server.level.ServerPlayer;
 import org.junit.jupiter.api.BeforeAll;
@@ -23,6 +26,8 @@ import org.junit.jupiter.api.Test;
 
 /** Decision 0036: the quest files point to what exists, in words that exist, and a broken one is refused. */
 class QuestTest {
+    /** How wide a line may be on the narrowest window the mod is made for, in the pixels of its interface. */
+    private static final int BAND = 400;
     private static final Path RESOURCES = Path.of("src/main/resources");
 
     /** Another feature's part, which adds itself when the mod starts. */
@@ -87,6 +92,12 @@ class QuestTest {
                     case Quest.Target.Trail(String id, int at) -> assertTrue(layout.contains("\"id\": \"" + id + "\""), file + " points to unknown road " + id);
                     case Quest.Target.Dungeon(String id) -> assertTrue(Files.exists(RESOURCES.resolve("data/rpgmod/dungeons/" + id + ".json")), file + " points to unknown dungeon " + id);
                     case Quest.Target.Find(String id) -> {
+                        // Or a sight with something to look into, which SightFilesTest reads (decision 0085).
+                        if (Files.exists(RESOURCES.resolve("data/rpgmod/sights/" + id + ".json"))) {
+                            assertTrue(Files.readString(RESOURCES.resolve("data/rpgmod/sights/" + id + ".json")).contains("\"find\""), id + " has nothing to look into");
+                            keys.add("find.rpgmod." + id);
+                            break;
+                        }
                         Finds.Find find = Finds.Find.parse(json(Files.readString(RESOURCES.resolve("data/rpgmod/finds/" + id + ".json"))));
                         assertTrue(layout.contains("\"id\": \"" + find.place() + "\""), id + " lies in unknown " + find.place());
                         keys.add(find.name());
@@ -108,6 +119,32 @@ class QuestTest {
         for (String lang : List.of("ko_kr", "en_us")) {
             JsonObject lines = json(Files.readString(RESOURCES.resolve("assets/rpgmod/lang/" + lang + ".json"))).getAsJsonObject();
             for (String key : keys) assertTrue(lines.has(key), lang + " is missing " + key);
+        }
+    }
+
+    /** What is said of something that was looked into stands on a band across the window, whose end nobody could read (decision 0091). */
+    @Test
+    void whatIsFoundIsToldWithinTheBand() throws IOException {
+        Set<String> said = new TreeSet<>();
+        for (String folder : List.of("quests", "requests")) {
+            try (Stream<Path> files = Files.list(RESOURCES.resolve("data/rpgmod/" + folder))) {
+                for (Path file : files.toList()) {
+                    JsonArray stages = json(Files.readString(file)).getAsJsonObject().getAsJsonArray("stages");
+                    for (JsonElement stage : stages == null ? new JsonArray() : stages) {
+                        if (stage.getAsJsonObject().get("event").getAsString().equals(Quest.SEARCHED)) {
+                            stage.getAsJsonObject().getAsJsonObject("lines").getAsJsonArray("done").forEach(line -> said.add(line.getAsString()));
+                        }
+                    }
+                }
+            }
+        }
+        assertFalse(said.isEmpty());
+        for (String lang : List.of("ko_kr", "en_us")) {
+            JsonObject lines = json(Files.readString(RESOURCES.resolve("assets/rpgmod/lang/" + lang + ".json"))).getAsJsonObject();
+            for (String key : said) {
+                int width = lines.get(key).getAsString().codePoints().map(c -> c == ' ' ? 4 : c < 0x250 ? 6 : 9).sum();
+                assertTrue(width <= BAND, lang + " " + key + " is " + width + " wide");
+            }
         }
     }
 
@@ -226,7 +263,7 @@ class QuestTest {
         try (Stream<Path> requests = Files.list(RESOURCES.resolve("data/rpgmod/requests"))) {
             for (Path file : requests.toList()) {
                 for (JsonElement reward : json(Files.readString(file)).getAsJsonObject().getAsJsonArray("rewards")) {
-                    if (!reward.getAsJsonObject().get("type").getAsString().equals("rpgmod:give_money")) continue;
+                    if (!reward.getAsJsonObject().get("type").getAsString().equals("rpgmod:give_money") || reward.getAsJsonObject().has("currency")) continue;
                     // 50 are left of what the way there paid.
                     assertTrue(reward.getAsJsonObject().get("amount").getAsInt() + 50 >= gold, file + " is not enough for +3");
                 }

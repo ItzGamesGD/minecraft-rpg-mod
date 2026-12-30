@@ -1,0 +1,24 @@
+{
+  "dialogue": "foreman",
+  "reacts": {
+    "won": [
+      "say.rpgmod.foreman.won.0",
+      "say.rpgmod.foreman.won.1"
+    ],
+    "strong": [
+      "say.rpgmod.foreman.strong"
+    ],
+    "beaten": [
+      "say.rpgmod.foreman.beaten"
+    ],
+    "hurt": [
+      "say.rpgmod.foreman.hurt"
+    ],
+    "level": [
+      "say.rpgmod.foreman.level"
+    ],
+    "fell": [
+      "say.rpgmod.foreman.fell"
+    ]
+  }
+}

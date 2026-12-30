@@ -1,0 +1,183 @@
+{
+  "category": "main",
+  "order": 43,
+  "name": "quest.rpgmod.sapphire_mine",
+  "stages": [
+    {
+      "text": "quest.rpgmod.sapphire_mine.clerk",
+      "target": {
+        "npc": "guild_clerk"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "guild_clerk"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.sapphire_mine.clerk.done.0",
+          "quest.rpgmod.sapphire_mine.clerk.done.1",
+          {
+            "text": "quest.rpgmod.sapphire_mine.clerk.done.2",
+            "answers": [
+              {
+                "label": "answer.rpgmod.sapphire_mine.clerk.done.2.orcs",
+                "says": "quest.rpgmod.sapphire_mine.clerk.done.2.orcs"
+              },
+              {
+                "label": "answer.rpgmod.sapphire_mine.clerk.done.2.people",
+                "says": "quest.rpgmod.sapphire_mine.clerk.done.2.people"
+              }
+            ]
+          },
+          "quest.rpgmod.sapphire_mine.clerk.done.3"
+        ]
+      }
+    },
+    {
+      "text": "quest.rpgmod.sapphire_mine.foreman",
+      "target": {
+        "npc": "foreman"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "foreman"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.sapphire_mine.foreman.done.0",
+          "quest.rpgmod.sapphire_mine.foreman.done.1",
+          {
+            "text": "quest.rpgmod.sapphire_mine.foreman.done.2",
+            "answers": [
+              {
+                "label": "answer.rpgmod.sapphire_mine.foreman.done.2.well",
+                "says": "quest.rpgmod.sapphire_mine.foreman.done.2.well"
+              },
+              {
+                "label": "answer.rpgmod.sapphire_mine.foreman.done.2.along",
+                "says": "quest.rpgmod.sapphire_mine.foreman.done.2.along"
+              }
+            ]
+          },
+          "quest.rpgmod.sapphire_mine.foreman.done.3"
+        ]
+      },
+      "scene": "foreman_waits"
+    },
+    {
+      "text": "quest.rpgmod.sapphire_mine.road",
+      "target": "plains_mine",
+      "event": "rpgmod:place_entered",
+      "match": {
+        "place": "plains_mine"
+      },
+      "scene": "foreman_road"
+    },
+    {
+      "text": "quest.rpgmod.sapphire_mine.centurion",
+      "target": "plains_mine",
+      "event": "rpgmod:mob_killed",
+      "match": {
+        "mob": "rpgmod:orc_centurion"
+      },
+      "scene": "foreman_mine"
+    },
+    {
+      "text": "quest.rpgmod.sapphire_mine.boxes",
+      "target": {
+        "find": "mine_boxes"
+      },
+      "event": "rpgmod:searched",
+      "match": {
+        "find": "mine_boxes"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.sapphire_mine.boxes.done.0",
+          "quest.rpgmod.sapphire_mine.boxes.done.1"
+        ]
+      },
+      "scene": "foreman_pit"
+    },
+    {
+      "text": "quest.rpgmod.sapphire_mine.truth",
+      "target": {
+        "npc": "foreman"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "foreman"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.sapphire_mine.truth.done.0",
+          "quest.rpgmod.sapphire_mine.truth.done.1",
+          {
+            "text": "quest.rpgmod.sapphire_mine.truth.done.2",
+            "answers": [
+              {
+                "label": "answer.rpgmod.sapphire_mine.truth.done.2.greed",
+                "says": "quest.rpgmod.sapphire_mine.truth.done.2.greed"
+              },
+              {
+                "label": "answer.rpgmod.sapphire_mine.truth.done.2.demon",
+                "says": "quest.rpgmod.sapphire_mine.truth.done.2.demon"
+              }
+            ]
+          },
+          "quest.rpgmod.sapphire_mine.truth.done.3",
+          "quest.rpgmod.sapphire_mine.truth.done.4"
+        ]
+      },
+      "speaks_first": true,
+      "scene": "foreman_pit"
+    },
+    {
+      "text": "quest.rpgmod.sapphire_mine.report",
+      "target": {
+        "npc": "royal_banker"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "royal_banker"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.sapphire_mine.report.done.0",
+          {
+            "text": "quest.rpgmod.sapphire_mine.report.done.1",
+            "answers": [
+              {
+                "label": "answer.rpgmod.sapphire_mine.report.done.1.said",
+                "says": "quest.rpgmod.sapphire_mine.report.done.1.said"
+              },
+              {
+                "label": "answer.rpgmod.sapphire_mine.report.done.1.now",
+                "says": "quest.rpgmod.sapphire_mine.report.done.1.now"
+              }
+            ]
+          },
+          "quest.rpgmod.sapphire_mine.report.done.2",
+          "quest.rpgmod.sapphire_mine.report.done.3"
+        ]
+      },
+      "scene": "foreman_stays"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 600
+    },
+    {
+      "type": "rpgmod:give_money",
+      "currency": "sapphire",
+      "amount": 40
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 40
+    }
+  ]
+}

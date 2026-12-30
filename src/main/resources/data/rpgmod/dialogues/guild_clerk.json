@@ -1,6 +1,8 @@
 {
   "text": [
-    {"text": "dialogue.rpgmod.guild_clerk.hello.magestone", "when": {"type": "rpgmod:quest_finished", "quest": "mage_tower"}},
+    {"text": "dialogue.rpgmod.guild_clerk.hello.mine_back", "when": {"type": "rpgmod:quest_finished", "quest": "sapphire_mine"}},
+    {"text": "dialogue.rpgmod.guild_clerk.hello.mine", "when": {"type": "rpgmod:story", "from": "sapphire_mine.foreman", "until": "sapphire_mine.report"}},
+    {"text": "dialogue.rpgmod.guild_clerk.hello.magestone", "when": { "type": "rpgmod:story", "from": "sapphire_mine.clerk", "until": "sapphire_mine.report" }},
     {"text": "dialogue.rpgmod.guild_clerk.hello.end", "when": {"type": "rpgmod:story", "from": "mage_tower.letter", "until": "mage_tower.mage"}},
     {"text": "dialogue.rpgmod.guild_clerk.hello.stones", "when": {"type": "rpgmod:story", "from": "spreading_stones.ask", "until": "undercroft_again.report"}},
     {"text": "dialogue.rpgmod.guild_clerk.hello.known", "when": {"type": "rpgmod:story", "from": "undercroft.ask", "until": "spreading_stones.ask"}},
@@ -15,6 +17,7 @@
     {"label": "dialogue.rpgmod.guild_clerk.how", "say": "dialogue.rpgmod.guild_clerk.how.say", "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:requests_done", "count": 1}}},
     {"label": "dialogue.rpgmod.guild_clerk.where", "say": "dialogue.rpgmod.guild_clerk.where.say", "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:waypoint_found", "waypoint": "goblin_ground"}}},
     {"label": "dialogue.rpgmod.guild_clerk.why", "say": "dialogue.rpgmod.guild_clerk.why.say"},
-    {"label": "dialogue.rpgmod.guild_clerk.hood", "say": "dialogue.rpgmod.guild_clerk.hood.say", "when": {"type": "rpgmod:story", "from": "stone_buyer.merchant"}}
+    {"label": "dialogue.rpgmod.guild_clerk.hood", "say": "dialogue.rpgmod.guild_clerk.hood.say", "when": {"type": "rpgmod:story", "from": "stone_buyer.merchant"}},
+    {"label": "dialogue.rpgmod.guild_clerk.orcs", "say": "dialogue.rpgmod.guild_clerk.orcs.say", "when": {"type": "rpgmod:story", "from": "sapphire_mine.foreman"}}
   ]
 }
