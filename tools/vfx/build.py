@@ -15,7 +15,7 @@ import math
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -25,7 +25,7 @@ PARTICLES_TEX = ASSETS / "textures/particle"
 VFX_MODELS = ASSETS / "vfx"
 VFX_TEX = ASSETS / "textures/vfx"
 UI_VFX_SPRITES = ASSETS / "textures/gui/sprites/vfx"
-SMITHING_SPRITES = ASSETS / "textures/gui/sprites/smithing"
+FORGE_ADDITIVE = ASSETS / "textures/gui/forge"
 
 # Five-tone ramps matching the mod's drawn-effect style (decision 0087).
 FIRE_RAMP = ((212, 72, 15), (255, 122, 26), (255, 166, 45), (255, 210, 74), (255, 240, 160))
@@ -438,186 +438,308 @@ def make_ui_combine_flash() -> Image.Image:
     return img
 
 
-def make_anvil_sprite() -> Image.Image:
-    """64x40 pixel-art fantasy blacksmith anvil."""
-    img = Image.new("RGBA", (64, 40), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-    # Dark outline + steel bevel shades
-    dark = (24, 26, 34, 255)
-    body = (52, 56, 68, 255)
-    mid = (78, 84, 98, 255)
-    hi = (124, 134, 152, 255)
-    ember = (210, 96, 32, 255)
-    # Horn (left tapered beak) + top face + heel (right)
-    draw.polygon([(4, 11), (18, 6), (56, 6), (60, 12), (56, 17), (46, 17), (44, 26), (54, 34), (54, 38), (10, 38), (10, 34), (20, 26), (18, 17), (9, 15)], fill=dark)
-    draw.polygon([(7, 11), (19, 8), (55, 8), (58, 12), (55, 15), (19, 15)], fill=mid)
-    draw.rectangle([19, 8, 54, 10], fill=hi)
-    draw.line([(9, 11), (19, 9)], fill=hi, width=1)
-    # Waist
-    draw.polygon([(22, 16), (44, 16), (42, 27), (24, 27)], fill=body)
-    draw.line([(24, 17), (26, 26)], fill=mid, width=2)
-    # Base
-    draw.polygon([(13, 35), (22, 27), (44, 27), (52, 35), (52, 36), (13, 36)], fill=body)
-    draw.line([(22, 28), (44, 28)], fill=mid, width=1)
-    # Subtle warm forge reflection along lower rim
-    draw.line([(14, 35), (50, 35)], fill=ember, width=1)
-    return img
+# ---------------------------------------------------------------------------
+# High-resolution temporary additive Rune Forge VFX textures (pure black bg)
+# Marked "임시" in docs/design/ASSETS.md (512x512 / 128x128, 2x supersampled)
+# ---------------------------------------------------------------------------
+
+def _add_bloom(core: Image.Image, radii: tuple[tuple[float, float], ...], tint: tuple[float, float, float]) -> Image.Image:
+    """Adds multi-radius Gaussian bloom over crisp core RGB linework on pure black."""
+    base = core.convert("RGB")
+    out = base.copy()
+    for radius, gain in radii:
+        blurred = base.filter(ImageFilter.GaussianBlur(radius=radius))
+        tinted = blurred.point(lambda v: min(255, int(v * gain)))
+        r, g, b = tinted.split()
+        r = r.point(lambda v: min(255, int(v * tint[0])))
+        g = g.point(lambda v: min(255, int(v * tint[1])))
+        b = b.point(lambda v: min(255, int(v * tint[2])))
+        out = ImageChops.add(out, Image.merge("RGB", (r, g, b)))
+    return out
 
 
-def make_hammer_sprite() -> Image.Image:
-    """32x32 pixel-art heavy smithing hammer (angled ready to strike)."""
-    img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-    # Wooden handle
-    draw.line([(5, 27), (20, 12)], fill=(54, 30, 16, 255), width=5)
-    draw.line([(6, 26), (20, 12)], fill=(122, 74, 36, 255), width=3)
-    draw.line([(6, 25), (19, 12)], fill=(164, 108, 58, 255), width=1)
-    # Heavy steel head
-    head = [(13, 5), (20, 2), (29, 11), (22, 18)]
-    draw.polygon(head, fill=(32, 36, 46, 255))
-    inner = [(15, 6), (20, 4), (27, 11), (22, 16)]
-    draw.polygon(inner, fill=(92, 100, 116, 255))
-    draw.line([(15, 6), (20, 4), (26, 10)], fill=(168, 178, 198, 255), width=1)
-    # Gold collar ring
-    draw.line([(17, 13), (20, 16)], fill=(230, 186, 82, 255), width=2)
-    return img
-
-
-def make_rune_circle_outer() -> Image.Image:
-    """96x96 white-alpha ornate concentric rune circle for Proposal B."""
-    img = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
+def _radial_fade_black(img: Image.Image, inner: float = 0.88) -> Image.Image:
+    w, h = img.size
+    cx, cy = (w - 1) * 0.5, (h - 1) * 0.5
+    max_r = min(cx, cy)
     px = img.load()
-    cx = cy = 47.5
-    for y in range(96):
-        for x in range(96):
-            dx, dy = x - cx, y - cy
+    for y in range(h):
+        for x in range(w):
+            d = math.hypot(x - cx, y - cy) / max_r
+            if d > inner:
+                f = clamp(1.0 - (d - inner) / max(0.01, 1.0 - inner))
+                r, g, b = px[x, y]
+                px[x, y] = (int(r * f), int(g * f), int(b * f))
+    return img
+
+
+def make_forge_ring3() -> Image.Image:
+    """512x512 grand outer celestial filigree ring (pure black bg, additive)."""
+    s = 1024
+    cx = cy = s * 0.5
+    core = Image.new("RGB", (s, s), (0, 0, 0))
+    draw = ImageDraw.Draw(core)
+    white = (242, 238, 255)
+    soft = (182, 174, 224)
+
+    # Outer double-rim & inner filigree rail
+    for rad, w, col in ((452, 5, white), (440, 2, soft), (402, 4, white), (388, 2, soft)):
+        draw.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], outline=col, width=w)
+
+    # 24 fine constellation dividers + alternating diamond stars & rune glyphs
+    for i in range(24):
+        ang = i * (2.0 * math.pi / 24.0)
+        ca, sa = math.cos(ang), math.sin(ang)
+        if i % 6 == 0:
+            # 4 cardinal grand spear crests
+            p0 = (cx + ca * 364, cy + sa * 364)
+            p1 = (cx + ca * 474, cy + sa * 474)
+            nx, ny = -sa, ca
+            left = (cx + ca * 422 + nx * 24, cy + sa * 422 + ny * 24)
+            right = (cx + ca * 422 - nx * 24, cy + sa * 422 - ny * 24)
+            draw.polygon([p0, left, p1, right], outline=white, width=4)
+            inner_l = (cx + ca * 422 + nx * 11, cy + sa * 422 + ny * 11)
+            inner_r = (cx + ca * 422 - nx * 11, cy + sa * 422 - ny * 11)
+            draw.polygon([(cx + ca * 390, cy + sa * 390), inner_l, (cx + ca * 456, cy + sa * 456), inner_r], fill=white)
+        elif i % 3 == 0:
+            # 4 intercardinal crescent filigree nodes
+            mx, my = cx + ca * 422, cy + sa * 422
+            draw.ellipse([mx - 18, my - 18, mx + 18, my + 18], outline=white, width=3)
+            draw.ellipse([mx - 7, my - 7, mx + 7, my + 7], fill=white)
+            draw.line([(cx + ca * 388, cy + sa * 388), (cx + ca * 454, cy + sa * 454)], fill=soft, width=2)
+        else:
+            # Fine radial tick & geometric chevron between bands
+            draw.line([(cx + ca * 402, cy + sa * 402), (cx + ca * 440, cy + sa * 440)], fill=soft, width=2)
+            mid_ang = ang + math.pi / 24.0
+            mc, ms = math.cos(mid_ang), math.sin(mid_ang)
+            nx, ny = -ms, mc
+            # Tiny angular rune stroke inside the band
+            a0 = (cx + mc * 412 + nx * 6, cy + ms * 412 + ny * 6)
+            a1 = (cx + mc * 430, cy + ms * 430)
+            a2 = (cx + mc * 412 - nx * 6, cy + ms * 412 - ny * 6)
+            draw.line([a0, a1, a2], fill=white, width=3)
+
+    # Scalloped delicate outer wave arcs connecting cardinal points
+    for i in range(48):
+        a0 = i * (2.0 * math.pi / 48.0)
+        a1 = (i + 1) * (2.0 * math.pi / 48.0)
+        r0 = 452 + (14 if i % 2 == 0 else 0)
+        r1 = 452 + (14 if (i + 1) % 2 == 0 else 0)
+        draw.line([(cx + math.cos(a0) * r0, cy + math.sin(a0) * r0),
+                   (cx + math.cos(a1) * r1, cy + math.sin(a1) * r1)], fill=soft, width=2)
+
+    bloomed = _add_bloom(core, ((4.0, 0.72), (14.0, 0.52), (32.0, 0.28)), (0.90, 0.86, 1.05))
+    return _radial_fade_black(bloomed.resize((512, 512), Image.Resampling.LANCZOS), 0.90)
+
+
+def make_forge_circle_core() -> Image.Image:
+    """512x512 central sacred-geometry arcane sigil medallion (pure black bg, additive)."""
+    s = 1024
+    cx = cy = s * 0.5
+    core = Image.new("RGB", (s, s), (0, 0, 0))
+    draw = ImageDraw.Draw(core)
+    white = (248, 244, 255)
+    soft = (188, 178, 232)
+
+    # Concentric precision circles
+    for rad, w, col in ((336, 5, white), (318, 2, soft), (234, 4, white), (124, 3, soft)):
+        draw.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], outline=col, width=w)
+
+    # Two interlocked equilateral triangles (hexagram) + rotated hexagram = 12-point arcane seal
+    for rot_deg, rad, col, w in ((0, 318, white, 4), (60, 318, white, 4), (30, 290, soft, 2), (90, 290, soft, 2)):
+        pts = []
+        for k in range(3):
+            a = math.radians(rot_deg + k * 120 - 90)
+            pts.append((cx + math.cos(a) * rad, cy + math.sin(a) * rad))
+        draw.polygon(pts, outline=col, width=w)
+
+    # 12 slender star rays + central diamond anvil crest
+    for k in range(12):
+        a = k * (math.pi / 6.0)
+        ca, sa = math.cos(a), math.sin(a)
+        nx, ny = -sa, ca
+        r_tip = 358 if k % 2 == 0 else 258
+        draw.polygon([
+            (cx + ca * 42, cy + sa * 42),
+            (cx + ca * 116 + nx * 9, cy + sa * 116 + ny * 9),
+            (cx + ca * r_tip, cy + sa * r_tip),
+            (cx + ca * 116 - nx * 9, cy + sa * 116 - ny * 9),
+        ], outline=white if k % 2 == 0 else soft, width=2)
+
+    # Radiant center star core
+    draw.polygon([(cx, cy - 92), (cx + 26, cy - 26), (cx + 92, cy), (cx + 26, cy + 26),
+                  (cx, cy + 92), (cx - 26, cy + 26), (cx - 92, cy), (cx - 26, cy - 26)], fill=white)
+
+    # Add smooth harmonic radial glow at center
+    glow = Image.new("RGB", (512, 512), (0, 0, 0))
+    gpx = glow.load()
+    for y in range(512):
+        for x in range(512):
+            dx, dy = (x - 255.5) / 220.0, (y - 255.5) / 220.0
             d = math.hypot(dx, dy)
-            ang = math.atan2(dy, dx)
-            outer_rim = max(0.0, 1.0 - abs(d - 44.0) / 1.8)
-            mid_rim = max(0.0, 1.0 - abs(d - 36.5) / 1.3)
-            # 12 radial rune divider ticks between the two rings
-            sector = abs(((ang / (math.pi / 6.0)) + 12.5) % 1.0 - 0.5) * 2.0
-            in_band = 37.0 <= d <= 43.5
-            tick = (1.0 if sector > 0.88 else 0.0) if in_band else 0.0
-            # Alternating rune glyph pips inside each sector
-            glyph = (0.78 if (0.28 < sector < 0.52 and 39.2 <= d <= 41.2) else 0.0) if in_band else 0.0
-            # 12 outer star vertices
-            node_ang = round(ang / (math.pi / 6.0)) * (math.pi / 6.0)
-            nx, ny = math.cos(node_ang) * 44.0, math.sin(node_ang) * 44.0
-            node = max(0.0, 1.0 - math.hypot(dx - nx, dy - ny) / 2.6)
-            v = clamp(max(outer_rim, mid_rim * 0.85, tick * 0.9, glyph, node))
-            if v > 0.05:
-                px[x, y] = (255, 255, 255, int(round(v * 235)))
-    return img
-
-
-def make_rune_circle_inner() -> Image.Image:
-    """64x64 white-alpha inner hexagram & arcane seal for Proposal B."""
-    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-    cx = cy = 31.5
-    draw.ellipse([4, 4, 59, 59], outline=(255, 255, 255, 210), width=1)
-    draw.ellipse([10, 10, 53, 53], outline=(255, 255, 255, 130), width=1)
-    # Two interlocked triangles (hexagram)
-    for offset in (0.0, math.pi / 3.0):
-        pts = [
-            (cx + math.cos(offset + i * 2.0 * math.pi / 3.0) * 26.0,
-             cy + math.sin(offset + i * 2.0 * math.pi / 3.0) * 26.0)
-            for i in range(3)
-        ]
-        draw.polygon(pts, outline=(255, 255, 255, 185))
-    return img
-
-
-def make_star_node(lit: bool) -> Image.Image:
-    """16x16 celestial star node (lit = bright 4-point flare, dim = hollow ring)."""
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    px = img.load()
-    cx = cy = 7.5
-    for y in range(16):
-        for x in range(16):
-            dx, dy = abs(x - cx), abs(y - cy)
-            d = math.hypot(dx, dy)
-            if lit:
-                cross = min(dx * 2.4 + dy * 0.5, dy * 2.4 + dx * 0.5)
-                v = clamp(max(1.0 - cross / 6.8, (1.0 - d / 4.2) * 1.1))
-                if v > 0.06:
-                    px[x, y] = (255, 255, 255, int(round(v * 250)))
-            else:
-                ring = max(0.0, 1.0 - abs(d - 3.6) / 1.2)
-                dot = max(0.0, 1.0 - d / 1.6) * 0.45
-                v = clamp(max(ring * 0.8, dot))
-                if v > 0.06:
-                    px[x, y] = (210, 220, 238, int(round(v * 185)))
-    return img
-
-
-def make_crucible_sprite() -> Image.Image:
-    """64x28 dwarven foundry pouring crucible for Proposal D."""
-    img = Image.new("RGBA", (64, 28), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-    dark = (28, 24, 26, 255)
-    iron = (62, 58, 66, 255)
-    rim = (118, 112, 124, 255)
-    gold = (220, 168, 64, 255)
-    molten = (255, 168, 52, 255)
-    # Outer iron bowl with central pouring lip
-    draw.polygon([(6, 4), (58, 4), (52, 20), (37, 20), (35, 26), (29, 26), (27, 20), (12, 20)], fill=dark)
-    draw.polygon([(9, 6), (55, 6), (50, 18), (14, 18)], fill=iron)
-    draw.rectangle([9, 5, 55, 7], fill=rim)
-    draw.rectangle([29, 18, 35, 25], fill=iron)
-    draw.rectangle([30, 19, 34, 25], fill=molten)
-    # Rivets & glowing molten surface inside crucible
-    draw.rectangle([13, 8, 51, 10], fill=molten)
-    for rx in (14, 24, 40, 50):
-        draw.rectangle([rx, 13, rx + 2, 15], fill=gold)
-    return img
-
-
-def make_spotlight_beam() -> Image.Image:
-    """64x96 soft vertical spotlight cone (white alpha, tinted in code) for Proposal E."""
-    img = Image.new("RGBA", (64, 96), (0, 0, 0, 0))
-    px = img.load()
-    for y in range(96):
-        ty = y / 95.0
-        half_w = lerp(7.0, 30.0, ty)
-        v_fade = (1.0 - ty) ** 0.75 * clamp(ty / 0.12)
-        for x in range(64):
-            dist = abs(x - 31.5) / half_w
-            if dist < 1.0:
-                h_fade = (1.0 - dist * dist) ** 1.4
-                a = int(round(clamp(v_fade * h_fade * 0.65) * 255))
-                if a > 0:
-                    px[x, y] = (255, 255, 255, a)
-    return img
-
-
-def make_radial_halo() -> Image.Image:
-    """96x96 smooth radial aura glow (white alpha, localized glow with zero harsh strobing)."""
-    img = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
-    px = img.load()
-    cx = cy = 47.5
-    for y in range(96):
-        for x in range(96):
-            d = math.hypot(x - cx, y - cy) / 47.0
             if d < 1.0:
-                v = (1.0 - d) ** 2.1
-                a = int(round(clamp(v) * 220))
-                if a > 0:
-                    px[x, y] = (255, 255, 255, a)
-    return img
+                ang = math.atan2(dy, dx)
+                wave = 0.90 + 0.10 * math.cos(ang * 6.0)
+                v = ((1.0 - d) ** 2.6) * wave * 0.65
+                gpx[x, y] = (int(225 * v), int(210 * v), int(255 * v))
+
+    bloomed = _add_bloom(core, ((5.0, 0.78), (18.0, 0.56), (40.0, 0.32)), (0.94, 0.88, 1.08))
+    combined = ImageChops.add(bloomed.resize((512, 512), Image.Resampling.LANCZOS), glow)
+    return _radial_fade_black(combined, 0.86)
 
 
-def make_spark_dot() -> Image.Image:
-    """8x8 crisp diamond glint for lightweight 60fps GUI particles."""
-    img = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
+def make_forge_vfx_sparks() -> Image.Image:
+    """512x512 molten forge spark radial burst (pure black bg, additive)."""
+    s = 1024
+    cx = cy = s * 0.5
+    core = Image.new("RGB", (s, s), (0, 0, 0))
+    draw = ImageDraw.Draw(core)
+
+    def hash_f(seed: int) -> float:
+        x = math.sin(seed * 12.9898 + 78.233) * 43758.5453
+        return x - math.floor(x)
+
+    # 56 tapered golden-white anvil spark streaks radiating outward
+    for i in range(56):
+        ang = (i / 56.0) * math.tau + (hash_f(i * 7 + 1) - 0.5) * 0.14
+        r0 = 42.0 + hash_f(i * 11 + 3) * 145.0
+        length = 72.0 + hash_f(i * 17 + 5) * 190.0
+        r1 = min(430.0, r0 + length)
+        ca, sa = math.cos(ang), math.sin(ang)
+        nx, ny = -sa, ca
+        w_tip = 4.2 + hash_f(i * 19 + 9) * 4.5
+        # Outer warm amber tail
+        p_tail = (cx + ca * r0, cy + sa * r0)
+        p_mid = (cx + ca * (r0 + (r1 - r0) * 0.78), cy + sa * (r0 + (r1 - r0) * 0.78))
+        p_head = (cx + ca * r1, cy + sa * r1)
+        tail_col = (255, 138, 34) if i % 3 else (255, 178, 66)
+        draw.polygon([
+            p_tail,
+            (p_mid[0] + nx * w_tip, p_mid[1] + ny * w_tip),
+            p_head,
+            (p_mid[0] - nx * w_tip, p_mid[1] - ny * w_tip),
+        ], fill=tail_col)
+        # White-hot leading spark core
+        w_core = w_tip * 0.45
+        p_c0 = (cx + ca * (r0 + (r1 - r0) * 0.45), cy + sa * (r0 + (r1 - r0) * 0.45))
+        draw.polygon([
+            p_c0,
+            (p_mid[0] + nx * w_core, p_mid[1] + ny * w_core),
+            p_head,
+            (p_mid[0] - nx * w_core, p_mid[1] - ny * w_core),
+        ], fill=(255, 248, 224))
+
+    # 96 tiny pinpoint embers scattered throughout
+    for i in range(96):
+        ang = hash_f(i * 23 + 31) * math.tau
+        rad = 36.0 + (hash_f(i * 29 + 37) ** 0.72) * 395.0
+        ex = cx + math.cos(ang) * rad
+        ey = cy + math.sin(ang) * rad
+        er = 2.0 + hash_f(i * 41 + 43) * 5.0
+        col = (255, 232, 165) if i % 2 == 0 else (255, 152, 48)
+        draw.ellipse([ex - er, ey - er, ex + er, ey + er], fill=col)
+
+    bloomed = _add_bloom(core, ((4.0, 0.75), (14.0, 0.55), (34.0, 0.30)), (1.12, 0.85, 0.58))
+    return _radial_fade_black(bloomed.resize((512, 512), Image.Resampling.LANCZOS), 0.86)
+
+
+def make_forge_vfx_flash() -> Image.Image:
+    """512x512 localized celestial 8-ray impact flash & halo (pure black bg, additive)."""
+    size = 512
+    cx = cy = (size - 1) * 0.5
+    img = Image.new("RGB", (size, size), (0, 0, 0))
     px = img.load()
-    for y in range(8):
-        for x in range(8):
-            d = abs(x - 3.5) + abs(y - 3.5)
-            v = clamp(1.0 - d / 3.8)
-            if v > 0.08:
-                px[x, y] = (255, 255, 255, int(round(v * 255)))
+    for y in range(size):
+        for x in range(size):
+            dx = (x - cx) / 240.0
+            dy = (y - cy) / 240.0
+            d = math.hypot(dx, dy)
+            if d >= 1.0:
+                continue
+            ang = math.atan2(dy, dx)
+            # Clean primary 4-point cross + secondary 4-point diagonal rays + soft radial core
+            primary = (abs(math.cos(ang * 2.0)) ** 14.0) * ((1.0 - d) ** 1.45) * 0.92
+            secondary = (abs(math.sin(ang * 2.0)) ** 18.0) * ((1.0 - d) ** 2.1) * 0.58
+            halo = ((1.0 - d) ** 3.2) * 0.75
+            core = math.exp(-d * d * 42.0) * 1.15
+            # Subtle thin shockwave ring at d=0.42
+            ring = math.exp(-((d - 0.42) / 0.032) ** 2) * 0.34
+            v = clamp(core + primary + secondary + halo + ring)
+            # Warm white core transitioning to soft gold-lavender edge
+            edge = clamp(d * 1.15)
+            r = int(round(255 * clamp(v * (1.02 - 0.06 * edge))))
+            g = int(round(255 * clamp(v * (0.98 - 0.16 * edge))))
+            b = int(round(255 * clamp(v * (0.94 + 0.06 * edge))))
+            px[x, y] = (r, g, b)
+    return _radial_fade_black(img, 0.85)
+
+
+def make_forge_hammer_strike() -> Image.Image:
+    """512x512 luminous celestial rune-forging hammer VFX sprite (pure black bg, additive)."""
+    s = 1024
+    core = Image.new("RGB", (s, s), (0, 0, 0))
+    draw = ImageDraw.Draw(core)
+    white = (255, 250, 236)
+    gold = (255, 198, 96)
+    violet = (212, 162, 255)
+
+    # Build upright hammer centered on canvas, then rotate -42 deg for dramatic strike posture
+    upright = Image.new("RGB", (s, s), (0, 0, 0))
+    ud = ImageDraw.Draw(upright)
+    cx, cy = 512, 470
+
+    # Radiant handle shaft with wrapped rune bands
+    ud.polygon([(cx - 18, cy + 50), (cx + 18, cy + 50), (cx + 24, cy + 360), (cx - 24, cy + 360)],
+               fill=(96, 62, 28), outline=gold, width=5)
+    ud.line([(cx, cy + 62), (cx, cy + 348)], fill=white, width=4)
+    for hy in (cy + 120, cy + 200, cy + 280, cy + 345):
+        ud.line([(cx - 22, hy), (cx + 22, hy)], fill=white, width=5)
+    # Pommel diamond
+    ud.polygon([(cx, cy + 398), (cx + 30, cy + 360), (cx, cy + 342), (cx - 30, cy + 360)],
+               fill=gold, outline=white, width=4)
+
+    # Heavy beveled celestial hammer head
+    head_pts = [
+        (cx - 210, cy - 88), (cx - 172, cy - 122), (cx + 172, cy - 122), (cx + 210, cy - 88),
+        (cx + 210, cy + 56), (cx + 172, cy + 90), (cx - 172, cy + 90), (cx - 210, cy + 56),
+    ]
+    ud.polygon(head_pts, fill=(118, 86, 46), outline=white, width=7)
+    # Inner chamfer & glowing rune diamond crest in center of head
+    inner_pts = [
+        (cx - 168, cy - 68), (cx - 140, cy - 92), (cx + 140, cy - 92), (cx + 168, cy - 68),
+        (cx + 168, cy + 36), (cx + 140, cy + 60), (cx - 140, cy + 60), (cx - 168, cy + 36),
+    ]
+    ud.polygon(inner_pts, outline=gold, width=4)
+    ud.polygon([(cx, cy - 68), (cx + 58, cy - 16), (cx, cy + 36), (cx - 58, cy - 16)],
+               fill=violet, outline=white, width=5)
+    ud.polygon([(cx, cy - 42), (cx + 28, cy - 16), (cx, cy + 10), (cx - 28, cy - 16)], fill=white)
+    # Glowing strike-face rim highlights (bottom & sides)
+    ud.line([(cx - 172, cy + 90), (cx + 172, cy + 90)], fill=white, width=10)
+    ud.line([(cx - 188, cy - 72), (cx - 188, cy + 44)], fill=white, width=6)
+    ud.line([(cx + 188, cy - 72), (cx + 188, cy + 44)], fill=white, width=6)
+
+    # Energy swing wake arcs trailing above the head
+    for rad, w, col in ((250, 5, gold), (292, 3, violet)):
+        ud.arc([cx - rad, cy - 40 - rad, cx + rad, cy - 40 + rad], start=215, end=325, fill=col, width=w)
+
+    rotated = upright.rotate(-38, resample=Image.Resampling.BICUBIC, expand=False, fillcolor=(0, 0, 0))
+    bloomed = _add_bloom(rotated, ((6.0, 0.80), (18.0, 0.58), (42.0, 0.34)), (1.08, 0.92, 0.82))
+    return _radial_fade_black(bloomed.resize((512, 512), Image.Resampling.LANCZOS), 0.88)
+
+
+def make_forge_ember_soft() -> Image.Image:
+    """128x128 silky smooth additive radial ember & bloom orb (pure black bg)."""
+    size = 128
+    cx = cy = (size - 1) * 0.5
+    img = Image.new("RGB", (size, size), (0, 0, 0))
+    px = img.load()
+    for y in range(size):
+        for x in range(size):
+            d = math.hypot(x - cx, y - cy) / 60.0
+            if d < 1.0:
+                v = ((1.0 - d) ** 2.4) * 0.72 + math.exp(-d * d * 18.0) * 0.55
+                c = int(round(clamp(v) * 255))
+                px[x, y] = (c, c, c)
     return img
 
 
@@ -648,16 +770,12 @@ def build_all() -> dict[Path, bytes]:
     outputs[UI_VFX_SPRITES / "ui_slot_glow.png"] = png_bytes(make_ui_slot_glow())
     outputs[UI_VFX_SPRITES / "ui_combine_flash.png"] = png_bytes(make_ui_combine_flash())
 
-    outputs[SMITHING_SPRITES / "anvil.png"] = png_bytes(make_anvil_sprite())
-    outputs[SMITHING_SPRITES / "hammer.png"] = png_bytes(make_hammer_sprite())
-    outputs[SMITHING_SPRITES / "rune_circle_outer.png"] = png_bytes(make_rune_circle_outer())
-    outputs[SMITHING_SPRITES / "rune_circle_inner.png"] = png_bytes(make_rune_circle_inner())
-    outputs[SMITHING_SPRITES / "star_node.png"] = png_bytes(make_star_node(True))
-    outputs[SMITHING_SPRITES / "star_node_dim.png"] = png_bytes(make_star_node(False))
-    outputs[SMITHING_SPRITES / "crucible.png"] = png_bytes(make_crucible_sprite())
-    outputs[SMITHING_SPRITES / "spotlight_beam.png"] = png_bytes(make_spotlight_beam())
-    outputs[SMITHING_SPRITES / "radial_halo.png"] = png_bytes(make_radial_halo())
-    outputs[SMITHING_SPRITES / "spark_dot.png"] = png_bytes(make_spark_dot())
+    outputs[FORGE_ADDITIVE / "ring3.png"] = png_bytes(make_forge_ring3())
+    outputs[FORGE_ADDITIVE / "circle_core.png"] = png_bytes(make_forge_circle_core())
+    outputs[FORGE_ADDITIVE / "vfx_sparks.png"] = png_bytes(make_forge_vfx_sparks())
+    outputs[FORGE_ADDITIVE / "vfx_flash.png"] = png_bytes(make_forge_vfx_flash())
+    outputs[FORGE_ADDITIVE / "hammer_strike.png"] = png_bytes(make_forge_hammer_strike())
+    outputs[FORGE_ADDITIVE / "ember_soft.png"] = png_bytes(make_forge_ember_soft())
 
     return outputs
 
