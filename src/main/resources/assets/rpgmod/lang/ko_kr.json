@@ -1907,5 +1907,6 @@
   "screen.rpgmod.smithing.forge.steps": "강화 단계",
   "screen.rpgmod.smithing.forge.stats": "강화 정보",
   "screen.rpgmod.smithing.forge.materials": "필요 재료",
-  "screen.rpgmod.smithing.forge.drag_hint": "드래그하여 무기 회전"
+  "screen.rpgmod.smithing.forge.drag_hint": "드래그하여 무기 회전",
+  "screen.rpgmod.smithing.forge.next_tier": "돌파: %s"
 }

@@ -1907,5 +1907,6 @@
   "screen.rpgmod.smithing.forge.steps": "Enhancement",
   "screen.rpgmod.smithing.forge.stats": "Weapon Power",
   "screen.rpgmod.smithing.forge.materials": "Required",
-  "screen.rpgmod.smithing.forge.drag_hint": "Drag to rotate weapon"
+  "screen.rpgmod.smithing.forge.drag_hint": "Drag to rotate weapon",
+  "screen.rpgmod.smithing.forge.next_tier": "Next: %s"
 }

@@ -161,8 +161,8 @@ public final class GrowthVfxGameTests {
                     "rpgmod vfx growth rune_infuse_fire",
                     "rpgmod vfx growth rune_infuse_lightning",
                     "rpgmod vfx growth level_up",
-                    "rpgmod ui smithing a",
-                    "rpgmod ui smithing default")) {
+                    "rpgmod ui smithing old",
+                    "rpgmod ui smithing forge")) {
                 server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS), cmd);
             }
         }

@@ -1,12 +1,11 @@
 package dev.itzgamesgd.rpgmod.client.gear;
 
-import dev.itzgamesgd.rpgmod.client.gear.smithing.SmithingAnimation;
-import dev.itzgamesgd.rpgmod.client.gear.smithing.SmithingContext;
-import dev.itzgamesgd.rpgmod.client.gear.smithing.SmithingDevConfig;
-import dev.itzgamesgd.rpgmod.client.gear.smithing.SmithingDraw;
-import dev.itzgamesgd.rpgmod.client.gear.smithing.SmithingGrade;
-import dev.itzgamesgd.rpgmod.client.gear.smithing.SmithingLook;
-import dev.itzgamesgd.rpgmod.client.gear.smithing.SmithingProposal;
+import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeActionButton;
+import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeAnimation;
+import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeDevConfig;
+import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeLayout;
+import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeMode;
+import dev.itzgamesgd.rpgmod.client.gear.forge.RuneForgeRenderer;
 import dev.itzgamesgd.rpgmod.client.ui.RpgButton;
 import dev.itzgamesgd.rpgmod.client.ui.RpgScreen;
 import dev.itzgamesgd.rpgmod.client.ui.RpgStyle;
@@ -17,54 +16,59 @@ import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * The smithing window: by default draws the classic screen unchanged; when a dev proposal (A–E) is selected via
- * {@code /rpgmod ui smithing <a|b|c|d|e>}, delegates drawing to {@link SmithingLook} while sharing the exact same
- * server-driven {@link SmithingView} state and button logic.
+ * The smithing screen: defaults to the full-screen Rune Forge scene ({@link ForgeMode#FORGE}) and can be toggled back
+ * to the compact old panel via {@code /rpgmod ui smithing <forge|old>} while sharing the exact same server-driven
+ * {@link SmithingView} state and action protocol.
  */
 public final class SmithingScreen extends RpgScreen<SmithingView> {
-    private static final int WIDTH = 250;
+    private static final int OLD_WIDTH = 250;
     private static final int WEAPON_HEIGHT = 68;
-    /** What a new technique adds to that. */
     private static final int OPENS_HEIGHT = 12;
     private static final int COST_HEIGHT = 28;
     private static final int BUTTON_HEIGHT = 24;
     private static final int GAP = 6;
     private static final int PIP = 11;
 
-    /** The most it has had to show since it was opened. */
     private int rows = 1;
     private boolean opens;
 
-    private final SmithingAnimation animation = new SmithingAnimation();
+    private final ForgeAnimation animation = new ForgeAnimation();
     private final long openedMs = Util.getMillis();
-    private RpgButton actionButton;
+    private ForgeLayout layout;
+    private ForgeActionButton forgeButton;
+    private RpgButton classicButton;
+    private boolean draggingWeapon;
+    private double lastDragX;
+    private double lastDragY;
+    private float userYaw;
+    private float userPitch;
     private float frozenTimeSec = -1.0F;
     private boolean forceHoverForCapture;
 
     public SmithingScreen(ScreenType<SmithingView> type, SmithingView view) {
-        super(type, view, Component.translatable("screen.rpgmod.smithing.title"), WIDTH, heightWith(costRows(view), view.opens().isPresent()));
+        super(type, view, Component.translatable("screen.rpgmod.smithing.title"),
+                OLD_WIDTH, heightWith(costRows(view), view.opens().isPresent()));
     }
 
-    private SmithingProposal proposal() {
-        return SmithingDevConfig.current();
+    private boolean isForgeMode() {
+        return ForgeDevConfig.current() == ForgeMode.FORGE;
     }
 
-    private boolean isProposalActive() {
-        return proposal() != SmithingProposal.DEFAULT;
-    }
-
-    /** Called by {@link SmithingDevConfig} when the proposal changes while this screen is open. */
-    public void refreshProposal() {
+    /** Called by {@link ForgeDevConfig} when {@code /rpgmod ui smithing <forge|old>} changes mode while open. */
+    public void refreshMode() {
         animation.finishImmediately();
+        animation.finishOpenImmediately();
+        draggingWeapon = false;
         rebuildWidgets();
     }
 
-    /** Exposes the shared animation controller for automated capture tests. */
-    public SmithingAnimation animation() {
+    /** Exposes the animation clock for automated visual capture & skip tests. */
+    public ForgeAnimation animation() {
         return animation;
     }
 
@@ -78,30 +82,30 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
         return HEADER + WEAPON_HEIGHT + (opens ? OPENS_HEIGHT : 0) + rows * COST_HEIGHT + BUTTON_HEIGHT + 2 * GAP + 11 + PADDING;
     }
 
-    @Override
-    protected int neededWidth() {
-        if (!isProposalActive()) return WIDTH;
-        return SmithingLook.of(proposal()).panelWidth();
-    }
-
-    /** A later step may cost more kinds of things or open a technique. It grows for that but does not shrink again under the mouse. */
-    @Override
-    protected int neededHeight() {
-        rows = Math.max(rows, costRows(values()));
-        opens |= values().opens().isPresent();
-        if (!isProposalActive()) return heightWith(rows, opens);
-        SmithingLook look = SmithingLook.of(proposal());
-        return HEADER + look.stageHeight() + GAP + look.progressHeight() + GAP + rows * COST_HEIGHT + 12 + BUTTON_HEIGHT + PADDING;
-    }
-
-    /** Two in a row. When nothing comes next the row stays, so the window keeps its size. */
     private static int costRows(SmithingView view) {
         return Math.max(1, (view.costs().size() + 1) / 2);
     }
 
     @Override
+    protected boolean drawFrame() {
+        return !isForgeMode();
+    }
+
+    @Override
+    protected int neededWidth() {
+        return OLD_WIDTH;
+    }
+
+    @Override
+    protected int neededHeight() {
+        rows = Math.max(rows, costRows(values()));
+        opens |= values().opens().isPresent();
+        return heightWith(rows, opens);
+    }
+
+    @Override
     protected void onValuesChanged(SmithingView previous, SmithingView current) {
-        if (!isProposalActive() || previous == null || current == null) return;
+        if (!isForgeMode() || previous == null || current == null) return;
         WeaponState before = previous.state();
         WeaponState after = current.state();
         if (after.tier() > before.tier()) {
@@ -112,11 +116,6 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
     }
 
     @Override
-    public Component getTitle() {
-        return isProposalActive() ? Component.translatable(proposal().labelKey()) : super.getTitle();
-    }
-
-    @Override
     protected void build() {
         SmithingView view = values();
         WeaponState state = view.state();
@@ -124,80 +123,136 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
         Component label = view.finished() ? Component.translatable("screen.rpgmod.smithing.maximum", state.level())
                 : breaks ? Component.translatable("screen.rpgmod.smithing.break_through")
                 : Component.translatable(state.cracked() ? "screen.rpgmod.smithing.mend" : "screen.rpgmod.smithing.smith", state.level() + 1);
-        actionButton = RpgButton.primary(left + PADDING, top + panelHeight - PADDING - BUTTON_HEIGHT,
-                panelWidth - 2 * PADDING, BUTTON_HEIGHT, label,
-                () -> press(breaks ? SmithingWindow.BREAK_THROUGH : SmithingWindow.SMITH, Integer.toString(breaks ? state.tier() + 1 : state.level() + 1)))
-                .enabled(view.ready());
-        addRenderableWidget(actionButton);
+        Runnable submit = () -> press(breaks ? SmithingWindow.BREAK_THROUGH : SmithingWindow.SMITH,
+                Integer.toString(breaks ? state.tier() + 1 : state.level() + 1));
+
+        forgeButton = null;
+        classicButton = null;
+        if (isForgeMode()) {
+            layout = ForgeLayout.compute(width, height);
+            forgeButton = new ForgeActionButton(layout.buttonX(), layout.buttonY(), layout.buttonW(), layout.buttonH(),
+                    label, breaks, submit).enabled(view.ready());
+            addRenderableWidget(forgeButton);
+        } else {
+            layout = null;
+            classicButton = RpgButton.primary(left + PADDING, top + panelHeight - PADDING - BUTTON_HEIGHT,
+                    panelWidth - 2 * PADDING, BUTTON_HEIGHT, label, submit).enabled(view.ready());
+            addRenderableWidget(classicButton);
+        }
+    }
+
+    @Override
+    public void onClose() {
+        if (!isForgeMode() || animation.isClosing()) {
+            super.onClose();
+            return;
+        }
+        animation.startClose();
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (isForgeMode() && animation.closeFinished()) {
+            super.onClose();
+        }
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-        // Click anywhere while an enhancement/breakthrough animation plays to finish immediately for fast consecutive smithing.
-        if (isProposalActive() && animation.isPlaying()) {
-            animation.finishImmediately();
-            return true;
+        if (isForgeMode()) {
+            if (animation.isClosing()) {
+                super.onClose();
+                return true;
+            }
+            boolean onActiveButton = forgeButton != null && forgeButton.active
+                    && forgeButton.isMouseOver(event.x(), event.y());
+            // Click anywhere during opening skips open transition; clicking the active button still triggers it cleanly.
+            if (animation.isOpening()) {
+                animation.finishOpenImmediately();
+                if (!onActiveButton) return true;
+            }
+            // Click anywhere during enhance/breakthrough skips animation immediately for snappy consecutive smithing.
+            if (animation.isPlaying()) {
+                animation.finishImmediately();
+                if (!onActiveButton) return true;
+            }
+            // Left-click drag inside the center stage rotates the 3D weapon model.
+            if (event.button() == 0 && layout != null && layout.insideStage(event.x(), event.y()) && !onActiveButton) {
+                draggingWeapon = true;
+                lastDragX = event.x();
+                lastDragY = event.y();
+                return true;
+            }
         }
         return super.mouseClicked(event, doubled);
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        if (isProposalActive()) {
-            SmithingLook look = SmithingLook.of(proposal());
-            look.drawBackdrop(graphics, context(look, mouseX, mouseY));
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (isForgeMode() && draggingWeapon) {
+            double dx = event.x() - lastDragX;
+            double dy = event.y() - lastDragY;
+            lastDragX = event.x();
+            lastDragY = event.y();
+            userYaw = (userYaw + (float) dx * 0.9F) % 360.0F;
+            userPitch = Mth.clamp(userPitch + (float) dy * 0.55F, -35.0F, 35.0F);
+            return true;
         }
+        return super.mouseDragged(event, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (draggingWeapon) {
+            draggingWeapon = false;
+            return true;
+        }
+        return super.mouseReleased(event);
+    }
+
+    private float timeSec() {
+        return frozenTimeSec >= 0.0F ? frozenTimeSec : (Util.getMillis() - openedMs) / 1000.0F;
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractBackground(graphics, mouseX, mouseY, delta);
+        if (!isForgeMode()) return;
+        if (layout == null || layout.screenW() != width || layout.screenH() != height) {
+            layout = ForgeLayout.compute(width, height);
+        }
+        boolean hovered = forceHoverForCapture || (forgeButton != null && forgeButton.isVisuallyHovered());
+        RuneForgeRenderer.drawBackdrop(graphics, layout, values(), animation, timeSec(), hovered);
     }
 
     @Override
     protected void drawContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        if (!isProposalActive()) {
+        if (!isForgeMode()) {
             drawClassicContent(graphics, mouseX, mouseY);
             return;
         }
-        SmithingLook look = SmithingLook.of(proposal());
-        SmithingContext ctx = context(look, mouseX, mouseY);
-        look.tickSoundCues(ctx);
-        look.drawStage(graphics, ctx);
-
-        // Weapon tooltip when hovering the center of the hero stage.
-        int wCenterX = ctx.stageX() + ctx.stageW() / 2;
-        int wCenterY = ctx.stageY() + ctx.stageH() / 2 - 8;
-        if (!animation.isPlaying() && Math.abs(mouseX - wCenterX) <= 34 && Math.abs(mouseY - wCenterY) <= 34) {
-            graphics.setTooltipForNextFrame(font, values().weapon(), mouseX, mouseY);
+        if (animation.closeFinished()) {
+            super.onClose();
+            return;
         }
-
-        int x = left + PADDING;
-        int width = panelWidth - 2 * PADDING;
-        int progressY = ctx.stageY() + ctx.stageH() + GAP;
-        look.drawProgress(graphics, ctx, x, progressY, width);
-
-        int rowY = progressY + look.progressHeight() + GAP;
-        int cell = (width - GAP) / 2;
-        SmithingView view = values();
-        for (int i = 0; i < view.costs().size(); i++) {
-            SmithingView.Cost cost = view.costs().get(i);
-            int cx = x + (i % 2) * (cell + GAP);
-            int cy = rowY + (i / 2) * COST_HEIGHT;
-            look.drawCostCard(graphics, ctx, cx, cy, cell, COST_HEIGHT - 2, cost);
+        if (layout == null || layout.screenW() != width || layout.screenH() != height) {
+            layout = ForgeLayout.compute(width, height);
         }
-        int noteY = rowY + costRows(view) * COST_HEIGHT;
-        SmithingDraw.centered(graphics, font, view.note(), x + width / 2, noteY, width,
-                view.ready() || view.finished() ? RpgStyle.TEXT_QUIET : RpgStyle.LACKING);
+        float presence = animation.presence();
+        float btnSlide = (1.0F - easeOutCubic(Mth.clamp((presence - 0.14F) / 0.44F, 0.0F, 1.0F))) * (layout.buttonH() + 14);
+        if (forgeButton != null) {
+            forgeButton.setPresentation(easeOutCubic(Mth.clamp((presence - 0.10F) / 0.36F, 0.0F, 1.0F)), btnSlide, forceHoverForCapture);
+        }
+        boolean hovered = forceHoverForCapture || (forgeButton != null && forgeButton.isVisuallyHovered());
+        RuneForgeRenderer.tickSoundCues(animation);
+        RuneForgeRenderer.drawScene(graphics, font, layout, values(), animation, timeSec(),
+                userYaw, userPitch, mouseX, mouseY, hovered);
     }
 
-    private SmithingContext context(SmithingLook look, int mouseX, int mouseY) {
-        SmithingView view = values();
-        SmithingGrade current = SmithingGrade.ofTier(view.state().tier());
-        SmithingGrade next = view.next().isPresent() ? SmithingGrade.ofTier(view.state().tier() + 1) : current;
-        boolean hovered = forceHoverForCapture || (actionButton != null && actionButton.isHoveredOrFocused());
-        float timeSec = frozenTimeSec >= 0.0F ? frozenTimeSec : (Util.getMillis() - openedMs) / 1000.0F;
-        return new SmithingContext(
-                view, current, next, animation,
-                left, top, panelWidth, panelHeight,
-                left + PADDING, top + HEADER, panelWidth - 2 * PADDING, look.stageHeight(),
-                mouseX, mouseY, hovered, timeSec, font);
+    private static float easeOutCubic(float t) {
+        t = 1.0F - Mth.clamp(t, 0.0F, 1.0F);
+        return 1.0F - t * t * t;
     }
 
     private void drawClassicContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -244,7 +299,6 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
         }
     }
 
-    /** One stone for each step of the track; closer together if a class has many. */
     private static void steps(GuiGraphicsExtractor graphics, SmithingView view, int middle, int y, int width) {
         int apart = Math.min(PIP + 3, (width - PIP) / Math.max(1, view.maxLevel() - 1));
         int x = middle - (apart * (view.maxLevel() - 1) + PIP) / 2;

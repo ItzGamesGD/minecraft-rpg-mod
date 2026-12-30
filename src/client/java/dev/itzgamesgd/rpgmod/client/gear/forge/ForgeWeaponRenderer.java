@@ -1,4 +1,4 @@
-package dev.itzgamesgd.rpgmod.client.gear.smithing;
+package dev.itzgamesgd.rpgmod.client.gear.forge;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -13,17 +13,17 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Renders an {@link ItemStack}'s real 3D model (decision 0092 Blockbench models) spinning inside the smithing UI
- * via Minecraft's {@link PictureInPictureRenderer} pipeline.
+ * Renders the player's real 3D weapon model (decision 0092 Blockbench models) floating above the Rune Forge anvil,
+ * supporting both gentle idle rotation and interactive mouse-drag inspection.
  */
-public final class WeaponPreviewRenderer extends PictureInPictureRenderer<WeaponPreviewRenderer.State> {
+public final class ForgeWeaponRenderer extends PictureInPictureRenderer<ForgeWeaponRenderer.State> {
     private static final int FULL_LIGHT = 0xF000F0;
 
-    public record State(ItemStack stack, float yawDeg, float pitchDeg, float rollDeg, float zoom,
+    public record State(ItemStack stack, float yawDeg, float pitchDeg, float rollDeg, float zoom, float offsetYPx,
                         int x0, int y0, int x1, int y1) implements PictureInPictureRenderState {
         @Override
         public float scale() {
-            return Math.max(16.0F, Math.min(x1 - x0, y1 - y0) * 0.56F * zoom);
+            return Math.max(18.0F, Math.min(x1 - x0, y1 - y0) * 0.62F * zoom);
         }
 
         @Override
@@ -46,7 +46,7 @@ public final class WeaponPreviewRenderer extends PictureInPictureRenderer<Weapon
 
     @Override
     protected String getTextureLabel() {
-        return "rpgmod smithing 3d weapon";
+        return "rpgmod forge 3d weapon";
     }
 
     @Override
@@ -63,7 +63,8 @@ public final class WeaponPreviewRenderer extends PictureInPictureRenderer<Weapon
                 itemState, state.stack(), ItemDisplayContext.FIXED, minecraft.level, null, 0);
         if (itemState.isEmpty()) return;
         pose.pushPose();
-        // Flip Y for GUI picture-in-picture orientation and apply proposal-controlled 3D angles.
+        float s = Math.max(1.0F, state.scale());
+        pose.translate(0.0F, state.offsetYPx() / s, 0.0F);
         pose.scale(1.0F, -1.0F, 1.0F);
         pose.rotateDegrees(Axis.XP, state.pitchDeg());
         pose.rotateDegrees(Axis.YP, state.yawDeg());

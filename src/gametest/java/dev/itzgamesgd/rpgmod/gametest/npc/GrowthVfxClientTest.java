@@ -5,9 +5,9 @@ import dev.itzgamesgd.rpgmod.client.combat.status.StatusScreen;
 import dev.itzgamesgd.rpgmod.client.gear.RuneEquipScreen;
 import dev.itzgamesgd.rpgmod.client.gear.RuneScreen;
 import dev.itzgamesgd.rpgmod.client.gear.SmithingScreen;
-import dev.itzgamesgd.rpgmod.client.gear.smithing.SmithingAnimation;
-import dev.itzgamesgd.rpgmod.client.gear.smithing.SmithingDevConfig;
-import dev.itzgamesgd.rpgmod.client.gear.smithing.SmithingProposal;
+import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeAnimation;
+import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeDevConfig;
+import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeMode;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
@@ -28,12 +28,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomModelData;
 
 /**
- * Captures every smithing proposal (A–E) across all required scenes (lacking, ready, hover, enhance animation frames,
- * breakthrough animation frames, max level, E vs S grade), plus classic default, rune equip/combine glowing moments,
- * and world-space growth VFX. Opt-in with {@code -Drpgmod.growthview=true}.
+ * Captures the full-screen Rune Forge across all required states (ready, lacking, hover, opening mid-frame,
+ * enhance 6-frame sequence, breakthrough 6-frame sequence, max level, E/C/S grade contrast, old fallback screen,
+ * small 854x480@scale3 and large 2560x1440 layouts), unchanged RpgScreen panels, rune glows, and world-space growth VFX.
+ * Opt-in with {@code -Drpgmod.growthview=true}; optional {@code -Drpgmod.growthview.only_res=small|large} for resolution passes.
  */
 public final class GrowthVfxClientTest implements FabricClientGameTest {
-    private static final float[] FRAME_POINTS = {0.10F, 0.28F, 0.48F, 0.64F, 0.80F, 0.94F};
+    private static final float[] ENHANCE_FRAMES = {0.14F, 0.27F, 0.42F, 0.58F, 0.74F, 0.90F};
+    private static final float[] BREAK_FRAMES = {0.16F, 0.34F, 0.48F, 0.62F, 0.76F, 0.90F};
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -41,6 +43,7 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
             System.out.println("RPG_GROWTHVIEW_SKIPPED (set -Drpgmod.growthview=true to run)");
             return;
         }
+        String onlyRes = System.getProperty("rpgmod.growthview.only_res", "").trim();
         RpgWorldView.korean(context);
         try (TestDedicatedServerContext server = RpgWorldView.create(context, "peaceful");
              TestDedicatedServerConnection connection = server.connect()) {
@@ -55,26 +58,37 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
                     "execute as @p at @s run tp @s ~ ~ ~ 0 12");
             context.waitTicks(10);
 
-            // 1. Capture Before (default smithing screen).
+            if (!onlyRes.isEmpty()) {
+                captureResolutionPass(context, server, onlyRes);
+                System.out.println("RPG_GROWTHVIEW_COMPLETE");
+                return;
+            }
+
+            // Force GUI scale 2 on 1280x720 (640x360 logical) for crisp standard composition.
+            context.runOnClient(c -> {
+                c.options.guiScale().set(2);
+                c.resizeDisplay();
+            });
+            context.waitTicks(4);
+
+            // 1. Capture Before (old compact smithing panel via /rpgmod ui smithing old).
             run(server,
-                    "execute as @a run rpgmod ui smithing default",
+                    "execute as @a run rpgmod ui smithing old",
                     "execute as @a run rpgmod smith set 2 1",
                     "execute as @a run rpgmod smith supply",
                     "execute as @a run rpgmod smith open");
+            context.waitFor(c -> ForgeDevConfig.current() == ForgeMode.OLD);
             waitSmithing(context);
-            context.takeScreenshot("growth-default-ready");
+            context.takeScreenshot("growth-forge-old");
             closeScreen(context);
 
-            // 2. Capture all 5 proposals (A–E) across all required scenes.
-            for (SmithingProposal proposal : List.of(SmithingProposal.A, SmithingProposal.B, SmithingProposal.C, SmithingProposal.D, SmithingProposal.E)) {
-                captureProposal(context, server, proposal);
-            }
+            // 2. Switch back to default full-screen Rune Forge and capture every scene.
+            run(server, "execute as @a run rpgmod ui smithing forge");
+            context.waitFor(c -> ForgeDevConfig.current() == ForgeMode.FORGE);
+            captureForgeScenes(context, server);
 
-            // Reset dev config to default after testing proposals.
-            context.runOnClient(c -> SmithingDevConfig.set(SmithingProposal.DEFAULT));
-
-            // 3. Capture Rune Equip & Rune Combine glowing moments!
-            captureRuneGlows(context, server);
+            // 3. Verify other RpgScreen windows (Status & Rune) are visually untouched + capture rune glows.
+            captureOtherScreensAndRuneGlows(context, server);
 
             // 4. Capture World-space Growth VFX in 3rd-person view.
             captureWorldVfx(context, server);
@@ -83,11 +97,30 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
         }
     }
 
-    private static void captureProposal(ClientGameTestContext context, TestDedicatedServerContext server, SmithingProposal proposal) {
-        String id = proposal.id();
-        run(server, "execute as @a run rpgmod ui smithing " + id);
-        context.waitFor(c -> SmithingDevConfig.current() == proposal);
+    private static void captureResolutionPass(ClientGameTestContext context, TestDedicatedServerContext server, String mode) {
+        int guiScale = "small".equals(mode) ? 3 : 3;
+        context.runOnClient(c -> {
+            ForgeDevConfig.set(ForgeMode.FORGE);
+            c.options.guiScale().set(guiScale);
+            c.resizeDisplay();
+        });
+        context.waitTicks(4);
+        run(server,
+                "execute as @a run rpgmod smith set 4 1",
+                "execute as @a run rpgmod smith supply",
+                "execute as @a run rpgmod smith open");
+        waitSmithing(context);
+        context.runOnClient(c -> {
+            SmithingScreen s = (SmithingScreen) c.gui.screen();
+            s.animation().finishOpenImmediately();
+            s.setCaptureOverrides(2.4F, false);
+        });
+        context.waitTicks(3);
+        context.takeScreenshot("small".equals(mode) ? "growth-forge-res-small-854x480" : "growth-forge-res-large-2560x1440");
+        closeScreen(context);
+    }
 
+    private static void captureForgeScenes(ClientGameTestContext context, TestDedicatedServerContext server) {
         // Scene 1: Lacking materials (E grade +2, 0 gold & 0 scrap).
         server.runOnServer(s -> {
             var p = RpgWorldView.player(s);
@@ -96,97 +129,143 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
         });
         run(server, "execute as @a run rpgmod smith set 2 1", "execute as @a run rpgmod smith open");
         waitSmithing(context);
-        context.runOnClient(c -> ((SmithingScreen) c.gui.screen()).setCaptureOverrides(1.2F, false));
+        context.runOnClient(c -> {
+            SmithingScreen s = (SmithingScreen) c.gui.screen();
+            s.animation().finishOpenImmediately();
+            s.setCaptureOverrides(1.2F, false);
+        });
         context.waitTicks(3);
-        context.takeScreenshot("growth-p" + id + "-01-lacking");
+        context.takeScreenshot("growth-forge-01-lacking");
 
-        // Scene 2: Ready (materials & gold sufficient, E grade +2).
-        run(server, "execute as @a run rpgmod smith supply", "execute as @a run rpgmod smith open");
+        // Scene 2: Ready (materials & gold sufficient, E grade +4).
+        run(server, "execute as @a run rpgmod smith set 4 1", "execute as @a run rpgmod smith supply", "execute as @a run rpgmod smith open");
         waitSmithing(context);
-        context.runOnClient(c -> ((SmithingScreen) c.gui.screen()).setCaptureOverrides(1.8F, false));
+        context.runOnClient(c -> {
+            SmithingScreen s = (SmithingScreen) c.gui.screen();
+            s.animation().finishOpenImmediately();
+            s.setCaptureOverrides(1.8F, false);
+        });
         context.waitTicks(3);
-        context.takeScreenshot("growth-p" + id + "-02-ready");
+        context.takeScreenshot("growth-forge-02-ready");
 
         // Scene 3: Button hovered.
         context.runOnClient(c -> ((SmithingScreen) c.gui.screen()).setCaptureOverrides(2.4F, true));
         context.waitTicks(3);
-        context.takeScreenshot("growth-p" + id + "-03-hover");
+        context.takeScreenshot("growth-forge-03-hover");
 
-        // Scene 4: Enhance animation (+2 -> +3) — 6 deterministic frames for GIF + highlight shot.
-        ItemStack eWeapon = context.computeOnClient(c -> c.player.getMainHandItem().copy());
-        for (int f = 0; f < FRAME_POINTS.length; f++) {
-            float p = FRAME_POINTS[f];
-            context.runOnClient(c -> {
-                SmithingScreen s = (SmithingScreen) c.gui.screen();
-                s.setCaptureOverrides(3.0F + p * 1.9F, false);
-                s.animation().freezeForCapture(SmithingAnimation.Phase.ENHANCING,
-                        new WeaponState(0, 2, false), new WeaponState(0, 3, false), eWeapon, eWeapon, p);
-            });
-            context.waitTicks(2);
-            context.takeScreenshot("growth-p" + id + "-04-enhance-f" + f);
-        }
-
-        // Verify click-to-skip finishes the animation immediately.
+        // Scene 4: Mid-opening transition (R5: panels sliding in + magic circle drawing + weapon settling).
         context.runOnClient(c -> {
             SmithingScreen s = (SmithingScreen) c.gui.screen();
-            s.animation().startEnhance(new WeaponState(0, 2, false), new WeaponState(0, 3, false), eWeapon, eWeapon);
+            s.setCaptureOverrides(0.32F, false);
+            s.animation().freezeOpenForCapture(0.52F);
+        });
+        context.waitTicks(3);
+        context.takeScreenshot("growth-forge-04-open-mid");
+
+        // Verify click-to-skip works during opening transition too.
+        context.runOnClient(c -> ((SmithingScreen) c.gui.screen()).animation().resetOpen());
+        context.waitTicks(1);
+        clickStageCenter(context);
+        context.waitTicks(2);
+        boolean stillOpening = context.computeOnClient(c -> ((SmithingScreen) c.gui.screen()).animation().isOpening());
+        if (stillOpening) throw new AssertionError("clicking should skip open transition immediately");
+
+        // Scene 5: Enhance animation (+4 -> +5) — 6 deterministic frames for 4-step strip & GIF.
+        ItemStack eWeapon = context.computeOnClient(c -> c.player.getMainHandItem().copy());
+        for (int f = 0; f < ENHANCE_FRAMES.length; f++) {
+            float p = ENHANCE_FRAMES[f];
+            context.runOnClient(c -> {
+                SmithingScreen s = (SmithingScreen) c.gui.screen();
+                s.setCaptureOverrides(3.0F + p * 1.95F, false);
+                s.animation().freezeForCapture(ForgeAnimation.Phase.ENHANCING,
+                        new WeaponState(0, 4, false), new WeaponState(0, 5, false), eWeapon, eWeapon, p);
+            });
+            context.waitTicks(2);
+            context.takeScreenshot("growth-forge-05-enhance-f" + f);
+        }
+
+        // Verify click-to-skip finishes enhance animation immediately.
+        context.runOnClient(c -> {
+            SmithingScreen s = (SmithingScreen) c.gui.screen();
+            s.animation().startEnhance(new WeaponState(0, 4, false), new WeaponState(0, 5, false), eWeapon, eWeapon);
         });
         context.waitTicks(1);
-        double[] center = context.computeOnClient(c -> {
-            double scale = c.getWindow().getGuiScale();
-            return new double[] {c.gui.screen().width * 0.5 * scale, c.gui.screen().height * 0.5 * scale};
-        });
-        context.getInput().setCursorPos(center[0], center[1]);
-        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        clickStageCenter(context);
         context.waitTicks(2);
         boolean stillPlaying = context.computeOnClient(c -> ((SmithingScreen) c.gui.screen()).animation().isPlaying());
-        if (stillPlaying) throw new AssertionError("proposal " + id + ": clicking should skip animation immediately");
+        if (stillPlaying) throw new AssertionError("clicking stage should skip enhance animation immediately");
 
-        // Scene 5: Breakthrough animation (E +10 -> D +0) — 6 deterministic frames.
+        // Scene 6: Breakthrough animation (E +10 -> D +0) — 6 deterministic frames for 4-step strip & GIF.
         server.runOnServer(s -> QuestSkips.to(RpgWorldView.player(s), "spreading_stones", 0));
         run(server, "execute as @a run rpgmod smith set 10 1", "execute as @a run rpgmod smith supply", "execute as @a run rpgmod smith open");
         waitSmithing(context);
+        context.runOnClient(c -> {
+            SmithingScreen s = (SmithingScreen) c.gui.screen();
+            s.animation().finishOpenImmediately();
+            s.setCaptureOverrides(2.0F, false);
+        });
+        context.waitTicks(2);
+        context.takeScreenshot("growth-forge-06-break-ready");
+
         ItemStack dWeapon = eWeapon.copy();
         dWeapon.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of(1.0F), List.of(), List.of(), List.of()));
-        for (int f = 0; f < FRAME_POINTS.length; f++) {
-            float p = FRAME_POINTS[f];
+        for (int f = 0; f < BREAK_FRAMES.length; f++) {
+            float p = BREAK_FRAMES[f];
             context.runOnClient(c -> {
                 SmithingScreen s = (SmithingScreen) c.gui.screen();
-                s.setCaptureOverrides(5.0F + p * 2.35F, false);
-                s.animation().freezeForCapture(SmithingAnimation.Phase.BREAKTHROUGH,
+                s.setCaptureOverrides(5.0F + p * 2.55F, false);
+                s.animation().freezeForCapture(ForgeAnimation.Phase.BREAKTHROUGH,
                         new WeaponState(0, 10, false), new WeaponState(1, 0, false), eWeapon, dWeapon, p);
             });
             context.waitTicks(2);
-            context.takeScreenshot("growth-p" + id + "-05-breakthrough-f" + f);
+            context.takeScreenshot("growth-forge-07-breakthrough-f" + f);
         }
 
-        // Scene 6: Max level reached (D +10 finished).
+        // Scene 7: Max level reached (D +10 finished).
         run(server, "execute as @a run rpgmod smith set 10 2", "execute as @a run rpgmod smith open");
         waitSmithing(context);
         context.runOnClient(c -> {
             SmithingScreen s = (SmithingScreen) c.gui.screen();
+            s.animation().finishOpenImmediately();
             s.animation().finishImmediately();
             s.setCaptureOverrides(4.2F, false);
         });
         context.waitTicks(3);
-        context.takeScreenshot("growth-p" + id + "-06-max");
+        context.takeScreenshot("growth-forge-08-max");
 
-        // Scene 7: High Grade (S grade +9) visual contrast vs Low Grade (E grade).
-        context.runOnClient(c -> {
-            ItemStack sWeapon = dWeapon.copy();
-            sWeapon.set(DataComponents.CUSTOM_NAME, Component.literal("모험가의 검 S +9").withStyle(st -> st.withItalic(false)));
-            SmithingView sView = new SmithingView(sWeapon, Optional.empty(), new WeaponState(5, 9, false), 10, 82.0, 96.0,
-                    Optional.empty(), List.of(), true, Component.translatable("screen.rpgmod.smithing.never_fails"));
-            SmithingScreen preview = new SmithingScreen(GearModule.smithingWindow().type(), sView);
-            preview.setCaptureOverrides(2.0F, false);
-            c.gui.setScreen(preview);
-        });
-        context.waitTicks(3);
-        context.takeScreenshot("growth-p" + id + "-07-grade-s");
+        // Scene 8: Grade richness progression (E vs C vs S).
+        captureGradePreview(context, eWeapon, 0, 2, 16.0, 19.0, "견습 철검", "growth-forge-09-grade-e");
+        captureGradePreview(context, dWeapon, 2, 6, 38.0, 44.0, "청강 장검", "growth-forge-10-grade-c");
+        captureGradePreview(context, dWeapon, 5, 9, 86.0, 102.0, "태양의 대검", "growth-forge-11-grade-s");
         closeScreen(context);
     }
 
-    private static void captureRuneGlows(ClientGameTestContext context, TestDedicatedServerContext server) {
+    private static void captureGradePreview(ClientGameTestContext context, ItemStack baseWeapon, int tier, int level,
+                                            double atk, double nextAtk, String label, String shotName) {
+        context.runOnClient(c -> {
+            ItemStack w = baseWeapon.copy();
+            w.set(DataComponents.CUSTOM_NAME, Component.literal(label).withStyle(st -> st.withItalic(false)));
+            SmithingView view = new SmithingView(w, Optional.empty(), new WeaponState(tier, level, false), 10, atk, nextAtk,
+                    Optional.empty(), List.of(), true, Component.translatable("screen.rpgmod.smithing.never_fails"));
+            SmithingScreen preview = new SmithingScreen(GearModule.smithingWindow().type(), view);
+            preview.animation().finishOpenImmediately();
+            preview.setCaptureOverrides(2.2F, false);
+            c.gui.setScreen(preview);
+        });
+        context.waitTicks(3);
+        context.takeScreenshot(shotName);
+    }
+
+    private static void clickStageCenter(ClientGameTestContext context) {
+        double[] center = context.computeOnClient(c -> {
+            double scale = c.getWindow().getGuiScale();
+            return new double[] {c.gui.screen().width * 0.5 * scale, c.gui.screen().height * 0.45 * scale};
+        });
+        context.getInput().setCursorPos(center[0], center[1]);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+    }
+
+    private static void captureOtherScreensAndRuneGlows(ClientGameTestContext context, TestDedicatedServerContext server) {
         run(server,
                 "execute as @a run rpgmod smith set 0 2",
                 "rpgmod rune clear @a",
@@ -194,6 +273,27 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
                 "rpgmod rune give @a fire_1",
                 "rpgmod rune give @a lightning_1");
         context.waitTicks(5);
+
+        // Verify StatusScreen (uses RpgScreen frame) is unchanged.
+        context.getInput().pressKey(InputConstants.KEY_K);
+        context.waitFor(c -> c.gui.screen() instanceof StatusScreen);
+        context.waitTicks(4);
+        context.takeScreenshot("growth-other-status");
+
+        // Rune Combine window (also verifies RpgScreen frame unchanged + combine glow).
+        ScreenClicks.click(context, "룬");
+        context.waitFor(c -> c.gui.screen() instanceof RuneScreen);
+        context.waitTicks(4);
+        context.takeScreenshot("growth-other-rune");
+        ScreenClicks.rune(context, "fire_1");
+        context.waitTicks(2);
+        ScreenClicks.click(context, "합성");
+        context.waitTicks(2);
+        ScreenClicks.click(context, "한 번 더");
+        context.waitTicks(4);
+        context.takeScreenshot("growth-rune-combine-glow");
+        closeScreen(context);
+
         // Rune Equip Window glow moment.
         context.getInput().pressKey(InputConstants.KEY_1);
         context.waitTicks(4);
@@ -205,21 +305,6 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
         ScreenClicks.click(context, "장착");
         context.waitTicks(4);
         context.takeScreenshot("growth-rune-equip-glow");
-        closeScreen(context);
-
-        // Rune Combine result slot flash moment.
-        context.getInput().pressKey(InputConstants.KEY_K);
-        context.waitFor(c -> c.gui.screen() instanceof StatusScreen);
-        ScreenClicks.click(context, "룬");
-        context.waitFor(c -> c.gui.screen() instanceof RuneScreen);
-        context.waitTicks(4);
-        ScreenClicks.rune(context, "fire_1");
-        context.waitTicks(2);
-        ScreenClicks.click(context, "합성");
-        context.waitTicks(2);
-        ScreenClicks.click(context, "한 번 더");
-        context.waitTicks(4);
-        context.takeScreenshot("growth-rune-combine-glow");
         closeScreen(context);
     }
 

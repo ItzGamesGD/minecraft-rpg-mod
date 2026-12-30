@@ -54,13 +54,20 @@ class GrowthVfxAssetsTest {
         }
         for (String sprite : List.of(
                 "vfx/ui_slot_glow", "vfx/ui_combine_flash",
-                "smithing/anvil", "smithing/hammer",
-                "smithing/rune_circle_outer", "smithing/rune_circle_inner",
-                "smithing/star_node", "smithing/star_node_dim",
-                "smithing/crucible", "smithing/spotlight_beam",
-                "smithing/radial_halo", "smithing/spark_dot")) {
+                "forge/forge_bg", "forge/panel", "forge/title_bar", "forge/anvil",
+                "forge/button_enhance", "forge/button_enhance_hover", "forge/button_enhance_off",
+                "forge/button_break", "forge/button_break_hover",
+                "forge/emblem", "forge/gem_empty", "forge/gem_filled")) {
             Path png = ASSETS.resolve("textures/gui/sprites/" + sprite + ".png");
             assertTrue(Files.isRegularFile(png), "missing UI sprite " + png);
+        }
+        Path panelMeta = ASSETS.resolve("textures/gui/sprites/forge/panel.png.mcmeta");
+        assertTrue(Files.isRegularFile(panelMeta), "missing 9-slice metadata " + panelMeta);
+        for (String additive : List.of(
+                "ring1", "ring2", "ring3", "circle_core",
+                "vfx_sparks", "vfx_flash", "vfx_pillar", "hammer_strike", "ember_soft")) {
+            Path png = ASSETS.resolve("textures/gui/forge/" + additive + ".png");
+            assertTrue(Files.isRegularFile(png), "missing additive forge texture " + png);
         }
     }
 

@@ -1,4 +1,4 @@
-package dev.itzgamesgd.rpgmod.client.gear.smithing;
+package dev.itzgamesgd.rpgmod.client.gear.forge;
 
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
 import net.minecraft.util.Mth;
@@ -6,18 +6,31 @@ import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Shared 1.5–2.5 s client-side animation clock for smithing proposals A–E.
- * Clicking anywhere during playback calls {@link #finishImmediately()} so consecutive enhancing stays snappy.
+ * Client-side animation clock for the Rune Forge screen:
+ * <ul>
+ *   <li>Opening transition (~0.60 s, click to skip immediately)</li>
+ *   <li>Short reverse closing transition (~0.22 s)</li>
+ *   <li>Enhancement sequence (~1.95 s, click to skip immediately for rapid consecutive enhancing)</li>
+ *   <li>Breakthrough sequence (~2.55 s, click to skip immediately)</li>
+ * </ul>
  */
-public final class SmithingAnimation {
-    public static final long ENHANCE_MS = 1900L;
-    public static final long BREAKTHROUGH_MS = 2350L;
+public final class ForgeAnimation {
+    public static final long OPEN_MS = 600L;
+    public static final long CLOSE_MS = 220L;
+    public static final long ENHANCE_MS = 1950L;
+    public static final long BREAKTHROUGH_MS = 2550L;
 
     public enum Phase {
         IDLE,
         ENHANCING,
         BREAKTHROUGH
     }
+
+    private long openedMs = Util.getMillis();
+    private float frozenOpen = -1.0F;
+
+    private boolean closing;
+    private long closeStartedMs;
 
     private Phase phase = Phase.IDLE;
     private long startedMs;
@@ -29,7 +42,58 @@ public final class SmithingAnimation {
     private int firedCues;
     private float frozenProgress = -1.0F;
 
+    public void resetOpen() {
+        this.openedMs = Util.getMillis();
+        this.frozenOpen = -1.0F;
+        this.closing = false;
+    }
+
+    public boolean isOpening() {
+        return openProgress() < 1.0F;
+    }
+
+    public float openProgress() {
+        if (frozenOpen >= 0.0F) return frozenOpen;
+        return Mth.clamp((Util.getMillis() - openedMs) / (float) OPEN_MS, 0.0F, 1.0F);
+    }
+
+    public void finishOpenImmediately() {
+        this.openedMs = Util.getMillis() - OPEN_MS - 10L;
+        this.frozenOpen = -1.0F;
+    }
+
+    /** Deterministic open-transition freeze used only by automated capture tests. */
+    public void freezeOpenForCapture(float progress) {
+        this.frozenOpen = Mth.clamp(progress, 0.0F, 1.0F);
+    }
+
+    public void startClose() {
+        if (closing) return;
+        this.closing = true;
+        this.closeStartedMs = Util.getMillis();
+    }
+
+    public boolean isClosing() {
+        return closing;
+    }
+
+    public float closeProgress() {
+        if (!closing) return 0.0F;
+        return Mth.clamp((Util.getMillis() - closeStartedMs) / (float) CLOSE_MS, 0.0F, 1.0F);
+    }
+
+    public boolean closeFinished() {
+        return closing && closeProgress() >= 1.0F;
+    }
+
+    /** Combined visibility factor: 0..1 while opening, 1 while active, 1..0 while closing. */
+    public float presence() {
+        if (closing) return 1.0F - closeProgress();
+        return openProgress();
+    }
+
     public void startEnhance(WeaponState from, WeaponState to, ItemStack before, ItemStack after) {
+        finishOpenImmediately();
         this.phase = Phase.ENHANCING;
         this.startedMs = Util.getMillis();
         this.durationMs = ENHANCE_MS;
@@ -42,6 +106,7 @@ public final class SmithingAnimation {
     }
 
     public void startBreakthrough(WeaponState from, WeaponState to, ItemStack before, ItemStack after) {
+        finishOpenImmediately();
         this.phase = Phase.BREAKTHROUGH;
         this.startedMs = Util.getMillis();
         this.durationMs = BREAKTHROUGH_MS;
@@ -55,6 +120,8 @@ public final class SmithingAnimation {
 
     /** Deterministic freeze used only by automated screenshot/GIF capture tests. */
     public void freezeForCapture(Phase phase, WeaponState from, WeaponState to, ItemStack before, ItemStack after, float progress) {
+        this.frozenOpen = 1.0F;
+        this.closing = false;
         this.phase = phase;
         this.durationMs = phase == Phase.BREAKTHROUGH ? BREAKTHROUGH_MS : ENHANCE_MS;
         this.fromState = from;
@@ -82,7 +149,6 @@ public final class SmithingAnimation {
         return phase() != Phase.IDLE;
     }
 
-    /** Progress from 0.0 to 1.0 while active, or 1.0 when idle. */
     public float progress() {
         if (phase() == Phase.IDLE) return 1.0F;
         if (frozenProgress >= 0.0F) return frozenProgress;
@@ -105,7 +171,6 @@ public final class SmithingAnimation {
         return toWeapon;
     }
 
-    /** Returns true once per animation when {@link #progress()} crosses {@code threshold}. */
     public boolean consumeCue(int index, float threshold) {
         if (frozenProgress >= 0.0F || phase() == Phase.IDLE) return false;
         int bit = 1 << index;

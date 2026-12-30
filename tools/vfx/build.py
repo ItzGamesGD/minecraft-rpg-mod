@@ -458,6 +458,14 @@ def _add_bloom(core: Image.Image, radii: tuple[tuple[float, float], ...], tint: 
     return out
 
 
+def _to_additive_rgba(img: Image.Image) -> Image.Image:
+    """Converts pure-black additive RGB artwork to RGBA with A = max(R, G, B) so black is transparent in PiP."""
+    rgb = img.convert("RGB")
+    r, g, b = rgb.split()
+    a = ImageChops.lighter(ImageChops.lighter(r, g), b)
+    return Image.merge("RGBA", (r, g, b, a))
+
+
 def _radial_fade_black(img: Image.Image, inner: float = 0.88) -> Image.Image:
     w, h = img.size
     cx, cy = (w - 1) * 0.5, (h - 1) * 0.5
@@ -470,7 +478,7 @@ def _radial_fade_black(img: Image.Image, inner: float = 0.88) -> Image.Image:
                 f = clamp(1.0 - (d - inner) / max(0.01, 1.0 - inner))
                 r, g, b = px[x, y]
                 px[x, y] = (int(r * f), int(g * f), int(b * f))
-    return img
+    return _to_additive_rgba(img)
 
 
 def make_forge_ring3() -> Image.Image:
@@ -740,7 +748,7 @@ def make_forge_ember_soft() -> Image.Image:
                 v = ((1.0 - d) ** 2.4) * 0.72 + math.exp(-d * d * 18.0) * 0.55
                 c = int(round(clamp(v) * 255))
                 px[x, y] = (c, c, c)
-    return img
+    return _to_additive_rgba(img)
 
 
 def build_all() -> dict[Path, bytes]:

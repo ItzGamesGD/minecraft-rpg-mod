@@ -113,9 +113,15 @@ public abstract class RpgScreen<T> extends Screen {
         return left + (panelWidth - plateWidth) / 2;
     }
 
+    /** Whether to draw the shared centered panel frame and title plate. Full-screen scenes override to false. */
+    protected boolean drawFrame() {
+        return true;
+    }
+
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractBackground(graphics, mouseX, mouseY, delta);
+        if (!drawFrame()) return;
         RpgStyle.sprite(graphics, "panel", left, top, panelWidth, panelHeight);
         // Between the corner pieces of the frame.
         int most = panelWidth - 70;

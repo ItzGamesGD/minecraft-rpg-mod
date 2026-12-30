@@ -16,20 +16,20 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * Dev commands for previewing growth VFX and switching smithing screen proposals:
+ * Dev commands for previewing growth VFX and switching smithing screen mode:
  * <ul>
- *   <li>{@code /rpgmod ui smithing <default|a|b|c|d|e>}</li>
+ *   <li>{@code /rpgmod ui smithing <forge|old>}</li>
  *   <li>{@code /rpgmod vfx growth <name>}</li>
  * </ul>
  */
 public final class GrowthVfxCommands {
-    private static final List<String> PROPOSALS = List.of("default", "a", "b", "c", "d", "e");
+    private static final List<String> MODES = List.of("forge", "old");
     private static final List<String> GROWTH_NAMES = List.of(
             "enhance_spark", "breakthrough_ring", "rune_infuse",
             "rune_infuse_fire", "rune_infuse_lightning", "rune_unequip", "rune_combine", "level_up");
 
-    private static final SuggestionProvider<CommandSourceStack> PROPOSAL_SUGGESTIONS =
-            (ctx, builder) -> SharedSuggestionProvider.suggest(PROPOSALS, builder);
+    private static final SuggestionProvider<CommandSourceStack> MODE_SUGGESTIONS =
+            (ctx, builder) -> SharedSuggestionProvider.suggest(MODES, builder);
     private static final SuggestionProvider<CommandSourceStack> GROWTH_SUGGESTIONS =
             (ctx, builder) -> SharedSuggestionProvider.suggest(GROWTH_NAMES, builder);
 
@@ -40,9 +40,9 @@ public final class GrowthVfxCommands {
         dispatcher.register(Commands.literal("rpgmod")
                 .then(Commands.literal("ui")
                         .then(Commands.literal("smithing")
-                                .then(Commands.argument("proposal", StringArgumentType.word())
-                                        .suggests(PROPOSAL_SUGGESTIONS)
-                                        .executes(GrowthVfxCommands::setSmithingProposal))))
+                                .then(Commands.argument("mode", StringArgumentType.word())
+                                        .suggests(MODE_SUGGESTIONS)
+                                        .executes(GrowthVfxCommands::setSmithingMode))))
                 .then(Commands.literal("vfx")
                         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("growth")
@@ -51,17 +51,17 @@ public final class GrowthVfxCommands {
                                         .executes(GrowthVfxCommands::playGrowth)))));
     }
 
-    private static int setSmithingProposal(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+    private static int setSmithingMode(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
-        String proposal = StringArgumentType.getString(ctx, "proposal").toLowerCase(Locale.ROOT);
-        if (!PROPOSALS.contains(proposal)) {
-            ctx.getSource().sendFailure(Component.translatable("command.rpgmod.ui.smithing.unknown", proposal));
+        String mode = StringArgumentType.getString(ctx, "mode").toLowerCase(Locale.ROOT);
+        if (!MODES.contains(mode)) {
+            ctx.getSource().sendFailure(Component.translatable("command.rpgmod.ui.smithing.unknown", mode));
             return 0;
         }
         if (ServerPlayNetworking.canSend(player, SmithingUiStylePayload.TYPE)) {
-            ServerPlayNetworking.send(player, new SmithingUiStylePayload(proposal));
+            ServerPlayNetworking.send(player, new SmithingUiStylePayload(mode));
         }
-        ctx.getSource().sendSuccess(() -> Component.translatable("command.rpgmod.ui.smithing.set", proposal.toUpperCase(Locale.ROOT)), false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.rpgmod.ui.smithing.set", mode.toUpperCase(Locale.ROOT)), false);
         return 1;
     }
 

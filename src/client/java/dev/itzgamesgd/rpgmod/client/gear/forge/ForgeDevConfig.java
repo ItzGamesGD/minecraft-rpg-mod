@@ -1,4 +1,4 @@
-package dev.itzgamesgd.rpgmod.client.gear.smithing;
+package dev.itzgamesgd.rpgmod.client.gear.forge;
 
 import dev.itzgamesgd.rpgmod.RpgMod;
 import dev.itzgamesgd.rpgmod.client.gear.SmithingScreen;
@@ -14,36 +14,36 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 
 /**
- * Local client dev setting for the active smithing screen proposal.
+ * Local client dev setting for switching between the full-screen Rune Forge and the old smithing panel.
  * Stored only in {@code config/rpgmod-dev.properties}, never in player profile data.
  */
-public final class SmithingDevConfig {
+public final class ForgeDevConfig {
     private static final String FILE_NAME = "rpgmod-dev.properties";
-    private static final String KEY = "smithing_proposal";
-    private static SmithingProposal active = SmithingProposal.DEFAULT;
+    private static final String KEY = "smithing_mode";
+    private static ForgeMode active = ForgeMode.FORGE;
     private static boolean loaded;
 
-    private SmithingDevConfig() {
+    private ForgeDevConfig() {
     }
 
     public static void install() {
         load();
         ClientPlayNetworking.registerGlobalReceiver(SmithingUiStylePayload.TYPE, (payload, context) -> {
-            set(SmithingProposal.parse(payload.proposal()));
+            set(ForgeMode.parse(payload.proposal()));
             Minecraft client = context.client();
             if (client.gui.screen() instanceof SmithingScreen screen) {
-                screen.refreshProposal();
+                screen.refreshMode();
             }
         });
     }
 
-    public static SmithingProposal current() {
+    public static ForgeMode current() {
         if (!loaded) load();
         return active;
     }
 
-    public static void set(SmithingProposal proposal) {
-        active = proposal == null ? SmithingProposal.DEFAULT : proposal;
+    public static void set(ForgeMode mode) {
+        active = mode == null ? ForgeMode.FORGE : mode;
         loaded = true;
         save();
     }
@@ -56,16 +56,16 @@ public final class SmithingDevConfig {
         loaded = true;
         Path file = path();
         if (!Files.isRegularFile(file)) {
-            active = SmithingProposal.DEFAULT;
+            active = ForgeMode.FORGE;
             return;
         }
         Properties props = new Properties();
         try (InputStream in = Files.newInputStream(file)) {
             props.load(in);
-            active = SmithingProposal.parse(props.getProperty(KEY, "default"));
+            active = ForgeMode.parse(props.getProperty(KEY, "forge"));
         } catch (IOException e) {
             RpgMod.LOGGER.warn("Could not read dev smithing config {}", file, e);
-            active = SmithingProposal.DEFAULT;
+            active = ForgeMode.FORGE;
         }
     }
 
