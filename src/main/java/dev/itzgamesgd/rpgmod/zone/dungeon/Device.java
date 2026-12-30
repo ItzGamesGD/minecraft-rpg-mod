@@ -12,7 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 /**
  * What a room of a dungeon has to be freed of before its fight begins, or before its door opens if there is none
- * (decision 0093). All spots are counted from the middle of the room.
+ * (decision 0094). All spots are counted from the middle of the room.
  *
  * <pre>{@code
  * "device": {"type": "stones",             // they light up one after another, and are to be woken in that order

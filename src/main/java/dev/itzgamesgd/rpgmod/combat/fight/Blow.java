@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
  * @param damage    a boss's as it is; of others, times their own
  * @param parryable false: only a dodge or leaving helps
  * @param stone     whether violet stone shoots out of the ground where it falls
- * @param more      how many others fall together with it: of a circle around it, of a line to both sides of it (decision 0093)
+ * @param more      how many others fall together with it: of a circle around it, of a line to both sides of it (decision 0094)
  * @param apart     how far those are from it and from each other: of a circle in blocks, of a line in degrees
  */
 public record Blow(int at, int until, Optional<Integer> aims, Shape shape, double reach, double degrees, double width, double damage, boolean parryable, boolean stone,

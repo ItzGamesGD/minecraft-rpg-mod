@@ -21,7 +21,7 @@ public record Step(int from, int to, Way way, double blocks, double height) {
         BACK,
         /** All at once behind their back. */
         BEHIND,
-        /** All at once to somewhere else on its ground, from where it still sees the target (decision 0093). */
+        /** All at once to somewhere else on its ground, from where it still sees the target (decision 0094). */
         AWAY;
 
         boolean atOnce() {

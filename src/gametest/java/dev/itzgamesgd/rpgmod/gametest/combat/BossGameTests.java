@@ -270,13 +270,13 @@ public final class BossGameTests {
     }
 
     /** No guard turns a red blow aside; the dodge does, and opens the counter. */
-    /** Decision 0093. What it does only once stones are broken is told to it as well. */
+    /** Decision 0094. What it does only once stones are broken is told to it as well. */
     @GameTest(maxTicks = 900)
     public void everyAttackOfTheFallenElfMeets(GameTestHelper ctx) {
         everyAttackMeets(ctx, 195, Bosses.Kind.FALLEN_ELF, "volley", "circles", "lash", "rain", "fade");
     }
 
-    /** Decision 0093: a blow does little while it stands; answered and struck often enough it goes down, and each time one stone breaks. */
+    /** Decision 0094: a blow does little while it stands; answered and struck often enough it goes down, and each time one stone breaks. */
     @GameTest(maxTicks = 700)
     public void theFallenElfIsFreedStoneByStone(GameTestHelper ctx) {
         Fight fight = new Fight(ctx, 225, Bosses.Kind.FALLEN_ELF);
@@ -312,7 +312,7 @@ public final class BossGameTests {
         });
     }
 
-    /** Decision 0093: it does not stay beside whoever comes near, and never leaves its ground for that. */
+    /** Decision 0094: it does not stay beside whoever comes near, and never leaves its ground for that. */
     @GameTest(maxTicks = 300)
     public void theFallenElfIsSomewhereElseOnceSomebodyIsNear(GameTestHelper ctx) {
         Fight fight = new Fight(ctx, 270, Bosses.Kind.FALLEN_ELF);

@@ -165,7 +165,7 @@ public final class BossViewClientTest implements FabricClientGameTest {
 
     // ---- the others
 
-    /** Those of the old ruin (decision 0093): from all sides, their usual blow, what only they do, and what a blow from behind does. */
+    /** Those of the old ruin (decision 0094): from all sides, their usual blow, what only they do, and what a blow from behind does. */
     private void ruin() {
         for (Goblin.Kind kind : new Goblin.Kind[] {Goblin.Kind.RUIN_KEEPER, Goblin.Kind.RUIN_GOBLIN}) {
             for (int yaw : new int[] {0, 60, 180}) {

@@ -99,7 +99,7 @@ public final class Goblin extends Monster implements Staggers, Fighter {
         ORC_JAVELIN("orc_javelin", 60, 8, 0.27, 2.05F),
         /** and the one they follow, under his banner. */
         ORC_CENTURION("orc_centurion", 380, 10, 0.26, 2.05F),
-        /** Those of the old ruin (decision 0093): a statue that the stone has set going, which only its back gives in, */
+        /** Those of the old ruin (decision 0094): a statue that the stone has set going, which only its back gives in, */
         RUIN_KEEPER("ruin_keeper", 150, 10, 0.17, 2.5F),
         /** and a goblin wrapped in stone that rolls itself up and down on people. */
         RUIN_GOBLIN("ruin_goblin", 60, 8, 0.26, 1.5F);

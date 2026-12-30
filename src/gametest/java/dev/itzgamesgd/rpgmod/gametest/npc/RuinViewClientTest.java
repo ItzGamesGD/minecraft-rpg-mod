@@ -20,7 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 
 /**
- * Decision 0093, as a player sees it. Runs only with {@code -Drpgmod.ruinview=true}. {@code -Drpgmod.ruinview.part=road}
+ * Decision 0094, as a player sees it. Runs only with {@code -Drpgmod.ruinview=true}. {@code -Drpgmod.ruinview.part=road}
  * goes down the road from the mage tower to the temple and up to the gate, {@code rooms} through the five rooms.
  */
 public final class RuinViewClientTest implements FabricClientGameTest {

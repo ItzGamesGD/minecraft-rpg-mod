@@ -197,7 +197,7 @@ public final class DungeonGameTests {
         throw ctx.assertionException("it is in room " + run.room());
     }
 
-    /** Decision 0093: in the order in which they light up the stones let one through to the fight; in any other they hurt. */
+    /** Decision 0094: in the order in which they light up the stones let one through to the fight; in any other they hurt. */
     @GameTest(maxTicks = 400)
     public void theStonesAreWokenInTheirOrder(GameTestHelper ctx) {
         ServerPlayer player = join(ctx);
@@ -246,7 +246,7 @@ public final class DungeonGameTests {
                 .thenSucceed();
     }
 
-    /** Decision 0093: the floor hurts whoever does not heed the red, never two stretches side by side at once, and is quiet once the stone is woken. */
+    /** Decision 0094: the floor hurts whoever does not heed the red, never two stretches side by side at once, and is quiet once the stone is woken. */
     @GameTest(maxTicks = 500)
     public void theFloorIsStillOnceTheStoneAtItsEndIsWoken(GameTestHelper ctx) {
         ServerPlayer player = join(ctx);
@@ -283,7 +283,7 @@ public final class DungeonGameTests {
                 .thenSucceed();
     }
 
-    /** Decision 0093: the one in the last room is freed, not slain, and with that the ruin is won. */
+    /** Decision 0094: the one in the last room is freed, not slain, and with that the ruin is won. */
     @GameTest(maxTicks = 500)
     public void theRuinIsWonOnceTheElfIsFree(GameTestHelper ctx) {
         ServerPlayer player = join(ctx);

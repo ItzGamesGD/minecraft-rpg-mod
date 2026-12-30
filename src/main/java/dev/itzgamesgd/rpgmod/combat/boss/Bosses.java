@@ -30,7 +30,7 @@ public final class Bosses {
         SPARRING_KNIGHT("sparring_knight", 0.7F, 2.0F, 0xE8F0FF, SoundEvents.VINDICATOR_HURT, SoundEvents.VINDICATOR_DEATH),
         /** Whom the buyer of the violet stones brought along. Halfway through the fight they grow out of him (decision 0072). */
         STONE_MERCENARY("stone_mercenary", 0.8F, 2.3F, 0xCDA8FF, SoundEvents.VINDICATOR_HURT, SoundEvents.VINDICATOR_DEATH),
-        /** The hooded one, whom one meets again in the old ruin. It is not killed: with the stones gone it is an elf again (decision 0093). */
+        /** The hooded one, whom one meets again in the old ruin. It is not killed: with the stones gone it is an elf again (decision 0094). */
         FALLEN_ELF("fallen_elf", 0.7F, 2.1F, 0xB070FF, SoundEvents.ILLUSIONER_HURT, SoundEvents.AMETHYST_CLUSTER_BREAK);
 
         private final String id;

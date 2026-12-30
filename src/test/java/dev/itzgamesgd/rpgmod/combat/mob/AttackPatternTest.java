@@ -61,7 +61,7 @@ class AttackPatternTest {
         }
     }
 
-    /** Decision 0093: its front never opens by itself, and it turns more slowly than one walks around it. */
+    /** Decision 0094: its front never opens by itself, and it turns more slowly than one walks around it. */
     @Test
     void oneGetsBehindTheKeeper() throws IOException {
         AttackPattern keeper = AttackPattern.parse(file("ruin_keeper"));

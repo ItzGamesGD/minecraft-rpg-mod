@@ -8,7 +8,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 
 /**
- * How the fallen elf moves (decision 0093). It has no clips: every spell is a few poses that are eased into each other, so
+ * How the fallen elf moves (decision 0094). It has no clips: every spell is a few poses that are eased into each other, so
  * that each of them lies right on the tick its blow falls. The staff goes through the right fist and stands up whenever the
  * forearm is level; only the wrist tips it.
  */

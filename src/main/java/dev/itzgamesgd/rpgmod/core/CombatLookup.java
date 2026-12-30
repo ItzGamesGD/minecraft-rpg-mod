@@ -30,7 +30,7 @@ public interface CombatLookup {
     /** Restores mana without going over the player's cap. */
     void giveMana(ServerPlayer player, int amount);
 
-    /** Shows on these stretches of floor that violet stone is about to shoot out of them (decision 0093). What counts is where they lie, not how high they are. */
+    /** Shows on these stretches of floor that violet stone is about to shoot out of them (decision 0094). What counts is where they lie, not how high they are. */
     void warnOfSpikes(ServerLevel level, List<AABB> floors, int ticks);
 
     /** It does, and hurts those of them who stand there. */

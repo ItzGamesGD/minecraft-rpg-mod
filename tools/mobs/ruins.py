@@ -1,4 +1,4 @@
-"""Makes the ruin keeper and the fallen elf of the old ruin (decision 0093). Usage: python tools/mobs/ruins.py
+"""Makes the ruin keeper and the fallen elf of the old ruin (decision 0094). Usage: python tools/mobs/ruins.py
 
 Stand-ins, until models of their own are there: a Blockbench file goes through build.py instead and ends in the same
 place under the same name. The space is the one of beasts.py: x to the left hand, y down with the ground at 24, z

@@ -32,7 +32,7 @@ class DungeonTest {
         return GOOD.replace("\"door\": [0, -9]}", "\"door\": [0, -9], \"device\": " + device + "}");
     }
 
-    /** Decision 0093. */
+    /** Decision 0094. */
     @Test
     void aRoomMayHaveToBeSolved() {
         String stones = "{\"type\": \"stones\", \"at\": [[-3, -3], [3, -3], [0, 4]], \"damage\": 6}";

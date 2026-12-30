@@ -1,4 +1,4 @@
-"""The rooms under the old temple in the forest (decision 0093).
+"""The rooms under the old temple in the forest (decision 0094).
 
 The game puts them up in the world of the dungeons, one behind the other to the north, and sets the stones that
 one wakes there itself: see data/rpgmod/dungeons/old_ruin.json. The measures at the top are the ones in

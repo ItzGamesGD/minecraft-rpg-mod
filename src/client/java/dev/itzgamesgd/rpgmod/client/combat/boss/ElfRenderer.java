@@ -15,7 +15,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 
-/** The fallen elf (decision 0093). The stones in its body and its eyes glow, until it has been freed of them. */
+/** The fallen elf (decision 0094). The stones in its body and its eyes glow, until it has been freed of them. */
 public final class ElfRenderer extends MobRenderer<Boss, BossRenderState, ElfModel> {
     private static final Identifier TEXTURE = RpgIds.id("textures/entity/fallen_elf.png");
     private static final RenderType GLOW = RenderTypes.eyes(RpgIds.id("textures/entity/fallen_elf_glow.png"));

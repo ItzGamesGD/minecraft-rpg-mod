@@ -357,7 +357,7 @@ public final class GoblinGameTests {
         ctx.succeed();
     }
 
-    /** Decision 0093: nothing gets through its front unless a parry has shaken it, but whoever goes round it is behind it before it has turned. */
+    /** Decision 0094: nothing gets through its front unless a parry has shaken it, but whoever goes round it is behind it before it has turned. */
     @GameTest(maxTicks = 100)
     public void oneGoesRoundTheKeeper(GameTestHelper ctx) {
         floor(ctx);

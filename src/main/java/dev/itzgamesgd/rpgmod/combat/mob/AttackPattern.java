@@ -17,7 +17,7 @@ import net.minecraft.resources.Identifier;
  * can do is in {@code "habits"}, see {@link Habit}; one that is not over once it is dead has
  * {@code "bursts": {"after": 14, "reach": 2.4, "damage": 0.8}} (decision 0082). One with a shield has
  * {@code "shield": {"degrees": 150, "lets": 0.15}}, and one that would rather throw than come near
- * {@code "keeps_off": 9} (decision 0091). One of stone (decision 0093) holds its guard at all times, {@code "always": true} in
+ * {@code "keeps_off": 9} (decision 0091). One of stone (decision 0094) holds its guard at all times, {@code "always": true} in
  * its shield, and turns no faster than {@code "turns": 4} degrees a tick, so that one can get behind it.
  *
  * @param strike ticks from the warning until the blow

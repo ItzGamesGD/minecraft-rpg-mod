@@ -13,7 +13,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** Violet stone that shoots out of a floor with nobody there to call it (decision 0093). One gets through it like through any blow: by a dodge in time, or by not being there. */
+/** Violet stone that shoots out of a floor with nobody there to call it (decision 0094). One gets through it like through any blow: by a dodge in time, or by not being there. */
 public final class FloorSpikes {
     public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, RpgIds.id("stone_spikes"));
     /** One of them for so many blocks of floor. */

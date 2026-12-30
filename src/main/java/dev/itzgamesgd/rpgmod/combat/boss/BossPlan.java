@@ -58,7 +58,7 @@ import net.minecraft.resources.Identifier;
 public record BossPlan(double health, double healthPerExtraPlayer, double secondPhaseAt, int arena, Identifier weapon, Optional<Music> music, boolean sparring, Groggy groggy,
                        Map<String, Option> attacks, Optional<Site> site, double keepsOff, Optional<Identifier> thrown, Optional<Stones> stones) {
     /**
-     * What keeps it fighting are stones in its body (decision 0093). They lie bare only while it is down; each is worth an
+     * What keeps it fighting are stones in its body (decision 0094). They lie bare only while it is down; each is worth an
      * equal part of its health, and only one breaks each time. With the last of them it is no enemy any more.
      *
      * @param count  how many

@@ -157,7 +157,7 @@ class BossPlanTest {
         assertThrows(IllegalArgumentException.class, () -> BossPlan.parse(json));
     }
 
-    /** Decision 0093: it fights from afar, more of it falls with every stone that breaks, and the stones are what one breaks. */
+    /** Decision 0094: it fights from afar, more of it falls with every stone that breaks, and the stones are what one breaks. */
     @Test
     void theFallenElfKeepsItsDistance() {
         JsonObject json = file("fallen_elf");
