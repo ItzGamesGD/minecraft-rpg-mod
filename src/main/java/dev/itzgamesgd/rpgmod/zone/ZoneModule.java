@@ -126,7 +126,7 @@ public final class ZoneModule implements RpgModule {
     /** Dungeons and what they need to hear of (decision 0055). */
     private static void dungeons(RpgServices services, RpgWorld world) {
         // Combat starts later than this.
-        Dungeons all = new Dungeons(world, () -> services.find(CombatLookup.class), () -> services.find(StoryLookup.class));
+        Dungeons all = new Dungeons(world, world, () -> services.find(CombatLookup.class), () -> services.find(StoryLookup.class));
         dungeons = all;
         services.register(DungeonLookup.class, all);
         ServerTickEvents.END_SERVER_TICK.register(all::tick);

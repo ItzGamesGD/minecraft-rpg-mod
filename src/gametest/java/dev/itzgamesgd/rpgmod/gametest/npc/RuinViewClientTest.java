@@ -1,10 +1,14 @@
 package dev.itzgamesgd.rpgmod.gametest.npc;
 
+import dev.itzgamesgd.rpgmod.client.npc.DialogueScreen;
+import dev.itzgamesgd.rpgmod.client.quest.ObjectiveHud;
+import dev.itzgamesgd.rpgmod.client.quest.RequestScreen;
 import dev.itzgamesgd.rpgmod.client.ui.NoticeHud;
 import dev.itzgamesgd.rpgmod.client.zone.DungeonScreen;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
+import dev.itzgamesgd.rpgmod.quest.QuestModule;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import dev.itzgamesgd.rpgmod.zone.ZoneModule;
 import dev.itzgamesgd.rpgmod.zone.dungeon.DungeonRun;
@@ -20,8 +24,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 
 /**
- * Decision 0094, as a player sees it. Runs only with {@code -Drpgmod.ruinview=true}. {@code -Drpgmod.ruinview.part=road}
- * goes down the road from the mage tower to the temple and up to the gate, {@code rooms} through the five rooms.
+ * Decision 0094, as a player sees it. Runs only with {@code -Drpgmod.ruinview=true}. {@code -Drpgmod.ruinview.part=request}
+ * shows the guild's board and where it leads, {@code road} goes down the road from the mage tower to the temple and up to the gate, {@code rooms} through the five rooms.
  */
 public final class RuinViewClientTest implements FabricClientGameTest {
     private static final String ROAD = "temple_road";
@@ -53,14 +57,49 @@ public final class RuinViewClientTest implements FabricClientGameTest {
                 RpgWorldView.player(s).onUpdateAbilities();
             });
             context.waitTicks(60);
-            if (!part.equals("rooms")) road();
-            if (!part.equals("road")) rooms();
+            if (part.isEmpty() || part.equals("request")) request();
+            if (part.isEmpty() || part.equals("road")) road();
+            if (part.isEmpty() || part.equals("rooms")) rooms();
             System.out.println("RPG_RUINVIEW_COMPLETE");
         }
     }
 
     private BlockPos column(int at, int side) {
         return server.computeOnServer(s -> new RpgWorld().column(s, ROAD, at, side).orElseThrow());
+    }
+
+    /** Decision 0095: what the board says of the ruin, and where the arrow leads somebody who has never been there. */
+    private void request() {
+        PlaceLookup.Anchor town = server.computeOnServer(s -> new RpgWorld().anchor(s, "plains_town").orElseThrow());
+        RpgWorldView.go(context, server, connection, town.column(-23, 24), town.yaw(90));
+        context.waitTicks(40);
+        clean();
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitFor(c -> c.gui.screen() instanceof DialogueScreen);
+        context.waitTicks(40);
+        ScreenClicks.click(context, "의뢰를 볼게요");
+        context.waitFor(c -> c.gui.screen() instanceof RequestScreen);
+        context.waitTicks(5);
+        context.takeScreenshot("request-board");
+        server.runOnServer(s -> {
+            if (!QuestModule.quests().requests().take(RpgWorldView.player(s), "old_ruin")) throw new AssertionError("it is not on the board");
+        });
+        context.setScreen(() -> null);
+        led("kingdom", town.column(-15, 25), column(0, 0));
+        led("fork", column(2, 0), column(48, 0));
+        led("half", column(200, 0), column(240, 0));
+        PlaceLookup.Anchor temple = server.computeOnServer(s -> new RpgWorld().anchor(s, "forest_boss").orElseThrow());
+        led("temple", temple.column(0, 50), temple.column(0, -9));
+    }
+
+    /** Whoever stands here is shown the way there. */
+    private void led(String name, BlockPos here, BlockPos there) {
+        RpgWorldView.go(server, connection, here, 0, (float) Math.toDegrees(Math.atan2(here.getX() - there.getX(), there.getZ() - here.getZ())), 2);
+        context.waitTicks(25);
+        clean();
+        RpgWorldView.shot(context, connection, "request-" + name);
+        String shown = context.computeOnClient(c -> ObjectiveHud.INSTANCE.shown().map(view -> view.x() + " " + view.z()).orElse("nothing"));
+        if (!shown.equals(there.getX() + " " + there.getZ())) throw new AssertionError(name + ": led to " + shown + " instead of " + there + " from " + here);
     }
 
     /** What one sees going down the road, looking the way it goes, and then at the temple and into its arena. */

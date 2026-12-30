@@ -1,0 +1,34 @@
+{
+  "name": "request.rpgmod.old_ruin",
+  "first": true,
+  "goal": {
+    "text": "request.rpgmod.old_ruin.goal",
+    "target": {
+      "dungeon": "old_ruin"
+    },
+    "event": "rpgmod:dungeon_cleared",
+    "match": {
+      "dungeon": "old_ruin"
+    }
+  },
+  "when": {
+    "type": "rpgmod:quest_finished",
+    "quest": "sapphire_mine"
+  },
+  "rewards": [
+    {
+      "type": "rpgmod:give_experience",
+      "amount": 200
+    },
+    {
+      "type": "rpgmod:give_money",
+      "currency": "sapphire",
+      "amount": 16
+    },
+    {
+      "type": "rpgmod:give_material",
+      "material": "steel",
+      "amount": 20
+    }
+  ]
+}

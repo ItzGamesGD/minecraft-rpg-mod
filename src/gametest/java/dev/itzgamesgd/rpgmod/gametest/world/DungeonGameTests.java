@@ -10,6 +10,7 @@ import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
 import dev.itzgamesgd.rpgmod.quest.QuestModule;
+import dev.itzgamesgd.rpgmod.quest.Requests;
 import dev.itzgamesgd.rpgmod.zone.ZoneModule;
 import dev.itzgamesgd.rpgmod.zone.dungeon.Dungeon;
 import dev.itzgamesgd.rpgmod.zone.dungeon.DungeonGate;
@@ -288,6 +289,8 @@ public final class DungeonGameTests {
     public void theRuinIsWonOnceTheElfIsFree(GameTestHelper ctx) {
         ServerPlayer player = join(ctx);
         DungeonRun run = ruin(player);
+        Requests requests = QuestModule.quests().requests();
+        ctx.assertTrue(requests.offers(player).contains("old_ruin") && requests.take(player, "old_ruin"), "the board sends them there: " + requests.offers(player));
         Boss[] elf = {null};
         long had = PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID()).money("sapphire");
         ctx.startSequence()
@@ -305,6 +308,19 @@ public final class DungeonGameTests {
                     ctx.assertTrue(run.won(), "it is won");
                     ctx.assertTrue(PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID()).money("sapphire") >= had + 14, "with what is there for the first time and each time");
                     ctx.assertTrue(!elf[0].isRemoved() && elf[0].action().animation().equals(Action.SAVED), "and the elf kneels there");
+                    // Decision 0095: from then on it is one of the many, and as each of them not twice in a row.
+                    ctx.assertTrue(requests.report(player), "the guild pays for it");
+                    ctx.assertTrue(!requests.offers(player).contains("old_ruin"), "it makes room for others");
+                    String other = requests.offers(player).stream().filter(id -> id.startsWith("orc_") || id.equals("ruin_keepers")).findFirst().orElseThrow();
+                    ctx.assertTrue(requests.take(player, other), "one of which is taken");
+                    command(ctx.getLevel().getServer(), "rpgmod request finish " + player.getScoreboardName());
+                    ctx.assertTrue(requests.report(player), "and that is done too");
+                    int came = 0;
+                    for (int i = 0; i < 60; i++) {
+                        command(ctx.getLevel().getServer(), "rpgmod request new " + player.getScoreboardName());
+                        if (requests.offers(player).contains("old_ruin")) came++;
+                    }
+                    ctx.assertTrue(came > 0 && came < 60, "it comes up again now and then, " + came + " of 60 times");
                     leave(ctx, player);
                 })
                 .thenSucceed();
