@@ -13,6 +13,8 @@ import dev.itzgamesgd.rpgmod.core.event.KillCredits;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
 import dev.itzgamesgd.rpgmod.core.sound.Soundtrack;
+import dev.itzgamesgd.rpgmod.core.ui.Notice;
+import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -20,6 +22,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -63,6 +66,8 @@ public final class Boss extends Monster implements Staggers, Fighter {
     private static final EntityDataAccessor<String> ACTION = SynchedEntityData.defineId(Boss.class, EntityDataSerializers.STRING);
     /** Whether it is past its second phase's roar, for those whose looks change with it. */
     private static final EntityDataAccessor<Boolean> CHANGED = SynchedEntityData.defineId(Boss.class, EntityDataSerializers.BOOLEAN);
+    /** How many stones are left in its body, for the clients: each is seen until it breaks. */
+    private static final EntityDataAccessor<Integer> STONES = SynchedEntityData.defineId(Boss.class, EntityDataSerializers.INT);
     private static final BlockParticleOption STONE = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.AMETHYST_BLOCK.defaultBlockState());
     /** How far above or below its spot someone still counts as being there. */
     private static final double HEIGHT = 8;
@@ -83,6 +88,13 @@ public final class Boss extends Monster implements Staggers, Fighter {
     private static final int CRASHED_TICKS = 50;
     /** Blocks beyond its ground that an attack may carry it. */
     private static final double STRAYS = 3;
+    /** How long one who has been saved kneels there, if nobody takes it away before; and when it says something. */
+    private static final int SAVED_TICKS = 1200;
+    private static final int SAYS_AT = 45;
+    private static final int SAYS_EVERY = 90;
+    /** Ticks before another blow from near counts, and before it says again why they do so little. */
+    private static final int STRUCK_EVERY = 10;
+    private static final int HINT_EVERY = 100;
 
     private final Bosses.Kind kind;
     /** Whoever sees it hears the music of the fight as well. */
@@ -110,6 +122,14 @@ public final class Boss extends Monster implements Staggers, Fighter {
     private int mostFighters;
     private int nobodyFor;
     private boolean secondPhase;
+    /** Of its stones. */
+    private int broken;
+    private int struckAt;
+    private int hintAt;
+    /** Which way it walks around whoever it fights, and until when. */
+    private int aside = 1;
+    private int asideUntil;
+    private int savedFor;
     private int gauge;
     private int groggyLeft;
     private int roarLeft;
@@ -157,6 +177,7 @@ public final class Boss extends Monster implements Staggers, Fighter {
         super.defineSynchedData(builder);
         builder.define(ACTION, "");
         builder.define(CHANGED, false);
+        builder.define(STONES, 0);
     }
 
     @Override
@@ -217,6 +238,31 @@ public final class Boss extends Monster implements Staggers, Fighter {
 
     public int gauge() {
         return gauge;
+    }
+
+    /** How many stones are left in its body, on the client too. */
+    public int stones() {
+        return entityData.get(STONES);
+    }
+
+    /** For tests: so many of its stones break at once. */
+    public void breakStones(int many) {
+        for (int i = 0; i < many && level() instanceof ServerLevel level; i++) {
+            stoneIsBroken(level, plan().stones().orElseThrow());
+            setHealth(getMaxHealth() * stones() / plan().stones().orElseThrow().count());
+            roarLeft = 0;
+            act(Action.NONE);
+        }
+    }
+
+    /** From which phase on it does that. For tests. */
+    public int phaseOf(String attack) {
+        return plan().attacks().get(attack).phase();
+    }
+
+    /** From 1. */
+    public int phase() {
+        return plan().stones().isPresent() ? broken + 1 : secondPhase ? 2 : 1;
     }
 
     // ---- the fight
@@ -369,6 +415,8 @@ public final class Boss extends Monster implements Staggers, Fighter {
         nobodyFor = 0;
         secondPhase = false;
         entityData.set(CHANGED, false);
+        broken = 0;
+        entityData.set(STONES, plan.stones().map(BossPlan.Stones::count).orElse(0));
         gauge = 0;
         groggyLeft = 0;
         roarLeft = 0;
@@ -405,10 +453,11 @@ public final class Boss extends Monster implements Staggers, Fighter {
 
     private void showBars(BossPlan plan, List<ServerPlayer> fighters) {
         if (plan.sparring()) return;
-        healthBar.setName(getDisplayName());
+        healthBar.setName(plan.stones().isPresent() ? Component.translatable("bossbar.rpgmod.stones", getDisplayName(), stones()) : getDisplayName());
         healthBar.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0, 1));
         boolean down = groggyLeft > 0;
-        gaugeBar.setName(Component.translatable(down ? "bossbar.rpgmod.groggy.down" : "bossbar.rpgmod.groggy"));
+        String gaugeName = plan.stones().isPresent() ? "bossbar.rpgmod.bare" : "bossbar.rpgmod.groggy";
+        gaugeBar.setName(Component.translatable(down ? gaugeName + ".down" : gaugeName));
         gaugeBar.setColor(down ? BossEvent.BossBarColor.WHITE : BossEvent.BossBarColor.YELLOW);
         gaugeBar.setProgress(Mth.clamp(down ? (float) groggyLeft / plan.groggy().ticks() : (float) gauge / plan.groggy().full(), 0, 1));
         for (ServerBossEvent bar : List.of(healthBar, gaugeBar)) {
@@ -427,7 +476,7 @@ public final class Boss extends Monster implements Staggers, Fighter {
             }
             return;
         }
-        if (!secondPhase && getHealth() <= getMaxHealth() * plan.secondPhaseAt()) {
+        if (plan.stones().isEmpty() && !secondPhase && getHealth() <= getMaxHealth() * plan.secondPhaseAt()) {
             secondPhase = true;
             drop();
             roarLeft = ROAR_TICKS;
@@ -443,6 +492,8 @@ public final class Boss extends Monster implements Staggers, Fighter {
             if (--roarLeft == 0) {
                 act(Action.NONE);
                 rest = 10;
+                if (plan.stones().isPresent()) Attacking.elsewhere(this, Vec3.atBottomCenterOf(getHomePosition()), plan.arena(), this::stays, fighters, null, plan.keepsOff())
+                        .ifPresent(there -> Attacking.turnUp(this, there, position(), kind.color));
             }
             return;
         }
@@ -465,14 +516,28 @@ public final class Boss extends Monster implements Staggers, Fighter {
         if (distance < 6) Attacking.face(this, target.position());
         if (rest > 0) rest--;
         else if (getSensing().hasLineOfSight(target)) {
-            String next = only != null ? only : picker.pick(plan, secondPhase ? 2 : 1, distance, tickCount, random::nextInt).orElse("");
+            String next = only != null ? only : picker.pick(plan, phase(), distance, tickCount, random::nextInt).orElse("");
             if (!next.isEmpty()) {
                 start(next, plan.attacks().get(next), target);
                 return;
             }
         }
-        if (distance < 2.2) getNavigation().stop();
+        if (plan.keepsOff() > 0 && distance < plan.keepsOff() + 4 && getSensing().hasLineOfSight(target)) keepOff(plan, target, distance);
+        else if (distance < 2.2) getNavigation().stop();
         else if (tickCount % 4 == 0) getNavigation().moveTo(target, SPEED);
+    }
+
+    /** It walks around them, and backwards if they come near, but never looks away. */
+    private void keepOff(BossPlan plan, LivingEntity target, double distance) {
+        getNavigation().stop();
+        if (tickCount >= asideUntil || horizontalCollision) {
+            aside = horizontalCollision ? -aside : random.nextBoolean() ? 1 : -1;
+            asideUntil = tickCount + 40 + random.nextInt(40);
+        }
+        Attacking.face(this, target.position());
+        Vec3 back = Vec3.directionFromRotation(0, getYRot()).scale(-2);
+        float ahead = distance < plan.keepsOff() - 2 && stays(position().add(back)) ? -0.5F : 0;
+        getMoveControl().strafe(ahead, 0.45F * aside);
     }
 
     private void start(String name, BossPlan.Option next, LivingEntity target) {
@@ -480,7 +545,10 @@ public final class Boss extends Monster implements Staggers, Fighter {
         attackName = name;
         act(next.attack().action());
         getNavigation().stop();
-        attacking = new Attacking(this, next.attack(), new Attacking.Style(kind.color, getMainHandItem(), 1.1F, this::stays), target, strikes);
+        // It stands still for it.
+        getMoveControl().strafe(0, 0);
+        ItemStack thrown = plan().thrown().map(id -> new ItemStack(BuiltInRegistries.ITEM.getValue(id))).orElseGet(this::getMainHandItem);
+        attacking = new Attacking(this, next.attack(), new Attacking.Style(kind.color, thrown, 1.1F, this::stays, Optional.of(Vec3.atBottomCenterOf(getHomePosition())), plan().arena()), target, strikes);
     }
 
     /** One tick of its attack, and what comes after its last. */
@@ -530,10 +598,23 @@ public final class Boss extends Monster implements Staggers, Fighter {
     public void stagger(Cause cause, int ticks, double damageTaken) {
         if (!fighting || groggyLeft > 0 || roarLeft > 0 || plan().sparring()) return;
         BossPlan.Groggy groggy = plan().groggy();
-        gauge += cause == Cause.PARRY ? groggy.parry() : groggy.counter();
+        fill(cause == Cause.PARRY ? groggy.parry() : groggy.counter());
+    }
+
+    private void fill(int more) {
+        BossPlan.Groggy groggy = plan().groggy();
+        gauge += more;
         if (gauge < groggy.full()) return;
         gauge = 0;
         goDown(groggy.ticks());
+        plan().stones().ifPresent(stones -> everybodyNear(player -> {
+            // The first time it says what to do.
+            if (broken == 0) Notices.large(player, Notice.Look.PLACE, 45, Component.translatable("message.rpgmod.stones.bare"));
+        }));
+    }
+
+    private void everybodyNear(Consumer<ServerPlayer> what) {
+        if (level() instanceof ServerLevel level) level.players().stream().filter(p -> fought.contains(p.getUUID()) && p.isAlive()).forEach(what);
     }
 
     /** On its knees, and open. */
@@ -563,10 +644,71 @@ public final class Boss extends Monster implements Staggers, Fighter {
             setHealth(getMaxHealth());
             return hit;
         }
+        if (plan.stones().isPresent() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return hurtItsStones(level, source, amount, plan);
         return super.hurtServer(level, source, (float) (amount * (groggyLeft > 0 ? plan.groggy().damageTaken() : 1) / toughness(plan)));
     }
 
+    /** While it stands its magic turns most of a blow aside. Once it is down the stone lies bare, and only one breaks each time. */
+    private boolean hurtItsStones(ServerLevel level, DamageSource source, float amount, BossPlan plan) {
+        BossPlan.Stones stones = plan.stones().orElseThrow();
+        boolean bare = groggyLeft > 0;
+        boolean last = broken == stones.count() - 1;
+        float left = getMaxHealth() * (stones.count() - broken - 1) / stones.count();
+        float whole = (float) (amount * (bare ? plan.groggy().damageTaken() : stones.lets()) / toughness(plan));
+        // The last bit of it holds until it is struck bare.
+        float most = getHealth() - left - (bare ? 0 : 1);
+        boolean hurt = super.hurtServer(level, source, bare && last ? whole : Mth.clamp(whole, 0, Math.max(0, most)));
+        if (!hurt || !isAlive()) return hurt;
+        if (bare) {
+            if (!last && getHealth() <= left + 0.01F) stoneIsBroken(level, stones);
+            return true;
+        }
+        if (!(source.getEntity() instanceof ServerPlayer player)) return true;
+        if (tickCount >= hintAt) {
+            hintAt = tickCount + HINT_EVERY;
+            player.sendOverlayMessage(Component.translatable("message.rpgmod.stones.magic"));
+        }
+        if (fighting && roarLeft == 0 && tickCount >= struckAt && distanceTo(player) < 5) {
+            struckAt = tickCount + STRUCK_EVERY;
+            fill(stones.struck());
+        }
+        return true;
+    }
+
+    private void stoneIsBroken(ServerLevel level, BossPlan.Stones stones) {
+        broken++;
+        secondPhase = true;
+        entityData.set(STONES, stones.count() - broken);
+        entityData.set(CHANGED, true);
+        gauge = 0;
+        groggyLeft = 0;
+        drop();
+        roarLeft = ROAR_TICKS;
+        act(new Action(Action.ROAR, List.of(), ROAR_TICKS));
+        stoneBreaks(level);
+        MoveCues.ROAR.play(this, 0.8);
+        shock(5, Attacking.VIOLET);
+        everybodyNear(player -> Notices.large(player, Notice.Look.DANGER, 45, Component.translatable("message.rpgmod.stones.broken", stones())));
+    }
+
     // ---- the rest
+
+    /** One that has been freed does not fall. It kneels there and says something, until somebody comes for it. */
+    @Override
+    protected void tickDeath() {
+        if (kind != Bosses.Kind.FALLEN_ELF) {
+            super.tickDeath();
+            return;
+        }
+        if (!(level() instanceof ServerLevel level)) return;
+        savedFor++;
+        int which = (savedFor - SAYS_AT) / SAYS_EVERY;
+        List<String> freed = plan().stones().map(BossPlan.Stones::freed).orElse(List.of());
+        if (savedFor >= SAYS_AT && (savedFor - SAYS_AT) % SAYS_EVERY == 0 && which < freed.size()) {
+            BossSites.say(this, level.players().stream().filter(p -> p.distanceTo(this) < 32).toList(), Optional.of(freed.get(which)));
+        }
+        if (savedFor >= SAVED_TICKS) remove(RemovalReason.KILLED);
+    }
 
     @Override
     public void die(DamageSource source) {
@@ -574,7 +716,13 @@ public final class Boss extends Monster implements Staggers, Fighter {
         if (level().isClientSide() || !isDeadOrDying()) return;
         drop();
         act(Action.NONE);
-        boolean stone = kind == Bosses.Kind.GOBLIN_LEADER || kind == Bosses.Kind.STONE_MERCENARY;
+        boolean saved = kind == Bosses.Kind.FALLEN_ELF;
+        if (saved) {
+            entityData.set(STONES, 0);
+            act(new Action(Action.SAVED, List.of(), SAVED_TICKS));
+            setDeltaMovement(0, 0, 0);
+        }
+        boolean stone = saved || kind == Bosses.Kind.GOBLIN_LEADER || kind == Bosses.Kind.STONE_MERCENARY;
         if (stone) stoneBreaks((ServerLevel) level());
         if (kind != Bosses.Kind.SPARRING_KNIGHT) shock(5, stone ? Attacking.VIOLET : FightLooks.GOLD);
         dismissMinions();

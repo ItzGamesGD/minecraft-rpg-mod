@@ -10,6 +10,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Brightness;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -58,6 +59,7 @@ final class ThrownWeapon extends Display.ItemDisplay {
         setItemTransform(ItemDisplayContext.NONE);
         setPosRotInterpolationDuration(1);
         setPos(hand());
+        if (blow.stone()) setBrightnessOverride(new Brightness(15, 15));
         turn();
         if (blow.shape() == Blow.Shape.RETURNS) from.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
     }
@@ -82,6 +84,8 @@ final class ThrownWeapon extends Display.ItemDisplay {
         }
         turn();
         Vec3 before = position();
+        // Of magic, a trail is left in the air.
+        if (blow.stone()) ((ServerLevel) level()).sendParticles(ParticleTypes.WITCH, before.x, before.y, before.z, 3, 0.08, 0.08, 0.08, 0);
         if (!back) {
             Vec3 after = before.add(way.scale(SPEED));
             HitResult wall = level().clip(new ClipContext(before, after, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));

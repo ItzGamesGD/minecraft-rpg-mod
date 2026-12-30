@@ -104,7 +104,7 @@ final class HuntMeasure {
                     hunt("mine", mine, MINE, parts[1], Double.parseDouble(parts[2]));
                 }
                 else if (parts[0].equals("hold")) hold(parts[1]);
-                else dungeon(ground, parts[1]);
+                else dungeon(ground, parts[0].equals("ruin") ? "old_ruin" : "goblin_undercroft", parts[1]);
             }
         }
     }
@@ -203,8 +203,13 @@ final class HuntMeasure {
         return kills.entrySet().stream().mapToDouble(e -> e.getValue() * each.getOrDefault(e.getKey(), 0)).sum();
     }
 
-    private void dungeon(PlaceLookup.Anchor ground, String as) {
-        for (int round = 0; round < 2; round++) {
+    private void dungeon(PlaceLookup.Anchor ground, String id, String as) {
+        if (id.equals("old_ruin")) {
+            // Open to whoever has done all there is, but as strong as asked.
+            server.runOnServer(s -> QuestSkips.over(RpgWorldView.player(s)));
+            become(as.split(":"));
+        }
+        for (int round = 0; round < (id.equals("old_ruin") ? 1 : 2); round++) {
             // Nobody goes in out of a fight.
             context.waitTicks(Vitals.REST_TICKS);
             while (server.computeOnServer(s -> Status.current().vitals().fighting(RpgWorldView.player(s)))) {
@@ -216,7 +221,7 @@ final class HuntMeasure {
             server.runOnServer(s -> {
                 ServerPlayer player = RpgWorldView.player(s);
                 player.setHealth(player.getMaxHealth());
-                Dungeons.Outcome outcome = ZoneModule.dungeons().enter(player, "goblin_undercroft", false);
+                Dungeons.Outcome outcome = ZoneModule.dungeons().enter(player, id, false);
                 if (outcome != Dungeons.Outcome.DONE) throw new AssertionError("cannot go in: " + outcome);
             });
             context.waitFor(c -> c.level != null && c.level.dimension() == Dungeons.DIMENSION && c.player != null);
@@ -224,7 +229,8 @@ final class HuntMeasure {
             boolean won = false;
             float lowest = 1;
             int last = -1;
-            while (deaths == 0 && !won) {
+            boolean boss = false;
+            while (deaths == 0 && !won && !boss) {
                 int room = server.computeOnServer(s -> ZoneModule.dungeons().run(RpgWorldView.player(s)).map(run -> run.won() ? -1 : run.room()).orElse(-2));
                 if (room == -2) break;
                 won = room == -1;
@@ -240,9 +246,18 @@ final class HuntMeasure {
                     });
                 }
                 context.waitTicks(6);
-                lowest = Math.min(lowest, fight(1200));
+                int stones = server.computeOnServer(s -> ZoneModule.dungeons().run(RpgWorldView.player(s)).flatMap(DungeonRun::device).map(device -> device.order().size()).orElse(0));
+                if (stones > 0) {
+                    // About as long as somebody needs to look at the stones and to wake them. It does not walk over the floor that shoots up, and would only stand in it.
+                    context.waitTicks(stones > 1 ? 400 : 10);
+                    server.runOnServer(s -> ZoneModule.dungeons().run(RpgWorldView.player(s)).flatMap(DungeonRun::device).ifPresent(device -> device.solve(RpgWorldView.player(s).level())));
+                    context.waitTicks(6);
+                }
+                // That fight is measured by itself.
+                boss = server.computeOnServer(s -> ZoneModule.dungeons().run(RpgWorldView.player(s)).stream().flatMap(run -> run.mobs().stream()).anyMatch(mob -> mob instanceof dev.itzgamesgd.rpgmod.combat.boss.Boss));
+                if (!boss) lowest = Math.min(lowest, fight(1200));
             }
-            System.out.printf("RPG_MEASURE dungeon %s: %s after %.0f s, %.0f damage taken, health down to %.0f%%, %s%n", as, won ? "won" : "lost", (look().time - from) / 20.0, hurt, lowest * 100, kills);
+            System.out.printf("RPG_MEASURE dungeon %s: %s after %.0f s, %.0f damage taken, health down to %.0f%%, %s%n", as, won ? "won" : boss ? "at the boss" : "lost", (look().time - from) / 20.0, hurt, lowest * 100, kills);
             server.runOnServer(s -> ZoneModule.dungeons().leave(RpgWorldView.player(s)));
             context.waitFor(c -> c.level != null && c.level.dimension() != Dungeons.DIMENSION && c.player != null);
             to(ground.column(8, 38));

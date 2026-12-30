@@ -1,0 +1,23 @@
+{
+  "trail": "temple_road",
+  "at": 60,
+  "side": 7,
+  "things": [
+    {
+      "prop": "fallen_trunk",
+      "at": [
+        0,
+        0
+      ],
+      "yaw": 70
+    },
+    {
+      "prop": "stumps",
+      "at": [
+        3.6,
+        3
+      ],
+      "yaw": 0
+    }
+  ]
+}

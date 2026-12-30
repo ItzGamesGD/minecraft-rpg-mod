@@ -88,6 +88,12 @@ class TownsfolkFilesTest {
                 }
             }
         }
+        try (Stream<Path> bosses = Files.list(DATA.resolve("bosses"))) {
+            for (Path boss : bosses.toList()) {
+                JsonObject stones = read(boss).getAsJsonObject().getAsJsonObject("stones");
+                if (stones != null) stones.getAsJsonArray("freed").forEach(line -> lines.put(line.getAsString(), ""));
+            }
+        }
         for (Defence defence : DefenceFilesTest.defences().values()) DefenceFilesTest.calls(defence).forEach(line -> lines.put(line, ""));
         for (Escort escort : EscortFilesTest.escorts().values()) EscortFilesTest.words(escort).forEach(line -> lines.put(line, ""));
         return lines;

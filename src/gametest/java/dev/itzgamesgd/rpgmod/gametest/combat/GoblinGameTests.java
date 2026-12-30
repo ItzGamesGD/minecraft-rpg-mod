@@ -31,12 +31,32 @@ public final class GoblinGameTests {
 
     @GameTest(maxTicks = 200)
     public void everyKindFinallyLandsABlow(GameTestHelper ctx) {
+        landABlow(ctx, 0);
+    }
+
+    @GameTest(maxTicks = 200)
+    public void everyKindFinallyLandsABlowSecondEight(GameTestHelper ctx) {
+        landABlow(ctx, 8);
+    }
+
+    @GameTest(maxTicks = 200)
+    public void everyKindFinallyLandsABlowThirdEight(GameTestHelper ctx) {
+        ctx.assertTrue(Goblin.Kind.values().length <= 24, "the kinds beyond the twenty-fourth need a test of their own");
+        landABlow(ctx, 16);
+    }
+
+    /**
+     * Eight kinds from the given one on: four from one side, four from the other, all of them on the test's own ground,
+     * as nothing moves beyond it. No two share a place, or the broad ones shove the others and their cows away.
+     */
+    private static void landABlow(GameTestHelper ctx, int first) {
         floor(ctx);
         var cows = new java.util.EnumMap<Goblin.Kind, LivingEntity>(Goblin.Kind.class);
-        // Four from one side, four from the other, all of them on the test's own ground: nothing moves beyond it.
         for (Goblin.Kind kind : Goblin.Kind.values()) {
-            int x = kind.ordinal() % 4 * 2;
-            boolean south = kind.ordinal() >= 4;
+            int place = kind.ordinal() - first;
+            if (place < 0 || place >= 8) continue;
+            int x = place % 4 * 2;
+            boolean south = place >= 4;
             var cow = ctx.spawnWithNoFreeWill(EntityTypes.COW, x, 2, south ? 4 : 3);
             Goblin goblin = ctx.spawn(Goblins.type(kind), new BlockPos(x, 2, south ? 7 : 0));
             goblin.setPersistenceRequired();
@@ -355,6 +375,45 @@ public final class GoblinGameTests {
         ctx.getLevel().getServer().getPlayerList().remove(player);
         orc.discard();
         ctx.succeed();
+    }
+
+    /** Decision 0094: nothing gets through its front unless a parry has shaken it, but whoever goes round it is behind it before it has turned. */
+    @GameTest(maxTicks = 100)
+    public void oneGoesRoundTheKeeper(GameTestHelper ctx) {
+        floor(ctx);
+        ServerPlayer player = SurvivalPlayer.join(ctx);
+        PlayerProfiles.of(ctx.getLevel().getServer()).reset(player.getUUID());
+        player.setPermanentlyInvulnerable(true);
+        Goblin keeper = ctx.spawn(Goblins.type(Goblin.Kind.RUIN_KEEPER), new BlockPos(3, 2, 3));
+        keeper.setNoAi(true);
+        double behind = struck(ctx, keeper, player, 1, 20);
+        double front = struck(ctx, keeper, player, 5, 20);
+        ctx.assertTrue(behind > 15 && front < behind * 0.2, "from behind " + behind + ", from the front " + front);
+        keeper.stagger(dev.itzgamesgd.rpgmod.combat.moves.Staggers.Cause.PARRY, 40, 1);
+        double open = struck(ctx, keeper, player, 5, 20);
+        ctx.assertTrue(open > behind * 0.9, "after a parry its front is open for a moment: " + open);
+        keeper.discard();
+        Goblin other = ctx.spawn(Goblins.type(Goblin.Kind.RUIN_KEEPER), new BlockPos(3, 2, 3));
+        other.keepPlain();
+        Vec3 stands = other.position();
+        int[] ticks = {0};
+        double[] most = {0};
+        ctx.onEachTick(() -> {
+            other.setPos(stands);
+            other.setTarget(player);
+            // Round it as fast as somebody walks, two and a half blocks away.
+            double angle = ++ticks[0] * 4.3 / 20 / 2.5;
+            player.snapTo(stands.x + Math.sin(angle) * 2.5, stands.y, stands.z + Math.cos(angle) * 2.5);
+            double to = Math.toDegrees(Math.atan2(-(player.getX() - stands.x), player.getZ() - stands.z));
+            double off = Math.abs(net.minecraft.util.Mth.wrapDegrees(to - other.yBodyRot));
+            if (other.striking() == 1) ctx.assertTrue(off < 60, "it strikes at whoever is behind it, " + off);
+            if (ticks[0] > 20) most[0] = Math.max(most[0], off);
+            if (ticks[0] < 70) return;
+            ctx.assertTrue(most[0] > 95, "nobody gets behind it: at most " + most[0] + " degrees from where it faces");
+            ctx.getLevel().getServer().getPlayerList().remove(player);
+            other.discard();
+            ctx.succeed();
+        });
     }
 
     /** What a blow from that row takes from it while it faces south. */

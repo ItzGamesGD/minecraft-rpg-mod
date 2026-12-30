@@ -51,12 +51,16 @@
 | `rpgmod:shade_wolf`, `stoneback_boar`, `one_eyed_wolf` | 몹 | 임시 | `tools/mobs/beasts.py`가 코드로 만든 모델과 그림. 소리는 바닐라 늑대와 호글린 | 마탑으로 가는 어두운 숲 (결정 0088) |
 | `rpgmod:orc_warrior`, `orc_shield`, `orc_javelin`, `orc_centurion` | 몹 | 임시 | `tools/mobs/orcs.py`가 코드로 만든 모델과 그림. 달리기는 올리브귀 고블린의 움직임을 빌린다. 소리는 바닐라 피글린 야수 | 사파이어 채굴장 (결정 0091) |
 | `rpgmod:orc_banner` | 몹 | 임시 | `tools/mobs/orcs.py`가 만든 깃발 | 백인장이 꽂는 깃발 (결정 0091) |
+| `rpgmod:fallen_elf` | 보스 | 임시 | `tools/mobs/ruins.py`가 코드로 만든 모델과 그림. 던지는 돌은 바닐라 자수정 조각. 소리는 바닐라 환술사와 자수정 | 타락한 엘프 (결정 0094) |
+| `rpgmod:ruin_keeper` | 몹 | 임시 | `tools/mobs/ruins.py`가 코드로 만든 모델과 그림 | 유적 지킴이 (결정 0094) |
+| `rpgmod:ruin_goblin` | 몹 | 임시 | 제작자가 준 올리브귀 고블린 모델에 `tools/mobs/build.py`가 돌판을 두른 것. 소리는 바닐라 피글린 | 돌을 두른 고블린 (결정 0094) |
 | `mage_apprentice`, `mage_apprentice_girl`, `mage_gardener`, `mage_elder`, `mage_elder_woman`, `mage_master` | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 마탑의 마법사 (결정 0088, 0090) |
 | `rpgmod:goblin_captain` | 몹 | 임시 | 올리브귀 고블린 모델을 1.45배로 키움. 소리도 고블린과 같음 | 고블린 대장 (결정 0053) |
 | `goblin_hunting_ground` | 구조물 | 임시 | `tools/structures/rpg/grounds.py`가 만든 구조물 (바닐라 블록) | 고블린 사냥터 (결정 0053) |
 | 길드 접수원 | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 왕국의 길드 접수원 (결정 0054) |
 | 던전 입구 | 표시용 엔티티 | 임시 | 바닐라 블록(석재 벽돌, 네더 차원문)을 줄이고 늘려서 씀 | 던전의 입구와 나가는 문 (결정 0055) |
 | `test_dungeon_entry`, `hall`, `boss` | 구조물 | 임시 | `tools/structures/rpg/grounds.py`가 만든 방 (바닐라 블록) | 고블린 지하 유적 (결정 0055) |
+| `old_ruin_entry`, `hall`, `stones`, `spikes`, `heart` | 구조물 | 임시 | `tools/structures/rpg/ruin.py`가 만든 방 (바닐라 블록) | 고대 유적 (결정 0094) |
 | `training_ring` | 구조물 | 임시 | `tools/structures/rpg/grounds.py`가 만든 방 (바닐라 블록) | 왕국 훈련장의 안쪽 방 (결정 0063) |
 | `rpgmod:sparring_knight` | 몹 | 임시 | 사람 몸 + 기사 NPC의 스킨, 철 검. 소리는 바닐라 변명자 | 기사의 시험 (결정 0063) |
 | `rpgmod:panel`, `title`, `button*`, `inset`, `slot`, `pip*`, `arrow`, `bar*`, `hud_plate`, `banner`, `ring*`, `key`, `dot` | 창 그림 (`textures/gui/sprites`) | 임시 | `tools/ui/build.py`가 그린 그림 | 모든 모드 창 (결정 0024), 체력, 마나, 경험치 바 (결정 0046, 0048), HUD와 알림 (결정 0065) |
@@ -105,10 +109,12 @@
 | 9 | 그늘 늑대, 돌등 멧돼지, 외눈 늑대 | 코드로 만든 임시 모델. 화면에서 어색하지는 않다 | 급하지 않다. 외눈 늑대는 크기 말고도 다른 점 |
 | 10 | 백인장의 깃발 | 코드로 만든 임시 모델 | 2번과 함께 만들면 된다 |
 | 11 | 시험 상대 기사 | 사람 몸에 기사 스킨 | 급하지 않다 |
+| 12 | 타락한 엘프 (0094) | 코드로 만든 임시 모델. 두건, 지팡이, 몸에 돋은 돌 셋 | 세 돌이 따로 떨어지는 몸, 두건을 벗은 얼굴 |
+| 13 | 유적 지킴이 (0094) | 코드로 만든 임시 모델 | 앞은 단단하고 등에 돌이 박힌 석상 |
 | 보류 | 산적 두목 | 사람 몸에 스킨 | 제작자가 맡긴 모델을 기다린다 |
 
 - **그대로 두어도 되는 것:** 고블린 세 종류(이끼귀, 올리브귀, 동전주머니)는 정식 모델이다. 마을과 왕국 사람은 스킨으로 충분하다.
-- **아직 아무것도 없는 것:** 타락한 엘프, 오크 대장, 엘프의 여왕. 이야기가 거기까지 가면 필요하다.
+- **아직 아무것도 없는 것:** 오크 대장, 엘프의 여왕. 이야기가 거기까지 가면 필요하다.
 - **바닐라 물건이 대신 서는 것:** 철 조각, 단단한 강철, 물약, 보랏빛 수정, 적이 드는 도끼와 검, 날아가는 투창. 수레와 웨이포인트, 던전 입구는 여유가 있을 때 바꾼다.
 
 ### 이펙트

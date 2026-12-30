@@ -49,12 +49,12 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * (or only {@code -Drpgmod.measure.level}), trading blows
  * or parrying. {@code -Drpgmod.measure=road}: from the glade to the capital in {@code -Drpgmod.measure.minutes}
  * (default 20; 0 walks straight there), and what it earned on the way. {@code -Drpgmod.measure=boss}: whether it beats
- * the bandit chief (or {@code -Drpgmod.measure.boss=goblin_leader}), once for each {@code <weapon level>:<skill>[:<men>[:<potions>[:<level>[:<pace>]]]]} of {@code -Drpgmod.measure.fights}; so many
+ * the bandit chief (or {@code -Drpgmod.measure.boss=goblin_leader}), once for each {@code <weapon level>:<skill>[:<men>[:<potions>[:<level>[:<pace>[:<tier>]]]]]} of {@code -Drpgmod.measure.fights}; so many
  * men at the start, and as many as the file says in the second phase. Skill is how many
  * percent of the attacks it answers in time; with 0 it only trades blows, with -1 it stands still (decision 0038). Pace is how many blows it
  * strikes for every hundred it could: people strike about half as often as the bot (decision 0064).
  * {@code -Drpgmod.measure=play}: what a player of a certain strength gets out of the goblin hunting ground and how the
- * dungeon goes, with skills and parries, for each {@code hunt/<player>/<minutes>}, {@code dungeon/<player>} and {@code hold/<player>} of
+ * dungeon goes, with skills and parries, for each {@code hunt/<player>/<minutes>}, {@code dungeon/<player>}, {@code ruin/<player>} (up to the boss) and {@code hold/<player>} of
  * {@code -Drpgmod.measure.runs}; a player is {@code <level>:<tier>:<weapon level>:<rune or ->}, tiers counted from 0 (decision 0056).
  * The game cannot be made to run faster than real time here: the client never ticks more than 20 times a second. To run
  * parts of it side by side, give each its own copy of the project and its own {@code -Drpgmod.view.port}. To listen to a
@@ -187,7 +187,7 @@ public final class MeasureClientTest implements FabricClientGameTest {
             command("gamerule keep_inventory true");
             for (int i = 0; i < fights.length; i++) {
                 String[] fight = fights[i].split(":");
-                command("execute as @a run rpgmod smith set " + fight[0]);
+                command("execute as @a run rpgmod smith set " + fight[0] + (fight.length > 6 ? " " + (Integer.parseInt(fight[6]) + 1) : ""));
                 command("rpgmod level set @a " + (fight.length > 4 ? fight[4] : "1"));
                 server.runOnServer(s -> HuntMeasure.spend(RpgWorldView.player(s)));
                 HuntMeasure.noWindow(context);

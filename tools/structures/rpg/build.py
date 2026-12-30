@@ -30,6 +30,7 @@ import capital  # noqa: F401  (registers the inner city of the capital)
 import kingdom  # noqa: F401  (registers the outer city of the capital)
 import magetower  # noqa: F401  (registers the mage tower and the resting place on the way there)
 import mine  # noqa: F401  (registers the sapphire mine)
+import ruin  # noqa: F401  (registers the rooms under the old temple)
 import wild  # noqa: F401  (registers the scattered structures)
 
 DATA = Path(__file__).resolve().parents[3] / "src/main/resources/data/rpgmod"

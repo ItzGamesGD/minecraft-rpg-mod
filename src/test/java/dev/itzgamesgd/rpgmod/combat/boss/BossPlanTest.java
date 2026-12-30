@@ -58,7 +58,7 @@ class BossPlanTest {
 
     @Test
     void everyBossHasOneAttackToParryAndOneToDodge() throws IOException {
-        assertEquals(4, all().size());
+        assertEquals(5, all().size());
         for (String boss : all()) answerable(boss);
     }
 
@@ -155,6 +155,32 @@ class BossPlanTest {
         JsonObject json = file("stone_mercenary");
         attack(json, "stones").remove("width");
         assertThrows(IllegalArgumentException.class, () -> BossPlan.parse(json));
+    }
+
+    /** Decision 0094: it fights from afar, more of it falls with every stone that breaks, and the stones are what one breaks. */
+    @Test
+    void theFallenElfKeepsItsDistance() {
+        JsonObject json = file("fallen_elf");
+        BossPlan plan = BossPlan.parse(json);
+        BossPlan.Stones stones = plan.stones().orElseThrow();
+        assertEquals(3, stones.count());
+        assertEquals(0, plan.secondPhaseAt());
+        assertTrue(plan.keepsOff() > 6 && plan.thrown().isPresent());
+        assertTrue(stones.lets() < 0.5 && plan.groggy().damageTaken() > 1);
+        for (int phase = 1; phase <= 3; phase++) {
+            int now = phase;
+            assertTrue(plan.attacks().values().stream().anyMatch(option -> option.phase() == now), "nothing new in " + phase);
+        }
+        assertTrue(plan.attacks().get("fade").attack().steps().stream().anyMatch(step -> step.way() == dev.itzgamesgd.rpgmod.combat.fight.Step.Way.AWAY));
+        assertTrue(first(plan, "lash").more() == 2 && first(plan, "rain").more() > 2);
+        // Between two circles of the ring there is room for somebody.
+        Blow rain = first(plan, "rain");
+        assertTrue(2 * rain.apart() * Math.sin(Math.PI / rain.more()) > 2 * rain.reach() + 0.5 && rain.apart() > 2 * rain.reach() + 0.5, "no gap");
+        attack(json, "lash").addProperty("more", 3);
+        assertThrows(IllegalArgumentException.class, () -> BossPlan.parse(json));
+        JsonObject late = file("fallen_elf");
+        attack(late, "rain").addProperty("phase", 4);
+        assertThrows(IllegalArgumentException.class, () -> BossPlan.parse(late));
     }
 
     @Test

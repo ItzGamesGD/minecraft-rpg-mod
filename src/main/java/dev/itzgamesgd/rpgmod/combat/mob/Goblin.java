@@ -98,7 +98,11 @@ public final class Goblin extends Monster implements Staggers, Fighter {
         /** one that throws from afar, */
         ORC_JAVELIN("orc_javelin", 60, 8, 0.27, 2.05F),
         /** and the one they follow, under his banner. */
-        ORC_CENTURION("orc_centurion", 380, 10, 0.26, 2.05F);
+        ORC_CENTURION("orc_centurion", 380, 10, 0.26, 2.05F),
+        /** Those of the old ruin (decision 0094): a statue that the stone has set going, which only its back gives in, */
+        RUIN_KEEPER("ruin_keeper", 150, 10, 0.17, 2.5F),
+        /** and a goblin wrapped in stone that rolls itself up and down on people. */
+        RUIN_GOBLIN("ruin_goblin", 60, 8, 0.26, 1.5F);
 
         private final String id;
         private final double health;
@@ -124,6 +128,7 @@ public final class Goblin extends Monster implements Staggers, Fighter {
                 case SHADE_WOLF, ONE_EYED_WOLF -> Family.WOLVES;
                 case STONEBACK_BOAR -> Family.BOARS;
                 case ORC_WARRIOR, ORC_SHIELD, ORC_JAVELIN, ORC_CENTURION -> Family.ORCS;
+                case RUIN_KEEPER -> Family.KEEPERS;
                 default -> Family.GOBLINS;
             };
         }
@@ -142,7 +147,7 @@ public final class Goblin extends Monster implements Staggers, Fighter {
         }
 
         float width() {
-            return this == STONEBACK_BOAR ? 1.0F : orc() ? 0.85F : 0.65F;
+            return this == RUIN_KEEPER ? 1.3F : this == STONEBACK_BOAR ? 1.0F : orc() ? 0.85F : 0.65F;
         }
 
         /** Whose model and texture it is drawn with. */
@@ -163,6 +168,8 @@ public final class Goblin extends Monster implements Staggers, Fighter {
                 // It is not pushed back by anything.
                 case ORC_WARRIOR -> all.add(Attributes.KNOCKBACK_RESISTANCE, 1);
                 case ORC_SHIELD -> all.add(Attributes.KNOCKBACK_RESISTANCE, 0.7);
+                case RUIN_KEEPER -> all.add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ATTACK_KNOCKBACK, 1.5);
+                case RUIN_GOBLIN -> all.add(Attributes.SCALE, 1.2).add(Attributes.KNOCKBACK_RESISTANCE, 0.6);
                 case ORC_CENTURION -> all.add(Attributes.SCALE, 1.3).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ATTACK_KNOCKBACK, 1.2);
                 default -> all;
             };
@@ -201,6 +208,13 @@ public final class Goblin extends Monster implements Staggers, Fighter {
             SoundEvent[] voice() {
                 return new SoundEvent[] {SoundEvents.PIGLIN_BRUTE_AMBIENT, SoundEvents.PIGLIN_BRUTE_HURT, SoundEvents.PIGLIN_BRUTE_DEATH, SoundEvents.PIGLIN_BRUTE_ANGRY, SoundEvents.PIGLIN_BRUTE_STEP};
             }
+        },
+        /** They say nothing. One hears the stone. */
+        KEEPERS(0.6F) {
+            @Override
+            SoundEvent[] voice() {
+                return new SoundEvent[] {null, SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH, SoundEvents.IRON_GOLEM_REPAIR, SoundEvents.IRON_GOLEM_STEP};
+            }
         };
 
         private final float pitch;
@@ -209,7 +223,7 @@ public final class Goblin extends Monster implements Staggers, Fighter {
             this.pitch = pitch;
         }
 
-        /** What is heard of one: idle, hurt, dying, angry, and its steps or null for those of the ground. */
+        /** What is heard of one: idle or null for nothing, hurt, dying, angry, and its steps or null for those of the ground. */
         abstract SoundEvent[] voice();
     }
 
@@ -388,7 +402,10 @@ public final class Goblin extends Monster implements Staggers, Fighter {
      * is staggered.
      */
     private boolean guarding() {
-        if (pattern().shield().isEmpty() || getTarget() == null || staggerLeft > 0 || !isAlive()) return false;
+        AttackPattern.Shield shield = pattern().shield().orElse(null);
+        if (shield == null || staggerLeft > 0 || !isAlive()) return false;
+        if (shield.always()) return true;
+        if (getTarget() == null) return false;
         return doing == null ? swung < pattern().strike() : doing.into() < doing.attack().strikes().getFirst();
     }
 
@@ -437,6 +454,22 @@ public final class Goblin extends Monster implements Staggers, Fighter {
         return Mth.lerp(partialTick, raisedBefore, raised);
     }
 
+    /** As fast as its weight lets it, whatever it was going to look at. */
+    @Override
+    public void tick() {
+        float body = yBodyRot;
+        super.tick();
+        double most = pattern().turns();
+        if (level().isClientSide() || most == 0 || tickCount < 5) return;
+        LivingEntity target = getTarget();
+        // Once a blow is halfway up it stays the way it stands.
+        boolean committed = doing != null || staggerLeft > 0 || swung >= pattern().strike() / 2;
+        float to = committed || target == null ? committed ? body : yBodyRot : wayTo(target);
+        yBodyRot = Mth.approachDegrees(body, to, (float) most);
+        setYRot(yBodyRot);
+        yHeadRot = Mth.clamp(Mth.wrapDegrees(yHeadRot - yBodyRot), -25, 25) + yBodyRot;
+    }
+
     @Override
     public void aiStep() {
         super.aiStep();
@@ -474,7 +507,7 @@ public final class Goblin extends Monster implements Staggers, Fighter {
     public void setTarget(LivingEntity target) {
         boolean spotted = target != null && getTarget() == null;
         super.setTarget(target);
-        if ((kind.beast() || kind.orc()) && spotted && getTarget() != null) playSound(kind.family().voice()[3], getSoundVolume(), getVoicePitch());
+        if (!kind.goblin() && kind.family() != Family.BANDITS && spotted && getTarget() != null) playSound(kind.family().voice()[3], getSoundVolume(), getVoicePitch());
         if (kind.goblin() && spotted && getTarget() != null && hopLeft == 0 && onGround() && level() instanceof ServerLevel level) {
             hopLeft = HOP_TICKS;
             level.broadcastEntityEvent(this, SPOTTED_EVENT);
@@ -514,7 +547,7 @@ public final class Goblin extends Monster implements Staggers, Fighter {
             amount *= (float) pattern().shield().orElseThrow().lets();
             Vec3 ahead = Vec3.directionFromRotation(0, yBodyRot);
             MoveCues.BLOCKED.play(this, position().add(0, getBbHeight() * 0.55, 0).add(ahead.scale(getBbWidth() * 0.8)));
-            if (source.getEntity() instanceof ServerPlayer player) player.sendOverlayMessage(Component.translatable("message.rpgmod.shield.holds"));
+            if (source.getEntity() instanceof ServerPlayer player) player.sendOverlayMessage(Component.translatable(kind == Kind.RUIN_KEEPER ? "message.rpgmod.keeper.holds" : "message.rpgmod.shield.holds"));
         }
         boolean hurt = super.hurtServer(level, source, amount);
         if (hurt && isAlive() && calling() && source.getEntity() instanceof ServerPlayer) {
@@ -608,6 +641,13 @@ public final class Goblin extends Monster implements Staggers, Fighter {
                 public boolean strike(Blow blow, LivingEntity who) {
                     return canAttack(who) && Goblin.this.strike((ServerLevel) level(), who, blow.damage(), blow.parryable() && !heavy());
                 }
+
+                @Override
+                public void crash() {
+                    if (next.crashes() == 0) return;
+                    stagger(Cause.COUNTER, next.crashes(), 1.5);
+                    MoveCues.BROKEN.play(Goblin.this, 0.6);
+                }
             });
             return true;
         }
@@ -698,6 +738,11 @@ public final class Goblin extends Monster implements Staggers, Fighter {
         return swung > 0 && swung < pattern().strike();
     }
 
+    /** For how many ticks it has been at its usual blow, or -1. For tests. */
+    public int striking() {
+        return swung > 0 ? swung : -1;
+    }
+
     /** What it does instead of its usual blow, for tests and the measuring bot. */
     public Optional<Attacking> doing() {
         return Optional.ofNullable(doing);
@@ -743,6 +788,15 @@ public final class Goblin extends Monster implements Staggers, Fighter {
     @Override
     public boolean canAttack(LivingEntity target) {
         return super.canAttack(target) && !tooFarFromHome(target) && !(level() instanceof ServerLevel level && keptOut(level, target.getX(), target.getZ()));
+    }
+
+    private float wayTo(LivingEntity target) {
+        return (float) Math.toDegrees(Math.atan2(getX() - target.getX(), target.getZ() - getZ()));
+    }
+
+    /** One that turns slowly strikes only at whoever is before it; any other has turned by then. */
+    private boolean faces(LivingEntity target, double degrees) {
+        return pattern().turns() == 0 || Math.abs(Mth.wrapDegrees(wayTo(target) - yBodyRot)) <= degrees;
     }
 
     private boolean reaches(LivingEntity target) {
@@ -842,7 +896,7 @@ public final class Goblin extends Monster implements Staggers, Fighter {
             swung++;
             if (swung == pattern().strike()) {
                 RpgSounds.SWING.play(Goblin.this, 0.8, 1.08);
-                if (reaches(target) && getSensing().hasLineOfSight(target)) strike((ServerLevel) level(), target);
+                if (reaches(target) && faces(target, 80) && getSensing().hasLineOfSight(target)) strike((ServerLevel) level(), target);
                 else CombatMoves.current().whiffed(Goblin.this, target, pattern().reach());
             }
             // A parry has already ended it.
@@ -851,7 +905,7 @@ public final class Goblin extends Monster implements Staggers, Fighter {
 
         @Override
         protected void checkAndPerformAttack(LivingEntity target) {
-            if (!isTimeToAttack() || !reaches(target) || !getSensing().hasLineOfSight(target)) return;
+            if (!isTimeToAttack() || !reaches(target) || !faces(target, 45) || !getSensing().hasLineOfSight(target)) return;
             resetAttackCooldown();
             swung = 1;
             strikes++;

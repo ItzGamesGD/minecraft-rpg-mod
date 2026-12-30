@@ -31,6 +31,7 @@ import net.minecraft.resources.Identifier;
  *     "at": [0, -24],                        // its middle, in the plan of the rooms
  *     "reach": 10,                           // from the middle to the walls
  *     "door": [0, -12],                      // from its middle; barred until the room is won. The last room has none
+ *     "device": {...},                       // optional: what has to be solved before them, see Device
  *     "waves": [[{"mob": "rpgmod:mossear_goblin", "at": [-4, -5]}]]   // each comes when the one before is down
  *   }],
  *   "tougher": {"health": 2, "damage": 1.3}, // optional: times what its mobs usually have
@@ -57,9 +58,12 @@ public record Dungeon(String name, int level, String place, Spot gate, float yaw
     /** A column of a plan. */
     public record Spot(int x, int z) {
         static Spot parse(Fields fields, String field) {
-            List<JsonElement> at = fields.list(field);
-            if (at.size() != 2) throw new IllegalArgumentException(fields.at(field) + " must be [x, z]");
-            return new Spot(Json.integer(at.get(0), fields.at(field) + " x"), Json.integer(at.get(1), fields.at(field) + " z"));
+            return parse(fields.get(field), fields.at(field));
+        }
+
+        static Spot parse(JsonElement at, String where) {
+            if (!at.isJsonArray() || at.getAsJsonArray().size() != 2) throw new IllegalArgumentException(where + " must be [x, z]");
+            return new Spot(Json.integer(at.getAsJsonArray().get(0), where + " x"), Json.integer(at.getAsJsonArray().get(1), where + " z"));
         }
 
         boolean within(int reach) {
@@ -70,7 +74,7 @@ public record Dungeon(String name, int level, String place, Spot gate, float yaw
     public record Enemy(Identifier mob, Spot at) {
     }
 
-    public record Room(Identifier template, Spot at, int reach, Optional<Spot> door, List<List<Enemy>> waves) {
+    public record Room(Identifier template, Spot at, int reach, Optional<Spot> door, Optional<Device> device, List<List<Enemy>> waves) {
         static Room parse(JsonElement element, String where) {
             Fields fields = Fields.of(element, where);
             int reach = fields.whole("reach", 3, 24);
@@ -81,9 +85,15 @@ public record Dungeon(String name, int level, String place, Spot gate, float yaw
                 }
             }
             Room room = new Room(Identifier.fromNamespaceAndPath("rpgmod", "room/" + fields.text("template")), Spot.parse(fields, "at"), reach,
-                    fields.has("door") ? Optional.of(Spot.parse(fields, "door")) : Optional.empty(), List.copyOf(waves));
+                    fields.has("door") ? Optional.of(Spot.parse(fields, "door")) : Optional.empty(),
+                    fields.has("device") ? Optional.of(Device.parse(fields.get("device"), fields.at("device"), reach)) : Optional.empty(), List.copyOf(waves));
             fields.end();
             return room;
+        }
+
+        /** Whether one can walk through it as if it were not there. */
+        boolean quiet() {
+            return waves.isEmpty() && device.isEmpty();
         }
     }
 

@@ -1,0 +1,132 @@
+{
+  "health": 900,
+  "health_per_extra_player": 0.5,
+  "second_phase_at": 0,
+  "arena": 14,
+  "music": "rpgmod:music.boss",
+  "weapon": "minecraft:air",
+  "throws": "minecraft:amethyst_shard",
+  "keeps_off": 9,
+  "stones": {
+    "count": 3,
+    "lets": 0.2,
+    "struck": 6,
+    "freed": [
+      "say.rpgmod.fallen_elf.saved.0",
+      "say.rpgmod.fallen_elf.saved.1"
+    ]
+  },
+  "groggy": {
+    "full": 100,
+    "parry": 20,
+    "counter": 20,
+    "ticks": 110,
+    "damage_taken": 1.5
+  },
+  "attacks": {
+    "volley": {
+      "weight": 3,
+      "phase": 1,
+      "range": 24,
+      "rest": 18,
+      "animation": "volley",
+      "strikes": [
+        22,
+        36,
+        50
+      ],
+      "length": 74,
+      "shape": "thrown",
+      "reach": 20,
+      "width": 1.2,
+      "stone": true,
+      "damage": 4,
+      "parryable": true
+    },
+    "circles": {
+      "weight": 3,
+      "phase": 1,
+      "range": 24,
+      "again": 160,
+      "rest": 18,
+      "animation": "summon",
+      "strikes": [
+        26,
+        44,
+        62
+      ],
+      "length": 90,
+      "shape": "circle",
+      "reach": 2.3,
+      "damage": 6,
+      "parryable": false,
+      "stone": true
+    },
+    "fade": {
+      "weight": 9,
+      "phase": 1,
+      "range": 4.2,
+      "again": 110,
+      "rest": 4,
+      "then": "volley",
+      "animation": "fade",
+      "strikes": [
+        26
+      ],
+      "length": 52,
+      "shape": "around",
+      "reach": 4,
+      "damage": 8,
+      "parryable": false,
+      "stone": true,
+      "moves": [
+        {
+          "from": 36,
+          "way": "away",
+          "blocks": 12
+        }
+      ]
+    },
+    "lash": {
+      "weight": 4,
+      "phase": 2,
+      "range": 24,
+      "again": 140,
+      "rest": 18,
+      "animation": "lash",
+      "strikes": [
+        28,
+        52
+      ],
+      "length": 80,
+      "shape": "line",
+      "reach": 20,
+      "width": 2.4,
+      "more": 2,
+      "apart": 26,
+      "damage": 7,
+      "parryable": false,
+      "stone": true
+    },
+    "rain": {
+      "weight": 5,
+      "phase": 3,
+      "range": 24,
+      "again": 180,
+      "rest": 18,
+      "animation": "summon",
+      "strikes": [
+        32,
+        58
+      ],
+      "length": 90,
+      "shape": "circle",
+      "reach": 2.2,
+      "more": 6,
+      "apart": 5.6,
+      "damage": 6,
+      "parryable": false,
+      "stone": true
+    }
+  }
+}

@@ -33,6 +33,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -145,6 +146,11 @@ public final class ZoneModule implements RpgModule {
             });
             return id.isPresent() ? InteractionResult.SUCCESS : InteractionResult.PASS;
         });
+        // A stone is woken by a hand or by a blow, whichever comes first to mind.
+        UseBlockCallback.EVENT.register((player, level, hand, hit) -> hand == InteractionHand.MAIN_HAND && level.dimension() == Dungeons.DIMENSION && player instanceof ServerPlayer server
+                && all.touched(server, hit.getBlockPos()) ? InteractionResult.SUCCESS : InteractionResult.PASS);
+        AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> level.dimension() == Dungeons.DIMENSION && player instanceof ServerPlayer server
+                && all.touched(server, pos) ? InteractionResult.SUCCESS : InteractionResult.PASS);
         // Nobody digs around a barred door, or builds over what is fought there.
         PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, entity) -> !ownRooms(level) || player.isCreative());
         UseBlockCallback.EVENT.register((player, level, hand, hit) ->
