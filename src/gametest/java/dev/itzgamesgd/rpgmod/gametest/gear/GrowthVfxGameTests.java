@@ -1,7 +1,9 @@
 package dev.itzgamesgd.rpgmod.gametest.gear;
 
+import dev.itzgamesgd.rpgmod.RpgMod;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassChoice;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassSelection;
+import dev.itzgamesgd.rpgmod.core.GrowthLookup;
 import dev.itzgamesgd.rpgmod.core.GrowthParticles;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
@@ -15,7 +17,7 @@ import dev.itzgamesgd.rpgmod.gear.rune.Runes;
 import dev.itzgamesgd.rpgmod.gear.smithing.Smithing;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingTrack;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
-import dev.itzgamesgd.rpgmod.level.LevelModule;
+import dev.itzgamesgd.rpgmod.level.growth.PlayerGrowth;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -122,14 +124,15 @@ public final class GrowthVfxGameTests {
     @GameTest
     public void levelUpSendsGrowthEffectOnlyWhenLevelIncreases(GameTestHelper ctx) throws Exception {
         ServerPlayer player = swordsman(ctx);
+        PlayerGrowth growth = (PlayerGrowth) RpgMod.services().require(GrowthLookup.class);
         List<GrowthEffect> sent = new ArrayList<>();
         try (AutoCloseable ignored = GrowthVfx.listen(sent::add)) {
             // 5 XP is not enough to level from 1 to 2.
-            LevelModule.growth().give(player, 5);
+            growth.give(player, 5);
             ctx.assertTrue(sent.isEmpty(), "partial XP without level up must not send VFX, got " + sent);
 
             // 100 XP levels up cleanly.
-            LevelModule.growth().give(player, 100);
+            growth.give(player, 100);
             ctx.assertTrue(sent.size() == 1 && sent.getFirst().kind() == GrowthEffect.Kind.LEVEL_UP
                     && sent.getFirst().entityId() == player.getId(), "expected LEVEL_UP effect, got " + sent);
         }
