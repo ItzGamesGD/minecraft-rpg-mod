@@ -1,0 +1,99 @@
+name: Smithing proposals & Growth VFX capture
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'tools/vfx/**'
+      - 'src/main/resources/assets/rpgmod/particles/**'
+      - 'src/main/resources/assets/rpgmod/textures/particle/**'
+      - 'src/main/resources/assets/rpgmod/vfx/**'
+      - 'src/main/resources/assets/rpgmod/textures/vfx/**'
+      - 'src/main/resources/assets/rpgmod/textures/gui/sprites/vfx/**'
+      - 'src/main/resources/assets/rpgmod/textures/gui/sprites/smithing/**'
+      - 'src/client/java/dev/itzgamesgd/rpgmod/client/gear/smithing/**'
+      - 'src/client/java/dev/itzgamesgd/rpgmod/client/gear/SmithingScreen.java'
+      - 'src/client/java/dev/itzgamesgd/rpgmod/client/gear/RuneEquipScreen.java'
+      - 'src/client/java/dev/itzgamesgd/rpgmod/client/gear/RuneScreen.java'
+      - 'src/client/java/dev/itzgamesgd/rpgmod/client/growth/**'
+      - 'src/gametest/java/dev/itzgamesgd/rpgmod/gametest/npc/GrowthVfxClientTest.java'
+      - '.github/workflows/vfx-capture.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check-and-capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Pillow and check generated VFX assets
+        run: |
+          python3 -B -m pip install -q pillow
+          python3 -B tools/vfx/build.py --check
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install software renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb openbox x11-utils mesa-utils libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers libvulkan1
+
+      - name: Run only GrowthVfxClientTest
+        run: |
+          python3 -B - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path('src/gametest/resources/fabric.mod.json')
+          d = json.loads(p.read_text())
+          d['entrypoints']['fabric-client-gametest'] = ['dev.itzgamesgd.rpgmod.gametest.npc.GrowthVfxClientTest']
+          p.write_text(json.dumps(d, indent=2) + '\n')
+          PY
+
+      - name: Capture smithing proposals, rune glows, and growth VFX
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT=build/vfx-capture
+          mkdir -p "$OUT/screenshots"
+          export LIBGL_ALWAYS_SOFTWARE=1 MESA_LOADER_DRIVER_OVERRIDE=llvmpipe
+          export JAVA_TOOL_OPTIONS="-Drpgmod.growthview=true"
+          icd=$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)
+          if [[ -n "$icd" ]]; then export VK_ICD_FILENAMES="$icd"; fi
+          set +e
+          xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render -noreset' bash -euo pipefail -c '
+            openbox --sm-disable > build/vfx-capture/openbox.log 2>&1 &
+            trap "kill $! 2>/dev/null || true" EXIT
+            ./gradlew runClientGameTest --args="--width 1280 --height 720" --no-daemon --max-workers=2 2>&1 | tee build/vfx-capture/client.log
+          '
+          run_status=$?
+          set -e
+          while IFS= read -r f; do
+            base=${f##*/}
+            cp "$f" "$OUT/screenshots/${base#*_}"
+          done < <(find . -path '*/screenshots/*_growth-*.png' -not -path "./$OUT/*")
+          python3 -B tools/vfx/compose.py "$OUT/screenshots" "$OUT/composed"
+          if [[ $run_status -ne 0 ]]; then echo "runClientGameTest exited with $run_status"; exit "$run_status"; fi
+          grep -q RPG_GROWTHVIEW_COMPLETE "$OUT/client.log"
+
+      - name: Upload smithing proposals & growth VFX screenshots, GIFs, and comparison sheets
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smithing-proposals-vfx
+          path: build/vfx-capture/
+          if-no-files-found: warn
+          retention-days: 14

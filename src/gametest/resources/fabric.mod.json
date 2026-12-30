@@ -40,6 +40,7 @@
       "dev.itzgamesgd.rpgmod.gametest.combat.DummyGameTests",
       "dev.itzgamesgd.rpgmod.gametest.gear.RuneGameTests",
       "dev.itzgamesgd.rpgmod.gametest.gear.EnchantGameTests",
+      "dev.itzgamesgd.rpgmod.gametest.gear.GrowthVfxGameTests",
       "dev.itzgamesgd.rpgmod.gametest.level.GrowthGameTests",
       "dev.itzgamesgd.rpgmod.gametest.level.HuntingGameTests"
     ],
@@ -77,6 +78,7 @@
       "dev.itzgamesgd.rpgmod.gametest.npc.HuntViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.LoopViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.RuneViewClientTest",
+      "dev.itzgamesgd.rpgmod.gametest.npc.GrowthVfxClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.ItemViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.TierViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.SkillViewClientTest",

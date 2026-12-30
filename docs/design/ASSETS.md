@@ -81,6 +81,22 @@
 | `skill.dash`, `wave`, `gather`, `flames`, `blast`, `spark`, `thunder` | 소리 (`sounds/skill`) | 임시 | `tools/sounds/build.py`가 만든 소리 | 스킬과 룬, 검기 (결정 0083) |
 | `world.stone`, `quest.done`, `quest.level_up`, `ui.click` | 소리 (`sounds/world`, `quest`, `ui`) | 임시 | `tools/sounds/build.py`가 만든 소리 | 보랏빛 돌, 완료와 레벨 업의 가락, 버튼 (결정 0083) |
 | `music.village`, `music.kingdom`, `music.boss` | 음악 (`sounds/music`) | 임시 | `tools/sounds/build.py`가 만든 곡 | 숲속 마을, 왕국, 보스와 밤 습격 (결정 0083) |
+| `rpgmod:enhance_spark`, `breakthrough_ring`, `rune_infuse`, `rune_infuse_fire`, `rune_infuse_lightning`, `level_up` | 입자 (`particles`, `textures/particle`) | 임시 | `tools/vfx/build.py`가 그린 6프레임 임시 그림 (`core/GrowthParticles`) | 강화 성공, 돌파, 룬 장착·해제·합성, 레벨 업 (결정 0093) |
+| `rpgmod:vfx/breakthrough_ring`, `vfx/level_up` | 3D 효과 모델 (`vfx`, `textures/vfx`) | 임시 | `tools/vfx/build.py`가 만든 큐브 모델과 텍스처 (`client/growth/GrowthModels`) | 돌파 고리, 레벨 업 빛기둥 (결정 0093) |
+| `rpgmod:vfx/ui_slot_glow`, `vfx/ui_combine_flash`, `smithing/*` | UI 이펙트·장식 스프라이트 (`textures/gui/sprites`) | 임시 | `tools/vfx/build.py`가 그린 임시 그림 | 강화 창 시안 A~E, 룬 장착·합성 빛남 연출 (결정 0093) |
+
+### 등급 색 (임시)
+
+강화 창 시안 A~E와 성장 이펙트에서 쓰는 E~S 등급 색이다 (`GrowthVfx.GRADE_COLORS`, `SmithingGrade`, 결정 0093). 제작자가 확정하기 전까지 **임시** 값이다.
+
+| 등급 | 상태 | 기본 색 (RGB) | 어두운 배경 (RGB) | 강조 색 (RGB) | 느낌 |
+|---|---|---|---|---|---|
+| E | 임시 | `#B8BFC8` | `#2F3540` | `#E6EBF2` | 차가운 철·은회색 |
+| D | 임시 | `#5EE082` | `#123822` | `#B8F8CC` | 선명한 비취 초록 |
+| C | 임시 | `#4EA8FF` | `#102C4F` | `#B8E0FF` | 사파이어 하늘파랑 |
+| B | 임시 | `#C07BFF` | `#331654` | `#E8CAFF` | 자수정 보라 |
+| A | 임시 | `#FFC847` | `#4D3208` | `#FFF2B6` | 찬란한 태양 금빛 |
+| S | 임시 | `#FF5C6C` | `#4F101D` | `#FFE49E` | 신화 홍옥과 샴페인 금빛 |
 
 구조물 `.nbt`는 코드로 만들어지므로(결정 0015) 여기에 넣지 않는다.
 
