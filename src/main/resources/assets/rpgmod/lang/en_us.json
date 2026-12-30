@@ -1898,5 +1898,19 @@
   "sign.rpgmod.temple.near.0": "Walking statue",
   "sign.rpgmod.temple.near.1": "Weak behind",
   "death.attack.rpgmod.stone_spikes": "%1$s was struck down by stone from the floor",
-  "death.attack.rpgmod.stone_spikes.player": "%1$s was struck down by stone from the floor"
+  "death.attack.rpgmod.stone_spikes.player": "%1$s was struck down by stone from the floor",
+  "command.rpgmod.ui.smithing.set": "Smithing window mode: %s",
+  "command.rpgmod.ui.smithing.unknown": "Unknown smithing mode: %s (forge, old)",
+  "command.rpgmod.vfx.growth.played": "Played growth VFX: %s",
+  "command.rpgmod.vfx.growth.unknown": "Unknown growth VFX: %s",
+  "screen.rpgmod.smithing.grade": "Grade %s",
+  "screen.rpgmod.smithing.enhanced": "Enhanced!",
+  "screen.rpgmod.smithing.broke_through": "Breakthrough!",
+  "screen.rpgmod.smithing.skip_hint": "Click to finish immediately",
+  "screen.rpgmod.smithing.forge.title": "Rune Forge",
+  "screen.rpgmod.smithing.forge.steps": "Enhancement",
+  "screen.rpgmod.smithing.forge.stats": "Weapon Power",
+  "screen.rpgmod.smithing.forge.materials": "Required",
+  "screen.rpgmod.smithing.forge.drag_hint": "Drag to rotate weapon",
+  "screen.rpgmod.smithing.forge.next_tier": "Next: %s"
 }

@@ -1,0 +1,450 @@
+package dev.itzgamesgd.rpgmod.gametest.npc;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.itzgamesgd.rpgmod.client.combat.status.StatusScreen;
+import dev.itzgamesgd.rpgmod.client.gear.RuneEquipScreen;
+import dev.itzgamesgd.rpgmod.client.gear.RuneScreen;
+import dev.itzgamesgd.rpgmod.client.gear.SmithingScreen;
+import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeActionButton;
+import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeAnimation;
+import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeDevConfig;
+import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeMode;
+import dev.itzgamesgd.rpgmod.client.ui.NoticeHud;
+import dev.itzgamesgd.rpgmod.core.item.Materials;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
+import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
+import dev.itzgamesgd.rpgmod.gear.GearModule;
+import dev.itzgamesgd.rpgmod.gear.smithing.SmithingView;
+import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
+import java.util.List;
+import java.util.Optional;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomModelData;
+
+/**
+ * Captures the full-screen Rune Forge across all required states (ready, lacking, hover, opening mid-frame,
+ * enhance 6-frame sequence, breakthrough 6-frame sequence, max level, E/C/S grade contrast, old fallback screen,
+ * small 854x480@scale3 and large 2560x1440 layouts), unchanged RpgScreen panels, rune glows, and world-space growth VFX.
+ * Opt-in with {@code -Drpgmod.growthview=true}; optional {@code -Drpgmod.growthview.only_res=small|large} for resolution passes.
+ */
+public final class GrowthVfxClientTest implements FabricClientGameTest {
+    private static final float[] ENHANCE_FRAMES = {0.12F, 0.22F, 0.27F, 0.36F, 0.56F, 0.76F};
+    private static final float[] BREAK_FRAMES = {0.16F, 0.34F, 0.48F, 0.62F, 0.76F, 0.90F};
+
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        if (!Boolean.getBoolean("rpgmod.growthview")) {
+            System.out.println("RPG_GROWTHVIEW_SKIPPED (set -Drpgmod.growthview=true to run)");
+            return;
+        }
+        String onlyRes = System.getProperty("rpgmod.growthview.only_res", "").trim();
+        RpgWorldView.korean(context);
+        try (TestDedicatedServerContext server = RpgWorldView.create(context, "peaceful");
+             TestDedicatedServerConnection connection = server.connect()) {
+            context.waitFor(c -> c.player != null && c.level != null);
+            context.runOnClient(c -> c.options.renderDistance().set(6));
+            run(server,
+                    "time set 6000", "weather clear",
+                    "execute as @a run rpgmod class choose swordsman",
+                    "rpgmod level set @a 5",
+                    "execute at @p run fill ~-8 ~ ~-8 ~8 ~6 ~8 minecraft:air",
+                    "execute at @p run fill ~-8 ~-1 ~-8 ~8 ~-1 ~8 minecraft:stone_bricks",
+                    "execute as @p at @s run tp @s ~ ~ ~ 0 12");
+            context.waitTicks(10);
+
+            if (!onlyRes.isEmpty()) {
+                captureResolutionPass(context, server, onlyRes);
+                System.out.println("RPG_GROWTHVIEW_COMPLETE");
+                return;
+            }
+
+            clean(context);
+
+            // Force GUI scale 2 on 1280x720 (640x360 logical) for crisp standard composition.
+            context.runOnClient(c -> {
+                c.options.guiScale().set(2);
+                c.resizeGui();
+            });
+            context.waitTicks(4);
+
+            // 1. Capture Before (old compact smithing panel via /rpgmod ui smithing old).
+            if (wanted("old")) {
+                run(server,
+                        "execute as @a run rpgmod ui smithing old",
+                        "execute as @a run rpgmod smith set 2 1",
+                        "execute as @a run rpgmod smith supply",
+                        "execute as @a run rpgmod smith open");
+                context.waitFor(c -> ForgeDevConfig.current() == ForgeMode.OLD);
+                waitSmithing(context);
+                context.takeScreenshot("growth-forge-old");
+                closeScreen(context);
+            }
+
+            // 2. Switch back to default full-screen Rune Forge and capture every scene.
+            run(server, "execute as @a run rpgmod ui smithing forge");
+            context.waitFor(c -> ForgeDevConfig.current() == ForgeMode.FORGE);
+            if (wanted("forge")) captureForgeScenes(context, server);
+            if (wanted("click")) smithByClicking(context, server);
+
+            // 3. Verify other RpgScreen windows (Status & Rune) are visually untouched + capture rune glows.
+            if (wanted("others")) captureOtherScreensAndRuneGlows(context, server);
+
+            // 4. Capture World-space Growth VFX in 3rd-person view.
+            if (wanted("world")) captureWorldVfx(context, server);
+
+            System.out.println("RPG_GROWTHVIEW_COMPLETE");
+        }
+    }
+
+    private static boolean wanted(String part) {
+        String parts = System.getProperty("rpgmod.growthview.part", "");
+        return parts.isEmpty() || List.of(parts.split(",")).contains(part);
+    }
+
+    /** Toasts and cards would cover what is to be seen, and so would the tooltip of whatever the mouse is over. */
+    private static void clean(ClientGameTestContext context) {
+        context.getInput().setCursorPos(2, 2);
+        context.runOnClient(c -> {
+            c.gui.toastManager().clear();
+            NoticeHud.INSTANCE.show(Optional.empty());
+        });
+        context.waitTicks(1);
+    }
+
+    private static void captureResolutionPass(ClientGameTestContext context, TestDedicatedServerContext server, String mode) {
+        int guiScale = 3;
+        context.runOnClient(c -> {
+            ForgeDevConfig.set(ForgeMode.FORGE);
+            c.options.guiScale().set(guiScale);
+            c.resizeGui();
+        });
+        context.waitTicks(4);
+        run(server,
+                "execute as @a run rpgmod smith set 4 1",
+                "execute as @a run rpgmod smith supply",
+                "execute as @a run rpgmod smith open");
+        waitSmithing(context);
+        context.runOnClient(c -> {
+            SmithingScreen s = (SmithingScreen) c.gui.screen();
+            s.animation().finishOpenImmediately();
+            s.setCaptureOverrides(2.4F, false);
+        });
+        context.waitTicks(3);
+        context.takeScreenshot("small".equals(mode) ? "growth-forge-res-small-854x480" : "growth-forge-res-large-2560x1440");
+        // The step with the most to say: three costs and a new technique. None of them may be left out.
+        closeScreen(context);
+        run(server, "execute as @a run rpgmod smith set 9 1", "execute as @a run rpgmod smith supply", "execute as @a run rpgmod smith open");
+        waitSmithing(context);
+        context.runOnClient(c -> ((SmithingScreen) c.gui.screen()).animation().finishOpenImmediately());
+        context.waitTicks(3);
+        context.takeScreenshot("growth-forge-res-" + mode + "-most");
+        closeScreen(context);
+        run(server, "execute as @a run rpgmod smith set 10 1", "execute as @a run rpgmod smith supply", "execute as @a run rpgmod smith open");
+        waitSmithing(context);
+        context.runOnClient(c -> ((SmithingScreen) c.gui.screen()).animation().finishOpenImmediately());
+        context.waitTicks(3);
+        context.takeScreenshot("growth-forge-res-" + mode + "-break");
+        closeScreen(context);
+    }
+
+    private static void captureForgeScenes(ClientGameTestContext context, TestDedicatedServerContext server) {
+        // Scene 1: Lacking materials (E grade +2, 0 gold & 0 scrap).
+        server.runOnServer(s -> {
+            var p = RpgWorldView.player(s);
+            PlayerProfiles.of(s).update(p.getUUID(), prof -> prof.withMoney("gold", 0));
+            Materials.take(p, "iron_scrap", Materials.count(p, "iron_scrap"));
+        });
+        run(server, "execute as @a run rpgmod smith set 2 1", "execute as @a run rpgmod smith open");
+        waitSmithing(context);
+        context.runOnClient(c -> {
+            SmithingScreen s = (SmithingScreen) c.gui.screen();
+            s.animation().finishOpenImmediately();
+            s.setCaptureOverrides(1.2F, false);
+        });
+        context.waitTicks(3);
+        context.takeScreenshot("growth-forge-01-lacking");
+
+        // Scene 2: Ready (materials & gold sufficient, E grade +4).
+        run(server, "execute as @a run rpgmod smith set 4 1", "execute as @a run rpgmod smith supply", "execute as @a run rpgmod smith open");
+        waitSmithing(context);
+        context.runOnClient(c -> {
+            SmithingScreen s = (SmithingScreen) c.gui.screen();
+            s.animation().finishOpenImmediately();
+            s.setCaptureOverrides(1.8F, false);
+        });
+        context.waitTicks(3);
+        context.takeScreenshot("growth-forge-02-ready");
+
+        // Scene 3: Button hovered.
+        context.runOnClient(c -> ((SmithingScreen) c.gui.screen()).setCaptureOverrides(2.4F, true));
+        context.waitTicks(3);
+        context.takeScreenshot("growth-forge-03-hover");
+
+        // Scene 4: Mid-opening transition (R5: panels sliding in + magic circle drawing + weapon settling).
+        context.runOnClient(c -> {
+            SmithingScreen s = (SmithingScreen) c.gui.screen();
+            s.setCaptureOverrides(0.32F, false);
+            s.animation().freezeOpenForCapture(0.52F);
+        });
+        context.waitTicks(3);
+        context.takeScreenshot("growth-forge-04-open-mid");
+
+        // Verify click-to-skip works during opening transition too.
+        context.runOnClient(c -> ((SmithingScreen) c.gui.screen()).animation().resetOpen());
+        context.waitTicks(1);
+        clickStageCenter(context);
+        context.waitTicks(2);
+        clean(context);
+        boolean stillOpening = context.computeOnClient(c -> ((SmithingScreen) c.gui.screen()).animation().isOpening());
+        if (stillOpening) throw new AssertionError("clicking should skip open transition immediately");
+
+        // Scene 5: Enhance animation (+4 -> +5) — 6 deterministic frames for 4-step strip & GIF.
+        ItemStack eWeapon = context.computeOnClient(c -> c.player.getMainHandItem().copy());
+        for (int f = 0; f < ENHANCE_FRAMES.length; f++) {
+            float p = ENHANCE_FRAMES[f];
+            context.runOnClient(c -> {
+                SmithingScreen s = (SmithingScreen) c.gui.screen();
+                s.setCaptureOverrides(3.0F + p * 1.95F, false);
+                s.animation().freezeForCapture(ForgeAnimation.Phase.ENHANCING,
+                        new WeaponState(0, 4, false), new WeaponState(0, 5, false), eWeapon, eWeapon, p);
+            });
+            context.waitTicks(2);
+            context.takeScreenshot("growth-forge-05-enhance-f" + f);
+        }
+
+        // Verify click-to-skip finishes enhance animation immediately.
+        context.runOnClient(c -> {
+            SmithingScreen s = (SmithingScreen) c.gui.screen();
+            s.animation().startEnhance(new WeaponState(0, 4, false), new WeaponState(0, 5, false), eWeapon, eWeapon);
+        });
+        context.waitTicks(1);
+        clickStageCenter(context);
+        context.waitTicks(2);
+        clean(context);
+        boolean stillPlaying = context.computeOnClient(c -> ((SmithingScreen) c.gui.screen()).animation().isPlaying());
+        if (stillPlaying) throw new AssertionError("clicking stage should skip enhance animation immediately");
+
+        // Scene 6: Breakthrough animation (E +10 -> D +0) — 6 deterministic frames for 4-step strip & GIF.
+        server.runOnServer(s -> QuestSkips.to(RpgWorldView.player(s), "spreading_stones", 0));
+        run(server, "execute as @a run rpgmod smith set 10 1", "execute as @a run rpgmod smith supply", "execute as @a run rpgmod smith open");
+        waitSmithing(context);
+        context.runOnClient(c -> {
+            SmithingScreen s = (SmithingScreen) c.gui.screen();
+            s.animation().finishOpenImmediately();
+            s.setCaptureOverrides(2.0F, false);
+        });
+        context.waitTicks(2);
+        context.takeScreenshot("growth-forge-06-break-ready");
+
+        ItemStack dWeapon = eWeapon.copy();
+        dWeapon.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of(1.0F), List.of(), List.of(), List.of()));
+        for (int f = 0; f < BREAK_FRAMES.length; f++) {
+            float p = BREAK_FRAMES[f];
+            context.runOnClient(c -> {
+                SmithingScreen s = (SmithingScreen) c.gui.screen();
+                s.setCaptureOverrides(5.0F + p * 2.55F, false);
+                s.animation().freezeForCapture(ForgeAnimation.Phase.BREAKTHROUGH,
+                        new WeaponState(0, 10, false), new WeaponState(1, 0, false), eWeapon, dWeapon, p);
+            });
+            context.waitTicks(2);
+            context.takeScreenshot("growth-forge-07-breakthrough-f" + f);
+        }
+
+        // Scene 7: Max level reached (D +10 finished).
+        run(server, "execute as @a run rpgmod smith set 10 2", "execute as @a run rpgmod smith open");
+        waitSmithing(context);
+        context.runOnClient(c -> {
+            SmithingScreen s = (SmithingScreen) c.gui.screen();
+            s.animation().finishOpenImmediately();
+            s.animation().finishImmediately();
+            s.setCaptureOverrides(4.2F, false);
+        });
+        context.waitTicks(3);
+        context.takeScreenshot("growth-forge-08-max");
+
+        // Scene 8: Grade richness progression (E vs C vs S).
+        captureGradePreview(context, eWeapon, 0, 2, 16.0, 19.0, "견습 철검", "growth-forge-09-grade-e");
+        captureGradePreview(context, dWeapon, 2, 6, 38.0, 44.0, "청강 장검", "growth-forge-10-grade-c");
+        captureGradePreview(context, dWeapon, 5, 9, 86.0, 102.0, "태양의 대검", "growth-forge-11-grade-s");
+        closeScreen(context);
+    }
+
+    private static void captureGradePreview(ClientGameTestContext context, ItemStack baseWeapon, int tier, int level,
+                                            double atk, double nextAtk, String label, String shotName) {
+        context.runOnClient(c -> {
+            ItemStack w = baseWeapon.copy();
+            w.set(DataComponents.CUSTOM_NAME, Component.literal(label).withStyle(st -> st.withItalic(false)));
+            SmithingView view = new SmithingView(w, Optional.empty(), new WeaponState(tier, level, false), 10, atk, nextAtk,
+                    Optional.empty(), List.of(), true, Component.translatable("screen.rpgmod.smithing.never_fails"));
+            SmithingScreen preview = new SmithingScreen(GearModule.smithingWindow().type(), view);
+            preview.animation().finishOpenImmediately();
+            preview.setCaptureOverrides(2.2F, false);
+            c.gui.setScreen(preview);
+        });
+        context.waitTicks(3);
+        context.takeScreenshot(shotName);
+    }
+
+    /** Nothing is set by hand here: the button is clicked, the server smiths, and the window shows it on its own. */
+    private static void smithByClicking(ClientGameTestContext context, TestDedicatedServerContext server) {
+        server.runOnServer(s -> QuestSkips.to(RpgWorldView.player(s), "spreading_stones", 0));
+        clickButton(context, server, 4, ForgeAnimation.Phase.ENHANCING, new WeaponState(0, 5, false), "growth-forge-12-clicked-enhance");
+        clickButton(context, server, 10, ForgeAnimation.Phase.BREAKTHROUGH, new WeaponState(1, 0, false), "growth-forge-13-clicked-breakthrough");
+    }
+
+    private static void clickButton(ClientGameTestContext context, TestDedicatedServerContext server, int level,
+                                    ForgeAnimation.Phase expected, WeaponState after, String shotName) {
+        run(server, "execute as @a run rpgmod smith set " + level + " 1", "execute as @a run rpgmod smith supply",
+                "execute as @a run rpgmod smith open");
+        waitSmithing(context);
+        clean(context);
+        context.runOnClient(c -> ((SmithingScreen) c.gui.screen()).animation().finishOpenImmediately());
+        context.waitTicks(2);
+        double[] button = context.computeOnClient(c -> {
+            var widget = c.gui.screen().children().stream().filter(ForgeActionButton.class::isInstance)
+                    .map(ForgeActionButton.class::cast).findFirst().orElseThrow();
+            double scale = c.getWindow().getGuiScale();
+            return new double[] {(widget.getX() + widget.getWidth() / 2.0) * scale, (widget.getY() + widget.getHeight() / 2.0) * scale};
+        });
+        context.getInput().setCursorPos(button[0], button[1]);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(c -> ((SmithingScreen) c.gui.screen()).animation().phase() == expected);
+        WeaponState shown = context.computeOnClient(c -> ((SmithingScreen) c.gui.screen()).animation().toState());
+        clean(context);
+        if (Boolean.getBoolean("rpgmod.growthview.film")) film(context, shotName);
+        context.waitFor(c -> !((SmithingScreen) c.gui.screen()).animation().isPlaying());
+        if (!shown.equals(after)) throw new AssertionError("after the click the window shows " + shown + " instead of " + after);
+        context.waitTicks(3);
+        context.takeScreenshot(shotName);
+        closeScreen(context);
+    }
+
+    /** Every moment of the motion that is playing, for a moving picture of it. */
+    private static void film(ClientGameTestContext context, String name) {
+        float seconds = context.computeOnClient(c -> ((SmithingScreen) c.gui.screen()).animation().phase()) == ForgeAnimation.Phase.ENHANCING ? 1.95F : 2.55F;
+        int frames = Math.round(seconds * 14);
+        ForgeAnimation.Phase phase = context.computeOnClient(c -> ((SmithingScreen) c.gui.screen()).animation().phase());
+        for (int i = 0; i <= frames; i++) {
+            float p = Math.min(0.999F, i / (float) frames);
+            context.runOnClient(c -> {
+                SmithingScreen s = (SmithingScreen) c.gui.screen();
+                ForgeAnimation a = s.animation();
+                s.setCaptureOverrides(10.0F + p * seconds, false);
+                a.freezeForCapture(phase, a.fromState(), a.toState(), a.fromWeapon(), a.toWeapon(), p);
+            });
+            context.waitTicks(1);
+            context.takeScreenshot("film-" + name + "-" + (100 + i));
+        }
+        context.runOnClient(c -> ((SmithingScreen) c.gui.screen()).animation().finishImmediately());
+    }
+
+    private static void clickStageCenter(ClientGameTestContext context) {
+        double[] center = context.computeOnClient(c -> {
+            double scale = c.getWindow().getGuiScale();
+            return new double[] {c.gui.screen().width * 0.5 * scale, c.gui.screen().height * 0.45 * scale};
+        });
+        context.getInput().setCursorPos(center[0], center[1]);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+    }
+
+    private static void captureOtherScreensAndRuneGlows(ClientGameTestContext context, TestDedicatedServerContext server) {
+        run(server,
+                "execute as @a run rpgmod smith set 0 2",
+                "rpgmod rune clear @a",
+                "rpgmod rune give @a fire_1",
+                "rpgmod rune give @a fire_1",
+                "rpgmod rune give @a fire_1",
+                "rpgmod rune give @a lightning_1");
+        context.waitTicks(5);
+
+        // Verify StatusScreen (uses RpgScreen frame) is unchanged.
+        context.getInput().pressKey(InputConstants.KEY_K);
+        context.waitFor(c -> c.gui.screen() instanceof StatusScreen);
+        context.waitTicks(4);
+        context.takeScreenshot("growth-other-status");
+
+        // Rune Combine window (also verifies RpgScreen frame unchanged + combine glow).
+        ScreenClicks.click(context, "룬");
+        context.waitFor(c -> c.gui.screen() instanceof RuneScreen);
+        context.waitTicks(4);
+        context.takeScreenshot("growth-other-rune");
+        ScreenClicks.rune(context, "fire_1");
+        context.waitTicks(2);
+        ScreenClicks.click(context, "합성");
+        context.waitTicks(2);
+        ScreenClicks.click(context, "한 번 더");
+        context.waitTicks(3);
+        clean(context);
+        context.takeScreenshot("growth-rune-combine-glow");
+        closeScreen(context);
+
+        // Rune Equip Window glow moment.
+        context.getInput().pressKey(InputConstants.KEY_1);
+        context.waitTicks(4);
+        context.getInput().pressKey(InputConstants.KEY_G);
+        context.waitFor(c -> c.gui.screen() instanceof RuneEquipScreen);
+        context.waitTicks(4);
+        ScreenClicks.rune(context, "fire_1");
+        context.waitTicks(3);
+        ScreenClicks.click(context, "장착");
+        context.waitTicks(3);
+        clean(context);
+        context.takeScreenshot("growth-rune-equip-glow");
+        closeScreen(context);
+    }
+
+    private static void captureWorldVfx(ClientGameTestContext context, TestDedicatedServerContext server) {
+        // With the story over nobody comes to talk, and high above everything nothing stands before the camera.
+        server.runOnServer(s -> QuestSkips.over(RpgWorldView.player(s)));
+        context.waitTicks(20);
+        run(server,
+                "execute at @p run fill ~-12 ~60 ~-12 ~12 ~60 ~12 minecraft:polished_andesite",
+                "execute as @p at @s run tp @s ~ ~61 ~ 0 0");
+        context.waitTicks(40);
+        context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        context.waitTicks(6);
+        for (String[] item : new String[][] {
+                {"enhance_spark", "growth-world-enhance"},
+                {"breakthrough_ring", "growth-world-breakthrough"},
+                {"rune_infuse_fire", "growth-world-rune-fire"},
+                {"rune_infuse_lightning", "growth-world-rune-lightning"},
+                {"level_up", "growth-world-level-up"}
+        }) {
+            clean(context);
+            run(server, "execute as @a run rpgmod vfx growth " + item[0]);
+            // It lasts about a second: how it begins, stands and goes.
+            for (int frame = 0; frame < 3; frame++) {
+                context.waitTicks(frame == 0 ? 4 : 6);
+                context.takeScreenshot(item[1] + "-" + frame);
+            }
+            context.waitTicks(20);
+        }
+        context.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
+    }
+
+    private static void waitSmithing(ClientGameTestContext context) {
+        context.waitFor(c -> c.gui.screen() instanceof SmithingScreen);
+        context.waitTicks(4);
+        clean(context);
+    }
+
+    private static void closeScreen(ClientGameTestContext context) {
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitFor(c -> c.gui.screen() == null);
+        context.waitTicks(4);
+    }
+
+    private static void run(TestDedicatedServerContext server, String... commands) {
+        server.runOnServer(s -> {
+            for (String command : commands) RpgWorldView.command(s, command);
+        });
+    }
+}

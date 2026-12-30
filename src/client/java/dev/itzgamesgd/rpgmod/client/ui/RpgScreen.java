@@ -69,8 +69,14 @@ public abstract class RpgScreen<T> extends Screen {
     }
 
     final void show(T newValues) {
+        T previous = values;
         values = newValues;
+        onValuesChanged(previous, newValues);
         rebuildWidgets();
+    }
+
+    /** Called when the server sends refreshed values while the screen stays open. */
+    protected void onValuesChanged(T previous, T current) {
     }
 
     final void closeFromServer() {
@@ -80,11 +86,16 @@ public abstract class RpgScreen<T> extends Screen {
 
     @Override
     protected final void init() {
-        panelWidth = Math.min(maxWidth, width - 2 * MARGIN);
+        panelWidth = Math.min(neededWidth(), width - 2 * MARGIN);
         panelHeight = Math.min(neededHeight(), height - 2 * MARGIN);
         left = (width - panelWidth) / 2;
         top = panelTop();
         build();
+    }
+
+    /** How wide the panel would like to be. As it was made, unless a screen changes layout. */
+    protected int neededWidth() {
+        return maxWidth;
     }
 
     /** How high the panel would like to be. As it was made, unless a screen needs more for its values now. */
@@ -102,9 +113,15 @@ public abstract class RpgScreen<T> extends Screen {
         return left + (panelWidth - plateWidth) / 2;
     }
 
+    /** Whether to draw the shared centered panel frame and title plate. Full-screen scenes override to false. */
+    protected boolean drawFrame() {
+        return true;
+    }
+
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractBackground(graphics, mouseX, mouseY, delta);
+        if (!drawFrame()) return;
         RpgStyle.sprite(graphics, "panel", left, top, panelWidth, panelHeight);
         // Between the corner pieces of the frame.
         int most = panelWidth - 70;

@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod;
 
+import dev.itzgamesgd.rpgmod.core.GrowthParticles;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
 import dev.itzgamesgd.rpgmod.core.RpgServices;
@@ -15,6 +16,7 @@ import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
 import dev.itzgamesgd.rpgmod.core.sound.Soundtrack;
 import dev.itzgamesgd.rpgmod.core.ui.RpgHuds;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
+import dev.itzgamesgd.rpgmod.core.vfx.GrowthVfx;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -32,6 +34,8 @@ public final class RpgMod implements ModInitializer {
     public void onInitialize() {
         RpgSounds.install();
         Soundtrack.install();
+        GrowthParticles.install();
+        GrowthVfx.install();
         DataFolders.install();
         Currencies.install();
         Materials.install();

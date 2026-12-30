@@ -85,6 +85,25 @@
 | `skill.dash`, `wave`, `gather`, `flames`, `blast`, `spark`, `thunder` | 소리 (`sounds/skill`) | 임시 | `tools/sounds/build.py`가 만든 소리 | 스킬과 룬, 검기 (결정 0083) |
 | `world.stone`, `quest.done`, `quest.level_up`, `ui.click` | 소리 (`sounds/world`, `quest`, `ui`) | 임시 | `tools/sounds/build.py`가 만든 소리 | 보랏빛 돌, 완료와 레벨 업의 가락, 버튼 (결정 0083) |
 | `music.village`, `music.kingdom`, `music.boss` | 음악 (`sounds/music`) | 임시 | `tools/sounds/build.py`가 만든 곡 | 숲속 마을, 왕국, 보스와 밤 습격 (결정 0083) |
+| `rpgmod:enhance_spark`, `breakthrough_ring`, `rune_infuse`, `rune_infuse_fire`, `rune_infuse_lightning`, `level_up` | 입자 (`particles`, `textures/particle`) | 임시 | `tools/vfx/build.py`가 그린 6프레임 임시 그림 (`core/GrowthParticles`) | 강화 성공, 돌파, 룬 장착·해제·합성, 레벨 업 (결정 0093) |
+| `rpgmod:vfx/breakthrough_ring`, `vfx/level_up` | 3D 효과 모델 (`vfx`, `textures/vfx`) | 임시 | `tools/vfx/build.py`가 만든 큐브 모델과 텍스처 (`client/growth/GrowthModels`) | 돌파 고리, 레벨 업 빛기둥 (결정 0093) |
+| `rpgmod:vfx/ui_slot_glow`, `vfx/ui_combine_flash` | UI 이펙트 스프라이트 (`textures/gui/sprites/vfx`) | 임시 | `tools/vfx/build.py`가 그린 임시 그림 | 룬 장착·합성 빛남 연출 (결정 0093) |
+| `forge/forge_bg`, `panel`(9분할), `title_bar`, `anvil`, `button_enhance*`, `button_break*`, `emblem`, `gem_empty`, `gem_filled` | 룬 대장간 UI 그림 (`textures/gui/sprites/forge`) | 작업본 | 세션 내 AI 이미지 생성으로 제작해 긴 변 1024px 이하 투명/배경 처리 후 배치(원본 미커밋) | 전체 화면 룬 대장간 강화 창 본체 (결정 0093) |
+| `forge/ring1`, `ring2`, `vfx_pillar` | 룬 대장간 더하기 섞기 텍스처 (`textures/gui/forge`) | 작업본 | 세션 내 AI 이미지 생성(검정 배경→휘도 알파 RGBA, 512px/682px) | 바닥 마법진 1·2겹, 돌파 빛기둥 (결정 0093) |
+| `forge/ring3`, `circle_core`, `vfx_sparks`, `vfx_flash`, `hammer_strike`, `ember_soft` | 룬 대장간 더하기 섞기 텍스처 (`textures/gui/forge`) | 임시 | `tools/vfx/build.py`가 2배 슈퍼샘플링+다단 가우시안 블룸으로 그린 512px/128px 임시 그림 | 바닥 마법진 3겹·중심, 불티·섬광·빛 망치·불씨 (결정 0093) |
+
+### 등급 색 (임시)
+
+룬 대장간 강화 창과 성장 이펙트에서 쓰는 E~S 등급 색이다 (`GrowthVfx.GRADE_COLORS`, `ForgeGrade`, 결정 0093). 제작자가 확정하기 전까지 **임시** 값이다.
+
+| 등급 | 상태 | 기본 색 (RGB) | 어두운 배경 (RGB) | 강조 색 (RGB) | 느낌 |
+|---|---|---|---|---|---|
+| E | 임시 | `#B8BFC8` | `#2F3540` | `#E6EBF2` | 차가운 철·은회색 |
+| D | 임시 | `#5EE082` | `#123822` | `#B8F8CC` | 선명한 비취 초록 |
+| C | 임시 | `#4EA8FF` | `#102C4F` | `#B8E0FF` | 사파이어 하늘파랑 |
+| B | 임시 | `#C07BFF` | `#331654` | `#E8CAFF` | 자수정 보라 |
+| A | 임시 | `#FFC847` | `#4D3208` | `#FFF2B6` | 찬란한 태양 금빛 |
+| S | 임시 | `#FF5C6C` | `#4F101D` | `#FFE49E` | 신화 홍옥과 샴페인 금빛 |
 
 구조물 `.nbt`는 코드로 만들어지므로(결정 0015) 여기에 넣지 않는다.
 
