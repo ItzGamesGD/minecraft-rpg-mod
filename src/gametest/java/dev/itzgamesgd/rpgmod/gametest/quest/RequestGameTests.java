@@ -80,13 +80,16 @@ public final class RequestGameTests {
         leave(ctx, player);
     }
 
-    /** Decision 0091: whoever has taken back the mine is mostly asked for orcs, whatever was on their board before. */
+    /** What is asked for in the plains and beyond. */
+    private static final List<String> PLAINS = List.of("orc_warriors", "orc_shields", "orc_javelins", "orc_centurion", "ruin_keepers", "old_ruin");
+
+    /** Decisions 0091 and 0095: whoever has taken back the mine is mostly sent there and to the ruin, whatever was on their board before. */
     @GameTest
     public void theBoardFollowsThePlayerToThePlains(GameTestHelper ctx) {
         ServerPlayer player = QuestGameTests.join(ctx);
         QuestSkips.to(player, "sapphire_mine", 0);
         List<String> forest = requests().offers(player);
-        ctx.assertTrue(forest.stream().noneMatch(id -> id.startsWith("orc_")), "nobody asks for orcs yet: " + forest);
+        ctx.assertTrue(forest.stream().noneMatch(PLAINS::contains), "nobody asks for orcs yet: " + forest);
         String taken = forest.getLast();
         requests().take(player, taken);
         QuestSkips.over(player);
@@ -94,13 +97,14 @@ public final class RequestGameTests {
         ctx.assertTrue(board.size() == Requests.OFFERS && board.contains(taken), "what they are at stays: " + board);
         requests().giveUp(player);
         Set<String> seen = new HashSet<>();
-        for (int i = 0; i < 40; i++) {
+        for (int i = 0; i < 60; i++) {
             QuestGameTests.command(ctx, "rpgmod request new " + player.getScoreboardName());
             board = requests().offers(player);
-            ctx.assertTrue(board.stream().filter(id -> id.startsWith("orc_")).count() == 2 && new HashSet<>(board).size() == Requests.OFFERS, "two of the plains and one more: " + board);
+            ctx.assertTrue(board.stream().filter(PLAINS::contains).count() == 2 && new HashSet<>(board).size() == Requests.OFFERS, "two of the plains and one more: " + board);
+            ctx.assertTrue(board.contains("old_ruin"), "whoever has never been in the ruin always hears of it: " + board);
             seen.addAll(board);
         }
-        ctx.assertTrue(seen.containsAll(List.of("orc_warriors", "orc_shields", "orc_javelins", "orc_centurion")), "all four come up: " + seen);
+        ctx.assertTrue(seen.containsAll(PLAINS), "all of them come up: " + seen);
         // One of them done: two others are there, and it is paid in sapphires.
         offer(ctx, player, "orc_centurion");
         requests().take(player, "orc_centurion");
@@ -110,7 +114,7 @@ public final class RequestGameTests {
         int paid = PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID()).money("sapphire") - before;
         ctx.assertTrue(paid == 12 || paid == 13, "nine sapphires and what he had on him, got " + paid);
         board = requests().offers(player);
-        ctx.assertTrue(!board.contains("orc_centurion") && board.stream().filter(id -> id.startsWith("orc_")).count() == 2, "with two others: " + board);
+        ctx.assertTrue(!board.contains("orc_centurion") && board.stream().filter(PLAINS::contains).count() == 2, "with two others: " + board);
         leave(ctx, player);
     }
 

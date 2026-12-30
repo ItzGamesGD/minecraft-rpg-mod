@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.SortedMap;
 import java.util.UUID;
+import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -38,7 +39,8 @@ import net.minecraft.sounds.SoundSource;
  * The guild's requests (decision 0054): three on the board, one at a time, reported to the clerk who gave them. One of the
  * three is a favor if somebody has one to ask (decision 0085): whoever takes it goes to them, and whoever meets them first
  * can take it there. Those marked as first fill the board but for one place (decision 0091): whoever has come to the plains
- * mostly finds what is asked for there. For operators, {@code /rpgmod request finish <players>} does what is asked and
+ * mostly finds what is asked for there. Of those, one that sends the player to a dungeon they have never cleared comes up
+ * before the others (decision 0095): the board is what tells them of it. For operators, {@code /rpgmod request finish <players>} does what is asked and
  * {@code /rpgmod request new <players>} changes the board.
  */
 public final class Requests {
@@ -59,9 +61,12 @@ public final class Requests {
     private final Map<UUID, BooleanSupplier> places = new HashMap<>();
     /** Called when what a player is at has changed. */
     private final Consumer<ServerPlayer> changed;
+    /** Whether a player has cleared a dungeon before. */
+    private final BiPredicate<ServerPlayer, String> cleared;
 
-    Requests(Consumer<ServerPlayer> changed) {
+    Requests(Consumer<ServerPlayer> changed, BiPredicate<ServerPlayer, String> cleared) {
         this.changed = changed;
+        this.cleared = cleared;
         Interactions.register(RpgIds.id("requests"), this::openFromTalk);
         Talks.register(new Talks.Topic() {
             @Override
@@ -200,7 +205,8 @@ public final class Requests {
                 if (gives == null) break;
                 offers.remove(gives);
             }
-            String next = first.remove(player.getRandom().nextInt(first.size()));
+            String next = first.stream().filter(id -> unseen(player, id)).findFirst().orElseGet(() -> first.get(player.getRandom().nextInt(first.size())));
+            first.remove(next);
             others.remove(next);
             offers.add(next);
         }
@@ -208,6 +214,12 @@ public final class Requests {
         RequestBoard now = board.withOffers(offers);
         if (!now.equals(board(player))) put(player, now);
         return now.offers();
+    }
+
+    /** Whether it asks the player to clear a dungeon they have never cleared. */
+    private boolean unseen(ServerPlayer player, String id) {
+        return file(id).map(request -> request.at(0)).filter(goal -> goal.event().equals(Quest.DUNGEON_CLEARED))
+                .filter(goal -> !cleared.test(player, goal.match().get("dungeon"))).isPresent();
     }
 
     private boolean open(ServerPlayer player, String id) {

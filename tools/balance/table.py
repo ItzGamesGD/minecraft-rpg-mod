@@ -28,6 +28,8 @@ FAVORS = {"hide_and_seek": (3, 4), "withered_flowers": (5, 5), "old_promise": (7
 PLAINS_PACE = {0: 8.6, 5: 11.0}
 # The way to the mine and back with the foreman and the boxes, and the ways of the favors there; a round has the waypoint of the entrance.
 PLAINS_STORY, PLAINS_FAVORS = 12, {"buried_seeds": 6, "quiet_orc": 4}
+# The ancient ruin (decision 0094) from its waypoint: the way in, the fights of the rooms, the two devices and the boss.
+RUIN = 3.5
 PACKS = [p for p in sorted((DATA / "packs").glob("goblin_ground_*.json"))]
 
 
@@ -208,6 +210,16 @@ def plains(have, level):
     print()
     print("the sapphire mine, one lap:", {k.split(":")[1]: v for k, v in fallen.items()}, {k: round(v, 1) for k, v in ground.items()})
     print("one request:", {k: round(v, 1) for k, v in request.items()}, f"after {around:.1f} laps")
+    round_minutes = TOWN + around * sum(fallen.values()) / PLAINS_PACE[5]
+    of_a_round = add(dict(ground), request)
+    print("  in a minute at D +5:", {k: round(v / round_minutes, 1) for k, v in of_a_round.items()})
+    # Decision 0095: nobody has to go to the ruin for D +10, so what follows leaves it out.
+    ruin, inside = read("dungeons/old_ruin.json"), {}
+    for enemy in (enemy for room in ruin["rooms"] for wave in room.get("waves", []) for enemy in wave):
+        add(inside, mobs.get(enemy["mob"], {}))
+    add(add(inside, gains(ruin["rewards"])), gains(read("requests/old_ruin.json")["rewards"]))
+    print("the ancient ruin with its request:", {k: round(v, 1) for k, v in inside.items()})
+    print("  in a minute:", {k: round(v / (TOWN + RUIN), 1) for k, v in inside.items()})
     print("the story:", pays("sapphire_mine"), "favors:", {n: gains(read(f"requests/{n}.json")["rewards"]) for n in PLAINS_FAVORS})
     for name in ("undercroft_again", "mage_tower"):
         if (DATA / f"quests/{name}.json").exists():
