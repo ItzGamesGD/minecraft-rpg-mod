@@ -74,7 +74,7 @@
 | `minecraft:container/generic_54`, `crafting_table` | 상자와 제작대 창 (`assets/minecraft/textures/gui/container`) | 임시 | `tools/ui/build.py`가 그린 그림 | 게임의 상자와 제작대 창 그림을 대신함 (결정 0074) |
 | `MoveCues`의 `WARNING`, `DODGE`, `DODGED`, `GUARD`, `PARRIED`, `COUNTER`, `DAZED`, `ROAR`, `BROKEN`, `FINISHED` | 이펙트 | 바닐라 대체 | 바닐라 파티클. 소리는 아래의 `combat.*` | 회피, 패링, 공격 예고 (결정 0034), 보스 (결정 0038) |
 | `Effect`의 `SLASH`, `WAVE`, `THRUST`, `SLAM`, `GLINT`, `HIT`, `HEAVY_HIT`, `PARRY`, `VANISH` | 이펙트 | 임시 | 그림 없이 코드로 그린 빛 (`client/combat/fight/FightEffects`) | 칼빛, 찌르기, 땅의 물결, 예고의 별, 타격, 패링, 사라짐 (결정 0082) |
-| `rpgmod:blade_`, `slash_`, `wide_slash_`, `burst_`, `counter_`, `finisher_`, `thrust_`, `rush_`, `trail_`, `ring_`에 `fire`, `lightning`, `wind`, `ice`를 붙인 그림과 룬 하나만의 그림 (`flame_fire`, `blaze_fire`, `cracks_fire`, `pop_lightning`, `web_lightning`, `gust_wind`, `mist_ice`, `crystal_ice` 등) | 이펙트 (`textures/effect`) | 임시 | `tools/effects/build.py`가 그린 그림 | 네 룬의 스킬과 평타, 검날의 불과 번개와 바람과 한기, 땅과 몸의 불, 굳거나 언 적 (결정 0102, 0103) |
+| `rpgmod:blade_`, `slash_`, `wide_slash_`, `burst_`, `counter_`, `finisher_`, `thrust_`, `rush_`, `trail_`, `ring_`에 `fire`, `lightning`, `wind`, `ice`를 붙인 그림과 룬 하나만의 그림 (`flame_fire`, `wisp_fire`, `blaze_fire`, `cracks_fire`, `pop_lightning`, `web_lightning`, `gust_wind`, `mist_ice`, `crystal_ice` 등) | 이펙트 (`textures/effect`) | 임시 | `tools/effects/build.py`가 그린 그림 | 네 룬의 스킬과 평타, 검날의 불과 번개와 바람과 한기, 땅과 몸의 불, 굳거나 언 적 (결정 0102, 0103) |
 | `GroundMark` | 이펙트 | 임시 | 그림 없이 코드로 그린 붉은 줄과 원 | 막을 수 없는 공격이 닿을 땅 (결정 0082) |
 | 보스와 산적의 새 공격 동작 | 애니메이션 | 임시 | 사람 몸을 코드로 움직인 자세 (`client/combat/fight/Stances`) | 보스마다 다른 공격 (결정 0082) |
 | 산적 두목의 습격 | 소리 | 바닐라 대체 | 순찰대의 뿔피리(염소 뿔). 검이 튕기는 소리는 `combat.parry` | 왕국으로 가는 길 (결정 0067) |

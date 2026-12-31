@@ -54,7 +54,7 @@ final class Pictures {
     static final int COALS = 4;
     /** So many different sides of a crystal. */
     static final int CRYSTALS = 3;
-    private static final int FLICKER = 16;
+    private static final int FLICKER = 8;
     private static final int GLIMMER = 4;
 
     private static final Map<String, Kind> KINDS = new HashMap<>();

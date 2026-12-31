@@ -42,7 +42,7 @@ class StrikePicturesTest {
         // What stays on the ground, on enemies and between them (decisions 0102 and 0103).
         wanted.addAll(Set.of("flame_fire", "embers_fire", "bolt_lightning", "shock_lightning", "crystal_ice", "sheet_ice"));
         // What is always seen along the blade of each.
-        wanted.addAll(Set.of("plain", "blaze_fire", "pop_lightning", "gust_wind", "mist_ice", "glint_ice", "flake_ice"));
+        wanted.addAll(Set.of("plain", "blaze_fire", "wisp_fire", "pop_lightning", "gust_wind", "mist_ice", "glint_ice", "flake_ice"));
         try (Stream<Path> files = Files.list(PICTURES)) {
             assertEquals(wanted, new TreeSet<>(files.map(file -> file.getFileName().toString().replace(".png", "")).toList()));
         }
