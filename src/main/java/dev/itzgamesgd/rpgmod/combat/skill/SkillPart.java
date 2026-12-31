@@ -126,9 +126,13 @@ sealed interface SkillPart {
             THRUST,
             /** Fire that runs around the player. */
             WHIRL,
-            /** The ground breaks open from the player to all sides. */
-            CRACKS,
-            /** And fire shoots up out of it. */
+            /** Streaks beside a player who shoots ahead. */
+            RUSH,
+            /** The air bursts apart around the blade that is thrust. */
+            PIERCE,
+            /** The ground breaks open from the player to all sides, or lightning runs out over it. */
+            GROUND,
+            /** Fire shoots up out of it. */
             PILLARS,
             /** Lightning leaps from the player to all sides. */
             BOLTS;
@@ -155,7 +159,7 @@ sealed interface SkillPart {
     record Drop(int at, int ticks, double ahead, double reach, double damage, double knockback, Identifier item, double size, int color) implements SkillPart {
     }
 
-    /** Something heavy meets the ground ahead of the player. It only shows it. */
+    /** Something heavy meets the ground ahead of the player. It only shows it, and with no color only that the ground flies up. */
     record Slam(int at, double ahead, double reach, int color) implements SkillPart {
         @Override
         public int ticks() {
@@ -231,7 +235,7 @@ sealed interface SkillPart {
             case "show" -> new Show(at, show(fields), fields.number("reach", 0.1, 32), fields.has("count") ? fields.whole("count", 1, 100) : 1, color(fields), fields.optionalText("look").orElse(""));
             case "drop" -> new Drop(at, ticks, fields.number("ahead", 0, 16), fields.number("reach", 0.5, 32), fields.number("damage", 0, 100),
                     fields.has("knockback") ? fields.number("knockback", 0, 5) : 0, Identifier.parse(fields.text("item")), fields.number("size", 0.1, 16), color(fields));
-            case "slam" -> new Slam(at, fields.number("ahead", 0, 16), fields.number("reach", 0.5, 16), color(fields));
+            case "slam" -> new Slam(at, fields.number("ahead", 0, 16), fields.number("reach", 0.5, 16), fields.has("color") ? color(fields) : 0);
             case "motion" -> new Motion(at, ticks, kind(fields), strikes(fields));
             case "look" -> new Look(at, ticks, area(fields), Identifier.parse(fields.text("particle")), fields.whole("count", 1, 100),
                     fields.has("height") ? fields.number("height", 0, 5) : 1);

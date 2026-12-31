@@ -240,7 +240,9 @@ public final class SkillViewClientTest implements FabricClientGameTest {
                 server.runOnServer(s -> {
                     ServerPlayer player = RpgWorldView.player(s);
                     for (Entity body : player.level().getEntities(player, player.getBoundingBox().inflate(9), e -> e.entityTags().contains("body"))) {
-                        new Effect(Effect.Kind.THRUST, body.getId(), body.getId(), body.getEyePosition().add(0, -0.45, 0), body.getYRot(), 0, 0, 4.4F, 1.2F, 0xFF8A3C, "thrust_fire").show(player.level());
+                        for (Effect.Kind kind : new Effect.Kind[] {Effect.Kind.THRUST, Effect.Kind.RUSH, Effect.Kind.PIERCE}) {
+                            new Effect(kind, body.getId(), body.getId(), body.getEyePosition().add(0, -0.45, 0), body.getYRot(), 0, 0, 4.4F, 1.2F, 0xFF8A3C, kind == Effect.Kind.PIERCE ? "ring_fire" : kind.name().toLowerCase(java.util.Locale.ROOT) + "_fire").show(player.level());
+                        }
                     }
                 });
             }

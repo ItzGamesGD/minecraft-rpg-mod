@@ -16,25 +16,28 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
-/** Fire that burns on the ground and on enemies, and lightning that crawls over them (decision 0102). All of it is made of the same few drawn tongues. */
+/** Fire that burns on the ground and on enemies, and lightning that crawls over them (decision 0102). All of it is made of the same few drawn flames. */
 public final class Flames {
     private static final String FIRE = "flame_fire";
+    private static final String COALS = "embers_fire";
     private static final String PILLAR = "pillar_fire";
     private static final String SHOCK = "shock_lightning";
-    private static final int GLOW = 0xFF8A3C;
     /** Light is added to the green of the ground, so it is redder than it looks there. */
-    private static final int MOLTEN = 0xFF7A20;
-    /** How many tongues stand on a square block, and how many on the whole of a fire at most. */
-    private static final double DENSE = 1.5;
-    private static final int MOST = 110;
+    private static final int GLOW = 0xFF6A20;
+    /** How many heaps of coal lie on a square block, how many in the whole of a fire at most, and how many small flames stand around the one on each. */
+    private static final double DENSE = 0.8;
+    private static final int MOST = 60;
+    private static final int SMALL = 2;
+    /** How many ticks the way of a dash burns or crackles on. */
+    static final int WAKE = 18;
     /** So near to its middle none stand: whoever has lit it would see nothing else. */
     private static final double CLEAR = 1.1;
     /** In ticks: until fire has run to its edge, and how long it takes to go out. */
     private static final float RUNS = 5;
     private static final float DIES = 10;
 
-    /** @param when how much later than the middle it is lit, from 0 to 1; {@code phase} is where in its flicker it begins */
-    private record Tongue(Vec3 at, float when, float high, int phase) {
+    /** @param when how much later than the middle it is lit, from 0 to 1; {@code phase} is where in its flicker it begins, and {@code coals} what it stands on, or null */
+    private record Tongue(Vec3 at, float when, float high, int which, int phase, Floor coals) {
     }
 
     private record Burning(GroundFire fire, float since, List<Tongue> tongues) {
@@ -76,8 +79,16 @@ public final class Flames {
             double x = fire.at().x - Math.sin(angle) * far;
             double z = fire.at().z + Math.cos(angle) * far;
             double y = GroundMarks.ground(level, x, fire.at().y, z);
+            if (Double.isNaN(y)) continue;
+            Vec3 at = new Vec3(x, y, z);
+            float when = (float) (far / fire.reach());
             // Smaller towards its edge.
-            if (!Double.isNaN(y)) tongues.add(new Tongue(new Vec3(x, y, z), (float) (far / fire.reach()), (float) ((0.55 + 0.5 * random.nextDouble()) * (1.1 - 0.35 * far / fire.reach())), random.nextInt(8)));
+            double high = (1 + 0.5 * random.nextDouble()) * (1.1 - 0.35 * when);
+            tongues.add(new Tongue(at, when, (float) high, random.nextInt(2), random.nextInt(8), new Floor(level, at, 0.6 + 0.25 * random.nextDouble(), random.nextInt(8))));
+            for (int small = 0; small < SMALL; small++) {
+                Vec3 beside = at.add(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5);
+                tongues.add(new Tongue(beside, when, (float) (high * (0.4 + 0.2 * random.nextDouble())), 2, random.nextInt(8), null));
+            }
         }
         BURNING.add(new Burning(fire, FightEffects.now(), tongues));
     }
@@ -102,19 +113,26 @@ public final class Flames {
             if (who != null) on.put(who, Map.copyOf(looks));
         });
         float part = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        if (!burning.isEmpty()) context.submitNodeCollector().submitCustomGeometry(context.poseStack(), FightEffects.LIGHT, (pose, buffer) -> each(burning, now, (tongue, size) -> {
-            // The ground shines around it.
-            Brush brush = new Brush(pose, buffer, tongue.at.add(0, 0.05, 0).subtract(camera));
-            double wide = 0.75 * size;
-            for (int i = 0; i < 4; i++) {
-                double a = Math.PI / 2 * i;
-                double b = Math.PI / 2 * (i + 1);
-                brush.to(0, 0, 0, 0.4).to(Math.cos(a) * wide, 0, Math.sin(a) * wide, 0).to(Math.cos((a + b) / 2) * wide, 0, Math.sin((a + b) / 2) * wide, 0).to(Math.cos(b) * wide, 0, Math.sin(b) * wide, 0).fill(GLOW);
-            }
-        }));
+        if (!burning.isEmpty()) {
+            context.submitNodeCollector().submitCustomGeometry(context.poseStack(), FightEffects.LIGHT, (pose, buffer) -> each(burning, now, (tongue, size) -> {
+                // The ground shines around it.
+                if (tongue.coals != null) tongue.coals.shine(new Brush(pose, buffer, tongue.at.subtract(camera)), GLOW, 0.5 * size / tongue.high);
+            }));
+            context.submitNodeCollector().submitCustomGeometry(context.poseStack(), Pictures.type(COALS), (pose, buffer) -> {
+                for (Burning one : burning) {
+                    for (int i = 0; i < one.tongues.size(); i++) {
+                        Tongue tongue = one.tongues.get(i);
+                        float age = now - one.since;
+                        // The outer ones have burnt out first, and all of them later than their flames.
+                        if (tongue.coals == null || age < tongue.when * RUNS || age > one.fire.ticks() - 4 * tongue.when - tongue.phase * 0.4F) continue;
+                        tongue.coals.lay(new Brush(pose, buffer, tongue.at.subtract(camera)), COALS, Pictures.coal(i, (int) (now * 0.2F) + tongue.phase), 0.0004 * i);
+                    }
+                }
+            });
+        }
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), Pictures.type(FIRE), (pose, buffer) -> {
             Consumer<Flame> put = flame -> Pictures.upright(FIRE, new Brush(pose, buffer, flame.at.subtract(camera)).facing(yaw, 0, 0), flame.frame, flame.high);
-            each(burning, now, (tongue, size) -> put.accept(new Flame(tongue.at, (int) (now * 0.7F) + tongue.phase, size)));
+            each(burning, now, (tongue, size) -> put.accept(new Flame(tongue.at, Pictures.flame(tongue.which, (int) (now * 0.7F) + tongue.phase), size)));
             on.forEach((who, looks) -> {
                 if (!looks.containsKey(Lasting.BURN)) return;
                 Vec3 feet = who.getPosition(part);
@@ -123,7 +141,7 @@ public final class Flames {
                 for (int i = 0; i < 5; i++) {
                     double angle = who.getId() + i * 2.4;
                     double far = who.getBbWidth() * 0.45;
-                    put.accept(new Flame(feet.add(Math.cos(angle) * far, who.getBbHeight() * (0.05 + 0.15 * i), Math.sin(angle) * far), (int) (now * 0.7F) + 3 * i, high * (1 - 0.1F * i)));
+                    put.accept(new Flame(feet.add(Math.cos(angle) * far, who.getBbHeight() * (0.05 + 0.15 * i), Math.sin(angle) * far), Pictures.flame(i, (int) (now * 0.7F) + 3 * i), high * (1 - 0.1F * i)));
                 }
             });
         });
@@ -168,8 +186,8 @@ public final class Flames {
         for (int i = 0; i < many; i++) {
             double angle = i * 2.4 - t * 0.62;
             double far = effect.size() * (0.4 + 0.6 * grown) * (0.75 + 0.25 * (i % 3) / 2.0);
-            double high = low ? 0 : 0.1 + 1.5 * grown * i / many;
-            Pictures.upright(FIRE, brush.copy().move(Math.cos(angle) * far, high, Math.sin(angle) * far).facing(yaw, 0, 0), (int) t + 3 * i, (low ? 0.5F : 0.7F + 0.12F * (i % 4)) * Math.min(1, t / 2) * left);
+            double high = low ? 0 : 0.7 * grown * i / many;
+            Pictures.upright(FIRE, brush.copy().move(Math.cos(angle) * far, high, Math.sin(angle) * far).facing(yaw, 0, 0), Pictures.flame(i, (int) t + 3 * i), (low ? 0.5F : 0.7F + 0.12F * (i % 4)) * Math.min(1, t / 2) * left);
         }
     }
 
@@ -190,41 +208,22 @@ public final class Flames {
         }
     }
 
-    /** Glowing cracks that run out over the ground, and fade again. */
-    static void cracks(Brush brush, ClientLevel level, Effect effect, float t) {
-        Random random = new Random(Double.hashCode(effect.at().x + 3 * effect.at().z));
-        int many = Math.round(effect.spread());
-        float runs = Brush.out(t / 7);
-        double strength = Mth.clamp((14 - t) / 4, 0, 1);
-        for (int i = 0; i < many; i++) {
-            double angle = 2 * Math.PI * (i + 0.5 * random.nextDouble()) / many;
-            double long_ = effect.size() * (0.75 + 0.25 * random.nextDouble());
-            int parts = 9;
-            double x = 0;
-            double z = 0;
-            double y = 0.06;
-            for (int k = 1; k <= parts; k++) {
-                double way = angle + (random.nextDouble() - 0.5) * 1.1;
-                double step = long_ / parts;
-                double nx = x + Math.cos(way) * step;
-                double nz = z + Math.sin(way) * step;
-                double ground = GroundMarks.ground(level, effect.at().x + nx, effect.at().y, effect.at().z + nz);
-                double ny = Double.isNaN(ground) ? y : ground - effect.at().y + 0.06;
-                if ((k - 0.5) / parts <= runs) {
-                    double left = 1 - 0.75 * (k - 1) / parts;
-                    for (double wide : new double[] {0.3, 0.1}) {
-                        double sx = -Math.sin(way) * wide * left;
-                        double sz = Math.cos(way) * wide * left;
-                        double how = strength * (wide > 0.2 ? 0.75 : 1);
-                        for (int side = -1; side <= 1; side += 2) {
-                            brush.to(x, y, z, how).to(nx, ny, nz, how).to(nx + side * sx, ny, nz + side * sz, 0).to(x + side * sx, y, z + side * sz, 0).fill(wide > 0.2 ? effect.color() : MOLTEN);
-                        }
-                    }
-                }
-                x = nx;
-                y = ny;
-                z = nz;
-            }
+    /** What stands on along the way of a dash, turned to whoever looks: from behind the way itself is only seen from its end. */
+    static void wake(Brush brush, Effect effect, float t, float yaw) {
+        boolean fire = effect.look().equals(FIRE);
+        double apart = fire ? 0.3 : 0.75;
+        double turned = Math.toRadians(effect.yaw());
+        Random random = new Random(Double.hashCode(effect.at().x + 5 * effect.at().z));
+        for (double far = apart / 2; far < effect.size(); far += apart) {
+            double side = (random.nextDouble() - 0.5) * (fire ? 0.9 : 0.5);
+            float high = fire ? 0.55F + 0.5F * random.nextFloat() : 1.7F;
+            float left = Math.min(1, t / 2 + 0.4F) * Mth.clamp((WAKE - t) / 9, 0, 1);
+            int which = random.nextInt(24);
+            // Flames sink away together, and one spark after the other goes out.
+            boolean out = t > WAKE * (0.45F + 0.4F * random.nextFloat());
+            if (fire ? high * left < 0.12F : out) continue;
+            Brush there = brush.copy().move(-Math.sin(turned) * far + Math.cos(turned) * side, 0, Math.cos(turned) * far + Math.sin(turned) * side).facing(yaw, 0, 0);
+            Pictures.upright(effect.look(), there, fire ? Pictures.flame(which, (int) t + which) : (int) t + which, fire ? high * left : high);
         }
     }
 }

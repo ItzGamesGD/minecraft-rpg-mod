@@ -11,6 +11,7 @@
     { "type": "strike", "at": 14, "reach": 4.8, "angle": 360, "damage": 1.1, "knockback": 0.5, "marks": [{"type": "burn", "damage": 0.25, "seconds": 4}] },
     { "type": "cut", "at": 14, "reach": 5, "angle": 360, "tilt": -6, "color": "#FF8A3C", "look": "ring_fire" },
     { "type": "show", "name": "whirl", "at": 5, "reach": 3.2, "count": 14, "color": "#FF8A3C", "look": "flame_fire" },
+    { "type": "show", "name": "ground", "at": 14, "reach": 3.4, "color": "#FF3C0A", "look": "cracks_fire" },
     { "type": "sound", "sound": "rpgmod:skill.gather", "volume": 1, "pitch": 1 },
     { "type": "sound", "at": 7, "sound": "rpgmod:skill.flames", "volume": 1, "pitch": 1 },
     { "type": "sound", "at": 14, "sound": "rpgmod:skill.flames", "volume": 1, "pitch": 0.85 }

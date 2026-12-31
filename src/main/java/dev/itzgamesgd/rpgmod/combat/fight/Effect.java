@@ -49,10 +49,16 @@ public record Effect(Kind kind, int entity, int by, Vec3 at, float yaw, float pi
         BOLT,
         /** Fire that runs around somebody. */
         WHIRL,
-        /** The ground breaks open to all sides, in so many cracks as its spread says. */
-        CRACKS,
+        /** Something runs out over the ground to all sides, as far as its size: cracks, or lightning. */
+        GROUND,
         /** So many pillars of fire out of the ground around there. */
-        PILLARS
+        PILLARS,
+        /** Streaks beside somebody who shoots ahead, from behind them to as far as its size. */
+        RUSH,
+        /** The air bursts apart around a blade that goes as far as its size. */
+        PIERCE,
+        /** What burns or crackles on along the way of a dash, as {@link #TRAIL}. */
+        WAKE
     }
 
     public static final Type<Effect> TYPE = new Type<>(RpgIds.id("effect"));

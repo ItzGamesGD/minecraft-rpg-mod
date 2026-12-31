@@ -6,8 +6,8 @@
   "damage_per_point": 0.1,
   "parts": [
     { "type": "motion", "name": "plant", "ticks": 34, "strikes": [8, 18] },
-    { "type": "slam", "at": 8, "ahead": 1.2, "reach": 1.8, "color": "#FF8A3C" },
-    { "type": "show", "name": "cracks", "at": 8, "reach": 5.5, "count": 9, "color": "#FF3C0A" },
+    { "type": "slam", "at": 8, "ahead": 1.2, "reach": 1.8 },
+    { "type": "show", "name": "ground", "at": 8, "reach": 5.5, "color": "#FF3C0A", "look": "cracks_fire" },
     { "type": "strike", "at": 18, "reach": 5.5, "angle": 360, "damage": 2.2, "knockback": 0.6, "marks": [{"type": "burn", "damage": 0.3, "seconds": 4}] },
     { "type": "cut", "at": 18, "reach": 5.8, "angle": 360, "tilt": 0, "color": "#FF8A3C", "look": "ring_fire" },
     { "type": "show", "name": "pillars", "at": 18, "reach": 4.6, "count": 12, "color": "#FF8A3C", "look": "pillar_fire" },

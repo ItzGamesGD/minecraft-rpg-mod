@@ -108,7 +108,10 @@ final class SkillCast {
                     trail(player);
                     if (since == part.ticks()) land(player);
                 }
-                if (part instanceof SkillPart.Leap && since == part.ticks()) push(player, new Vec3(0, -0.6, 0));
+                if (part instanceof SkillPart.Leap leap && since >= part.ticks() && since < part.ticks() + 2) {
+                    if (leap.height() == 0) trail(player);
+                    if (since == part.ticks()) push(player, new Vec3(0, -0.6, 0));
+                }
                 continue;
             }
             if (i >= needHit && since == 0) missed = struck.values().stream().allMatch(Set::isEmpty);
@@ -118,7 +121,11 @@ final class SkillCast {
                     trail(player);
                     dash(player, dash);
                 }
-                case SkillPart.Leap one -> leap(player, one, since);
+                case SkillPart.Leap one -> {
+                    // Whoever jumps does not come through there.
+                    if (one.height() == 0) trail(player);
+                    leap(player, one, since);
+                }
                 case SkillPart.Drop drop -> drop(player, drop, since);
                 case SkillPart.Fire fire -> aftermath.fields().light(player, fire, attack);
                 case SkillPart.Charge charge -> aftermath.charges().charge(player, charge, attack);
@@ -243,9 +250,11 @@ final class SkillCast {
 
     private static void show(ServerPlayer player, SkillPart.Show show) {
         switch (show.kind()) {
-            case THRUST -> FightLooks.thrust(player, show.reach(), show.color(), show.look());
+            case THRUST -> FightLooks.thrust(player, Effect.Kind.THRUST, show.reach(), show.color(), show.look());
+            case RUSH -> FightLooks.thrust(player, Effect.Kind.RUSH, show.reach(), show.color(), show.look());
+            case PIERCE -> FightLooks.thrust(player, Effect.Kind.PIERCE, show.reach(), show.color(), show.look());
             case WHIRL -> FightLooks.around(player, Effect.Kind.WHIRL, show.reach(), show.count(), show.color(), show.look());
-            case CRACKS -> FightLooks.around(player, Effect.Kind.CRACKS, show.reach(), show.count(), show.color(), show.look());
+            case GROUND -> FightLooks.around(player, Effect.Kind.GROUND, show.reach(), show.count(), show.color(), show.look());
             case PILLARS -> FightLooks.around(player, Effect.Kind.PILLARS, show.reach(), show.count(), show.color(), show.look());
             case BOLTS -> {
                 double turned = player.getRandom().nextDouble() * 360;

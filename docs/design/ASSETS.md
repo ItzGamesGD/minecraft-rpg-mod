@@ -72,7 +72,7 @@
 | `minecraft:container/generic_54`, `crafting_table` | 상자와 제작대 창 (`assets/minecraft/textures/gui/container`) | 임시 | `tools/ui/build.py`가 그린 그림 | 게임의 상자와 제작대 창 그림을 대신함 (결정 0074) |
 | `MoveCues`의 `WARNING`, `DODGE`, `DODGED`, `GUARD`, `PARRIED`, `COUNTER`, `DAZED`, `ROAR`, `BROKEN`, `FINISHED` | 이펙트 | 바닐라 대체 | 바닐라 파티클. 소리는 아래의 `combat.*` | 회피, 패링, 공격 예고 (결정 0034), 보스 (결정 0038) |
 | `Effect`의 `SLASH`, `WAVE`, `THRUST`, `SLAM`, `GLINT`, `HIT`, `HEAVY_HIT`, `PARRY`, `VANISH` | 이펙트 | 임시 | 그림 없이 코드로 그린 빛 (`client/combat/fight/FightEffects`) | 칼빛, 찌르기, 땅의 물결, 예고의 별, 타격, 패링, 사라짐 (결정 0082) |
-| `rpgmod:blade_`, `burst_`, `thrust_`, `bolt_`, `flame_`, `pillar_`, `shock_`에 `fire`나 `lightning`을 붙인 그림 | 이펙트 (`textures/effect`) | 임시 | `tools/effects/build.py`가 그린 그림 | 불과 번개 룬의 스킬, 땅과 몸의 불, 굳은 적의 전기 (결정 0102) |
+| `rpgmod:blade_`, `burst_`, `thrust_`, `rush_`, `pierce_`, `ring_`, `bolt_`, `flame_`, `embers_`, `pillar_`, `cracks_`, `web_`, `shock_`에 `fire`나 `lightning`을 붙인 그림 | 이펙트 (`textures/effect`) | 임시 | `tools/effects/build.py`가 그린 그림 | 불과 번개 룬의 스킬, 땅과 몸의 불, 굳은 적의 전기 (결정 0102) |
 | `GroundMark` | 이펙트 | 임시 | 그림 없이 코드로 그린 붉은 줄과 원 | 막을 수 없는 공격이 닿을 땅 (결정 0082) |
 | 보스와 산적의 새 공격 동작 | 애니메이션 | 임시 | 사람 몸을 코드로 움직인 자세 (`client/combat/fight/Stances`) | 보스마다 다른 공격 (결정 0082) |
 | 산적 두목의 습격 | 소리 | 바닐라 대체 | 순찰대의 뿔피리(염소 뿔). 검이 튕기는 소리는 `combat.parry` | 왕국으로 가는 길 (결정 0067) |
