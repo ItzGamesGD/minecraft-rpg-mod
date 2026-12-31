@@ -42,7 +42,9 @@ public record Effect(Kind kind, int entity, int by, Vec3 at, float yaw, float pi
         /** Somebody is suddenly gone, or suddenly there. */
         VANISH,
         /** What a dash has left behind it, from where it was a tick ago to as far as its size. */
-        TRAIL
+        TRAIL,
+        /** Something great is about to come down there: a ring as far as it reaches, and one that closes in. */
+        FALLS
     }
 
     public static final Type<Effect> TYPE = new Type<>(RpgIds.id("effect"));

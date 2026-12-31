@@ -1,0 +1,17 @@
+{
+  "name": "skill.rpgmod.leap_smash",
+  "icon": "rpgmod:icon/leap_smash",
+  "mana": 20,
+  "cooldown": 4,
+  "damage_per_point": 0.1,
+  "parts": [
+    { "type": "motion", "name": "smash", "ticks": 16, "strike": 8 },
+    { "type": "leap", "ticks": 7, "distance": 3.5, "height": 1.3 },
+    { "type": "strike", "at": 7, "ticks": 2, "reach": 2.6, "angle": 140, "most": 1, "damage": 1.9, "knockback": 0.3 },
+    { "type": "cut", "at": 7, "reach": 3.4, "angle": 140, "tilt": 86, "color": "#E6F0FF" },
+    { "type": "slam", "at": 8, "ahead": 1.4, "reach": 1.5, "color": "#E6F0FF" },
+    { "type": "sound", "sound": "rpgmod:skill.dash", "volume": 0.8, "pitch": 0.85 },
+    { "type": "sound", "at": 6, "sound": "rpgmod:combat.swing_heavy", "volume": 1, "pitch": 0.9 },
+    { "type": "sound", "at": 8, "sound": "rpgmod:combat.smash", "volume": 0.6, "pitch": 1.25 }
+  ]
+}

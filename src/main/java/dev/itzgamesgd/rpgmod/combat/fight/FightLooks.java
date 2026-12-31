@@ -134,6 +134,16 @@ public final class FightLooks {
                 (float) way.length(), 0, color(player, WHITE), look).show(player.level());
     }
 
+    /** Something heavy of the player's meets the ground there. */
+    public static void slam(ServerPlayer player, Vec3 at, double reach, int color) {
+        Effect.of(Effect.Kind.SLAM, player, at, reach, color(player, color)).show(player.level());
+    }
+
+    /** Something of the player's will come down there from above, and reach that far. */
+    public static void falls(ServerPlayer player, Vec3 at, double reach, int color) {
+        Effect.of(Effect.Kind.FALLS, player, at, reach, color(player, color)).show(player.level());
+    }
+
     /**
      * A wave from the player's blade.
      *

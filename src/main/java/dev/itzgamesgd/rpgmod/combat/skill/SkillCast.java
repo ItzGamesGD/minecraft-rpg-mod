@@ -36,12 +36,20 @@ final class SkillCast {
     /** How high a wave flies, and up to how many degrees up or down it still goes along the ground. */
     private static final double OVER_GROUND = 1;
     private static final float LEVEL = 40;
+    /** How far before an enemy a leap ends, and at whom it can be. */
+    private static final double ARM = 1.3;
+    private static final double HIGHER = 2;
+    private static final SkillArea AIM = new SkillArea(32, 100);
+    /** From how high up a sword falls. */
+    private static final double SKY = 13;
 
     private final List<SkillPart> parts;
     /** Of the press, so a counter that was open then makes all of it stronger and one that opens later none of it. */
     private final double attack;
     private final Burns burns;
     private final Set<String> struck = new HashSet<>();
+    /** How many each part has hit. */
+    private final Map<Integer, Integer> hits = new HashMap<>();
     /** Whether all parts together are one blow, which hits nobody twice. */
     private final boolean single;
     /** The parts from this one on need somebody to be hit by the time they begin, and whether nobody was. */
@@ -49,6 +57,11 @@ final class SkillCast {
     private boolean missed;
     private final Map<Integer, Flight> flights = new HashMap<>();
     private int tick;
+    /** Whom the leap was at, and which way it goes each tick. */
+    private Optional<UUID> aimed = Optional.empty();
+    private Vec3 leap = Vec3.ZERO;
+    /** Where the sword from the sky will land. */
+    private Vec3 landing = Vec3.ZERO;
     /** Up to where the trail of a dash is seen. */
     private Vec3 trailed;
 
@@ -94,6 +107,7 @@ final class SkillCast {
                     trail(player);
                     if (since == part.ticks()) land(player);
                 }
+                if (part instanceof SkillPart.Leap && since == part.ticks()) push(player, new Vec3(0, -0.6, 0));
                 continue;
             }
             if (i >= needHit && since == 0) missed = struck.isEmpty();
@@ -102,6 +116,12 @@ final class SkillCast {
                 case SkillPart.Dash dash -> {
                     trail(player);
                     dash(player, dash);
+                }
+                case SkillPart.Leap one -> leap(player, one, since);
+                case SkillPart.Drop drop -> drop(player, drop, since);
+                case SkillPart.Slam slam -> FightLooks.slam(player, player.position().add(Vec3.directionFromRotation(0, player.getYRot()).scale(slam.ahead())), slam.reach(), slam.color());
+                case SkillPart.Motion motion -> {
+                    if (since == 0) SkillMotion.show(player, motion);
                 }
                 case SkillPart.Strike strike -> strike(player, strike, i);
                 case SkillPart.Wave wave -> fly(player, wave, i);
@@ -139,6 +159,62 @@ final class SkillCast {
         push(player, new Vec3(0, -0.1, 0));
     }
 
+    private void leap(ServerPlayer player, SkillPart.Leap leap, int since) {
+        if (since == 0) {
+            // Whoever is nearest to where the player looks.
+            Vec3 look = Vec3.directionFromRotation(0, player.getYRot());
+            Optional<LivingEntity> target = around(player.level(), player.getBoundingBox().inflate(leap.distance() + ARM, 2.5, leap.distance() + ARM)).stream()
+                    .filter(e -> AIM.holds(e.getX() - player.getX(), e.getZ() - player.getZ(), player.getYRot(), 0) && sees(player, e))
+                    .min(Comparator.comparingDouble(e -> -look.dot(flat(player, e).normalize()) * 6 + flat(player, e).length()));
+            aimed = target.map(LivingEntity::getUUID);
+            Vec3 way = target.map(e -> {
+                Vec3 to = flat(player, e);
+                return to.normalize().scale(Math.clamp(to.length() - e.getBbWidth() / 2 - ARM, 0, leap.distance()));
+            }).orElseGet(() -> look.scale(leap.distance() / 2));
+            // Up to whoever stands higher.
+            double up = target.map(e -> Math.clamp(e.getY() - player.getY(), 0, HIGHER)).orElse(0.0);
+            this.leap = way.add(0, up, 0).scale(1.0 / leap.ticks());
+        }
+        push(player, this.leap.add(0, leap.height(since + 1) - leap.height(since), 0));
+    }
+
+    private static Vec3 flat(LivingEntity from, LivingEntity to) {
+        return new Vec3(to.getX() - from.getX(), 0, to.getZ() - from.getZ());
+    }
+
+    private void drop(ServerPlayer player, SkillPart.Drop drop, int since) {
+        ServerLevel level = player.level();
+        if (since == 0) {
+            Vec3 from = player.position().add(0, OVER_GROUND, 0);
+            Vec3 way = Vec3.directionFromRotation(0, player.getYRot());
+            HitResult wall = clip(player, from, from.add(way.scale(drop.ahead() + 0.5)));
+            Vec3 over = from.add(way.scale(Math.max(0, wall.getLocation().distanceTo(from) - 0.5)));
+            HitResult ground = clip(player, over, over.add(0, -OVER_GROUND - 3, 0));
+            landing = ground.getType() == HitResult.Type.MISS ? over.add(0, -OVER_GROUND, 0) : ground.getLocation();
+            // Under a roof it cannot come from the sky, but it still comes from above.
+            double high = clip(player, over, over.add(0, SKY, 0)).getLocation().y - over.y;
+            level.addFreshEntity(new SkySword(level, landing, player.getYRot(), Math.max(high, 4), drop.ticks(), drop.item(), drop.size()));
+            FightLooks.falls(player, landing, drop.reach(), drop.color());
+        }
+        if (since < drop.ticks() - 1) return;
+        FightLooks.slam(player, landing, drop.reach(), drop.color());
+        DamageSource source = level.damageSources().playerAttack(player);
+        float damage = (float) (attack * drop.damage());
+        SkillArea area = new SkillArea(drop.reach(), 360);
+        Vec3 middle = landing.add(0, OVER_GROUND, 0);
+        for (LivingEntity target : around(level, new AABB(landing, landing).inflate(drop.reach(), 2.5, drop.reach()))) {
+            double dx = target.getX() - landing.x;
+            double dz = target.getZ() - landing.z;
+            boolean open = target instanceof TrainingDummy || clip(player, middle, target.getBoundingBox().getCenter()).getType() == HitResult.Type.MISS;
+            if (!area.holds(dx, dz, 0, target.getBbWidth() / 2) || !open) continue;
+            if (hurt(level, target, source, damage) && drop.knockback() > 0) target.knockback(drop.knockback(), -dx, -dz, source, damage);
+        }
+    }
+
+    private static List<LivingEntity> around(ServerLevel level, AABB box) {
+        return level.getEntitiesOfClass(LivingEntity.class, box, e -> e instanceof Enemy && e.isAlive());
+    }
+
     private static void push(ServerPlayer player, Vec3 speed) {
         player.connection.send(new ClientboundSetEntityMotionPacket(player.getId(), speed));
     }
@@ -147,12 +223,15 @@ final class SkillCast {
         ServerLevel level = player.level();
         DamageSource source = level.damageSources().playerAttack(player);
         float damage = (float) (attack * strike.damage());
-        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(strike.area().reach(), 1.5, strike.area().reach()),
-                e -> e instanceof Enemy && e.isAlive())) {
+        List<LivingEntity> near = around(level, player.getBoundingBox().inflate(strike.area().reach(), 1.5, strike.area().reach()));
+        near.sort(Comparator.comparing((LivingEntity e) -> !aimed.equals(Optional.of(e.getUUID()))).thenComparingDouble(player::distanceToSqr));
+        for (LivingEntity target : near) {
+            if (hits.getOrDefault(part, 0) >= strike.most()) return;
             double dx = target.getX() - player.getX();
             double dz = target.getZ() - player.getZ();
             if (!strike.area().holds(dx, dz, player.getYRot(), target.getBbWidth() / 2) || !sees(player, target)) continue;
             if (!strikes(part, target.getUUID())) continue;
+            hits.merge(part, 1, Integer::sum);
             if (hurt(level, target, source, damage) && strike.knockback() > 0) target.knockback(strike.knockback(), -dx, -dz, source, damage);
             for (SkillMark mark : strike.marks()) {
                 switch (mark) {

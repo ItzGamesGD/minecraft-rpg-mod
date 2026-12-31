@@ -12,7 +12,10 @@
     "InventoryScreenMixin",
     "MusicManagerMixin",
     "RecipeToastMixin",
-    "SwingStopMixin"
+    "SkillHandMixin",
+    "SkillPoseMixin",
+    "SwingStopMixin",
+    "UseKeyMixin"
   ],
   "injectors": {
     "defaultRequire": 1

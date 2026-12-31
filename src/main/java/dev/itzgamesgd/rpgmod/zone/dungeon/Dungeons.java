@@ -309,6 +309,11 @@ public final class Dungeons implements DungeonLookup {
         }
     }
 
+    /** Whether this is one of the stones that are woken by a hand, for the client. */
+    public static boolean stone(Level level, BlockPos at) {
+        return level.dimension() == DIMENSION && RuneStone.looks(level.getBlockState(at));
+    }
+
     /** Somebody touched a block. True if that was a stone of the room they are in. */
     public boolean touched(ServerPlayer player, BlockPos at) {
         return player.isAlive() && !player.isSpectator() && run(player).filter(run -> run.touched(player.level(), at, player)).isPresent();

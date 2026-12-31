@@ -91,6 +91,7 @@ public final class FightEffects {
             case THRUST, HEAVY_HIT -> 7;
             case SLASH, PARRY, TRAIL -> 8;
             case SLAM, GLINT, VANISH -> 10;
+            case FALLS -> 12;
         };
     }
 
@@ -190,6 +191,7 @@ public final class FightEffects {
                     case WAVE -> wave(brush.facing(effect.yaw(), effect.pitch(), 0), effect, t);
                     case THRUST -> thrust(brush.facing(effect.yaw(), effect.pitch(), 0), effect, t, left);
                     case SLAM -> slam(brush, effect, t, left);
+                    case FALLS -> falls(brush, effect, t);
                     case GLINT -> glint(brush.towards(screen), effect, t, left);
                     case HIT, HEAVY_HIT -> hit(brush.towards(screen).before(mine ? 0.7F : 1), effect, t, Pictures.has(effect.look()) ? GLOW * left : left, seen.hashCode());
                     case PARRY -> parry(brush.towards(screen).before(mine ? 0.4F : 1), effect, t, left);
@@ -317,11 +319,36 @@ public final class FightEffects {
             brush.to(Math.cos(a) * out, y, Math.sin(a) * out, 0.6 * strength).to(Math.cos(b) * out, y, Math.sin(b) * out, 0.6 * strength)
                     .to(Math.cos(b) * out * 1.05, high, Math.sin(b) * out * 1.05, 0).to(Math.cos(a) * out * 1.05, high, Math.sin(a) * out * 1.05, 0).fill(effect.color());
         }
-        if (t < 3) for (int i = 0; i < 2; i++) {
+        // Brightest in the middle, or its sides would be seen as edges.
+        if (t < 3) for (int i = 0; i < 4; i++) {
             double wide = effect.size() * 0.25;
-            double x = i * wide;
-            double z = (1 - i) * wide;
-            brush.to(-x, 0, -z, 0.7 * (1 - t / 3)).to(x, 0, z, 0.7 * (1 - t / 3)).to(x, 1.6, z, 0).to(-x, 1.6, -z, 0).fill(WHITE);
+            double x = Math.cos(Math.PI / 2 * i) * wide;
+            double z = Math.sin(Math.PI / 2 * i) * wide;
+            brush.to(0, 0, 0, 0.7 * (1 - t / 3)).to(x, 0, z, 0).to(x, 1.6, z, 0).to(0, 1.6, 0, 0).fill(WHITE);
+        }
+    }
+
+    /** As far as it will reach, and how long until then. Nothing of it is red: it is no danger to whoever sees it. */
+    private static void falls(Brush brush, Effect effect, float t) {
+        double there = Math.min(1, t / 3) * Mth.clamp((12 - t) / 2, 0, 1);
+        circle(brush, effect, effect.size(), 0.16, 0.7 * there);
+        circle(brush, effect, Math.max(0.3, effect.size() * (1 - t / 10)), 0.5, 0.45 * there);
+    }
+
+    /** Laid over the ground. */
+    private static void circle(Brush brush, Effect effect, double out, double wide, double strength) {
+        int parts = 48;
+        double in = Math.max(0, out - wide);
+        for (int i = 0; i < parts; i++) {
+            double a = 2 * Math.PI * i / parts;
+            double b = 2 * Math.PI * (i + 1) / parts;
+            double ground = GroundMarks.ground(level, effect.at().x + Math.cos((a + b) / 2) * out, effect.at().y, effect.at().z + Math.sin((a + b) / 2) * out);
+            if (Double.isNaN(ground)) continue;
+            double y = ground - effect.at().y + 0.06;
+            brush.to(Math.cos(a) * out, y, Math.sin(a) * out, strength).to(Math.cos(b) * out, y, Math.sin(b) * out, strength)
+                    .to(Math.cos(b) * in, y, Math.sin(b) * in, 0).to(Math.cos(a) * in, y, Math.sin(a) * in, 0).fill(effect.color());
+            brush.to(Math.cos(a) * out, y, Math.sin(a) * out, 0.5 * strength).to(Math.cos(b) * out, y, Math.sin(b) * out, 0.5 * strength)
+                    .to(Math.cos(b) * out, y + 0.35, Math.sin(b) * out, 0).to(Math.cos(a) * out, y + 0.35, Math.sin(a) * out, 0).fill(effect.color());
         }
     }
 

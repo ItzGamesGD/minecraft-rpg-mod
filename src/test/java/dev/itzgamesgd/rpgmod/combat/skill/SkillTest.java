@@ -47,6 +47,8 @@ class SkillTest {
         try (Stream<Path> found = Files.list(RESOURCES.resolve("data/rpgmod/skills"))) {
             for (Path file : found.toList()) {
                 List<SkillPart> parts = read(Files.readString(file)).parts();
+                // What falls from the sky is seen by itself.
+                if (parts.stream().anyMatch(SkillPart.Drop.class::isInstance)) continue;
                 SkillPart.Strike strike = parts.stream().filter(SkillPart.Strike.class::isInstance).map(SkillPart.Strike.class::cast).findFirst().orElseThrow();
                 assertTrue(parts.stream().anyMatch(part -> part instanceof SkillPart.Cut cut && cut.at() >= strike.at() && cut.at() < strike.at() + strike.ticks()
                         && cut.area().reach() >= strike.area().reach()), file.toString());
@@ -81,6 +83,33 @@ class SkillTest {
     }
 
     @Test
+    void aLeapComesDownAgain() {
+        SkillPart.Leap leap = new SkillPart.Leap(0, 8, 3, 1.5);
+        assertEquals(0, leap.height(0));
+        assertEquals(1.5, leap.height(4));
+        assertEquals(0, leap.height(8));
+        assertEquals(leap.height(2), leap.height(6), 1e-9);
+    }
+
+    /** Decision 0101: the first is for one enemy, the third for everyone around, and what the body does ends with the blow. */
+    @Test
+    void theKnightsOwnSkillsFollowTheirSlots() throws IOException {
+        Skill first = read(Files.readString(RESOURCES.resolve("data/rpgmod/skills/leap_smash.json")));
+        assertTrue(first.parts().stream().filter(SkillPart.Strike.class::isInstance).allMatch(part -> ((SkillPart.Strike) part).most() == 1));
+        Skill third = read(Files.readString(RESOURCES.resolve("data/rpgmod/skills/sky_sword.json")));
+        SkillPart.Drop drop = third.parts().stream().filter(SkillPart.Drop.class::isInstance).map(SkillPart.Drop.class::cast).findFirst().orElseThrow();
+        assertTrue(drop.reach() > drop.ahead() + 1, "whoever stands behind is reached as well");
+        assertTrue(Files.exists(RESOURCES.resolve("assets/rpgmod/items/" + drop.item().getPath() + ".json")));
+        for (String name : List.of("leap_smash", "wide_sweep", "sky_sword")) {
+            Skill skill = read(Files.readString(RESOURCES.resolve("data/rpgmod/skills/" + name + ".json")));
+            SkillPart.Motion motion = skill.parts().stream().filter(SkillPart.Motion.class::isInstance).map(SkillPart.Motion.class::cast).findFirst().orElseThrow();
+            int lands = skill.parts().stream().mapToInt(part -> part instanceof SkillPart.Strike strike ? strike.at() : part instanceof SkillPart.Drop one ? one.at() + one.ticks() - 1 : -1).max().orElseThrow();
+            assertTrue(Math.abs(motion.strike() - lands) <= 1, name + " lands at " + lands + " and its motion at " + motion.strike());
+            assertTrue(motion.ticks() > motion.strike() + 5, name + " has no way back");
+        }
+    }
+
+    @Test
     void pointsBelongToSlotsAndMakeThemStronger() {
         SkillPoints points = SkillPoints.NONE.more(1).more(1);
         assertEquals(List.of(0, 2), points.slots());
@@ -96,7 +125,8 @@ class SkillTest {
     @Test
     void brokenSkillsAreRefusedAndSayWhere() {
         String start = "{\"name\": \"n\", \"icon\": \"a:b\", \"mana\": 1, \"cooldown\": 1, \"damage_per_point\": 0, \"parts\": [";
-        for (String part : List.of("", "{\"type\": \"jump\"}", "{\"type\": \"dash\"}", "{\"type\": \"dash\", \"distance\": 5, \"tick\": 3}",
+        for (String part : List.of("", "{\"type\": \"jump\"}", "{\"type\": \"dash\"}", "{\"type\": \"dash\", \"distance\": 5, \"tick\": 3}", "{\"type\": \"leap\", \"distance\": 5}", "{\"type\": \"motion\", \"name\": \"dance\", \"strike\": 3}",
+                "{\"type\": \"strike\", \"reach\": 1, \"angle\": 90, \"damage\": 1, \"most\": 0}", "{\"type\": \"drop\", \"ahead\": 1, \"reach\": 3, \"damage\": 1, \"size\": 1, \"color\": \"#FFFFFF\"}",
                 "{\"type\": \"strike\", \"reach\": 0, \"angle\": 90, \"damage\": 1}", "{\"type\": \"sound\", \"sound\": \"a:b\", \"volume\": 1, \"pitch\": 1, \"ticks\": 2}",
                 "{\"type\": \"cut\", \"reach\": 3, \"angle\": 90}", "{\"type\": \"cut\", \"reach\": 3, \"angle\": 90, \"color\": \"red\"}")) {
             String why = assertThrows(IllegalArgumentException.class, () -> read(start + part + "]}"), part).getMessage();

@@ -25,4 +25,6 @@ python tools/items/build.py
 
 ## 보스 핵의 장식
 
+`python tools/items/skysword.py`는 하늘 대검 낙하 스킬(결정 0101)의 대검을 상자로 만듭니다. 결과는 `models/item/sky_sword.json`, `items/sky_sword.json`, `textures/item/sky_sword.png`입니다. 게임 화면은 `-Drpgmod.skillview=true`로 찍습니다.
+
 `python tools/items/cores.py`는 원본 파일 없이 보스 핵 네 가지의 모습을 만듭니다(결정 0100). 모양은 스크립트 안에 상자로 적혀 있습니다. 결과는 갑옷에 겹쳐 그리는 `assets/rpgmod/worn_cores`, 창에 나오는 `models/item/core_<핵>.json`과 `items`, 함께 쓰는 그림 두 장입니다. 게임 화면은 `-Drpgmod.growthview=true -Drpgmod.growthview.part=ornaments`로 찍습니다.

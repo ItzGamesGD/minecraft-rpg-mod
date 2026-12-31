@@ -1,13 +1,14 @@
 package dev.itzgamesgd.rpgmod.client.combat.skill;
 
-import dev.itzgamesgd.rpgmod.client.combat.MoveKeys;
 import dev.itzgamesgd.rpgmod.client.combat.status.StatusHud;
 import dev.itzgamesgd.rpgmod.client.ui.Rings;
 import dev.itzgamesgd.rpgmod.client.ui.RpgStyle;
 import dev.itzgamesgd.rpgmod.combat.skill.SkillBar;
+import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -55,10 +56,10 @@ public final class SkillHud implements HudElement {
         boolean narrow = left < graphics.guiWidth() / 2 + HOTBAR_HALF + 3 + RpgStyle.besideHotbar(HumanoidArm.RIGHT);
         int top = graphics.guiHeight() - Rings.HEIGHT - 2 - (narrow ? RAISED : 0);
         int mana = StatusHud.INSTANCE.shown().map(line -> line.mana()).orElse(0);
-        for (int i = 0; i < count; i++) slot(graphics, minecraft, bar.get().slots().get(i), MoveKeys.skill(i), left + i * APART, top, mana, delta);
+        for (int i = 0; i < count; i++) slot(graphics, minecraft, bar.get().slots().get(i), SkillKeys.of(i), left + i * APART, top, mana, delta);
     }
 
-    private static void slot(GuiGraphicsExtractor graphics, Minecraft minecraft, SkillBar.Slot slot, Component key, int x, int y, int mana, DeltaTracker delta) {
+    private static void slot(GuiGraphicsExtractor graphics, Minecraft minecraft, SkillBar.Slot slot, List<KeyMapping> keys, int x, int y, int mana, DeltaTracker delta) {
         Font font = minecraft.font;
         float left = slot.readyAt() - minecraft.level.getGameTime() - delta.getGameTimeDeltaPartialTick(false);
         boolean cooling = left > 0 && slot.cooldown() > 0;
@@ -82,6 +83,6 @@ public final class SkillHud implements HudElement {
         } else if (slot.readyAt() > 0 && left > -READY) {
             Rings.band(graphics, x, y, 0, Rings.RIM, 0, 1, Math.round(170 * (1 + left / READY)) << 24 | 0xFFF3C8);
         }
-        Rings.key(graphics, font, key, x, y);
+        Rings.keys(graphics, font, keys, x, y);
     }
 }

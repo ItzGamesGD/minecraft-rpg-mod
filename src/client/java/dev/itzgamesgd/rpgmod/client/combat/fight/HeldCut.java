@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.client.combat.fight;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.itzgamesgd.rpgmod.combat.skill.SkillMotion;
 import java.util.List;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
@@ -15,7 +16,7 @@ public final class HeldCut {
     private static final Quaternionf REST = lies(-0.33F, 0.86F, -0.42F, -0.47F, 0, -0.88F);
 
     /**
-     * @param at   how far through the swing, from 0 to 1
+     * @param at   how far through the swing, from 0 to 1; of a skill in ticks
      * @param turn from the way it rests
      * @param move of the hand, in blocks
      */
@@ -27,6 +28,26 @@ public final class HeldCut {
             pose(0.05F, lies(0.15F, 0.95F, -0.2F, -0.75F, 0, -0.6F), 0, 0.14F, 0),
             pose(0.17F, lies(-0.4F, 0.6F, -0.7F, -0.75F, -0.6F, 0), -0.22F, 0.24F, -0.2F),
             pose(0.42F, lies(-0.93F, 0.05F, -0.35F, -0.1F, -0.95F, 0), -0.62F, 0.12F, -0.2F));
+
+    /** Each at its tick of a skill: {@code from} is as it rests, and so is the end. */
+    private static final Quaternionf HIGH = lies(0.05F, 0.75F, 0.66F, -0.1F, 0.66F, -0.75F);
+    private static final Quaternionf CHOPPED = lies(-0.12F, -0.42F, -0.9F, 0, -0.9F, 0.42F);
+    private static final Quaternionf ASIDE = lies(0.86F, 0.3F, -0.42F, -0.42F, 0, -0.9F);
+    private static final Quaternionf ACROSS = lies(-0.9F, 0.1F, -0.42F, -0.42F, 0, 0.9F);
+    private static final Quaternionf SKYWARD = lies(-0.05F, 0.99F, -0.12F, -0.3F, -0.1F, -0.95F);
+
+    private static List<Pose> way(SkillMotion motion) {
+        float strike = motion.strike();
+        float end = motion.ticks();
+        return switch (motion.kind()) {
+            case SMASH -> List.of(pose(strike * 0.45F, HIGH, -0.38F, 0.5F, 0.05F), pose(strike - 2, HIGH, -0.4F, 0.55F, 0.1F), pose(strike + 0.5F, CHOPPED, -0.42F, -0.02F, -0.35F),
+                    pose(Math.min(strike + 4, end - 3), CHOPPED, -0.42F, -0.08F, -0.35F));
+            case SWEEP -> List.of(pose(strike * 0.6F, ASIDE, 0.12F, 0.16F, 0.05F), pose(strike - 1, ASIDE, 0.14F, 0.16F, 0.05F), pose(strike + 2.5F, ACROSS, -0.75F, 0.16F, -0.2F),
+                    pose(Math.min(strike + 4, end - 3), ACROSS, -0.8F, 0.14F, -0.15F));
+            case CALL -> List.of(pose(strike * 0.35F, SKYWARD, -0.36F, 0.42F, -0.15F), pose(strike - 2, SKYWARD, -0.36F, 0.5F, -0.15F), pose(strike + 0.5F, CHOPPED, -0.4F, 0.02F, -0.3F),
+                    pose(Math.min(strike + 5, end - 4), CHOPPED, -0.4F, -0.04F, -0.3F));
+        };
+    }
 
     private HeldCut() {
     }
@@ -46,18 +67,27 @@ public final class HeldCut {
     /** @param side 1 for the right hand, -1 for the left, which does the same mirrored */
     public static void apply(PoseStack pose, float swing, int side) {
         if (swing <= 0 || swing >= 1) return;
+        apply(pose, WAY, swing, 1, side);
+    }
+
+    /** The same for a skill, so many ticks after its beginning. */
+    static void apply(PoseStack pose, SkillMotion motion, float t, int side) {
+        apply(pose, way(motion), t, motion.ticks(), side);
+    }
+
+    private static void apply(PoseStack pose, List<Pose> way, float at, float end, int side) {
         Pose from = STILL;
         Pose to = STILL;
-        float until = 1;
-        for (Pose next : WAY) {
-            if (swing <= next.at) {
+        float until = end;
+        for (Pose next : way) {
+            if (at <= next.at) {
                 to = next;
                 until = next.at;
                 break;
             }
             from = next;
         }
-        float t = (swing - from.at) / (until - from.at);
+        float t = (at - from.at) / Math.max(0.01F, until - from.at);
         // It comes back without a jerk.
         if (to == STILL) t = t * t * (3 - 2 * t);
         Vector3f move = new Vector3f(from.move).lerp(to.move, t);

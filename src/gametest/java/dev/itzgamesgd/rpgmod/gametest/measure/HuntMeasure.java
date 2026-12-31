@@ -16,6 +16,7 @@ import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.npc.RpgWorldView;
+import dev.itzgamesgd.rpgmod.gametest.ui.SkillInputs;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import dev.itzgamesgd.rpgmod.zone.ZoneModule;
@@ -57,7 +58,7 @@ final class HuntMeasure {
 
     /** @param x and below: the nearest goblin; {@code near} is how many stand within four blocks */
     private record Eyes(double myX, double myY, double myZ, float health, float most, float charge, boolean target, double x, double y, double z, double distance,
-                        boolean winding, int strike, Danger danger, int near, boolean dash, boolean area, long time) {
+                        boolean winding, int strike, Danger danger, int near, boolean dash, boolean area, boolean sky, long time) {
     }
 
     private final ClientGameTestContext context;
@@ -144,7 +145,7 @@ final class HuntMeasure {
     static void spend(ServerPlayer player) {
         Stat[] order = {Stat.ATTACK, Stat.HEALTH, Stat.ATTACK, Stat.HEALTH, Stat.ATTACK, Stat.DEFENSE};
         for (int i = 0; i < 100; i++) Status.current().screen().handler().handle(player, Status.SPEND, order[i % order.length].id());
-        for (int i = 0; i < 40; i++) Skills.current().spend(player, i % 2);
+        for (int i = 0; i < 40; i++) Skills.current().spend(player, i % 3);
         player.setHealth(player.getMaxHealth());
     }
 
@@ -330,8 +331,9 @@ final class HuntMeasure {
             }
             if (answers && now.danger.until() <= 4) context.getInput().pressKey(now.danger.red() ? InputConstants.KEY_LALT : InputConstants.KEY_R);
             else if (now.winding && answers && now.distance < 3.5 && now.time - windingFrom >= now.strike - 5) context.getInput().pressKey(InputConstants.KEY_R);
-            else if (now.area && now.near >= 2) context.getInput().pressKey(InputConstants.KEY_X);
-            else if (now.dash && now.distance < 6) context.getInput().pressKey(InputConstants.KEY_Z);
+            else if (now.sky && now.near >= 3) SkillInputs.press(context, 2);
+            else if (now.area && now.near >= 2) SkillInputs.press(context, 1);
+            else if (now.dash && now.distance < 6) SkillInputs.press(context, 0);
             else if (now.distance < 2.9 && now.charge >= 1) context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             else context.waitTick();
         }
@@ -352,10 +354,10 @@ final class HuntMeasure {
             long time = player.level().getGameTime();
             int near = (int) goblins.stream().filter(e -> e.distanceTo(player) < 3).count();
             return nearest == null
-                    ? new Eyes(player.getX(), player.getY(), player.getZ(), player.getHealth(), player.getMaxHealth(), 0, false, 0, 0, 0, 99, false, 0, Danger.NONE, 0, false, false, time)
+                    ? new Eyes(player.getX(), player.getY(), player.getZ(), player.getHealth(), player.getMaxHealth(), 0, false, 0, 0, 0, 99, false, 0, Danger.NONE, 0, false, false, false, time)
                     : new Eyes(player.getX(), player.getY(), player.getZ(), player.getHealth(), player.getMaxHealth(), player.getAttackStrengthScale(0), true, nearest.getX(),
                             nearest.getY() + nearest.getBbHeight() * 0.6, nearest.getZ(), nearest.distanceTo(player), nearest.windingUp(), nearest.strikeTicks(),
-                            nearest.doing().map(doing -> Danger.of(doing, nearest, player)).orElse(Danger.NONE), near, ready(player, 0), ready(player, 1), time);
+                            nearest.doing().map(doing -> Danger.of(doing, nearest, player)).orElse(Danger.NONE), near, ready(player, 0), ready(player, 1), ready(player, 2), time);
         });
     }
 

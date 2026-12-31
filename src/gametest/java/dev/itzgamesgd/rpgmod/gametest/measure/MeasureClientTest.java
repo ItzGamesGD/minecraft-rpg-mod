@@ -14,6 +14,7 @@ import dev.itzgamesgd.rpgmod.core.item.Currencies;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.npc.RpgWorldView;
+import dev.itzgamesgd.rpgmod.gametest.ui.SkillInputs;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
 import dev.itzgamesgd.rpgmod.zone.layout.Trail;
@@ -179,7 +180,7 @@ public final class MeasureClientTest implements FabricClientGameTest {
 
     private static final Bosses.Kind BOSS = Bosses.Kind.valueOf(System.getProperty("rpgmod.measure.boss", "bandit_chief").toUpperCase(java.util.Locale.ROOT));
 
-    private record BossView(double x, double z, boolean alive, float health, Action action, int into, Danger danger, boolean groggy, boolean dash, boolean area) {
+    private record BossView(double x, double z, boolean alive, float health, Action action, int into, Danger danger, boolean groggy, boolean dash, boolean area, boolean sky) {
     }
 
     private void boss(String[] fights) {
@@ -235,7 +236,7 @@ public final class MeasureClientTest implements FabricClientGameTest {
             view = look(1);
             now = server.computeOnServer(s -> new BossView(boss.getX(), boss.getZ(), boss.isAlive(), boss.getHealth(), boss.action(), boss.attackTicks(),
                     boss.attacking().map(attacking -> Danger.of(attacking, boss, RpgWorldView.player(s))).orElse(Danger.NONE), boss.staggered(),
-                    HuntMeasure.ready(RpgWorldView.player(s), 0), HuntMeasure.ready(RpgWorldView.player(s), 1)));
+                    HuntMeasure.ready(RpgWorldView.player(s), 0), HuntMeasure.ready(RpgWorldView.player(s), 1), HuntMeasure.ready(RpgWorldView.player(s), 2)));
             hurt += Math.max(0, health - view.health);
             health = view.health;
             if (now.groggy && !wasDown) downs++;
@@ -292,9 +293,9 @@ public final class MeasureClientTest implements FabricClientGameTest {
                 continue;
             }
             walk(distance > 2.4 && !(answered && now.danger.red()));
-            if (distance < 3 && until > 10 && (now.dash || now.area) && view.time >= mayStrike) {
+            if (distance < 3 && until > 10 && (now.dash || now.area || now.sky) && view.time >= mayStrike) {
                 mayStrike = view.time + rest;
-                context.getInput().pressKey(now.dash ? InputConstants.KEY_Z : InputConstants.KEY_X);
+                SkillInputs.press(context, now.sky ? 2 : now.dash ? 0 : 1);
                 context.waitTicks(4);
             } else if (distance < 3 && view.charge >= 1 && (until > 8 || skill == 0) && view.time >= mayStrike) {
                 context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);

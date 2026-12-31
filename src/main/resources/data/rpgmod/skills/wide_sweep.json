@@ -1,0 +1,15 @@
+{
+  "name": "skill.rpgmod.wide_sweep",
+  "icon": "rpgmod:icon/wide_sweep",
+  "mana": 28,
+  "cooldown": 6,
+  "damage_per_point": 0.1,
+  "parts": [
+    { "type": "motion", "name": "sweep", "ticks": 15, "strike": 5 },
+    { "type": "dash", "at": 2, "ticks": 3, "distance": 0.8 },
+    { "type": "strike", "at": 5, "reach": 4, "angle": 160, "damage": 1.2, "knockback": 0.9 },
+    { "type": "cut", "at": 5, "reach": 5, "angle": 180, "tilt": 8, "color": "#FFDC82", "look": "wide_slash" },
+    { "type": "sound", "sound": "rpgmod:combat.guard", "volume": 0.8, "pitch": 0.9 },
+    { "type": "sound", "at": 4, "sound": "rpgmod:combat.swing_heavy", "volume": 1, "pitch": 0.85 }
+  ]
+}

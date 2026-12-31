@@ -12,6 +12,7 @@ import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.event.MobKilled;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
+import dev.itzgamesgd.rpgmod.gametest.ui.SkillInputs;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import dev.itzgamesgd.rpgmod.zone.ZoneModule;
 import dev.itzgamesgd.rpgmod.zone.training.Training;
@@ -64,7 +65,7 @@ public final class TrainingViewClientTest implements FabricClientGameTest {
             context.takeScreenshot("trainingview-02-numbers");
             context.waitTicks(20);
             server.runOnServer(s -> RpgWorldView.command(s, "execute as @p at @s run tp @s ~ ~ ~ ~ 0"));
-            context.getInput().pressKey(InputConstants.KEY_Z);
+            SkillInputs.press(context, 0);
             context.waitTicks(9);
             context.takeScreenshot("trainingview-03-skill");
             // ---- the knight
