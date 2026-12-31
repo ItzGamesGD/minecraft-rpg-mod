@@ -54,7 +54,7 @@ public final class GrowthParticles {
         if (element == null || element.isBlank()) return 0xCFE8FF;
         return switch (element.toLowerCase(Locale.ROOT)) {
             case "fire" -> 0xFF8A2B;
-            case "lightning" -> 0x6BB8FF;
+            case "lightning" -> 0xFFDC2E;
             case "ice", "frost", "water" -> 0x8CE8FF;
             case "shadow", "dark", "void" -> 0xB67BFF;
             case "earth", "stone" -> 0xC89E56;

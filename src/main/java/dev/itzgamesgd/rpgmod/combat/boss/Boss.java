@@ -596,9 +596,19 @@ public final class Boss extends Monster implements Staggers, Fighter {
     /** An answer does not stop a boss; it adds to the gauge. */
     @Override
     public void stagger(Cause cause, int ticks, double damageTaken) {
-        if (!fighting || groggyLeft > 0 || roarLeft > 0 || plan().sparring()) return;
+        if (firm()) return;
         BossPlan.Groggy groggy = plan().groggy();
         fill(cause == Cause.PARRY ? groggy.parry() : groggy.counter());
+    }
+
+    @Override
+    public void shock(int ticks, int groggy) {
+        if (!firm()) fill(groggy);
+    }
+
+    /** Whether nothing adds to its gauge now. */
+    private boolean firm() {
+        return !fighting || groggyLeft > 0 || roarLeft > 0 || plan().sparring();
     }
 
     private void fill(int more) {

@@ -1,0 +1,22 @@
+{
+  "name": "skill.rpgmod.lightning_2_storm",
+  "icon": "rpgmod:icon/lightning_2_storm",
+  "mana": 58,
+  "cooldown": 16,
+  "damage_per_point": 0.1,
+  "parts": [
+    { "type": "motion", "name": "whirl", "ticks": 28, "strikes": [6, 11, 16] },
+    { "type": "strike", "at": 6, "reach": 3.4, "angle": 360, "damage": 0.8, "knockback": 0, "marks": [{"type": "shock", "ticks": 14, "groggy": 6}] },
+    { "type": "cut", "at": 6, "reach": 3.4, "angle": 360, "tilt": 6, "color": "#FFC800", "look": "ring_lightning" },
+    { "type": "strike", "at": 11, "reach": 4.6, "angle": 360, "damage": 0.8, "knockback": 0, "marks": [{"type": "shock", "ticks": 14, "groggy": 6}] },
+    { "type": "cut", "at": 11, "reach": 4.6, "angle": 360, "tilt": -6, "color": "#FFC800", "look": "ring_lightning" },
+    { "type": "strike", "at": 16, "reach": 5.8, "angle": 360, "damage": 1.2, "knockback": 1.4, "marks": [{"type": "shock", "ticks": 16, "groggy": 8}] },
+    { "type": "cut", "at": 16, "reach": 6, "angle": 360, "tilt": 0, "color": "#FFC800", "look": "ring_lightning" },
+    { "type": "show", "name": "ground", "at": 10, "reach": 4.6, "color": "#C89A00", "look": "web_lightning" },
+    { "type": "show", "name": "ground", "at": 16, "reach": 6, "color": "#C89A00", "look": "web_lightning" },
+    { "type": "sound", "sound": "rpgmod:skill.gather", "volume": 0.9, "pitch": 1.2 },
+    { "type": "sound", "at": 6, "sound": "rpgmod:skill.spark", "volume": 1, "pitch": 0.95 },
+    { "type": "sound", "at": 11, "sound": "rpgmod:skill.spark", "volume": 1, "pitch": 1.1 },
+    { "type": "sound", "at": 16, "sound": "rpgmod:skill.thunder", "volume": 1.1, "pitch": 1 }
+  ]
+}

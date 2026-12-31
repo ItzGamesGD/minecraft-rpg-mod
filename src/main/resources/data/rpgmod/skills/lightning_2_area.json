@@ -7,7 +7,7 @@
   "parts": [
     { "type": "sound", "sound": "rpgmod:skill.gather", "volume": 1, "pitch": 1.1 },
     { "type": "strike", "at": 5, "reach": 6, "angle": 80, "damage": 1.6, "knockback": 0.4, "marks": [{ "type": "chain", "damage": 0.8, "jumps": 4, "reach": 6 }] },
-    { "type": "cut", "at": 5, "reach": 6.4, "angle": 100, "tilt": 14, "color": "#8CD0FF", "look": "wide_slash_lightning" },
+    { "type": "cut", "at": 5, "reach": 6.4, "angle": 100, "tilt": 14, "color": "#FFC800", "look": "wide_slash_lightning" },
     { "type": "look", "at": 5, "particle": "minecraft:electric_spark", "reach": 2, "angle": 80, "count": 3, "height": 1 },
     { "type": "look", "at": 5, "particle": "minecraft:electric_spark", "reach": 4, "angle": 80, "count": 6, "height": 1 },
     { "type": "look", "at": 5, "ticks": 2, "particle": "minecraft:electric_spark", "reach": 5.8, "angle": 80, "count": 9, "height": 1 },

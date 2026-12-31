@@ -23,6 +23,7 @@
   "skill.gather": {"subtitle": "subtitles.rpgmod.skill.gather", "sounds": ["rpgmod:skill/gather"]},
   "skill.flames": {"subtitle": "subtitles.rpgmod.skill.flames", "sounds": ["rpgmod:skill/flames"]},
   "skill.blast": {"subtitle": "subtitles.rpgmod.skill.blast", "sounds": ["rpgmod:skill/blast"]},
+  "skill.kindle": {"subtitle": "subtitles.rpgmod.skill.kindle", "sounds": ["rpgmod:skill/kindle"]},
   "skill.spark": {"subtitle": "subtitles.rpgmod.skill.spark", "sounds": ["rpgmod:skill/spark"]},
   "skill.thunder": {"subtitle": "subtitles.rpgmod.skill.thunder", "sounds": ["rpgmod:skill/thunder"]},
   "world.stone": {"subtitle": "subtitles.rpgmod.world.stone", "sounds": ["rpgmod:world/stone"]},

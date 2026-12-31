@@ -56,6 +56,8 @@ public final class Techniques {
         private int lastAt = Integer.MIN_VALUE / 2;
         /** Of the attack this strike began with, if it met somebody. */
         private Optional<Hit> hit = Optional.empty();
+        /** Whether a sword that waits for its next blow has already been told of that one. */
+        private boolean told;
         private Optional<UUID> finishing = Optional.empty();
         private final List<SkillCast> casts = new ArrayList<>();
     }
@@ -67,7 +69,7 @@ public final class Techniques {
         if (technique instanceof Technique.ThirdStrike third) third.parts().forEach(part -> part.check(text -> problem.accept(id + " " + text)));
     }));
     private final Supplier<Optional<WeaponLookup>> weapons;
-    private final Burns burns = new Burns();
+    private final Aftermath aftermath = new Aftermath();
     private final Map<UUID, State> states = new HashMap<>();
 
     private Techniques(Supplier<Optional<WeaponLookup>> weapons) {
@@ -90,13 +92,16 @@ public final class Techniques {
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> techniques.states.remove(listener.getPlayer().getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             techniques.states.clear();
-            techniques.burns.clear();
         });
         return techniques;
     }
 
     public static Techniques current() {
         return current;
+    }
+
+    Aftermath aftermath() {
+        return aftermath;
     }
 
     /** What is open to the player, while the class weapon is in their hand. */
@@ -109,6 +114,7 @@ public final class Techniques {
     private void attacks(ServerPlayer player, LivingEntity target) {
         State state = states.computeIfAbsent(player.getUUID(), id -> new State());
         if (target == null) return;
+        state.told = false;
         state.hit = Optional.of(new Hit(target.getUUID(), player.getAttackStrengthScale(0.5F)));
         if (!(target instanceof Enemy) || !target.isAlive()) return;
         open(player).filter(Technique.NearlyDead.class::isInstance).map(Technique.NearlyDead.class::cast)
@@ -120,7 +126,13 @@ public final class Techniques {
 
     private void landed(LivingEntity target, DamageSource source) {
         if (!(source.getDirectEntity() instanceof ServerPlayer player)) return;
+        aftermath.fields().struck(player, target);
         State state = states.get(player.getUUID());
+        // Between the attack and the swing there is no blow but the sword's own.
+        if (state != null && !state.told && state.hit.filter(hit -> hit.target().equals(target.getUUID()) && hit.charge() >= CHARGED).isPresent()) {
+            state.told = true;
+            aftermath.charges().landed(player, target);
+        }
         if (state == null || state.finishing.filter(target.getUUID()::equals).isEmpty()) return;
         state.finishing = Optional.empty();
         strengthen(player, 1);
@@ -155,7 +167,7 @@ public final class Techniques {
         }
         if (!third) return;
         state.strikes = 0;
-        if (!thirds.isEmpty()) state.casts.add(SkillCast.blow(parts(thirds, false), parts(thirds, true), player.getAttributeValue(Attributes.ATTACK_DAMAGE), burns, hit.stream().map(Hit::target).toList()));
+        if (!thirds.isEmpty()) state.casts.add(SkillCast.blow(parts(thirds, false), parts(thirds, true), player.getAttributeValue(Attributes.ATTACK_DAMAGE), aftermath, hit.stream().map(Hit::target).toList()));
     }
 
     private static List<SkillPart> parts(List<Technique.ThirdStrike> thirds, boolean hits) {
@@ -163,7 +175,6 @@ public final class Techniques {
     }
 
     private void tick(MinecraftServer server) {
-        burns.tick();
         states.forEach((id, state) -> {
             if (state.casts.isEmpty()) return;
             ServerPlayer player = server.getPlayerList().getPlayer(id);

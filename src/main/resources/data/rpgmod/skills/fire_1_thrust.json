@@ -1,0 +1,17 @@
+{
+  "name": "skill.rpgmod.fire_1_thrust",
+  "icon": "rpgmod:icon/fire_1_thrust",
+  "mana": 22,
+  "cooldown": 4,
+  "damage_per_point": 0.1,
+  "parts": [
+    { "type": "motion", "name": "thrust", "ticks": 14, "strike": 6 },
+    { "type": "dash", "at": 4, "ticks": 2, "distance": 1 },
+    { "type": "strike", "at": 6, "ticks": 2, "reach": 4, "angle": 50, "most": 1, "damage": 2.0, "knockback": 0.3, "marks": [{"type": "burn", "damage": 0.2, "seconds": 3}] },
+    { "type": "show", "name": "rush", "at": 4, "reach": 4.4, "color": "#FF8A3C", "look": "rush_fire" },
+    { "type": "show", "name": "thrust", "at": 6, "reach": 4.4, "color": "#FF8A3C", "look": "thrust_fire" },
+    { "type": "show", "name": "pierce", "at": 6, "reach": 4.4, "color": "#FF8A3C", "look": "ring_fire" },
+    { "type": "sound", "at": 3, "sound": "rpgmod:skill.dash", "volume": 0.7, "pitch": 1.1 },
+    { "type": "sound", "at": 6, "sound": "rpgmod:skill.flames", "volume": 1, "pitch": 1.2 }
+  ]
+}

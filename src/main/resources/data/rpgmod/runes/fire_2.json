@@ -7,8 +7,9 @@
     "swordsman": {
       "weapon": "rpgmod:swordsman_sword_fire_2",
       "skills": [
-        "rpgmod:fire_2_dash",
-        "rpgmod:fire_2_area"
+        "rpgmod:fire_2_blade",
+        "rpgmod:fire_2_fan",
+        "rpgmod:fire_2_eruption"
       ]
     }
   }

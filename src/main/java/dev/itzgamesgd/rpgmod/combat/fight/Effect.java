@@ -44,7 +44,21 @@ public record Effect(Kind kind, int entity, int by, Vec3 at, float yaw, float pi
         /** What a dash has left behind it, from where it was a tick ago to as far as its size. */
         TRAIL,
         /** Something great is about to come down there: a ring as far as it reaches, and one that closes in. */
-        FALLS
+        FALLS,
+        /** Lightning from there as far as its size (decision 0102, as all that follow). */
+        BOLT,
+        /** Fire that runs around somebody. */
+        WHIRL,
+        /** Something runs out over the ground to all sides, as far as its size: cracks, or lightning. */
+        GROUND,
+        /** So many pillars of fire out of the ground around there. */
+        PILLARS,
+        /** Streaks beside somebody who shoots ahead, from behind them to as far as its size. */
+        RUSH,
+        /** The air bursts apart around a blade that goes as far as its size. */
+        PIERCE,
+        /** What burns or crackles on along the way of a dash, as {@link #TRAIL}. */
+        WAKE
     }
 
     public static final Type<Effect> TYPE = new Type<>(RpgIds.id("effect"));

@@ -1,0 +1,14 @@
+{
+  "name": "skill.rpgmod.lightning_1_charge",
+  "icon": "rpgmod:icon/lightning_1_charge",
+  "mana": 26,
+  "cooldown": 6,
+  "damage_per_point": 0.1,
+  "parts": [
+    { "type": "motion", "name": "kindle", "ticks": 14, "strike": 6 },
+    { "type": "charge", "at": 6, "blows": 1, "seconds": 8, "damage": 0.8, "marks": [{"type": "chain", "damage": 0.8, "jumps": 5, "reach": 6, "every": 3}, {"type": "shock", "ticks": 10, "groggy": 8}] },
+    { "type": "show", "name": "bolts", "at": 6, "reach": 1.3, "count": 5, "color": "#FFC800" },
+    { "type": "sound", "sound": "rpgmod:skill.gather", "volume": 0.8, "pitch": 1.3 },
+    { "type": "sound", "at": 6, "sound": "rpgmod:skill.spark", "volume": 1, "pitch": 1.2 }
+  ]
+}

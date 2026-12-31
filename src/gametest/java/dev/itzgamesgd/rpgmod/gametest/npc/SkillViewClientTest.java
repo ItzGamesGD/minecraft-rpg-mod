@@ -3,10 +3,14 @@ package dev.itzgamesgd.rpgmod.gametest.npc;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.itzgamesgd.rpgmod.client.combat.skill.SkillHud;
 import dev.itzgamesgd.rpgmod.client.combat.status.StatusScreen;
+import dev.itzgamesgd.rpgmod.combat.fight.Effect;
 import dev.itzgamesgd.rpgmod.combat.skill.SkillMotion;
 import dev.itzgamesgd.rpgmod.combat.skill.Skills;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import dev.itzgamesgd.rpgmod.gametest.ui.SkillInputs;
+import dev.itzgamesgd.rpgmod.gear.GearModule;
+import dev.itzgamesgd.rpgmod.gear.rune.Runes;
+import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
@@ -23,6 +27,10 @@ import net.minecraft.world.phys.Vec3;
 
 /** Decisions 0049 and 0101 in a real world: the skills by their keys and from all sides, what comes before them, and their page. Opt-in with {@code -Drpgmod.skillview=true}. */
 public final class SkillViewClientTest implements FabricClientGameTest {
+    private static final SkillMotion[] MOTIONS = {
+            new SkillMotion(0, SkillMotion.Kind.SMASH, List.of(8), 16), new SkillMotion(0, SkillMotion.Kind.SWEEP, List.of(5), 15), new SkillMotion(0, SkillMotion.Kind.CALL, List.of(14), 26),
+            new SkillMotion(0, SkillMotion.Kind.THRUST, List.of(6), 14), new SkillMotion(0, SkillMotion.Kind.SCOOP, List.of(7), 18), new SkillMotion(0, SkillMotion.Kind.WHIRL, List.of(7, 14), 26),
+            new SkillMotion(0, SkillMotion.Kind.PLANT, List.of(8, 18), 34), new SkillMotion(0, SkillMotion.Kind.KINDLE, List.of(9), 18), new SkillMotion(0, SkillMotion.Kind.DOUBLE, List.of(5, 10), 16)};
     private ClientGameTestContext context;
 
     @Override
@@ -41,7 +49,7 @@ public final class SkillViewClientTest implements FabricClientGameTest {
                     "execute at @p run fill ~-6 ~-1 ~-3 ~6 ~-1 ~12 minecraft:grass_block", "execute as @p at @s run tp @s ~ ~ ~ 0 12");
             RpgWorldView.shot(context, connection, "skillview-01-level-1");
             // One step a block high in the way of the leap.
-            run(server, "execute at @p run fill ~-6 ~ ~3 ~6 ~ ~12 minecraft:grass_block", "rpgmod level give @p 1000");
+            run(server, "execute at @p run fill ~-6 ~ ~3 ~6 ~ ~12 minecraft:grass_block", "rpgmod level give @p 1000", "execute as @a run rpgmod mana 200");
             run(server, "execute at @p run summon rpgmod:mossear_goblin ~ ~1 ~4.6 {NoAI:1b,Rotation:[180f,0f]}");
             context.waitTicks(20);
             Vec3 from = context.computeOnClient(c -> c.player.position());
@@ -53,10 +61,15 @@ public final class SkillViewClientTest implements FabricClientGameTest {
             if (to.z - from.z < 2 || to.z - from.z > 4.2 || to.y - from.y != 1) throw new AssertionError("up to the goblin and one step up, went from " + from + " to " + to);
             if (swapped(context)) throw new AssertionError("the sword has changed hands");
 
-            // "looks" or "keys" of {@code -Drpgmod.skillview.part}, or both.
+            // "bodies", a rune such as "fire_1", "looks" or "keys" of {@code -Drpgmod.skillview.part}, or both.
             String part = System.getProperty("rpgmod.skillview.part", "");
             if (part.equals("bodies")) {
                 bodies(server, from);
+                System.out.println("RPG_SKILLVIEW_COMPLETE");
+                return;
+            }
+            if (part.startsWith("fire") || part.startsWith("lightning")) {
+                rune(server, from, part);
                 System.out.println("RPG_SKILLVIEW_COMPLETE");
                 return;
             }
@@ -168,6 +181,44 @@ public final class SkillViewClientTest implements FabricClientGameTest {
         }
     }
 
+    /** Decision 0102: the three skills of a rune, from the eyes and from behind, and two blows after each that waits in the sword. */
+    private void rune(TestDedicatedServerContext server, Vec3 from, String rune) {
+        run(server, "kill @e[type=rpgmod:mossear_goblin]", "execute as @a run rpgmod smith set 0 2", "execute as @p at @s run fill ~-6 ~ ~2 ~6 ~ ~12 minecraft:air",
+                "execute as @p at @s run tp @s " + from.x + " " + (from.y + 1) + " " + (from.z + 5) + " 0 14");
+        server.runOnServer(s -> {
+            ServerPlayer player = RpgWorldView.player(s);
+            GearModule.runes().give(player, rune);
+            RpgWorldView.command(s, "rpgmod level set @p 10");
+        });
+        // Whoever fights may not change it.
+        context.waitTicks(130);
+        server.runOnServer(s -> {
+            if (GearModule.runes().wear(RpgWorldView.player(s), rune) != Runes.Outcome.DONE) throw new AssertionError("cannot wear " + rune);
+        });
+        for (CameraType camera : new CameraType[] {CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_BACK}) {
+            context.runOnClient(c -> c.options.setCameraType(camera));
+            String how = camera == CameraType.FIRST_PERSON ? "own" : "back";
+            for (int slot = 0; slot < 3; slot++) {
+                run(server, "kill @e[type=rpgmod:mossear_goblin]", "kill @e[type=item]", "rpgmod skills reset @p", "execute as @a run rpgmod mana 200",
+                        "execute as @p at @s run tp @s " + from.x + " " + (from.y + 1) + " " + (from.z + 5) + " 0 14");
+                goblins(server, 0, 3, 2.2, 3.6, -2.2, 3.8, 0.8, 6.5, -2.5, -1.5);
+                // So that they are still there to burn and to be held.
+                run(server, "execute as @e[type=rpgmod:mossear_goblin] run attribute @s minecraft:max_health base set 400",
+                        "execute as @e[type=rpgmod:mossear_goblin] run data merge entity @s {Health:400f,CustomNameVisible:0b}");
+                context.waitTicks(25);
+                SkillInputs.press(context, slot);
+                frames("skillview-" + rune + "-" + how + "-" + (slot + 1), 14, 2);
+                if (slot == 0 && rune.equals("fire_2") || slot == 1 && rune.equals("lightning_1")) for (int blow = 1; blow <= 2; blow++) {
+                    context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+                    frames("skillview-" + rune + "-" + how + "-" + (slot + 1) + "-blow-" + blow, 6, 2);
+                    context.waitTicks(6);
+                }
+                context.waitTicks(40);
+            }
+        }
+        context.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
+    }
+
     /** Four figures that go through each motion, from the front, both sides and behind. */
     private void bodies(TestDedicatedServerContext server, Vec3 from) {
         run(server, "kill @e[type=rpgmod:mossear_goblin]", "execute as @p at @s run tp @s " + from.x + " " + (from.y + 1) + " " + (from.z + 5) + " 0 10");
@@ -177,13 +228,24 @@ public final class SkillViewClientTest implements FabricClientGameTest {
         run(server, "execute as @e[tag=body] run item replace entity @s weapon.mainhand from entity @p weapon.mainhand", "clear @p");
         context.getInput().pressKey(InputConstants.KEY_F1);
         context.waitTicks(20);
-        for (SkillMotion motion : new SkillMotion[] {new SkillMotion(0, SkillMotion.Kind.SMASH, 8, 16), new SkillMotion(0, SkillMotion.Kind.SWEEP, 5, 15), new SkillMotion(0, SkillMotion.Kind.CALL, 14, 26)}) {
+        for (SkillMotion motion : MOTIONS) {
             server.runOnServer(s -> {
                 ServerPlayer player = RpgWorldView.player(s);
                 for (Entity body : player.level().getEntities(player, player.getBoundingBox().inflate(9), e -> e.entityTags().contains("body"))) {
-                    ServerPlayNetworking.send(player, new SkillMotion(body.getId(), motion.kind(), motion.strike(), motion.ticks()));
+                    ServerPlayNetworking.send(player, new SkillMotion(body.getId(), motion.kind(), motion.strikes(), motion.ticks()));
                 }
             });
+            if (motion.kind() == SkillMotion.Kind.THRUST) {
+                context.waitTicks(motion.strikes().getFirst());
+                server.runOnServer(s -> {
+                    ServerPlayer player = RpgWorldView.player(s);
+                    for (Entity body : player.level().getEntities(player, player.getBoundingBox().inflate(9), e -> e.entityTags().contains("body"))) {
+                        for (Effect.Kind kind : new Effect.Kind[] {Effect.Kind.THRUST, Effect.Kind.RUSH, Effect.Kind.PIERCE}) {
+                            new Effect(kind, body.getId(), body.getId(), body.getEyePosition().add(0, -0.45, 0), body.getYRot(), 0, 0, 4.4F, 1.2F, 0xFF8A3C, kind == Effect.Kind.PIERCE ? "ring_fire" : kind.name().toLowerCase(java.util.Locale.ROOT) + "_fire").show(player.level());
+                        }
+                    }
+                });
+            }
             frames("skillview-body-" + motion.kind().name().toLowerCase(java.util.Locale.ROOT), motion.ticks() / 2 + 1, 2);
             context.waitTicks(15);
         }

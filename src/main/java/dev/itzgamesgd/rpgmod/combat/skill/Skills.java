@@ -68,21 +68,23 @@ public final class Skills {
     private final GrowthLookup growth;
     private final Vitals vitals;
     private final Supplier<Optional<RuneLookup>> runes;
-    private final Burns burns = new Burns();
+    private final Aftermath aftermath;
     private final DataFolder<Skill> skills = DataFolders.register("skills", (id, json) -> Skill.parse(json), this::check);
     private final HudType<SkillBar> hud = RpgHuds.register(RpgIds.id("skills"), SkillBar.CODEC);
     private final Map<UUID, State> states = new HashMap<>();
 
-    private Skills(ClassChoice classes, GrowthLookup growth, Vitals vitals, Supplier<Optional<RuneLookup>> runes) {
+    private Skills(ClassChoice classes, GrowthLookup growth, Vitals vitals, Supplier<Optional<RuneLookup>> runes, Aftermath aftermath) {
+        this.aftermath = aftermath;
         this.classes = classes;
         this.growth = growth;
         this.vitals = vitals;
         this.runes = runes;
     }
 
-    /** Called once by the combat module. */
+    /** Called once by the combat module, after the techniques, with whom they share what their blows leave behind. */
     public static Skills install(ClassChoice classes, GrowthLookup growth, Vitals vitals, Supplier<Optional<RuneLookup>> runes) {
-        Skills skills = new Skills(classes, growth, vitals, runes);
+        Aftermath aftermath = Techniques.current().aftermath();
+        Skills skills = new Skills(classes, growth, vitals, runes, aftermath);
         current = skills;
         PayloadTypeRegistry.serverboundPlay().register(SkillPress.TYPE, SkillPress.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(SkillMotion.TYPE, SkillMotion.CODEC);
@@ -91,7 +93,7 @@ public final class Skills {
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> skills.states.remove(listener.getPlayer().getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             skills.states.clear();
-            skills.burns.clear();
+            aftermath.clear();
         });
         RpgEvents.listen(LevelGained.class, skills::learned);
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(Commands.literal("rpgmod")
@@ -208,14 +210,14 @@ public final class Skills {
         Skill skill = slots.get(slot).skill();
         if (!vitals.spendMana(player, skill.mana())) return Outcome.NO_MANA;
         state.readyAt[slot] = now + skill.cooldownTicks();
-        state.cast = new SkillCast(skill, player.getAttributeValue(Attributes.ATTACK_DAMAGE) * skill.power(spent(player).in(slot)), burns);
+        state.cast = new SkillCast(skill, player.getAttributeValue(Attributes.ATTACK_DAMAGE) * skill.power(spent(player).in(slot)), aftermath);
         if (!skill.moves()) player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), true);
         show(player, state);
         return Outcome.CAST;
     }
 
     private void tick(MinecraftServer server) {
-        burns.tick();
+        aftermath.tick();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             State state = state(player);
             if (state.cast != null && (player.isDeadOrDying() || !state.cast.run(player))) state.cast = null;

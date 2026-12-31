@@ -3,7 +3,6 @@ package dev.itzgamesgd.rpgmod.gametest.gear;
 import com.google.gson.JsonParser;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassSelection;
 import dev.itzgamesgd.rpgmod.combat.skill.Skills;
-import dev.itzgamesgd.rpgmod.combat.status.Status;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Effect;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
@@ -29,7 +28,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Decision 0050: what wearing, merging and finding a rune does, and what fire and lightning do to enemies. */
+/** Decision 0050: what wearing, merging and finding a rune does. What its skills do is in {@code RuneSkillGameTests}. */
 public final class RuneGameTests {
     private static ServerPlayer swordsman(GameTestHelper ctx) {
         ServerPlayer player = SurvivalPlayer.join(ctx);
@@ -87,10 +86,10 @@ public final class RuneGameTests {
         runes.give(player, "fire_2");
         ctx.assertTrue(skills(player).equals(own), "having one changes nothing");
         ctx.assertTrue(runes.wear(player, "fire_1") == Runes.Outcome.DONE, "it can be worn");
-        ctx.assertTrue(skills(player).equals(List.of("skill.rpgmod.fire_1_dash", "skill.rpgmod.fire_1_area", own.get(2))), "its skills are in the first slots, are " + skills(player));
+        ctx.assertTrue(skills(player).equals(List.of("skill.rpgmod.fire_1_thrust", "skill.rpgmod.fire_1_fan", "skill.rpgmod.fire_1_whirl")), "its skills are in the slots, are " + skills(player));
         ctx.assertTrue(look(player).equals("rpgmod:swordsman_sword_fire_1"), "the weapon looks like it, is " + look(player));
         runes.wear(player, "fire_2");
-        ctx.assertTrue(skills(player).getFirst().equals("skill.rpgmod.fire_2_dash") && look(player).equals("rpgmod:swordsman_sword_fire_2"), "the other takes its place");
+        ctx.assertTrue(skills(player).getFirst().equals("skill.rpgmod.fire_2_blade") && look(player).equals("rpgmod:swordsman_sword_fire_2"), "the other takes its place");
         runes.wear(player, "fire_2");
         ctx.assertTrue(skills(player).equals(own) && look(player).equals(plain), "without one all is as before, looks like " + look(player));
         leave(ctx, player);
@@ -120,7 +119,7 @@ public final class RuneGameTests {
         runes.give(player, "fire_2");
         runes.wear(player, "fire_2");
         GearModule.smithing().set(player, new WeaponState(10, false));
-        ctx.assertTrue(!skills(player).getFirst().equals("skill.rpgmod.fire_2_dash"), "a weapon that cannot carry it does not use it either");
+        ctx.assertTrue(!skills(player).getFirst().equals("skill.rpgmod.fire_2_blade"), "a weapon that cannot carry it does not use it either");
         runes.clear(player);
         for (String id : new String[] {"fire_1", "fire_1", "fire_2"}) runes.give(player, id);
         ctx.assertTrue(runes.wear(player, "fire_2") == Runes.Outcome.TOO_HIGH, "the first tier carries the first grade only");
@@ -155,8 +154,8 @@ public final class RuneGameTests {
         ctx.assertTrue(runes.merge(player, "fire_1") == Runes.Outcome.DONE, "two are");
         RunesView view = runes.window().view(player, Optional.empty());
         ctx.assertTrue(view.runes().size() == 1 && view.runes().getFirst().id().equals("fire_2") && view.runes().getFirst().worn(), "one of the next, worn, is " + view);
-        ctx.assertTrue(view.runes().getFirst().skills().size() == 2 && view.runes().getFirst().skills().getFirst().damage() > 0, "and its skills are shown, are " + view);
-        ctx.assertTrue(skills(player).getFirst().equals("skill.rpgmod.fire_2_dash"), "and are in the slots");
+        ctx.assertTrue(view.runes().getFirst().skills().size() == 3 && view.runes().getFirst().skills().getFirst().damage() > 0, "and its skills are shown, are " + view);
+        ctx.assertTrue(skills(player).getFirst().equals("skill.rpgmod.fire_2_blade"), "and are in the slots");
         ctx.assertTrue(runes.merge(player, "fire_2") == Runes.Outcome.HIGHEST, "there is none above it");
         leave(ctx, player);
     }
@@ -172,53 +171,5 @@ public final class RuneGameTests {
         int found = runes.window().view(player, Optional.empty()).runes().stream().mapToInt(RunesView.Entry::count).sum();
         ctx.assertTrue(found >= 3 && found <= 4, "three or four in nine, not " + found);
         leave(ctx, player);
-    }
-
-    @GameTest(maxTicks = 100)
-    public void fireBurnsOn(GameTestHelper ctx) {
-        // Rain hurts a blaze, and may fall in the test world at any time.
-        ctx.getLevel().getServer().setWeatherParameters(12000, 0, false, false);
-        ctx.getLevel().setRainLevel(0);
-        ServerPlayer player = swordsman(ctx);
-        GearModule.runes().give(player, "fire_1");
-        GearModule.runes().wear(player, "fire_1");
-        Mob enemy = still(ctx, player, EntityTypes.RAVAGER, 0, 2);
-        Mob fireproof = still(ctx, player, EntityTypes.BLAZE, 1, 2.2);
-        ctx.assertTrue(Skills.current().press(player, 1) == Skills.Outcome.CAST, "the sweep in front");
-        ctx.runAfterDelay(10, () -> ctx.assertTrue(Math.abs(lost(enemy) - 12) < 0.01, "1.2 times 10 at once, lost " + lost(enemy)));
-        ctx.runAfterDelay(80, () -> {
-            ctx.assertTrue(Math.abs(lost(enemy) - 18) < 0.01, "and three times 2, lost " + lost(enemy));
-            ctx.assertTrue(Math.abs(lost(fireproof) - 12) < 0.01, "a blaze does not burn, lost " + lost(fireproof));
-            ctx.assertTrue(Status.current().vitals().fighting(player), "the fire is still the player's blow");
-            leave(ctx, player, enemy, fireproof);
-        });
-    }
-
-    @GameTest(maxTicks = 200)
-    public void lightningLeapsOn(GameTestHelper ctx) {
-        ServerPlayer player = swordsman(ctx);
-        GearModule.runes().give(player, "lightning_1");
-        GearModule.runes().wear(player, "lightning_1");
-        Mob near = still(ctx, player, EntityTypes.RAVAGER, 0, 2);
-        Mob second = still(ctx, player, EntityTypes.RAVAGER, 0, 6);
-        Mob third = still(ctx, player, EntityTypes.RAVAGER, 0, 10);
-        Mob fourth = still(ctx, player, EntityTypes.RAVAGER, 0, 14);
-        // The far ones may stand in a chunk that comes a little later, and nothing leaps to who is not there yet.
-        boolean[] pressed = {false};
-        ctx.onEachTick(() -> {
-            if (pressed[0] || !ctx.getLevel().getEntitiesOfClass(Mob.class, near.getBoundingBox().inflate(16)).containsAll(List.of(near, second, third, fourth))) return;
-            pressed[0] = true;
-            Skills.current().press(player, 1);
-            ctx.runAfterDelay(12, () -> {
-                ctx.assertTrue(Math.abs(lost(near) - 10) < 0.01, "the burst itself, lost " + lost(near));
-                for (Mob leapt : new Mob[] {second, third}) {
-                    ctx.assertTrue(Math.abs(lost(leapt) - 5) < 0.01, "half of it after a leap, lost " + lost(second) + " and " + lost(third) + "; around are "
-                            + ctx.getLevel().getEntitiesOfClass(Mob.class, second.getBoundingBox().inflate(12)).stream()
-                                    .map(mob -> mob.getType() + " " + mob.position().subtract(player.position()) + " lost " + lost(mob)).toList());
-                }
-                ctx.assertTrue(lost(fourth) == 0, "two leaps and no more");
-                leave(ctx, player, near, second, third, fourth);
-            });
-        });
     }
 }

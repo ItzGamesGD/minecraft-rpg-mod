@@ -28,7 +28,10 @@ public final class FightLooks {
     public static final int GOLD = 0xFFDC82;
 
     /** What the light around a picture and the splinters of a blow are coloured with, for each kind of rune. */
-    private static final Map<String, Integer> COLORS = Map.of("fire", 0xFF8A3C, "lightning", 0x8CD0FF);
+    private static final Map<String, Integer> COLORS = Map.of("fire", 0xFF8A3C, "lightning", 0xFFC800);
+
+    /** What burns or crackles on where somebody has dashed. */
+    private static final Map<String, String> WAKES = Map.of("fire", "flame_fire", "lightning", "shock_lightning");
 
     private static Supplier<Optional<RuneLookup>> runes = Optional::empty;
 
@@ -40,6 +43,8 @@ public final class FightLooks {
         runes = lookup;
         PayloadTypeRegistry.clientboundPlay().register(Effect.TYPE, Effect.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(GroundMark.TYPE, GroundMark.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(GroundFire.TYPE, GroundFire.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Lasting.TYPE, Lasting.CODEC);
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, dealt, taken, blocked) -> met(entity, source, taken));
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> met(entity, source, entity.getMaxHealth()));
         HitSounds.install();
@@ -124,19 +129,46 @@ public final class FightLooks {
         cut(player, 0.5, reach, degrees, tilt, 0, color(player, color), rune.isEmpty() ? "wide_slash" : rune);
     }
 
+    /** A blade thrust straight ahead of the player, or as far up or down as they look, or what goes with it. */
+    public static void thrust(ServerPlayer player, Effect.Kind kind, double reach, int color, String look) {
+        new Effect(kind, player.getId(), player.getId(), player.getEyePosition().add(0, -0.45, 0), player.getYRot(), Math.clamp(player.getXRot(), -30, 30), 0, (float) reach, 1.2F, color, look).show(player.level());
+    }
+
+    /** Something around the player that comes in so many pieces. */
+    public static void around(ServerPlayer player, Effect.Kind kind, double reach, int count, int color, String look) {
+        new Effect(kind, player.getId(), player.getId(), player.position(), player.getYRot(), 0, 0, (float) reach, count, color, look).show(player.level());
+    }
+
+    /** Lightning from there to there. */
+    public static void bolt(ServerPlayer player, Vec3 from, Vec3 to) {
+        Vec3 way = to.subtract(from);
+        new Effect(Effect.Kind.BOLT, player.getId(), player.getId(), from, (float) Math.toDegrees(Math.atan2(-way.x, way.z)), (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())), 0,
+                (float) way.length(), 0, COLORS.get("lightning"), "bolt_lightning").show(player.level());
+    }
+
+    /** Fire leaps up at somebody. */
+    public static void bursts(ServerPlayer player, LivingEntity target) {
+        new Effect(Effect.Kind.HIT, target.getId(), player.getId(), target.getBoundingBox().getCenter(), player.getYRot(), 0, 0, 0.9F, 0, COLORS.get("fire"), "burst_fire").show(player.level());
+    }
+
     /** What a dash with a rune leaves behind on the way from there. */
     public static void trail(ServerPlayer player, Vec3 from) {
         String look = withRune(player, "trail");
         Vec3 way = player.position().subtract(from);
         // Whoever was put somewhere else has not dashed there.
         if (look.isEmpty() || way.horizontalDistance() < 0.1 || way.length() > 6) return;
-        new Effect(Effect.Kind.TRAIL, player.getId(), player.getId(), from, (float) Math.toDegrees(Math.atan2(-way.x, way.z)), (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())), 0,
+        trail(player, Effect.Kind.TRAIL, from, way, look);
+        if (WAKES.containsKey(rune(player))) trail(player, Effect.Kind.WAKE, from, way, WAKES.get(rune(player)));
+    }
+
+    private static void trail(ServerPlayer player, Effect.Kind kind, Vec3 from, Vec3 way, String look) {
+        new Effect(kind, player.getId(), player.getId(), from, (float) Math.toDegrees(Math.atan2(-way.x, way.z)), (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())), 0,
                 (float) way.length(), 0, color(player, WHITE), look).show(player.level());
     }
 
-    /** Something heavy of the player's meets the ground there. */
+    /** Something heavy of the player's meets the ground there. Black is no light at all: only the ground flies up. */
     public static void slam(ServerPlayer player, Vec3 at, double reach, int color) {
-        Effect.of(Effect.Kind.SLAM, player, at, reach, color(player, color)).show(player.level());
+        Effect.of(Effect.Kind.SLAM, player, at, reach, color == 0 ? 0 : color(player, color)).show(player.level());
     }
 
     /** Something of the player's will come down there from above, and reach that far. */
@@ -148,10 +180,14 @@ public final class FightLooks {
      * A wave from the player's blade.
      *
      * @param step how far it has come since the last tick
+     * @param look the name of its picture, or empty for the one of the player's rune
+     * @return whether it has a picture
      */
-    public static void wave(ServerPlayer player, Vec3 at, Vec3 step, double width, int color) {
+    public static boolean wave(ServerPlayer player, Vec3 at, Vec3 step, double width, int color, String look) {
+        String picture = look.isEmpty() ? withRune(player, "blade") : look;
         float yaw = (float) Math.toDegrees(Math.atan2(-step.x, step.z));
         float pitch = (float) -Math.toDegrees(Math.atan2(step.y, step.horizontalDistance()));
-        new Effect(Effect.Kind.WAVE, player.getId(), player.getId(), at, yaw, pitch, 0, (float) width / 2, (float) step.length(), color(player, color)).show(player.level());
+        new Effect(Effect.Kind.WAVE, player.getId(), player.getId(), at, yaw, pitch, 0, (float) width / 2, (float) step.length(), color(player, color), picture).show(player.level());
+        return !picture.isEmpty();
     }
 }

@@ -51,6 +51,8 @@ public enum RpgSounds {
     GATHER("skill.gather", false),
     FLAMES("skill.flames", true),
     BLAST("skill.blast", true),
+    /** Something catches fire and goes on glowing. */
+    KINDLE("skill.kindle", true),
     SPARK("skill.spark", true),
     THUNDER("skill.thunder", true),
     /** The violet stone, when it grows or breaks. */

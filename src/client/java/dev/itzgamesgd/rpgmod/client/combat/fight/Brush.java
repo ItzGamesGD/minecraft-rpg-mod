@@ -35,6 +35,13 @@ final class Brush {
         far = at.length();
     }
 
+    private Brush(PoseStack.Pose pose, VertexConsumer buffer, double far, Matrix4f place) {
+        this.pose = pose;
+        this.buffer = buffer;
+        this.far = far;
+        this.place = place;
+    }
+
     /** The same size, or smaller if that would fill the whole picture from this near. */
     double fits(double size) {
         return Math.min(size, 0.36 * far);
@@ -43,6 +50,19 @@ final class Brush {
     /** From here on ahead is where someone looks who has turned like this, and left is along x. */
     Brush facing(float yaw, float pitch, float tilt) {
         place.rotateY(-yaw * Mth.DEG_TO_RAD).rotateX(pitch * Mth.DEG_TO_RAD).rotateZ(-tilt * Mth.DEG_TO_RAD);
+        return this;
+    }
+
+    /** Another one at the same place, turned as this one is. */
+    Brush copy() {
+        Brush other = new Brush(pose, buffer, far, new Matrix4f(place));
+        other.nearer = nearer;
+        return other;
+    }
+
+    /** From here on its middle is there. */
+    Brush move(double x, double y, double z) {
+        place.translate((float) x, (float) y, (float) z);
         return this;
     }
 
