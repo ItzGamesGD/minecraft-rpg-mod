@@ -23,7 +23,7 @@ public final class RpgContent {
             "smithing", "armor",
             "classes",
             "skills", "techniques",
-            "runes", "enchants",
+            "runes", "enchants", "cores",
             "moves",
             "mobs",
             "packs",

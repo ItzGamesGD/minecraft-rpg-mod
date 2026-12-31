@@ -1,5 +1,6 @@
 package dev.itzgamesgd.rpgmod.gear;
 
+import dev.itzgamesgd.rpgmod.core.BossCoreLookup;
 import dev.itzgamesgd.rpgmod.core.CombatLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.RpgModule;
@@ -7,6 +8,7 @@ import dev.itzgamesgd.rpgmod.core.RpgServices;
 import dev.itzgamesgd.rpgmod.core.RuneLookup;
 import dev.itzgamesgd.rpgmod.core.WeaponLookup;
 import dev.itzgamesgd.rpgmod.core.interact.Interactions;
+import dev.itzgamesgd.rpgmod.gear.bosscore.BossCores;
 import dev.itzgamesgd.rpgmod.gear.bound.BoundItems;
 import dev.itzgamesgd.rpgmod.gear.enchant.Enchant;
 import dev.itzgamesgd.rpgmod.gear.enchant.Enchants;
@@ -21,7 +23,7 @@ import dev.itzgamesgd.rpgmod.gear.rune.Rune;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
-/** Gear: the class weapon, how it grows and stays with its owner, the runes and enchants on it, changing the currencies that pay for it (decisions 0045, 0089), and buying supplies. */
+/** Gear: the class weapon, how it grows and stays with its owner, the runes and enchants on it, the class armor and the boss cores in it, changing the currencies that pay for it (decisions 0045, 0089), and buying supplies. */
 public final class GearModule implements RpgModule {
     private static final int SHOW_EVERY_TICKS = 20;
     private static volatile Smithing smithing;
@@ -29,6 +31,7 @@ public final class GearModule implements RpgModule {
     private static volatile SmithingWindow window;
     private static volatile Runes runes;
     private static volatile Enchants enchants;
+    private static volatile BossCores cores;
     private static volatile Exchange exchange;
     private static volatile Shops shops;
 
@@ -54,6 +57,9 @@ public final class GearModule implements RpgModule {
         SmithingWindow opened = new SmithingWindow(rules, pieces);
         smithing = rules;
         armor = pieces;
+        BossCores hearts = new BossCores(combat, pieces::grade);
+        cores = hearts;
+        services.register(BossCoreLookup.class, hearts);
         services.register(WeaponLookup.class, rules);
         BoundItems.install();
         Interactions.register(RpgIds.id("smithing"), opened::openFromTalk);
@@ -91,6 +97,11 @@ public final class GearModule implements RpgModule {
     /** The installed weapon enchants, for tests and for the client that draws their window. */
     public static Enchants enchants() {
         return enchants;
+    }
+
+    /** The installed boss cores, for tests and for what pushes or strikes a player. */
+    public static BossCores cores() {
+        return cores;
     }
 
     /** Changing currencies, for tests and for the client that draws its window. */

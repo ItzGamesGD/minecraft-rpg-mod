@@ -21,6 +21,16 @@
         "min": 2,
         "max": 3
       }
+    },
+    {
+      "type": "rpgmod:give_core",
+      "core": "goblin_horn",
+      "again": [
+        {
+          "type": "rpgmod:give_money",
+          "amount": 10
+        }
+      ]
     }
   ]
 }

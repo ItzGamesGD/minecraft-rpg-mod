@@ -304,6 +304,16 @@
       ],
       "at_first": 0.15,
       "rise": 0.02
+    },
+    {
+      "type": "rpgmod:give_core",
+      "core": "broken_stone",
+      "again": [
+        {
+          "type": "rpgmod:give_money",
+          "amount": 50
+        }
+      ]
     }
   ],
   "first": [

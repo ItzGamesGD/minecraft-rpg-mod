@@ -96,6 +96,7 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
             if (wanted("forge")) captureForgeScenes(context, server);
             if (wanted("click")) smithByClicking(context, server);
             if (wanted("armor")) armor(context, server);
+            if (wanted("cores")) cores(context, server);
 
             // 3. Verify other RpgScreen windows (Status & Rune) are visually untouched + capture rune glows.
             if (wanted("others")) captureOtherScreensAndRuneGlows(context, server);
@@ -110,6 +111,26 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
     private static boolean wanted(String part) {
         String parts = System.getProperty("rpgmod.growthview.part", "");
         return parts.isEmpty() || List.of(parts.split(",")).contains(part);
+    }
+
+    /** Decision 0097: what a boss leaves behind, as the player reads it, and what two of them look like when they do something. */
+    private static void cores(ClientGameTestContext context, TestDedicatedServerContext server) {
+        clean(context);
+        for (String core : List.of("goblin_horn", "bandit_pauldron", "stone_heart", "broken_stone")) {
+            run(server, "rpgmod core give @a " + core);
+            context.waitTicks(25);
+            context.takeScreenshot("growth-core-" + core);
+            clean(context);
+        }
+        for (String piece : List.of("helmet", "chest", "legs")) run(server, "execute as @a run rpgmod smith armor " + piece + " set 0 2");
+        run(server, "rpgmod core set @a stone_heart");
+        context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        context.waitTicks(10);
+        clean(context);
+        run(server, "damage @p 12 minecraft:mob_attack");
+        context.waitTicks(3);
+        context.takeScreenshot("growth-core-stone_heart-hardens");
+        context.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
     }
 
     /** Toasts and cards would cover what is to be seen, and so would the tooltip of whatever the mouse is over. */

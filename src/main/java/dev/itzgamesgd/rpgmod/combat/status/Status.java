@@ -5,6 +5,7 @@ import dev.itzgamesgd.rpgmod.combat.classes.ClassDefinition;
 import dev.itzgamesgd.rpgmod.combat.fight.FloorSpikes;
 import dev.itzgamesgd.rpgmod.combat.moves.MoveLessons;
 import dev.itzgamesgd.rpgmod.combat.skill.Skills;
+import dev.itzgamesgd.rpgmod.combat.skill.Techniques;
 import dev.itzgamesgd.rpgmod.core.CombatLookup;
 import dev.itzgamesgd.rpgmod.core.GrowthLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
@@ -145,6 +146,11 @@ public final class Status implements CombatLookup {
     public void openStatus(ServerPlayer player) {
         view(player).ifPresentOrElse(now -> show(player, now),
                 () -> player.sendOverlayMessage(Component.translatable("message.rpgmod.status.no_class")));
+    }
+
+    @Override
+    public boolean striking(ServerPlayer player) {
+        return skills.casting(player) || Techniques.current().striking(player);
     }
 
     @Override

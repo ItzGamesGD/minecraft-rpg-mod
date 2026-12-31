@@ -46,12 +46,14 @@ public final class Techniques {
     private static final float CHARGED = 0.6F;
     /** Ticks without a strike after which the count starts over. */
     private static final int FORGOTTEN = 60;
+    /** As long as the arm is about on its way. */
+    private static final int STRIKING = 10;
 
     private static volatile Techniques current;
 
     private static final class State {
         private int strikes;
-        private int lastAt;
+        private int lastAt = Integer.MIN_VALUE / 2;
         /** Of the attack this strike began with, if it met somebody. */
         private Optional<Hit> hit = Optional.empty();
         private Optional<UUID> finishing = Optional.empty();
@@ -124,6 +126,12 @@ public final class Techniques {
         strengthen(player, 1);
         MoveCues.FINISHED.play(target, 0.6);
         FightLooks.met(player, target, RpgSounds.FINISHER, "finisher");
+    }
+
+    /** Whether they have struck just now. A swing with hardly any strength behind it does not count. */
+    public boolean striking(ServerPlayer player) {
+        State state = states.get(player.getUUID());
+        return state != null && player.level().getServer().getTickCount() - state.lastAt <= STRIKING;
     }
 
     /** The player has swung what is in their hand. The game reports it after the attack, if there was one. */

@@ -177,6 +177,12 @@ public final class Skills {
         return states.computeIfAbsent(player.getUUID(), id -> new State());
     }
 
+    /** Whether one of their skills is still going on. */
+    public boolean casting(ServerPlayer player) {
+        State state = states.get(player.getUUID());
+        return state != null && state.cast != null;
+    }
+
     /** Casts the skill in the slot if everything it needs is there, and says what is missing if not. */
     public Outcome press(ServerPlayer player, int slot) {
         Outcome outcome = cast(player, slot);

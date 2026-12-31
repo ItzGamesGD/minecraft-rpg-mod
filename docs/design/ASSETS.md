@@ -22,6 +22,7 @@
 | `rpgmod:violet_stone` | 아이템 모델 | 완성 | 제작자가 준 Blockbench 모델 (`tools/items/source`) | 보랏빛 돌 (결정 0092) |
 | `rpgmod:knight_helmet` | 아이템과 입은 모습 (`worn`) | 완성 | 제작자가 준 Blockbench 모델 (`tools/items/source`). 바탕은 가죽 투구, 방어력 없음 | 기사의 시작 장비, 직업 선택창 (결정 0092) |
 | 기사의 흉갑, 각반 | 아이템과 입은 모습 (`worn`) | 바닐라 대체 | 가죽 흉갑과 가죽 바지에 바닐라 철 갑옷 모습 + `custom_data` 표시. 투구와 한 벌인 모델이 필요하다 | 기사의 시작 장비, 갑옷 성장 (결정 0096) |
+| 보스 핵 네 가지 | 갑옷에 달리는 장식, 창의 그림 | 없음 | 이름과 설명만 있다. 끼우는 방법을 정한 뒤 모습을 정한다 | 보스 핵 (결정 0097) |
 | `rpgmod:paladin`, `rogue`, `paladin_mace`, `paladin_shield` | 입은 모습, 아이템 모델 | 완성 | 제작자가 준 Blockbench 모델 (`tools/items/source`). 도적의 무기는 아직 바닐라 금 검 | 직업 선택창 (결정 0092) |
 | `rpgmod:icon/dash_slash`, `area_slash`와 각각의 `_fire`, `_lightning` | 스킬 아이콘 (`textures/gui/sprites/icon`) | 임시 | `tools/icons/build.py`가 그린 그림 | 화면 오른쪽 아래, 상태창 (결정 0045, 0049, 0056, 0065) |
 | `rpgmod:icon/rune_fire_1`, `rune_fire_2`, `rune_lightning_1`, `rune_lightning_2` | 룬 아이콘 (`textures/gui/sprites/icon`) | 임시 | `tools/icons/build.py`가 그린 그림 | 룬 보관함 (결정 0045, 0050) |
