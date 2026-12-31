@@ -60,7 +60,8 @@ public final class CombatModule implements RpgModule {
         Vitals vitals = Vitals.install(selection.choice(), growth);
         Techniques.install(() -> services.find(WeaponLookup.class));
         Skills skills = Skills.install(selection.choice(), growth, vitals, () -> services.find(RuneLookup.class));
-        services.register(CombatLookup.class, Status.install(vitals, growth, skills, () -> services.find(WeaponLookup.class), () -> services.find(RuneLookup.class)));
+        services.register(CombatLookup.class, Status.install(vitals, growth, skills, () -> services.find(WeaponLookup.class), () -> services.find(RuneLookup.class),
+                () -> services.find(BossCoreLookup.class)));
         Interactions.register(RpgIds.id("reissue_weapon"), (player, stillThere) ->
                 Optional.of(WeaponReissue.reissue(player, selection.choice())));
     }

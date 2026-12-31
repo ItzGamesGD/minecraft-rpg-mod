@@ -6,12 +6,14 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.itzgamesgd.rpgmod.client.combat.mob.MobModelFile;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
+import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.Model;
@@ -35,13 +37,20 @@ import net.minecraft.world.item.equipment.Equippable;
  * Armor with a shape of its own over the skin (decision 0076). A piece wears the look its {@code minecraft:equippable} names
  * as {@code asset_id}, if there is an {@code assets/rpgmod/worn/<id>.json}; {@code tools/items/build.py} makes those. The
  * game itself has no equipment of that name and so draws nothing.
+ *
+ * <p>Over it goes the ornament of the boss core the chestplate is marked with (decision 0100), from
+ * {@code assets/rpgmod/worn_cores/<core>.json}, which {@code tools/items/cores.py} makes.
  */
 public final class WornArmor extends RenderLayer<HumanoidRenderState, HumanoidModel<HumanoidRenderState>> {
+    private static final int FULL_LIGHT = 0xF000F0;
+
     private final Map<Identifier, Map<EquipmentSlot, Piece>> looks;
+    private final Map<String, Ornament> ornaments;
 
     private WornArmor(RenderLayerParent<HumanoidRenderState, HumanoidModel<HumanoidRenderState>> parent, ResourceManager resources) {
         super(parent);
         looks = read(resources, parent.getModel());
+        ornaments = readOrnaments(resources, parent.getModel());
     }
 
     /** Everything built like a person can wear it. */
@@ -76,19 +85,48 @@ public final class WornArmor extends RenderLayer<HumanoidRenderState, HumanoidMo
         return looks;
     }
 
+    private static Map<String, Ornament> readOrnaments(ResourceManager resources, HumanoidModel<HumanoidRenderState> body) {
+        Map<String, Ornament> ornaments = new HashMap<>();
+        Identifier texture = RpgIds.id("textures/entity/worn/cores.png");
+        for (Map.Entry<Identifier, Resource> file : resources.listResources("worn_cores", path -> path.getNamespace().equals(RpgIds.MOD_ID) && path.getPath().endsWith(".json")).entrySet()) {
+            String path = file.getKey().getPath();
+            String id = path.substring("worn_cores/".length(), path.length() - ".json".length());
+            try (Reader reader = file.getValue().openAsReader()) {
+                JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
+                ornaments.put(id, new Ornament(new Piece(json.getAsJsonObject("plain"), texture, body),
+                        json.has("glowing") ? Optional.of(new Piece(json.getAsJsonObject("glowing"), texture, body)) : Optional.empty()));
+            } catch (IOException e) {
+                throw new UncheckedIOException("ornament " + id, e);
+            }
+        }
+        return ornaments;
+    }
+
     @Override
     public void submit(PoseStack pose, SubmitNodeCollector collector, int light, HumanoidRenderState state, float yaw, float pitch) {
         put(pose, collector, light, state, state.chestEquipment, EquipmentSlot.CHEST);
         put(pose, collector, light, state, state.legsEquipment, EquipmentSlot.LEGS);
         put(pose, collector, light, state, state.feetEquipment, EquipmentSlot.FEET);
         put(pose, collector, light, state, state.headEquipment, EquipmentSlot.HEAD);
+        Ornament ornament = ItemMarks.bossCore(state.chestEquipment).map(ornaments::get).orElse(null);
+        if (ornament == null) return;
+        put(pose, collector, light, state, ornament.plain());
+        ornament.glowing().ifPresent(piece -> put(pose, collector, FULL_LIGHT, state, piece));
     }
 
     private void put(PoseStack pose, SubmitNodeCollector collector, int light, HumanoidRenderState state, ItemStack stack, EquipmentSlot slot) {
         Equippable goes = stack.get(DataComponents.EQUIPPABLE);
         if (goes == null || goes.slot() != slot || goes.assetId().isEmpty()) return;
         Piece piece = looks.getOrDefault(goes.assetId().get().identifier(), Map.of()).get(slot);
-        if (piece != null) collector.submitModel(piece, state, pose, RenderTypes.armorCutoutNoCull(piece.texture), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+        if (piece != null) put(pose, collector, light, state, piece);
+    }
+
+    private static void put(PoseStack pose, SubmitNodeCollector collector, int light, HumanoidRenderState state, Piece piece) {
+        collector.submitModel(piece, state, pose, RenderTypes.armorCutoutNoCull(piece.texture), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+    }
+
+    /** What a boss core looks like on its wearer. @param glowing what of it is as bright in the dark */
+    private record Ornament(Piece plain, Optional<Piece> glowing) {
     }
 
     /** What is worn in one slot. Each of its parts moves with a part of the body. */

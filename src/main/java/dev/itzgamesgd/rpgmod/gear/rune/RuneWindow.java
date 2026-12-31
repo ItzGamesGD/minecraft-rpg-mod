@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -29,6 +30,8 @@ public final class RuneWindow {
     public static final String WEAR = "wear";
     public static final String MERGE = "merge";
     public static final String DISCARD = "discard";
+    /** From the weapon to the armor and its boss core. */
+    public static final String CORES = "cores";
     /** Back to the status window. */
     public static final String STATUS = "status";
 
@@ -37,6 +40,8 @@ public final class RuneWindow {
     private final Function<ServerPlayer, Optional<ItemStack>> held;
     private final ScreenType<RunesView> type;
     private final ScreenType<RunesView> equipping;
+    private Function<ServerPlayer, Optional<RunesView.Armor>> armor = player -> Optional.empty();
+    private Consumer<ServerPlayer> cores = player -> { };
 
     /** @param held the class weapon in a player's hand */
     RuneWindow(Runes runes, CombatLookup combat, Function<ServerPlayer, Optional<ItemStack>> held) {
@@ -59,6 +64,12 @@ public final class RuneWindow {
         return equipping;
     }
 
+    /** The armor beside the weapon, and what opens its own window. */
+    public void beside(Function<ServerPlayer, Optional<RunesView.Armor>> armor, Consumer<ServerPlayer> cores) {
+        this.armor = armor;
+        this.cores = cores;
+    }
+
     void open(ServerPlayer player) {
         RpgScreens.open(player, type, view(player, Optional.empty()));
     }
@@ -71,6 +82,7 @@ public final class RuneWindow {
     }
 
     private void pressedEquipping(ServerPlayer player, String action, String argument) {
+        if (action.equals(CORES)) cores.accept(player);
         if (!action.equals(WEAR)) return;
         Runes.Outcome outcome = held.apply(player).isEmpty() ? Runes.Outcome.NOT_HELD : runes.wear(player, argument);
         if (outcome == Runes.Outcome.DONE) sound(player, SoundEvents.ENCHANTMENT_TABLE_USE);
@@ -100,7 +112,7 @@ public final class RuneWindow {
     /** What the window that puts them on would show now: only what is for the player's class. */
     public RunesView equippingView(ServerPlayer player, Optional<String> note) {
         List<RunesView.Entry> fitting = view(player, note).runes().stream().filter(entry -> entry.look().isPresent()).toList();
-        return new RunesView(fitting, note, held.apply(player).map(ItemStack::copy));
+        return new RunesView(fitting, note, held.apply(player).map(ItemStack::copy), armor.apply(player));
     }
 
     /** What the storage would show now. */
@@ -119,6 +131,6 @@ public final class RuneWindow {
                     Optional.of(runes.wearable(player, id)).filter(why -> why != Runes.Outcome.DONE).map(Runes.Outcome::key), rune.mergesInto().flatMap(runes::rune).map(Rune::name),
                     rune.mergesInto().filter(into -> runes.wearable(player, into) != Runes.Outcome.TOO_HIGH).isPresent(), skills));
         }
-        return new RunesView(entries, note, Optional.empty());
+        return new RunesView(entries, note, Optional.empty(), Optional.empty());
     }
 }

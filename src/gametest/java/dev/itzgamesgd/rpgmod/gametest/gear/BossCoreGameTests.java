@@ -10,12 +10,17 @@ import dev.itzgamesgd.rpgmod.combat.skill.Techniques;
 import dev.itzgamesgd.rpgmod.combat.status.Status;
 import dev.itzgamesgd.rpgmod.core.event.MobKilled;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
+import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
+import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.bosscore.BossCores;
 import dev.itzgamesgd.rpgmod.gear.bosscore.BossCores.Outcome;
 import dev.itzgamesgd.rpgmod.gear.smithing.Piece;
+import dev.itzgamesgd.rpgmod.gear.smithing.Smithing;
+import dev.itzgamesgd.rpgmod.gear.smithing.SmithingTrack;
+import dev.itzgamesgd.rpgmod.gear.smithing.SmithingView;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
 import java.util.List;
 import java.util.Optional;
@@ -61,7 +66,7 @@ public final class BossCoreGameTests {
     private static ServerPlayer wearing(GameTestHelper ctx, String core) {
         ServerPlayer player = swordsman(ctx);
         for (Piece piece : List.of(Piece.HELMET, Piece.CHEST, Piece.LEGS)) GearModule.armor().piece(piece).set(player, new WeaponState(1, 0, false));
-        cores().give(player, core);
+        cores().giveForged(player, core);
         Outcome outcome = cores().set(player, Optional.of(core));
         ctx.assertTrue(outcome == Outcome.DONE, core + " should go into armor of grade D: " + outcome);
         return player;
@@ -119,7 +124,9 @@ public final class BossCoreGameTests {
         ServerPlayer player = swordsman(ctx);
         ctx.assertTrue(cores().set(player, Optional.of(HORN)) == Outcome.NOT_OWNED, "it has to be owned");
         cores().give(player, HORN);
-        cores().give(player, HEART);
+        ctx.assertTrue(cores().set(player, Optional.of(HORN)) == Outcome.NOT_FORGED, "and worked by the smith");
+        cores().giveForged(player, HORN);
+        cores().giveForged(player, HEART);
         ctx.assertTrue(cores().set(player, Optional.of(HORN)) == Outcome.DONE, "E carries E");
         for (Piece piece : List.of(Piece.HELMET, Piece.CHEST)) GearModule.armor().piece(piece).set(player, new WeaponState(1, 0, false));
         ctx.assertTrue(cores().set(player, Optional.of(HEART)) == Outcome.TOO_HIGH, "the leggings are still E");
@@ -128,6 +135,55 @@ public final class BossCoreGameTests {
         ctx.assertTrue(cores().set(player, Optional.of(HEART)) == Outcome.DONE, "now all three are D");
         ctx.assertTrue(cores().set(player, Optional.empty()) == Outcome.DONE && cores().inArmor(player).isEmpty(), "and it comes out again");
         ctx.assertTrue(cores().owned(player).size() == 2, "without being lost");
+        leave(ctx, player, null);
+    }
+
+    @GameTest
+    public void theSmithWorksEachCoreOnce(GameTestHelper ctx) {
+        ServerPlayer player = swordsman(ctx);
+        ctx.assertTrue(cores().cores(player).isEmpty(), "before the first core the smith shows none");
+        ctx.assertTrue(cores().forge(player, HORN) == Smithing.Outcome.OUT_OF_DATE, "it has to be owned");
+        cores().give(player, HORN);
+        cores().give(player, HEART);
+        int before = gold(player);
+        ctx.assertTrue(cores().forge(player, HORN) == Smithing.Outcome.DONE && gold(player) == before, "a core of grade E costs nothing");
+        ctx.assertTrue(cores().forge(player, HORN) == Smithing.Outcome.MAX_LEVEL, "and is worked once");
+        ctx.assertTrue(cores().forge(player, HEART) == Smithing.Outcome.NOT_ENOUGH, "one of grade D costs something");
+        SmithingTrack.Cost cost = cores().cost(HEART);
+        PlayerProfiles.of(ctx.getLevel().getServer()).update(player.getUUID(), p -> p.addMoney("gold", cost.money().get("gold") - before));
+        ctx.assertTrue(cores().forge(player, HEART) == Smithing.Outcome.NOT_ENOUGH, "gold alone is not enough");
+        Materials.add(player, "steel", cost.materials().get("steel"));
+        ctx.assertTrue(cores().forge(player, HEART) == Smithing.Outcome.DONE, "with the steel it is");
+        ctx.assertTrue(gold(player) == 0 && Materials.count(player, "steel") == 0, "and all of it is paid");
+        ctx.assertTrue(cores().cores(player).stream().filter(SmithingView.Core::forged).map(SmithingView.Core::id).toList().equals(List.of(HORN, HEART)), "the window shows both as worked");
+        ctx.assertTrue(cores().cores(player).stream().filter(core -> core.known().isEmpty()).count() == 2, "and says nothing of the others");
+        leave(ctx, player, null);
+    }
+
+    private static Optional<String> seen(ServerPlayer player) {
+        cores().showOnArmor(player);
+        return GearModule.armor().piece(Piece.CHEST).item(player).flatMap(ItemMarks::bossCore);
+    }
+
+    @GameTest
+    public void theCoreRestsUntilTheWholeArmorIsWorn(GameTestHelper ctx) {
+        ServerPlayer player = wearing(ctx, HORN);
+        ctx.assertTrue(cores().counter(player) > 1 && seen(player).equals(Optional.of(HORN)), "it works, and its ornament is seen");
+        ctx.assertTrue(ItemMarks.classArmor(player.getItemBySlot(Piece.CHEST.slot())).isPresent(), "the chestplate is still what it was");
+        for (Piece piece : List.of(Piece.HELMET, Piece.CHEST, Piece.LEGS)) {
+            ItemStack off = player.getItemBySlot(piece.slot());
+            player.setItemSlot(piece.slot(), ItemStack.EMPTY);
+            player.getInventory().add(off);
+            ctx.assertTrue(cores().counter(player) == 1 && seen(player).isEmpty(), "without the " + piece + " it rests");
+            ctx.assertTrue(cores().inArmor(player).equals(Optional.of(HORN)), "but stays in the armor");
+            ctx.assertTrue(cores().of(player).filter(core -> !core.works()).isPresent(), "and the status window says so");
+            ItemStack back = GearModule.armor().piece(piece).item(player).orElseThrow();
+            player.setItemSlot(piece.slot(), back.copy());
+            back.setCount(0);
+            ctx.assertTrue(cores().counter(player) > 1 && seen(player).equals(Optional.of(HORN)), "with the " + piece + " on it works again");
+        }
+        cores().set(player, Optional.empty());
+        ctx.assertTrue(seen(player).isEmpty(), "taken out, its ornament is gone");
         leave(ctx, player, null);
     }
 
@@ -190,15 +246,11 @@ public final class BossCoreGameTests {
     @GameTest(maxTicks = 200)
     public void theStoneHeartHardensAfterAHardBlow(GameTestHelper ctx) {
         ServerPlayer player = wearing(ctx, HEART);
-        // Only what the core does is measured.
-        for (Piece piece : List.of(Piece.CHEST, Piece.LEGS)) player.setItemSlot(piece.slot(), ItemStack.EMPTY);
-        player.getAttribute(Attributes.ARMOR).setBaseValue(0);
-        player.setItemSlot(Piece.HELMET.slot(), ItemStack.EMPTY);
         Goblin goblin = goblin(ctx, true);
         DamageSource blow = ctx.getLevel().damageSources().mobAttack(goblin);
         float[] light = {0};
         ctx.runAfterDelay(25, () -> light[0] = lost(player, blow, 2));
-        ctx.runAfterDelay(50, () -> ctx.assertTrue(lost(player, blow, 6) > light[0] * 2.9, "the hard blow itself counts in full"));
+        ctx.runAfterDelay(50, () -> ctx.assertTrue(lost(player, blow, 12) > light[0] * 5.9, "the hard blow itself counts in full"));
         ctx.runAfterDelay(75, () -> {
             float after = lost(player, blow, 2);
             ctx.assertTrue(Math.abs(after - light[0] * 0.7) < 0.01, "then 30% less than " + light[0] + ", is " + after);

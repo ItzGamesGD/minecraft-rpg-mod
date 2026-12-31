@@ -1,5 +1,6 @@
 {
   "grade": 2,
+  "forging": { "money": { "gold": 500 }, "materials": { "steel": 10 } },
   "power": { "type": "stone", "blow": 0.2, "less": 0.3, "seconds": 3 },
   "earned_when": { "type": "rpgmod:story", "from": "stone_buyer.pay" }
 }

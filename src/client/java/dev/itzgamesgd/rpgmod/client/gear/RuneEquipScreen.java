@@ -66,6 +66,9 @@ public final class RuneEquipScreen extends RuneListScreen {
             glowStartedMs = Util.getMillis();
         }
         lastWorn = nowWorn;
+        values().armor().ifPresent(armor -> addRenderableWidget(new GearPlace(left + panelWidth - PADDING - GearPlace.WIDTH, top + HEADER, armor.item(),
+                Component.translatable("screen.rpgmod.core.equipping"), (graphics, at) -> armor.core().ifPresent(core -> graphics.fakeItem(core, at[0], at[1])),
+                () -> press(RuneWindow.CORES, ""))));
         RunesView.Entry rune = entry().orElse(null);
         if (rune == null) return;
         addRenderableWidget(RpgButton.primary(detailsX(), buttonsY(), detailsWidth(), BUTTON, Component.translatable(rune.worn() ? "screen.rpgmod.rune.take_off" : "screen.rpgmod.rune.wear"),
@@ -94,7 +97,7 @@ public final class RuneEquipScreen extends RuneListScreen {
         ItemStack weapon = values().weapon().orElse(ItemStack.EMPTY);
         int x = left + PADDING;
         int y = top + HEADER;
-        int width = panelWidth - 2 * PADDING;
+        int width = panelWidth - 2 * PADDING - (values().armor().isPresent() ? GearPlace.WIDTH + 4 : 0);
         RpgStyle.inset(graphics, x, y, width, WEAPON);
         RpgStyle.slot(graphics, x + 3, y + 3, weapon);
         drawEquipGlow(graphics, x + 3, y + 3);

@@ -48,7 +48,9 @@ public record SmithingTrack(Identifier model, Identifier cracked, List<Tier> tie
             materials = Collections.unmodifiableMap(new LinkedHashMap<>(materials));
         }
 
-        private static Cost parse(Fields fields) {
+        public static final Cost NONE = new Cost(Map.of(), Map.of());
+
+        public static Cost parse(Fields fields) {
             return new Cost(amounts(fields, "money"), amounts(fields, "materials"));
         }
 

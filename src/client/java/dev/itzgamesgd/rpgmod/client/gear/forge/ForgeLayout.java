@@ -112,6 +112,27 @@ public record ForgeLayout(
         return leftY + (leftH - count * apart) / 2 + index * apart;
     }
 
+    /** Where the boss cores to choose stand: in the lower half of the left panel, above its last line. */
+    public int coreX(int index, int count) {
+        int columns = coreColumns(count);
+        int apart = coreApart();
+        return leftX + (leftW - columns * apart + apart - ForgePieceButton.SIZE) / 2 + index % columns * apart;
+    }
+
+    public int coreY(int index, int count) {
+        int columns = coreColumns(count);
+        int rows = (count + columns - 1) / columns;
+        return leftY + leftH - (compact ? 8 : 32) - rows * coreApart() + index / columns * coreApart();
+    }
+
+    private static int coreColumns(int count) {
+        return count <= 4 ? 2 : 3;
+    }
+
+    private int coreApart() {
+        return ForgePieceButton.SIZE + (compact ? 2 : 6);
+    }
+
     public int stageCenterX() {
         return stageX + stageW / 2;
     }
