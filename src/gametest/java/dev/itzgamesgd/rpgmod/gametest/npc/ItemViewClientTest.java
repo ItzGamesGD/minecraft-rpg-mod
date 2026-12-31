@@ -23,12 +23,15 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.SwingAnimation;
 
 /**
  * Decision 0092: the swords, the violet stone, the waypoint and the class armor as models, in the hand, on the body, in the
  * windows and on the ground. Opt-in with {@code -Drpgmod.itemview=true}, one of its parts with
- * {@code -Drpgmod.itemview.part=swords|classes|stone}.
+ * {@code -Drpgmod.itemview.part=swords|classes|stone|hold}. {@code hold} shows how things lie in the hand, those of
+ * {@code -Drpgmod.itemview.hold=<item model>,<item model>} beside each other.
  */
 public final class ItemViewClientTest implements FabricClientGameTest {
     private static final List<String> RUNES = List.of("fire_1", "fire_2", "lightning_1", "lightning_2");
@@ -56,6 +59,7 @@ public final class ItemViewClientTest implements FabricClientGameTest {
             run("execute as @a run rpgmod class choose swordsman");
             context.waitTicks(40);
             if (part.isEmpty() || part.equals("swords")) swords();
+            if (part.equals("hold")) hold(System.getProperty("rpgmod.itemview.hold", "minecraft:iron_sword,rpgmod:swordsman_sword").split(","));
             if (part.isEmpty() || part.equals("stone")) stone();
             System.out.println("RPG_ITEMVIEW_COMPLETE");
         }
@@ -134,6 +138,57 @@ public final class ItemViewClientTest implements FabricClientGameTest {
         context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
         context.waitTicks(5);
         shot(name + "-third");
+        context.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
+    }
+
+    /** In a row of figures from the side and from the front, then in the player's own hand, still and in the middle of a strike. */
+    private void hold(String[] models) {
+        run("execute at @p run fill ~-12 ~ ~-8 ~12 ~6 ~16 minecraft:air", "execute at @p run fill ~-12 ~-1 ~-8 ~12 ~-1 ~16 minecraft:smooth_stone", "execute as @p at @s run tp @s ~ ~ ~ 0 0",
+                "effect give @p minecraft:night_vision infinite 0 true");
+        for (int turn : new int[] {90, 180, 0}) {
+            for (int i = 0; i < models.length; i++) {
+                double x = ((models.length - 1) / 2.0 - i) * 1.5;
+                run("execute at @p run summon minecraft:mannequin ~" + x + " ~ ~" + (1.6 + models.length * 0.5) + " {Rotation:[" + turn + "f,0f],immovable:1b,hide_description:1b,equipment:{mainhand:{id:\"minecraft:diamond_sword\",count:1,components:{\"minecraft:item_model\":\"" + models[i] + "\"}}}}");
+            }
+            context.waitTicks(20);
+            shot("hold-row-" + turn);
+            server.runOnServer(s -> RpgWorldView.player(s).level().getEntitiesOfClass(Mannequin.class, RpgWorldView.player(s).getBoundingBox().inflate(30)).forEach(figure -> figure.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true)));
+            for (int tick = 1; tick <= 6; tick++) {
+                context.waitTick();
+                context.takeScreenshot("hold-row-" + turn + "-strike-" + tick);
+            }
+            run("kill @e[type=minecraft:mannequin]");
+            context.waitTicks(5);
+        }
+        // The game's own things swing as the game has them, the class weapon in a way of its own.
+        for (int tier = 0; tier < 2; tier++) {
+            WeaponState state = new WeaponState(tier, 0, false);
+            server.runOnServer(s -> GearModule.smithing().set(RpgWorldView.player(s), state));
+            held("hold-own-" + tier);
+        }
+        context.getInput().pressKey(InputConstants.KEY_K);
+        context.waitTicks(10);
+        shot("hold-window");
+        context.runOnClient(c -> c.gui.setScreen(null));
+        context.waitTicks(5);
+        for (String model : models) {
+            run("item replace entity @p weapon.mainhand with minecraft:diamond_sword[minecraft:item_model=\"" + model + "\"]");
+            held("hold-" + model.substring(model.indexOf(':') + 1).replace('/', '-'));
+        }
+    }
+
+    private void held(String name) {
+        for (CameraType camera : CameraType.values()) {
+            context.runOnClient(c -> c.options.setCameraType(camera));
+            context.waitTicks(15);
+            String from = name + "-" + camera.ordinal();
+            shot(from);
+            context.getInput().pressKey(options -> options.keyAttack);
+            for (int tick = 1; tick <= 5; tick++) {
+                context.waitTick();
+                context.takeScreenshot(from + "-strike-" + tick);
+            }
+        }
         context.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
     }
 

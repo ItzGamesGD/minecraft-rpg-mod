@@ -36,8 +36,16 @@ HELMET_SEEN = {"gui": {"rotation": [20, 205, 0], "translation": [0, 0, 0], "scal
                "thirdperson_righthand": {"rotation": [70, 0, 0], "translation": [0, 3, 1], "scale": [0.45, 0.45, 0.45]},
                "firstperson_righthand": {"rotation": [0, 200, 0], "translation": [1, 3, 0], "scale": [0.5, 0.5, 0.5]}}
 
-# As they came, these covered too much of the view, up to the crosshair.
-SMALLER = {"swordsman_sword": ([-4.1, 5.7, -1.3], 0.54), "swordsman_sword_cracked": ([-4.9, 4.8, -2.65], 0.54), "violet_stone": ([-3.2, 5.2, -0.7], 0.42)}
+# As it came, this covered too much of the view, up to the crosshair.
+SMALLER = {"violet_stone": ([-3.2, 5.2, -0.7], 0.42)}
+
+# What is held by a grip: how high the middle of the grip is, and its size in someone's hand and in one's own view.
+# As they came, the fist was under the pommel or on the guard, the flat of the blade went first, and the blade stood across the body.
+GRIPS = {"swordsman_sword": (4.4, 0.75, 0.62), "swordsman_sword_cracked": (4.4, 0.75, 0.6), "swordsman_sword_ascended": (3, 0.75, 0.72),
+         "paladin_mace": (4.5, 0.75, 0.66)}
+# How such a thing lies in the hand: where the fist is, which way the tip points and which way the edge goes (x right, y up, z
+# back). In someone's hand these go with the arm: y is ahead of it and -z is on along it, which is where a chop goes.
+GRIP_SEEN = {"thirdperson": ((0, -2, 1), (0, 0.985, -0.174), (0, -0.174, -0.985)), "firstperson": ((1.2, -0.3, -1), (-0.33, 0.86, -0.42), (-0.47, 0, -0.88))}
 
 # Dark to light, from the edge of the light to its heart.
 LIGHTS = {"fire": ["8f1d0c", "d8430f", "f98a1c", "ffd04a", "fff6c0"], "lightning": ["4a2aa8", "7f5cf0", "b7a0ff", "e4dcff", "ffffff"]}
@@ -57,6 +65,21 @@ def write(path, data):
     path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
 
+def gripped(grip, size, fist, tip, edge):
+    """The display that puts the grip of an upright thing, whose edge is on its +x side, into the fist."""
+    up = np.array(tip, float) / np.linalg.norm(tip)
+    ahead = np.array(edge, float) - up * (up @ edge)
+    ahead /= np.linalg.norm(ahead)
+    turn = np.stack([ahead, up, np.cross(ahead, up)], 1)
+    side = math.asin(max(-1, min(1, turn[0, 2])))
+    if abs(turn[0, 2]) > 0.9999:  # then the other two turn the same way, and the first does it all
+        angles = [math.atan2(turn[2, 1], turn[1, 1]), side, 0]
+    else:
+        angles = [math.atan2(-turn[1, 2], turn[2, 2]), side, math.atan2(-turn[0, 1], turn[0, 0])]
+    place = np.array(fist) - turn @ np.array([0, grip - 8, 0]) * size
+    return {"rotation": [num(round(math.degrees(a), 2)) for a in angles], "translation": [num(round(float(v), 3)) for v in place], "scale": [size] * 3}
+
+
 class Held:
     """A Blockbench file on its way to an item model: elements, pictures, and how it is held."""
 
@@ -70,6 +93,12 @@ class Held:
             place, scale = SMALLER[name]
             for hand in ("firstperson_righthand", "firstperson_lefthand"):
                 self.display[hand] = {**self.display[hand], "translation": place, "scale": [scale] * 3}
+        if name in GRIPS:
+            grip, *sizes = GRIPS[name]
+            for (view, seen), size in zip(GRIP_SEEN.items(), sizes):
+                # The game mirrors it for the left hand.
+                for hand in ("_righthand", "_lefthand"):
+                    self.display[view + hand] = gripped(grip, size, *seen)
 
     def group(self, *names, but=()):
         """The elements under the groups of these names, without those under the others."""
