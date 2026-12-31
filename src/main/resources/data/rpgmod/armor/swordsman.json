@@ -1,0 +1,126 @@
+{
+  "when": {"type": "rpgmod:weapon_at_least", "tier": 1, "level": 0},
+  "message": "message.rpgmod.smith.armor_first",
+  "pieces": {
+    "helmet": {
+      "tiers": [
+        {
+          "name": "weapon.rpgmod.crude",
+          "amount": 0,
+          "steps": [
+            {"amount": 1, "money": {"gold": 50}, "materials": {}},
+            {"amount": 1.5, "money": {"gold": 80}, "materials": {}},
+            {"amount": 3, "money": {"gold": 120}, "materials": {}},
+            {"amount": 3.5, "money": {"gold": 150}, "materials": {}},
+            {"amount": 4, "money": {"gold": 180}, "materials": {}},
+            {"amount": 6, "money": {"gold": 210}, "materials": {}},
+            {"amount": 6.5, "money": {"gold": 240}, "materials": {}},
+            {"amount": 7, "money": {"gold": 280}, "materials": {}},
+            {"amount": 8, "money": {"gold": 320}, "materials": {}},
+            {"amount": 10, "money": {"gold": 370}, "materials": {}}
+          ],
+          "breakthrough": {
+            "money": {"gold": 1000},
+            "materials": {"steel": 15}
+          }
+        },
+        {
+          "name": "weapon.rpgmod.plain",
+          "amount": 11,
+          "steps": [
+            {"amount": 11.5, "money": {"gold": 200}, "materials": {"steel": 3}},
+            {"amount": 12, "money": {"gold": 250}, "materials": {"steel": 4}},
+            {"amount": 13.5, "money": {"gold": 300}, "materials": {"steel": 4}},
+            {"amount": 14, "money": {"gold": 350}, "materials": {"steel": 5}},
+            {"amount": 14.5, "money": {"gold": 400}, "materials": {"steel": 5}},
+            {"amount": 16, "money": {"gold": 400}, "materials": {"steel": 6}},
+            {"amount": 16.5, "money": {"gold": 450}, "materials": {"steel": 7}},
+            {"amount": 17, "money": {"gold": 500}, "materials": {"steel": 8}},
+            {"amount": 18, "money": {"gold": 550}, "materials": {"steel": 8}},
+            {"amount": 20, "money": {"gold": 600}, "materials": {"steel": 10}}
+          ]
+        }
+      ]
+    },
+    "chest": {
+      "tiers": [
+        {
+          "name": "weapon.rpgmod.crude",
+          "amount": 0,
+          "steps": [
+            {"amount": 0.5, "money": {"gold": 50}, "materials": {}},
+            {"amount": 0.8, "money": {"gold": 80}, "materials": {}},
+            {"amount": 1.5, "money": {"gold": 120}, "materials": {}},
+            {"amount": 1.8, "money": {"gold": 150}, "materials": {}},
+            {"amount": 2, "money": {"gold": 180}, "materials": {}},
+            {"amount": 3, "money": {"gold": 210}, "materials": {}},
+            {"amount": 3.3, "money": {"gold": 240}, "materials": {}},
+            {"amount": 3.5, "money": {"gold": 280}, "materials": {}},
+            {"amount": 4, "money": {"gold": 320}, "materials": {}},
+            {"amount": 5, "money": {"gold": 370}, "materials": {}}
+          ],
+          "breakthrough": {
+            "money": {"gold": 1000},
+            "materials": {"steel": 15}
+          }
+        },
+        {
+          "name": "weapon.rpgmod.plain",
+          "amount": 5.5,
+          "steps": [
+            {"amount": 5.7, "money": {"gold": 200}, "materials": {"steel": 3}},
+            {"amount": 6, "money": {"gold": 250}, "materials": {"steel": 4}},
+            {"amount": 6.7, "money": {"gold": 300}, "materials": {"steel": 4}},
+            {"amount": 6.9, "money": {"gold": 350}, "materials": {"steel": 5}},
+            {"amount": 7.1, "money": {"gold": 400}, "materials": {"steel": 5}},
+            {"amount": 7.8, "money": {"gold": 400}, "materials": {"steel": 6}},
+            {"amount": 8, "money": {"gold": 450}, "materials": {"steel": 7}},
+            {"amount": 8.2, "money": {"gold": 500}, "materials": {"steel": 8}},
+            {"amount": 8.4, "money": {"gold": 550}, "materials": {"steel": 8}},
+            {"amount": 9, "money": {"gold": 600}, "materials": {"steel": 10}}
+          ]
+        }
+      ]
+    },
+    "legs": {
+      "tiers": [
+        {
+          "name": "weapon.rpgmod.crude",
+          "amount": 0,
+          "steps": [
+            {"amount": 0.3, "money": {"gold": 50}, "materials": {}},
+            {"amount": 0.5, "money": {"gold": 80}, "materials": {}},
+            {"amount": 1, "money": {"gold": 120}, "materials": {}},
+            {"amount": 1.2, "money": {"gold": 150}, "materials": {}},
+            {"amount": 1.4, "money": {"gold": 180}, "materials": {}},
+            {"amount": 2, "money": {"gold": 210}, "materials": {}},
+            {"amount": 2.2, "money": {"gold": 240}, "materials": {}},
+            {"amount": 2.4, "money": {"gold": 280}, "materials": {}},
+            {"amount": 2.6, "money": {"gold": 320}, "materials": {}},
+            {"amount": 3, "money": {"gold": 370}, "materials": {}}
+          ],
+          "breakthrough": {
+            "money": {"gold": 1000},
+            "materials": {"steel": 15}
+          }
+        },
+        {
+          "name": "weapon.rpgmod.plain",
+          "amount": 3.4,
+          "steps": [
+            {"amount": 3.6, "money": {"gold": 200}, "materials": {"steel": 3}},
+            {"amount": 3.8, "money": {"gold": 250}, "materials": {"steel": 4}},
+            {"amount": 4.3, "money": {"gold": 300}, "materials": {"steel": 4}},
+            {"amount": 4.5, "money": {"gold": 350}, "materials": {"steel": 5}},
+            {"amount": 4.7, "money": {"gold": 400}, "materials": {"steel": 5}},
+            {"amount": 5.1, "money": {"gold": 400}, "materials": {"steel": 6}},
+            {"amount": 5.2, "money": {"gold": 450}, "materials": {"steel": 7}},
+            {"amount": 5.3, "money": {"gold": 500}, "materials": {"steel": 8}},
+            {"amount": 5.5, "money": {"gold": 550}, "materials": {"steel": 8}},
+            {"amount": 6, "money": {"gold": 600}, "materials": {"steel": 10}}
+          ]
+        }
+      ]
+    }
+  }
+}

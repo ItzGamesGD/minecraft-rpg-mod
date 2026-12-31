@@ -13,6 +13,7 @@ import dev.itzgamesgd.rpgmod.gear.enchant.Enchants;
 import dev.itzgamesgd.rpgmod.gear.exchange.Exchange;
 import dev.itzgamesgd.rpgmod.gear.rune.Runes;
 import dev.itzgamesgd.rpgmod.gear.shop.Shops;
+import dev.itzgamesgd.rpgmod.gear.smithing.ArmorSmithing;
 import dev.itzgamesgd.rpgmod.gear.smithing.Smithing;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingCommands;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingWindow;
@@ -24,6 +25,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 public final class GearModule implements RpgModule {
     private static final int SHOW_EVERY_TICKS = 20;
     private static volatile Smithing smithing;
+    private static volatile ArmorSmithing armor;
     private static volatile SmithingWindow window;
     private static volatile Runes runes;
     private static volatile Enchants enchants;
@@ -48,8 +50,10 @@ public final class GearModule implements RpgModule {
         enchanted.whenChanged(rules::showOnItems);
         runes = owned;
         enchants = enchanted;
-        SmithingWindow opened = new SmithingWindow(rules);
+        ArmorSmithing pieces = new ArmorSmithing();
+        SmithingWindow opened = new SmithingWindow(rules, pieces);
         smithing = rules;
+        armor = pieces;
         services.register(WeaponLookup.class, rules);
         BoundItems.install();
         Interactions.register(RpgIds.id("smithing"), opened::openFromTalk);
@@ -60,16 +64,23 @@ public final class GearModule implements RpgModule {
         sellers.offer("potions", "potion_seller");
         shops = sellers;
         window = opened;
-        CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> SmithingCommands.register(dispatcher, rules, opened));
-        // A weapon taken from a chest, handed over or copied shows its holder's level within a second.
+        CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> SmithingCommands.register(dispatcher, rules, pieces, opened));
+        // A weapon taken from a chest, handed over or copied shows its holder's level within a second, and armor put on or off counts or no longer does.
         ServerTickEvents.END_SERVER_TICK.register(server -> {
-            if (server.getTickCount() % SHOW_EVERY_TICKS == 0) server.getPlayerList().getPlayers().forEach(rules::showOnItems);
+            if (server.getTickCount() % SHOW_EVERY_TICKS != 0) return;
+            server.getPlayerList().getPlayers().forEach(rules::showOnItems);
+            server.getPlayerList().getPlayers().forEach(pieces::showOnItems);
         });
     }
 
     /** The installed rules, for tests. */
     public static Smithing smithing() {
         return smithing;
+    }
+
+    /** The installed rules of the armor, for tests and for what lessens a blow. */
+    public static ArmorSmithing armor() {
+        return armor;
     }
 
     /** The installed runes, for tests and for the client that draws their window. */

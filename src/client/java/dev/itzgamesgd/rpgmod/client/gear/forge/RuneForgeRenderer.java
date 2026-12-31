@@ -1,8 +1,10 @@
 package dev.itzgamesgd.rpgmod.client.gear.forge;
 
+import dev.itzgamesgd.rpgmod.client.gear.SmithingScreen;
 import dev.itzgamesgd.rpgmod.client.ui.RpgStyle;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
+import dev.itzgamesgd.rpgmod.gear.smithing.Piece;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingView;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
 import java.util.List;
@@ -42,6 +44,10 @@ public final class RuneForgeRenderer {
     private static final float DOWN = 53.6F;
     /** The face of the anvil rises to the right in its picture, by this much. */
     private static final float LEAN = 8.8F;
+    /** How large a piece of armor is beside the sword. */
+    private static final float ARMOR_SIZE = 0.72F;
+    /** How high the helmet stands, in blocks. */
+    private static final float HELMET_HEIGHT = 0.56F;
     private static final int ARCANE_VIOLET = 0xB874FF;
     private static final int WARM_GOLD = 0xFFCE6A;
     private static final int TEXT_GOLD = 0xFFF2D492;
@@ -305,11 +311,17 @@ public final class RuneForgeRenderer {
         float free = 1.0F - lying;
         float perBlock = layout.weaponPixelsPerBlock() * (1.0F - 0.12F * standing);
         float floatingY = layout.weaponCenterY() + Mth.sin(timeSec * 2.2F) * 2.6F - (1.0F - weaponSettle) * 34.0F;
-        float along = ForgeWeaponRenderer.BLADE * perBlock;
+        // Armor has no blade: it floats upright and only turns in the light. Under the hammer a helmet stands on the anvil,
+        // the others lie down with their middle where it falls.
+        boolean armor = view.piece().armor();
+        if (armor) perBlock *= ARMOR_SIZE;
+        float along = armor ? 0.0F : ForgeWeaponRenderer.BLADE * perBlock;
+        float resting = armor ? 0.0F : FLOATING;
+        float high = view.piece() == Piece.HELMET ? HELMET_HEIGHT * perBlock : 0.0F;
         float weaponX = Mth.lerp(lying, layout.weaponCenterX(), layout.strikeX() + along) + impactShakeX;
         // On its grip it is taller than the room above the anvil: it stands before it, with its tip under the title.
-        floatingY = Mth.lerp(standing, floatingY, layout.titleY() + layout.titleH() + 6 + 0.76F * perBlock);
-        float weaponY = Mth.lerp(lying, floatingY, layout.strikeY() - along * Mth.sin(LEAN * Mth.DEG_TO_RAD)) + impactShakeY;
+        if (!armor) floatingY = Mth.lerp(standing, floatingY, layout.titleY() + layout.titleH() + 6 + 0.76F * perBlock);
+        float weaponY = Mth.lerp(lying, floatingY, layout.strikeY() - along * Mth.sin(LEAN * Mth.DEG_TO_RAD) - high * 0.5F) + impactShakeY;
         if (weaponSettle > 0.02F && !shownWeapon.isEmpty()) {
             int reach = Math.round(layout.weaponSize() * 1.2F);
             int middleX = layout.weaponCenterX();
@@ -317,15 +329,15 @@ public final class RuneForgeRenderer {
             graphics.guiRenderState.addPicturesInPictureState(new ForgeWeaponRenderer.State(shownWeapon,
                     LEAN * lying,
                     (Mth.sin(timeSec * 0.7F) * 24.0F * (1.0F - standing) + Mth.wrapDegrees(userYaw)) * free + turns,
-                    Mth.lerp(lying, 8.0F * (1.0F - standing) + userPitch, 66.0F),
-                    Mth.lerp(lying, FLOATING * (1.0F - standing), 90.0F),
-                    perBlock, weaponX - middleX, weaponY - middleY,
+                    Mth.lerp(lying, 8.0F * (1.0F - standing) + userPitch, high > 0.0F ? 12.0F : 66.0F),
+                    Mth.lerp(lying, resting * (1.0F - standing), armor ? 0.0F : 90.0F),
+                    armor ? 0.0F : ForgeWeaponRenderer.MIDDLE, perBlock, weaponX - middleX, weaponY - middleY,
                     middleX - reach, middleY - reach, middleX + reach, middleY + reach));
         }
 
         // 6. Foreground Additive VFX (embers, blade heat, light hammer strike, sparks, flash, breakthrough pillar)
-        float blade = (Mth.lerp(lying, 90.0F - FLOATING, -LEAN)) * (1.0F - standing) + 90.0F * standing;
-        submitForegroundVfx(graphics, layout, anim, grade, timeSec, presence, weaponX - along * (1.0F - standing), weaponY + along * lying * 0.15F, along * 1.9F, blade);
+        float blade = armor ? -LEAN : (Mth.lerp(lying, 90.0F - FLOATING, -LEAN)) * (1.0F - standing) + 90.0F * standing;
+        submitForegroundVfx(graphics, layout, anim, grade, timeSec, presence, weaponX - along * (1.0F - standing), weaponY + along * lying * 0.15F, armor ? 0.42F * perBlock : along * 1.9F, blade, high);
 
         // 7. Rising arcane rune glyphs (ambient on S-grade, strong during breakthrough) & crisp impact typography
         boolean untouched = userYaw == 0.0F && userPitch == 0.0F && layout.insideStage(mouseX, mouseY);
@@ -535,16 +547,18 @@ public final class RuneForgeRenderer {
         curY += font.lineHeight + (compact ? 2 : 4);
 
         if (view.finished()) {
-            Component atk = Component.translatable("screen.rpgmod.smithing.attack", RpgStyle.number(view.attack()));
+            Component atk = Component.translatable("screen.rpgmod.smithing." + view.piece().gives().getSerializedName(), SmithingScreen.amount(view, view.amount()));
             graphics.text(font, RpgStyle.fit(font, atk, innerW), innerX, curY, withAlpha(TEXT_GOLD, alpha));
             curY += font.lineHeight + (compact ? 3 : 6);
         } else {
-            double delta = view.nextAttack() - view.attack();
-            String deltaStr = delta > 0.01 ? " (+" + RpgStyle.number(delta) + ")" : "";
+            double delta = view.nextAmount() - view.amount();
+            boolean armor = view.piece().armor();
+            // Two percentages fill the line by themselves.
+            String deltaStr = delta > 0.01 && !armor ? " (+" + RpgStyle.number(delta) + ")" : "";
             Component atkLine = compact
-                    ? Component.literal(RpgStyle.number(view.attack()) + "→" + RpgStyle.number(view.nextAttack()))
-                    : Component.translatable("screen.rpgmod.smithing.attack_change",
-                            RpgStyle.number(view.attack()), RpgStyle.number(view.nextAttack()) + deltaStr);
+                    ? Component.literal(SmithingScreen.amount(view, view.amount()) + "→" + SmithingScreen.amount(view, view.nextAmount()))
+                    : Component.translatable("screen.rpgmod.smithing." + view.piece().gives().getSerializedName() + "_change",
+                            SmithingScreen.amount(view, view.amount()), SmithingScreen.amount(view, view.nextAmount()) + deltaStr);
             graphics.text(font, RpgStyle.fit(font, atkLine, innerW), innerX, curY, withAlpha(TEXT_CREAM, alpha));
             curY += font.lineHeight + (compact ? 2 : 4);
 
@@ -552,8 +566,8 @@ public final class RuneForgeRenderer {
             if (!compact) {
                 int barH = 4;
                 graphics.fill(innerX, curY, innerX + innerW, curY + barH, ARGB.color(Math.round(alpha * 0.65F), 0x16, 0x12, 0x22));
-                double denom = Math.max(1.0, view.nextAttack());
-                int curFill = Math.round((float) (innerW * Mth.clamp(view.attack() / denom, 0.15, 0.92)));
+                double denom = Math.max(0.01, view.nextAmount());
+                int curFill = Math.round((float) (innerW * Mth.clamp(view.amount() / denom, 0.15, 0.92)));
                 graphics.fill(innerX, curY, innerX + innerW, curY + barH, ARGB.color(Math.round(alpha * 0.72F), 0x62, 0xC8, 0x92));
                 graphics.fill(innerX, curY, innerX + curFill, curY + barH, ARGB.color(Math.round(alpha * 0.92F), 0xA8, 0x72, 0xF0));
                 curY += barH + 5;
@@ -636,13 +650,13 @@ public final class RuneForgeRenderer {
 
     private static void submitForegroundVfx(GuiGraphicsExtractor graphics, ForgeLayout layout, ForgeAnimation anim,
                                             ForgeGrade grade, float timeSec, float presence,
-                                            float bladeX, float bladeY, float bladeHalf, float bladeRot) {
+                                            float bladeX, float bladeY, float bladeHalf, float bladeRot, float high) {
         float vfxCx = layout.vfxX() + layout.vfxW() * 0.5F;
         float vfxCy = layout.vfxY() + layout.vfxH() * 0.5F;
         float wRelX = bladeX - vfxCx;
         float wRelY = bladeY - vfxCy;
         float strikeX = layout.strikeX() - vfxCx;
-        float strikeY = layout.strikeY() - vfxCy;
+        float strikeY = layout.strikeY() - high - vfxCy;
         float wRadius = layout.weaponSize() * 0.52F;
 
         ForgeAnimation.Phase phase = anim.phase();

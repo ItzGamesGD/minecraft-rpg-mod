@@ -102,6 +102,16 @@ public record ForgeLayout(
         );
     }
 
+    /** Where the pieces to choose stand: one below the other along the left edge of the stage, in the middle of its height. */
+    public int pieceX() {
+        return stageX - (compact ? 1 : 2);
+    }
+
+    public int pieceY(int index, int count) {
+        int apart = ForgePieceButton.SIZE + (compact ? 2 : 4);
+        return leftY + (leftH - count * apart) / 2 + index * apart;
+    }
+
     public int stageCenterX() {
         return stageX + stageW / 2;
     }

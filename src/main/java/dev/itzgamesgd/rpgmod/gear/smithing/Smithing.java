@@ -22,7 +22,6 @@ import java.util.Optional;
 import java.util.SortedMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.UnaryOperator;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ItemParticleOption;
@@ -45,7 +44,7 @@ import net.minecraft.world.phys.Vec3;
  * The smithing rules (decision 0021), server only. The window, the smith and the commands all go through
  * {@link #smith}, which checks everything again and pays and raises in one go.
  */
-public final class Smithing implements WeaponLookup {
+public final class Smithing implements WeaponLookup, Smithable {
     /** The unlock a player gets when their weapon reaches the last step. It opens the fight that leads to breakthrough. */
     public static final String MAX_UNLOCK = "weapon_max";
 
@@ -59,6 +58,8 @@ public final class Smithing implements WeaponLookup {
         NO_CLASS,
         /** The class weapon is not on the player. */
         NO_WEAPON,
+        /** The piece of armor is not. */
+        NO_ARMOR,
         MAX_LEVEL,
         /** Something else has to be done before the breakthrough; the track says what. */
         LOCKED,
@@ -101,18 +102,22 @@ public final class Smithing implements WeaponLookup {
     static void check(SortedMap<Identifier, SmithingTrack> files, Consumer<String> problem) {
         files.forEach((file, track) -> {
             if (!DataFolders.has("classes", file)) problem.accept(file + " is for a class that does not exist");
-            for (SmithingTrack.Tier tier : track.tiers()) {
-                for (int level = 0; level < tier.maxLevel(); level++) {
-                    String where = file + " " + tier.name() + " +" + (level + 1);
-                    check(tier.next(level).cost(), where, problem);
-                    tier.next(level).opens().filter(id -> !DataFolders.has("techniques", RpgIds.id(id))).ifPresent(id -> problem.accept(where + " opens unknown technique " + id));
-                }
-                tier.breakthrough().ifPresent(way -> {
-                    check(way.cost(), file + " " + tier.name() + " breakthrough", problem);
-                    way.when().ifPresent(when -> when.check(text -> problem.accept(file + " " + tier.name() + " breakthrough " + text)));
-                });
-            }
+            check(track, file.toString(), problem);
         });
+    }
+
+    static void check(Ladder ladder, String file, Consumer<String> problem) {
+        for (SmithingTrack.Tier tier : ladder.tiers()) {
+            for (int level = 0; level < tier.maxLevel(); level++) {
+                String where = file + " " + tier.name() + " +" + (level + 1);
+                check(tier.next(level).cost(), where, problem);
+                tier.next(level).opens().filter(id -> !DataFolders.has("techniques", RpgIds.id(id))).ifPresent(id -> problem.accept(where + " opens unknown technique " + id));
+            }
+            tier.breakthrough().ifPresent(way -> {
+                check(way.cost(), file + " " + tier.name() + " breakthrough", problem);
+                way.when().ifPresent(when -> when.check(text -> problem.accept(file + " " + tier.name() + " breakthrough " + text)));
+            });
+        }
     }
 
     private static void check(SmithingTrack.Cost cost, String where, Consumer<String> problem) {
@@ -156,6 +161,17 @@ public final class Smithing implements WeaponLookup {
         return trackOf(player).map(track -> track.opened(state(player))).orElse(List.of());
     }
 
+    @Override
+    public Optional<SmithingTrack> ladder(ServerPlayer player) {
+        return trackOf(player);
+    }
+
+    @Override
+    public Optional<ItemStack> item(ServerPlayer player) {
+        return weapon(player);
+    }
+
+    @Override
     public WeaponState state(ServerPlayer player) {
         return profile(player).section(WeaponState.SECTION);
     }
@@ -166,6 +182,7 @@ public final class Smithing implements WeaponLookup {
     }
 
     /** What {@link #smith} would do right now, without doing it. */
+    @Override
     public Outcome check(ServerPlayer player, int toLevel) {
         SmithingTrack track = trackOf(player).orElse(null);
         if (track == null) return Outcome.NO_CLASS;
@@ -177,6 +194,7 @@ public final class Smithing implements WeaponLookup {
     }
 
     /** What {@link #breakThrough} would do right now, without doing it. */
+    @Override
     public Outcome checkBreakthrough(ServerPlayer player, int toTier) {
         SmithingTrack track = trackOf(player).orElse(null);
         if (track == null) return Outcome.NO_CLASS;
@@ -191,16 +209,14 @@ public final class Smithing implements WeaponLookup {
 
     private Outcome check(ServerPlayer player, SmithingTrack.Cost cost) {
         if (weapon(player).isEmpty()) return Outcome.NO_WEAPON;
-        PlayerProfile profile = profile(player);
-        boolean paid = cost.money().entrySet().stream().allMatch(m -> profile.money(m.getKey()) >= m.getValue())
-                && cost.materials().entrySet().stream().allMatch(m -> Materials.count(player, m.getKey()) >= m.getValue());
-        return paid ? Outcome.DONE : Outcome.NOT_ENOUGH;
+        return Payment.possible(player, cost) ? Outcome.DONE : Outcome.NOT_ENOUGH;
     }
 
     /**
      * Pays for one step and raises the weapon to {@code toLevel}. Anything but {@link Outcome#DONE} changes nothing.
      * Naming the level makes two quick clicks count once: the second still asks for the level just reached.
      */
+    @Override
     public Outcome smith(ServerPlayer player, int toLevel) {
         Outcome outcome = check(player, toLevel);
         if (outcome != Outcome.DONE) return outcome;
@@ -214,6 +230,7 @@ public final class Smithing implements WeaponLookup {
     }
 
     /** Pays for the way to the next tier, where the weapon starts again at +0 and is no weaker for it. Named like a step, for the same reason. */
+    @Override
     public Outcome breakThrough(ServerPlayer player, int toTier) {
         Outcome outcome = checkBreakthrough(player, toTier);
         if (outcome != Outcome.DONE) return outcome;
@@ -224,12 +241,11 @@ public final class Smithing implements WeaponLookup {
     }
 
     private void pay(ServerPlayer player, SmithingTrack.Cost cost, WeaponState raised, Optional<String> unlock) {
-        cost.materials().forEach((id, count) -> Materials.take(player, id, count));
-        change(player, p -> {
-            PlayerProfile paid = p.withSection(WeaponState.SECTION, raised);
-            for (Map.Entry<String, Integer> money : cost.money().entrySet()) paid = paid.addMoney(money.getKey(), -money.getValue());
-            return unlock.map(paid::withUnlock).orElse(paid);
+        Payment.pay(player, cost, p -> {
+            PlayerProfile smithed = p.withSection(WeaponState.SECTION, raised);
+            return unlock.map(smithed::withUnlock).orElse(smithed);
         });
+        showOnItems(player);
     }
 
     /** Smiths the weapon up to there step by step, for whatever of the price the player has: who skips a part of the story has not hunted for it (decision 0080). */
@@ -280,8 +296,10 @@ public final class Smithing implements WeaponLookup {
     }
 
     /** Sets what the weapon has come to without paying. */
+    @Override
     public void set(ServerPlayer player, WeaponState weapon) {
-        change(player, p -> p.withSection(WeaponState.SECTION, weapon));
+        PlayerProfiles.of(player.level().getServer()).update(player.getUUID(), p -> p.withSection(WeaponState.SECTION, weapon));
+        showOnItems(player);
     }
 
     /** Makes every class weapon the player carries show their own state. */
@@ -304,14 +322,13 @@ public final class Smithing implements WeaponLookup {
         }
     }
 
-    /** Makes this item look as the player's weapon would in this state. */
-    void show(ServerPlayer player, ItemStack stack, SmithingTrack track, WeaponState state) {
-        WeaponItem.show(stack, track, state, looks.apply(player), enchants.apply(player));
+    @Override
+    public void show(ServerPlayer player, ItemStack stack, WeaponState state) {
+        trackOf(player).ifPresent(track -> show(player, stack, track, state));
     }
 
-    private void change(ServerPlayer player, UnaryOperator<PlayerProfile> change) {
-        PlayerProfiles.of(player.level().getServer()).update(player.getUUID(), change);
-        showOnItems(player);
+    private void show(ServerPlayer player, ItemStack stack, SmithingTrack track, WeaponState state) {
+        WeaponItem.show(stack, track, state, looks.apply(player), enchants.apply(player));
     }
 
     private static PlayerProfile profile(ServerPlayer player) {

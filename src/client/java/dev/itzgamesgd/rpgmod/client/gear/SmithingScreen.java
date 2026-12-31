@@ -5,14 +5,18 @@ import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeAnimation;
 import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeDevConfig;
 import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeLayout;
 import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeMode;
+import dev.itzgamesgd.rpgmod.client.gear.forge.ForgePieceButton;
 import dev.itzgamesgd.rpgmod.client.gear.forge.RuneForgeRenderer;
 import dev.itzgamesgd.rpgmod.client.ui.RpgButton;
 import dev.itzgamesgd.rpgmod.client.ui.RpgScreen;
 import dev.itzgamesgd.rpgmod.client.ui.RpgStyle;
 import dev.itzgamesgd.rpgmod.core.ui.ScreenType;
+import dev.itzgamesgd.rpgmod.gear.smithing.Piece;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingView;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingWindow;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -45,6 +49,7 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
     private ForgeLayout layout;
     private ForgeActionButton forgeButton;
     private RpgButton classicButton;
+    private final List<ForgePieceButton> pieceButtons = new ArrayList<>();
     private boolean draggingWeapon;
     private double lastDragX;
     private double lastDragY;
@@ -73,6 +78,15 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
     /** Exposes the animation clock for automated visual capture & skip tests. */
     public ForgeAnimation animation() {
         return animation;
+    }
+
+    /** What lies on the anvil, for tests that click. */
+    public Piece shownPiece() {
+        return values().piece();
+    }
+
+    public ItemStack shownItem() {
+        return values().weapon();
     }
 
     /** Fixes clock/hover state deterministically for automated visual capture tests. */
@@ -109,6 +123,11 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
     @Override
     protected void onValuesChanged(SmithingView previous, SmithingView current) {
         if (previous == null || current == null) return;
+        if (previous.piece() != current.piece()) {
+            animation.finishImmediately();
+            userYaw = userPitch = 0;
+            return;
+        }
         WeaponState before = previous.state();
         WeaponState after = current.state();
         if (!isForgeMode()) {
@@ -138,6 +157,7 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
 
         forgeButton = null;
         classicButton = null;
+        pieceButtons.clear();
         if (isForgeMode()) {
             layout = ForgeLayout.compute(width, height);
             forgeButton = new ForgeActionButton(layout.buttonX(), layout.buttonY(), layout.buttonW(), layout.buttonH(),
@@ -148,6 +168,15 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
             classicButton = RpgButton.primary(left + PADDING, top + panelHeight - PADDING - BUTTON_HEIGHT,
                     panelWidth - 2 * PADDING, BUTTON_HEIGHT, label, submit).enabled(view.ready());
             addRenderableWidget(classicButton);
+        }
+        // The sword alone needs no choosing.
+        for (int i = 0; view.pieces().size() > 1 && i < view.pieces().size(); i++) {
+            SmithingView.Tab tab = view.pieces().get(i);
+            ForgePieceButton button = new ForgePieceButton(layout != null ? layout.pieceX() : left - ForgePieceButton.SIZE - 3,
+                    layout != null ? layout.pieceY(i, view.pieces().size()) : top + HEADER + i * (ForgePieceButton.SIZE + 3),
+                    tab, tab.piece() == view.piece(), () -> press(SmithingWindow.PIECE, tab.piece().getSerializedName()));
+            pieceButtons.add(button);
+            addRenderableWidget(button);
         }
     }
 
@@ -175,8 +204,8 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
                 super.onClose();
                 return true;
             }
-            boolean onActiveButton = forgeButton != null && forgeButton.active
-                    && forgeButton.isMouseOver(event.x(), event.y());
+            boolean onActiveButton = forgeButton != null && forgeButton.active && forgeButton.isMouseOver(event.x(), event.y())
+                    || pieceButtons.stream().anyMatch(button -> button.isMouseOver(event.x(), event.y()));
             // Click anywhere during opening skips open transition; clicking the active button still triggers it cleanly.
             if (animation.isOpening()) {
                 animation.finishOpenImmediately();
@@ -255,6 +284,7 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
         if (forgeButton != null) {
             forgeButton.setPresentation(easeOutCubic(Mth.clamp((presence - 0.10F) / 0.36F, 0.0F, 1.0F)), btnSlide, forceHoverForCapture);
         }
+        pieceButtons.forEach(button -> button.setPresence(presence));
         boolean hovered = forceHoverForCapture || (forgeButton != null && forgeButton.isVisuallyHovered());
         RuneForgeRenderer.tickSoundCues(animation);
         RuneForgeRenderer.drawScene(graphics, font, layout, values(), animation, timeSec(),
@@ -276,7 +306,7 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
         int middle = x + width / 2;
         if (view.finished()) {
             weapon(graphics, middle - RpgStyle.SLOT / 2, y + 6, view.weapon(), mouseX, mouseY);
-            centered(graphics, attack(view.attack()), middle, y + 36, RpgStyle.ACCENT);
+            centered(graphics, Component.translatable("screen.rpgmod.smithing." + view.piece().gives().getSerializedName(), amount(view, view.amount())), middle, y + 36, RpgStyle.ACCENT);
         } else {
             weapon(graphics, middle - 62, y + 6, view.weapon(), mouseX, mouseY);
             RpgStyle.sprite(graphics, "arrow", middle - 11, y + 11, 22, 15);
@@ -284,7 +314,8 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
             Component now = view.state().cracked() ? Component.translatable("screen.rpgmod.smithing.cracked") : level(view.state().level());
             centered(graphics, now, middle - 84, y + 14, view.state().cracked() ? RpgStyle.LACKING : RpgStyle.TEXT);
             centered(graphics, level(view.next().isPresent() ? 0 : view.state().level() + 1), middle + 80, y + 14, RpgStyle.ACCENT);
-            centered(graphics, Component.translatable("screen.rpgmod.smithing.attack_change", RpgStyle.number(view.attack()), RpgStyle.number(view.nextAttack())),
+            centered(graphics, Component.translatable("screen.rpgmod.smithing." + view.piece().gives().getSerializedName() + "_change",
+                            amount(view, view.amount()), amount(view, view.nextAmount())),
                     middle, y + 36, RpgStyle.TEXT);
         }
         if (view.next().isPresent()) centered(graphics, view.next().get().getHoverName(), middle, y + 50, RpgStyle.ACCENT);
@@ -330,11 +361,17 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
         graphics.text(font, fitted, x - font.width(fitted) / 2, y, color);
     }
 
-    private static Component level(int level) {
-        return Component.literal("+" + level);
+    /** What a piece gives, as it is written: points of attack, or percent with a sign. */
+    public static String amount(SmithingView view, double value) {
+        String number = RpgStyle.number(value);
+        return switch (view.piece().gives()) {
+            case ATTACK -> number;
+            case HEALTH -> (value > 0 ? "+" : "") + number + "%";
+            case PROTECTION -> (value > 0 ? "-" : "") + number + "%";
+        };
     }
 
-    private static Component attack(double value) {
-        return Component.translatable("screen.rpgmod.smithing.attack", RpgStyle.number(value));
+    private static Component level(int level) {
+        return Component.literal("+" + level);
     }
 }

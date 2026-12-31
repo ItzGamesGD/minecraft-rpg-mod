@@ -6,6 +6,7 @@
     "BundleContentsMixin",
     "ContainerMenuMixin",
     "InventoryMixin",
+    "PlayerArmorMixin",
     "ServerPlayerMixin"
   ],
   "injectors": {

@@ -12,18 +12,29 @@ import net.minecraft.world.item.ItemStack;
 /**
  * What the smithing window shows, filled in by the server.
  *
- * @param weapon     the player's weapon as it is now
- * @param next       the weapon after a breakthrough, if that is what comes next
+ * @param piece      which piece is on the anvil
+ * @param pieces     every piece the player has with them, that one among them
+ * @param weapon     the piece as it is now
+ * @param next       the piece after a breakthrough, if that is what comes next
  * @param maxLevel   of its tier
- * @param attack     its attack now
- * @param nextAttack its attack after what comes next, the same as now if nothing does
+ * @param amount     what it {@linkplain Piece#gives() gives} now
+ * @param nextAmount the same after what comes next, the same as now if nothing does
  * @param opens      the name of the technique that comes with it, if one does
  * @param costs      what that takes
  * @param ready      whether pressing the button would do it
  * @param note       what the player is told below: why not, or that it cannot fail
  */
-public record SmithingView(ItemStack weapon, Optional<ItemStack> next, WeaponState state, int maxLevel, double attack, double nextAttack,
+public record SmithingView(Piece piece, List<Tab> pieces, ItemStack weapon, Optional<ItemStack> next, WeaponState state, int maxLevel, double amount, double nextAmount,
                            Optional<Component> opens, List<Cost> costs, boolean ready, Component note) {
+    /** One piece to choose. @param open whether the smith already works on it */
+    public record Tab(Piece piece, ItemStack item, WeaponState state, boolean open) {
+        static final Codec<Tab> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Piece.CODEC.fieldOf("piece").forGetter(Tab::piece),
+                ItemStack.CODEC.fieldOf("item").forGetter(Tab::item),
+                WeaponState.CODEC.fieldOf("state").forGetter(Tab::state),
+                Codec.BOOL.fieldOf("open").forGetter(Tab::open)).apply(i, Tab::new));
+    }
+
     /** One currency or material: how much of it the player has, and how much it takes. */
     public record Cost(Good good, int need) {
         static final Codec<Cost> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -36,12 +47,14 @@ public record SmithingView(ItemStack weapon, Optional<ItemStack> next, WeaponSta
     }
 
     public static final Codec<SmithingView> CODEC = RecordCodecBuilder.create(i -> i.group(
+            Piece.CODEC.fieldOf("piece").forGetter(SmithingView::piece),
+            Tab.CODEC.listOf().fieldOf("pieces").forGetter(SmithingView::pieces),
             ItemStack.CODEC.fieldOf("weapon").forGetter(SmithingView::weapon),
             ItemStack.CODEC.optionalFieldOf("next").forGetter(SmithingView::next),
             WeaponState.CODEC.fieldOf("state").forGetter(SmithingView::state),
             Codec.INT.fieldOf("max_level").forGetter(SmithingView::maxLevel),
-            Codec.DOUBLE.fieldOf("attack").forGetter(SmithingView::attack),
-            Codec.DOUBLE.fieldOf("next_attack").forGetter(SmithingView::nextAttack),
+            Codec.DOUBLE.fieldOf("amount").forGetter(SmithingView::amount),
+            Codec.DOUBLE.fieldOf("next_amount").forGetter(SmithingView::nextAmount),
             ComponentSerialization.CODEC.optionalFieldOf("opens").forGetter(SmithingView::opens),
             Cost.CODEC.listOf().fieldOf("costs").forGetter(SmithingView::costs),
             Codec.BOOL.fieldOf("ready").forGetter(SmithingView::ready),

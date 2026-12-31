@@ -28,10 +28,11 @@ public final class ForgeWeaponRenderer extends PictureInPictureRenderer<ForgeWea
      *
      * @param lean  turns the whole picture, as the face of the anvil leans
      * @param roll  0 stands it on its grip, 90 lays the tip to the left
+     * @param middle from the middle of the block its model is drawn in to its own middle
      * @param pixelsPerBlock how large it is
      * @param offX  how far its middle is from the middle of the picture
      */
-    public record State(ItemStack stack, float lean, float yaw, float pitch, float roll, float pixelsPerBlock, float offX, float offY,
+    public record State(ItemStack stack, float lean, float yaw, float pitch, float roll, float middle, float pixelsPerBlock, float offX, float offY,
                         int x0, int y0, int x1, int y1) implements PictureInPictureRenderState {
         @Override
         public float scale() {
@@ -82,7 +83,7 @@ public final class ForgeWeaponRenderer extends PictureInPictureRenderer<ForgeWea
         pose.rotateDegrees(Axis.YP, state.yaw());
         pose.rotateDegrees(Axis.XP, state.pitch());
         pose.rotateDegrees(Axis.ZP, state.roll());
-        pose.translate(0.0F, -MIDDLE, 0.0F);
+        pose.translate(0.0F, -state.middle(), 0.0F);
         itemState.submit(pose, collector, FULL_LIGHT, OverlayTexture.NO_OVERLAY, 0);
         pose.popPose();
     }
