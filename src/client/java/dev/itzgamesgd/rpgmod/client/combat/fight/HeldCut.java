@@ -1,0 +1,68 @@
+package dev.itzgamesgd.rpgmod.client.combat.fight;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.List;
+import org.joml.Matrix3f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+/**
+ * The cut of the weapon in one's own hand, as one sees it oneself: a little up, then from the right down to the left with the edge
+ * ahead, and back. The blade is in the middle of the picture early on, for that is when a blow lands and {@link Impacts} holds the arm.
+ */
+public final class HeldCut {
+    /** How the weapon rests. Must be what {@code GRIP_SEEN} in tools/items/build.py says of the first person. */
+    private static final Quaternionf REST = lies(-0.33F, 0.86F, -0.42F, -0.47F, 0, -0.88F);
+
+    /**
+     * @param at   how far through the swing, from 0 to 1
+     * @param turn from the way it rests
+     * @param move of the hand, in blocks
+     */
+    private record Pose(float at, Quaternionf turn, Vector3f move) {
+    }
+
+    private static final Pose STILL = new Pose(0, new Quaternionf(), new Vector3f());
+    private static final List<Pose> WAY = List.of(
+            pose(0.05F, lies(0.15F, 0.95F, -0.2F, -0.75F, 0, -0.6F), 0, 0.14F, 0),
+            pose(0.17F, lies(-0.4F, 0.6F, -0.7F, -0.75F, -0.6F, 0), -0.22F, 0.24F, -0.2F),
+            pose(0.42F, lies(-0.93F, 0.05F, -0.35F, -0.1F, -0.95F, 0), -0.62F, 0.12F, -0.2F));
+
+    private HeldCut() {
+    }
+
+    /** From which way the tip points and which way the edge goes: x is right, y up, z back. */
+    private static Quaternionf lies(float tipX, float tipY, float tipZ, float edgeX, float edgeY, float edgeZ) {
+        Vector3f tip = new Vector3f(tipX, tipY, tipZ).normalize();
+        Vector3f edge = new Vector3f(edgeX, edgeY, edgeZ);
+        edge.sub(new Vector3f(tip).mul(tip.dot(edge))).normalize();
+        return new Quaternionf().setFromNormalized(new Matrix3f(edge, tip, new Vector3f(edge).cross(tip)));
+    }
+
+    private static Pose pose(float at, Quaternionf lies, float x, float y, float z) {
+        return new Pose(at, lies.mul(new Quaternionf(REST).conjugate()), new Vector3f(x, y, z));
+    }
+
+    /** @param side 1 for the right hand, -1 for the left, which does the same mirrored */
+    public static void apply(PoseStack pose, float swing, int side) {
+        if (swing <= 0 || swing >= 1) return;
+        Pose from = STILL;
+        Pose to = STILL;
+        float until = 1;
+        for (Pose next : WAY) {
+            if (swing <= next.at) {
+                to = next;
+                until = next.at;
+                break;
+            }
+            from = next;
+        }
+        float t = (swing - from.at) / (until - from.at);
+        // It comes back without a jerk.
+        if (to == STILL) t = t * t * (3 - 2 * t);
+        Vector3f move = new Vector3f(from.move).lerp(to.move, t);
+        Quaternionf turn = new Quaternionf(from.turn).slerp(to.turn, t);
+        pose.translate(side * move.x, move.y, move.z);
+        pose.rotate(new Quaternionf(turn.x, side * turn.y, side * turn.z, turn.w));
+    }
+}
