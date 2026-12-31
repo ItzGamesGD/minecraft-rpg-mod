@@ -1,4 +1,5 @@
 {
   "grade": 2,
+  "forging": { "money": { "gold": 500 }, "materials": { "steel": 10 } },
   "power": { "type": "parry_mana", "mana": 10 }
 }

@@ -16,6 +16,7 @@ public final class ItemMarks {
     private static final String CLASS_ARMOR = "class_armor";
     private static final String MATERIAL = "material";
     private static final String KEEPSAKE = "keepsake";
+    private static final String BOSS_CORE = "boss_core";
 
     private ItemMarks() {
     }
@@ -38,6 +39,21 @@ public final class ItemMarks {
     /** The thing of the story an item is, a file name under {@code data/rpgmod/keepsakes/}. */
     public static Optional<String> keepsake(ItemStack stack) {
         return read(stack, KEEPSAKE);
+    }
+
+    /** The boss core whose ornament is seen on whoever wears this chestplate, a file name under {@code data/rpgmod/cores/}. */
+    public static Optional<String> bossCore(ItemStack stack) {
+        return read(stack, BOSS_CORE);
+    }
+
+    /** Beside whatever else the item is. */
+    public static void markBossCore(ItemStack stack, Optional<String> id) {
+        if (bossCore(stack).equals(id)) return;
+        CompoundTag root = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        CompoundTag marks = root.getCompoundOrEmpty(ROOT);
+        id.ifPresentOrElse(core -> marks.putString(BOSS_CORE, core), () -> marks.remove(BOSS_CORE));
+        root.put(ROOT, marks);
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
     }
 
     static void markMaterial(ItemStack stack, String id) {

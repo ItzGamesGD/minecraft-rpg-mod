@@ -31,16 +31,24 @@ public final class SmithingWindow {
     public static final String BREAK_THROUGH = "break_through";
     /** Puts another piece on the anvil. Its argument is the {@link Piece}. */
     public static final String PIECE = "piece";
+    /** Puts a boss core on the anvil. Its argument is the core. */
+    public static final String CORE = "core";
+    /** The button while one lies there. Its argument is the core. */
+    public static final String FORGE = "forge";
 
     private final Smithing smithing;
     private final ArmorSmithing armor;
+    private final CoreSmith cores;
     private final ScreenType<SmithingView> type;
     private final Map<UUID, BooleanSupplier> places = new HashMap<>();
     private final Map<UUID, Piece> chosen = new HashMap<>();
+    /** Whoever has a boss core on the anvil in place of a piece, and which. */
+    private final Map<UUID, String> chosenCores = new HashMap<>();
 
-    public SmithingWindow(Smithing smithing, ArmorSmithing armor) {
+    public SmithingWindow(Smithing smithing, ArmorSmithing armor, CoreSmith cores) {
         this.smithing = smithing;
         this.armor = armor;
+        this.cores = cores;
         this.type = RpgScreens.register(RpgIds.id("smithing"), SmithingView.CODEC, this::pressed);
     }
 
@@ -58,6 +66,7 @@ public final class SmithingWindow {
     public boolean open(ServerPlayer player, BooleanSupplier stillThere) {
         places.put(player.getUUID(), stillThere);
         chosen.put(player.getUUID(), Piece.WEAPON);
+        chosenCores.remove(player.getUUID());
         return show(player);
     }
 
@@ -85,9 +94,12 @@ public final class SmithingWindow {
             if (each.ladder(player).isEmpty()) continue;
             each.item(player).ifPresent(item -> pieces.add(new SmithingView.Tab(piece, item.copy(), each.state(player), each.closed(player).isEmpty())));
         }
+        List<SmithingView.Core> known = cores.cores(player);
+        SmithingView.Core core = known.stream().filter(each -> each.id().equals(chosenCores.get(player.getUUID())) && each.known().isPresent()).findFirst().orElse(null);
+        if (core != null) return RpgScreens.open(player, type, view(player, core, pieces, known));
         Piece asked = chosen.getOrDefault(player.getUUID(), Piece.WEAPON);
         Piece piece = pieces.stream().anyMatch(tab -> tab.piece() == asked) ? asked : Piece.WEAPON;
-        return RpgScreens.open(player, type, view(player, piece, pieces));
+        return RpgScreens.open(player, type, view(player, piece, pieces, known));
     }
 
     private boolean refuse(ServerPlayer player, Smithing.Outcome why) {
@@ -96,7 +108,7 @@ public final class SmithingWindow {
         return false;
     }
 
-    private SmithingView view(ServerPlayer player, Piece piece, List<SmithingView.Tab> pieces) {
+    private SmithingView view(ServerPlayer player, Piece piece, List<SmithingView.Tab> pieces, List<SmithingView.Core> known) {
         Smithable work = smithable(piece);
         Ladder ladder = work.ladder(player).orElseThrow();
         ItemStack item = work.item(player).orElseThrow();
@@ -114,10 +126,10 @@ public final class SmithingWindow {
                 default -> outcome.message();
             };
             return new SmithingView(piece, pieces, item.copy(), Optional.empty(), state, tier.maxLevel(), now, without + step.amount(),
-                    step.opens().map(id -> Component.translatable("technique.rpgmod." + id)), costs(player, step.cost()), outcome == Smithing.Outcome.DONE, note);
+                    step.opens().map(id -> Component.translatable("technique.rpgmod." + id)), costs(player, step.cost()), outcome == Smithing.Outcome.DONE, note, known, Optional.empty());
         }
         if (tier.breakthrough().isEmpty()) {
-            return new SmithingView(piece, pieces, item.copy(), Optional.empty(), state, tier.maxLevel(), now, now, Optional.empty(), List.of(), false, Smithing.Outcome.MAX_LEVEL.message());
+            return new SmithingView(piece, pieces, item.copy(), Optional.empty(), state, tier.maxLevel(), now, now, Optional.empty(), List.of(), false, Smithing.Outcome.MAX_LEVEL.message(), known, Optional.empty());
         }
         SmithingTrack.Breakthrough way = tier.breakthrough().get();
         WeaponState reached = new WeaponState(state.tier() + 1, 0, false);
@@ -131,7 +143,18 @@ public final class SmithingWindow {
             default -> outcome.message();
         };
         return new SmithingView(piece, pieces, item.copy(), Optional.of(next), state, tier.maxLevel(), now, without + ladder.amount(reached), Optional.empty(), costs(player, way.cost()),
-                outcome == Smithing.Outcome.DONE, note);
+                outcome == Smithing.Outcome.DONE, note, known, Optional.empty());
+    }
+
+    private SmithingView view(ServerPlayer player, SmithingView.Core core, List<SmithingView.Tab> pieces, List<SmithingView.Core> known) {
+        Smithing.Outcome outcome = cores.checkForging(player, core.id());
+        Component note = switch (outcome) {
+            case DONE -> Component.translatable(cores.cost(core.id()).equals(SmithingTrack.Cost.NONE) ? "screen.rpgmod.smithing.core.free" : "screen.rpgmod.smithing.core.once", Component.keybind("key.rpgmod.runes"));
+            case MAX_LEVEL -> Component.translatable("screen.rpgmod.smithing.core.forged.how", Component.keybind("key.rpgmod.runes"));
+            default -> outcome.message();
+        };
+        return new SmithingView(Piece.CHEST, pieces, core.known().orElseThrow().item(), Optional.empty(), new WeaponState(core.grade() - 1, core.forged() ? 1 : 0, false), 1, 0, 0, Optional.empty(),
+                core.forged() ? List.of() : costs(player, cores.cost(core.id())), outcome == Smithing.Outcome.DONE, note, known, Optional.of(core.id()));
     }
 
     private static List<SmithingView.Cost> costs(ServerPlayer player, SmithingTrack.Cost cost) {
@@ -143,7 +166,7 @@ public final class SmithingWindow {
     }
 
     private void pressed(ServerPlayer player, String action, String argument) {
-        if (!action.equals(SMITH) && !action.equals(BREAK_THROUGH) && !action.equals(PIECE)) return;
+        if (!List.of(SMITH, BREAK_THROUGH, PIECE, CORE, FORGE).contains(action)) return;
         if (!places.getOrDefault(player.getUUID(), () -> false).getAsBoolean()) {
             RpgScreens.close(player, type);
             player.sendOverlayMessage(Component.translatable("message.rpgmod.smith.too_far"));
@@ -151,9 +174,22 @@ public final class SmithingWindow {
         }
         if (action.equals(PIECE)) {
             Arrays.stream(Piece.values()).filter(piece -> piece.getSerializedName().equals(argument)).findFirst().ifPresent(piece -> chosen.put(player.getUUID(), piece));
+            chosenCores.remove(player.getUUID());
             show(player);
             return;
         }
+        if (action.equals(CORE)) {
+            chosenCores.put(player.getUUID(), argument);
+            show(player);
+            return;
+        }
+        if (action.equals(FORGE)) {
+            if (cores.forge(player, argument) == Smithing.Outcome.DONE) sound(player, SoundEvents.ANVIL_USE, 1.2F);
+            show(player);
+            return;
+        }
+        // An old press about a piece must not fall on one that no longer lies there.
+        if (chosenCores.containsKey(player.getUUID())) return;
         Smithable work = smithable(chosen.getOrDefault(player.getUUID(), Piece.WEAPON));
         int asked;
         try {

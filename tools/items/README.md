@@ -22,3 +22,7 @@ python tools/items/build.py
 - **입은 모습**은 `client/gear/WornArmor`가 몸에 겹쳐 그립니다. 아이템의 `minecraft:equippable`에 `"asset_id": "rpgmod:knight"`처럼 적으면 됩니다.
 - 게임 화면은 `-Drpgmod.itemview=true`로 돌리는 `ItemViewClientTest`가 찍습니다. `-Drpgmod.itemview.part=hold`는 쥔 모습만 옆, 앞, 뒤, 1인칭, 휘두르는 중으로 찍습니다.
 - 마인크래프트 원본 그림은 읽지도 베끼지도 않습니다.
+
+## 보스 핵의 장식
+
+`python tools/items/cores.py`는 원본 파일 없이 보스 핵 네 가지의 모습을 만듭니다(결정 0100). 모양은 스크립트 안에 상자로 적혀 있습니다. 결과는 갑옷에 겹쳐 그리는 `assets/rpgmod/worn_cores`, 창에 나오는 `models/item/core_<핵>.json`과 `items`, 함께 쓰는 그림 두 장입니다. 게임 화면은 `-Drpgmod.growthview=true -Drpgmod.growthview.part=ornaments`로 찍습니다.

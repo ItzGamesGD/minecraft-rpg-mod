@@ -9,6 +9,8 @@ import dev.itzgamesgd.rpgmod.core.RuneLookup;
 import dev.itzgamesgd.rpgmod.core.WeaponLookup;
 import dev.itzgamesgd.rpgmod.core.interact.Interactions;
 import dev.itzgamesgd.rpgmod.gear.bosscore.BossCores;
+import dev.itzgamesgd.rpgmod.gear.bosscore.CoreWindow;
+import dev.itzgamesgd.rpgmod.gear.bosscore.CoresView;
 import dev.itzgamesgd.rpgmod.gear.bound.BoundItems;
 import dev.itzgamesgd.rpgmod.gear.enchant.Enchant;
 import dev.itzgamesgd.rpgmod.gear.enchant.Enchants;
@@ -20,6 +22,9 @@ import dev.itzgamesgd.rpgmod.gear.smithing.Smithing;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingCommands;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingWindow;
 import dev.itzgamesgd.rpgmod.gear.rune.Rune;
+import dev.itzgamesgd.rpgmod.gear.rune.RunesView;
+import dev.itzgamesgd.rpgmod.gear.smithing.Piece;
+import java.util.Optional;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
@@ -32,6 +37,7 @@ public final class GearModule implements RpgModule {
     private static volatile Runes runes;
     private static volatile Enchants enchants;
     private static volatile BossCores cores;
+    private static volatile CoreWindow coreWindow;
     private static volatile Exchange exchange;
     private static volatile Shops shops;
 
@@ -54,11 +60,14 @@ public final class GearModule implements RpgModule {
         runes = owned;
         enchants = enchanted;
         ArmorSmithing pieces = new ArmorSmithing();
-        SmithingWindow opened = new SmithingWindow(rules, pieces);
+        BossCores hearts = new BossCores(combat, pieces);
+        cores = hearts;
+        coreWindow = new CoreWindow(hearts, player -> rules.held(player).map(held -> new CoresView.Weapon(held.copy(), owned.wornIcon(player))), owned.window()::openEquipping);
+        owned.window().beside(player -> hearts.owned(player).isEmpty() ? Optional.empty()
+                : pieces.piece(Piece.CHEST).item(player).map(chest -> new RunesView.Armor(chest.copy(), hearts.of(player).map(BossCoreLookup.InArmor::item))), coreWindow::open);
+        SmithingWindow opened = new SmithingWindow(rules, pieces, hearts);
         smithing = rules;
         armor = pieces;
-        BossCores hearts = new BossCores(combat, pieces::grade);
-        cores = hearts;
         services.register(BossCoreLookup.class, hearts);
         services.register(WeaponLookup.class, rules);
         BoundItems.install();
@@ -76,6 +85,7 @@ public final class GearModule implements RpgModule {
             if (server.getTickCount() % SHOW_EVERY_TICKS != 0) return;
             server.getPlayerList().getPlayers().forEach(rules::showOnItems);
             server.getPlayerList().getPlayers().forEach(pieces::showOnItems);
+            server.getPlayerList().getPlayers().forEach(hearts::showOnArmor);
         });
     }
 
@@ -102,6 +112,11 @@ public final class GearModule implements RpgModule {
     /** The installed boss cores, for tests and for what pushes or strikes a player. */
     public static BossCores cores() {
         return cores;
+    }
+
+    /** The window that puts a core into the armor, for tests and for the client that draws it. */
+    public static CoreWindow coreWindow() {
+        return coreWindow;
     }
 
     /** Changing currencies, for tests and for the client that draws its window. */

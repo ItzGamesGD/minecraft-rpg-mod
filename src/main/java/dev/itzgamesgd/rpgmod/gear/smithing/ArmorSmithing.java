@@ -70,6 +70,11 @@ public final class ArmorSmithing {
         return profile(player).classId().flatMap(classId -> pieceOf(player.getItemBySlot(piece.slot()), classId)).isPresent();
     }
 
+    /** Whether every piece of the class armor is on. */
+    public boolean wornWhole(ServerPlayer player) {
+        return trackOf(player).filter(track -> track.pieces().keySet().stream().allMatch(piece -> worn(player, piece))).isPresent();
+    }
+
     /** Percent of this that the worn pieces give together. */
     public double worn(ServerPlayer player, Gives gives) {
         ArmorTrack track = trackOf(player).orElse(null);

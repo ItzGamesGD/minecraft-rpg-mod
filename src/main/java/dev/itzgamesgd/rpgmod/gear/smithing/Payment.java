@@ -8,18 +8,18 @@ import java.util.function.UnaryOperator;
 import net.minecraft.server.level.ServerPlayer;
 
 /** Paying the smith. */
-final class Payment {
+public final class Payment {
     private Payment() {
     }
 
-    static boolean possible(ServerPlayer player, SmithingTrack.Cost cost) {
+    public static boolean possible(ServerPlayer player, SmithingTrack.Cost cost) {
         PlayerProfile profile = PlayerProfiles.of(player.level().getServer()).get(player.getUUID());
         return cost.money().entrySet().stream().allMatch(m -> profile.money(m.getKey()) >= m.getValue())
                 && cost.materials().entrySet().stream().allMatch(m -> Materials.count(player, m.getKey()) >= m.getValue());
     }
 
     /** Takes it and makes the change it is for in one go. */
-    static void pay(ServerPlayer player, SmithingTrack.Cost cost, UnaryOperator<PlayerProfile> change) {
+    public static void pay(ServerPlayer player, SmithingTrack.Cost cost, UnaryOperator<PlayerProfile> change) {
         cost.materials().forEach((id, count) -> Materials.take(player, id, count));
         PlayerProfiles.of(player.level().getServer()).update(player.getUUID(), p -> {
             PlayerProfile paid = change.apply(p);

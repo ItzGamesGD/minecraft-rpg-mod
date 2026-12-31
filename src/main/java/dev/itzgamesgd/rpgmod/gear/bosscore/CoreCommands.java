@@ -11,7 +11,7 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
-/** For operators: {@code /rpgmod core give|set <players> <core>} and {@code /rpgmod core unset|clear <players>}. The only way to set one until that is designed. */
+/** For operators: {@code /rpgmod core give|forge|set <players> <core>} and {@code /rpgmod core unset|clear <players>}. */
 final class CoreCommands {
     private CoreCommands() {
     }
@@ -28,6 +28,14 @@ final class CoreCommands {
                     int count = given;
                     c.getSource().sendSuccess(() -> Component.translatable("message.rpgmod.core.given", count, BossCores.name(core)), true);
                     return given;
+                }))))
+                .then(Commands.literal("forge").then(Commands.argument("players", EntityArgument.players()).then(core(cores).executes(c -> {
+                    String core = StringArgumentType.getString(c, "core");
+                    if (unknown(c.getSource(), cores, core)) return 0;
+                    var players = EntityArgument.getPlayers(c, "players");
+                    players.forEach(player -> cores.giveForged(player, core));
+                    c.getSource().sendSuccess(() -> Component.translatable("message.rpgmod.core.given", players.size(), BossCores.name(core)), true);
+                    return players.size();
                 }))))
                 .then(Commands.literal("set").then(Commands.argument("players", EntityArgument.players()).then(core(cores).executes(c -> {
                     String core = StringArgumentType.getString(c, "core");

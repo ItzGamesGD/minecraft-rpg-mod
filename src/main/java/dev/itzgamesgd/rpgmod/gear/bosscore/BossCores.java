@@ -7,12 +7,23 @@ import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.event.BlowAnswered;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
+import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Effect;
 import dev.itzgamesgd.rpgmod.core.rule.RuleContext;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
+import dev.itzgamesgd.rpgmod.core.vfx.GrowthEffect;
+import dev.itzgamesgd.rpgmod.core.vfx.GrowthVfx;
+import dev.itzgamesgd.rpgmod.gear.smithing.ArmorSmithing;
+import dev.itzgamesgd.rpgmod.gear.smithing.CoreSmith;
+import dev.itzgamesgd.rpgmod.gear.smithing.Payment;
+import dev.itzgamesgd.rpgmod.gear.smithing.Piece;
+import dev.itzgamesgd.rpgmod.gear.smithing.Smithing;
+import dev.itzgamesgd.rpgmod.gear.smithing.SmithingTrack;
+import dev.itzgamesgd.rpgmod.gear.smithing.SmithingView;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -20,11 +31,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
-import java.util.function.ToIntFunction;
 import java.util.function.UnaryOperator;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -36,18 +47,22 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 
 /**
  * The boss cores players own (decision 0097): getting them, setting one into the class armor, and what the set one does.
  * Bosses give them with {@code rpgmod:give_core}; whoever had beaten one before there were cores gets its core on joining.
  *
- * <p>Nothing in the game lets a player set one yet: how that is done is still to be designed. {@link #set} has the rules for
- * it, and until then only the operators' command calls it.
+ * <p>The smith works each into an ornament once ({@link CoreSmith}); from then on {@link CoreWindow} puts it into the armor
+ * and takes it out for nothing. It works, and is seen, while the whole armor is worn (decision 0100).
  */
-public final class BossCores implements BossCoreLookup {
+public final class BossCores implements BossCoreLookup, CoreSmith {
     public enum Outcome {
         DONE, NOT_OWNED, FIGHTING,
+        /** The smith has not worked it yet. */
+        NOT_FORGED,
         /** One of the three pieces of armor has not come far enough. */
         TOO_HIGH;
 
@@ -68,15 +83,16 @@ public final class BossCores implements BossCoreLookup {
     }
 
     private final CombatLookup combat;
-    private final ToIntFunction<ServerPlayer> grades;
-    private final DataFolder<BossCore> cores = DataFolders.register("cores", (id, json) -> BossCore.parse(json), (files, problem) -> files.forEach((id, core) ->
-            core.earned().ifPresent(when -> when.check(text -> problem.accept(id + " earned_when " + text)))));
+    private final ArmorSmithing armor;
+    private final DataFolder<BossCore> cores = DataFolders.register("cores", (id, json) -> BossCore.parse(json), (files, problem) -> files.forEach((id, core) -> {
+        core.earned().ifPresent(when -> when.check(text -> problem.accept(id + " earned_when " + text)));
+        Smithing.check(core.forging(), id + " forging", problem);
+    }));
     private final Map<UUID, Moment> moments = new HashMap<>();
 
-    /** @param grades the grade of the player's armor, which is that of its lowest piece, 1 for E */
-    public BossCores(CombatLookup combat, ToIntFunction<ServerPlayer> grades) {
+    public BossCores(CombatLookup combat, ArmorSmithing armor) {
         this.combat = combat;
-        this.grades = grades;
+        this.armor = armor;
         Rules.effect("rpgmod:give_core", fields -> new Give(this, fields.text("core"), Rules.effects(fields.list("again"), fields.at("again"))));
         RpgEvents.listen(BlowAnswered.class, this::answered);
         ServerPlayConnectionEvents.JOIN.register((listener, sender, server) -> giveEarned(listener.getPlayer()));
@@ -89,9 +105,10 @@ public final class BossCores implements BossCoreLookup {
         return cores.get(RpgIds.id(id));
     }
 
-    /** Every core there is. */
+    /** Every core there is, the lower grades first. */
     public List<String> ids() {
-        return cores.all().keySet().stream().map(Identifier::getPath).toList();
+        return cores.all().entrySet().stream().sorted(Comparator.comparingInt((Map.Entry<Identifier, BossCore> e) -> e.getValue().grade()).thenComparing(e -> e.getKey().getPath()))
+                .map(e -> e.getKey().getPath()).toList();
     }
 
     public static Component name(String id) {
@@ -101,6 +118,14 @@ public final class BossCores implements BossCoreLookup {
     /** What it does, with its numbers. */
     public Component about(String id) {
         return Component.translatable("core.rpgmod." + id + ".about", core(id).map(core -> core.power().numbers()).orElseGet(() -> new Object[0]));
+    }
+
+    /** For windows only: nobody ever holds it. */
+    private static ItemStack item(String id) {
+        ItemStack item = new ItemStack(Items.PAPER);
+        item.set(DataComponents.ITEM_MODEL, RpgIds.id("core_" + id));
+        item.set(DataComponents.ITEM_NAME, name(id));
+        return item;
     }
 
     private static CoreState state(ServerPlayer player) {
@@ -140,27 +165,93 @@ public final class BossCores implements BossCoreLookup {
     private Outcome settable(ServerPlayer player, String id) {
         BossCore core = core(id).orElse(null);
         if (core == null) return Outcome.NOT_OWNED;
-        return core.grade() > grades.applyAsInt(player) ? Outcome.TOO_HIGH : Outcome.DONE;
+        return core.grade() > armor.grade(player) ? Outcome.TOO_HIGH : Outcome.DONE;
+    }
+
+    /** The same for one that is owned. */
+    private Outcome ready(ServerPlayer player, String id) {
+        return state(player).forged().contains(id) ? settable(player, id) : Outcome.NOT_FORGED;
     }
 
     /** Puts it into the armor in place of the one before, or takes that one out. Never in a fight. */
     public Outcome set(ServerPlayer player, Optional<String> id) {
         if (id.isPresent() && !state(player).has(id.get())) return Outcome.NOT_OWNED;
         if (combat.fighting(player)) return Outcome.FIGHTING;
-        Outcome outcome = id.map(core -> settable(player, core)).orElse(Outcome.DONE);
-        if (outcome == Outcome.DONE) change(player, s -> s.set(id));
+        Outcome outcome = id.map(core -> ready(player, core)).orElse(Outcome.DONE);
+        if (outcome == Outcome.DONE) {
+            change(player, s -> s.set(id));
+            showOnArmor(player);
+        }
         return outcome;
+    }
+
+    @Override
+    public List<SmithingView.Core> cores(ServerPlayer player) {
+        CoreState state = state(player);
+        if (state.owned().isEmpty()) return List.of();
+        return ids().stream().map(id -> new SmithingView.Core(id, core(id).orElseThrow().grade(), state.forged().contains(id),
+                state.has(id) ? Optional.of(new SmithingView.Core.Known(item(id), about(id))) : Optional.empty())).toList();
+    }
+
+    @Override
+    public SmithingTrack.Cost cost(String id) {
+        return core(id).map(BossCore::forging).orElse(SmithingTrack.Cost.NONE);
+    }
+
+    @Override
+    public Smithing.Outcome checkForging(ServerPlayer player, String id) {
+        CoreState state = state(player);
+        if (!state.has(id) || core(id).isEmpty()) return Smithing.Outcome.OUT_OF_DATE;
+        if (state.forged().contains(id)) return Smithing.Outcome.MAX_LEVEL;
+        return Payment.possible(player, cost(id)) ? Smithing.Outcome.DONE : Smithing.Outcome.NOT_ENOUGH;
+    }
+
+    @Override
+    public Smithing.Outcome forge(ServerPlayer player, String id) {
+        Smithing.Outcome outcome = checkForging(player, id);
+        if (outcome != Smithing.Outcome.DONE) return outcome;
+        Payment.pay(player, cost(id), p -> p.withSection(CoreState.SECTION, p.section(CoreState.SECTION).forged(id)));
+        GrowthVfx.send(player, GrowthEffect.Kind.ENHANCE, GrowthVfx.gradeColor(core(id).orElseThrow().grade() - 1), "");
+        return outcome;
+    }
+
+    /** For operators and tests: owned and worked, without paying. */
+    public void giveForged(ServerPlayer player, String id) {
+        change(player, s -> s.with(id).forged(id));
+    }
+
+    CoresView view(ServerPlayer player, Optional<String> note, Optional<CoresView.Weapon> weapon) {
+        CoreState state = state(player);
+        List<CoresView.Entry> entries = ids().stream().map(id -> new CoresView.Entry(id, core(id).orElseThrow().grade(), state.forged().contains(id), state.set().filter(id::equals).isPresent(),
+                state.has(id) ? Optional.of(new CoresView.Known(item(id), about(id), Optional.of(ready(player, id)).filter(why -> why != Outcome.DONE).map(Outcome::key))) : Optional.empty())).toList();
+        return new CoresView(armor.piece(Piece.CHEST).item(player).map(ItemStack::copy), armor.grade(player), armor.wornWhole(player), entries, note, weapon);
+    }
+
+    /** The core that works now: the armor can carry it and all of it is worn. */
+    private Optional<String> working(ServerPlayer player) {
+        return state(player).set().filter(id -> settable(player, id) == Outcome.DONE && armor.wornWhole(player));
+    }
+
+    @Override
+    public Optional<InArmor> of(ServerPlayer player) {
+        return state(player).set().filter(id -> core(id).isPresent()).map(id -> new InArmor(item(id), about(id), working(player).isPresent()));
+    }
+
+    /** Marks the chestplate, which everyone around is told of, with the ornament to be seen on its wearer. */
+    public void showOnArmor(ServerPlayer player) {
+        armor.piece(Piece.CHEST).item(player).ifPresent(chest -> ItemMarks.markBossCore(chest, working(player)));
     }
 
     /** For operators and tests. */
     public void clear(ServerPlayer player) {
         change(player, s -> CoreState.NONE);
+        showOnArmor(player);
         moments.remove(player.getUUID());
     }
 
-    /** What the set core does, if it is of this kind and the armor can carry it. */
+    /** What the set core does, if it is of this kind and works. */
     private <T extends CorePower> Optional<T> power(ServerPlayer player, Class<T> kind) {
-        return state(player).set().filter(id -> settable(player, id) == Outcome.DONE).flatMap(this::core).map(BossCore::power).filter(kind::isInstance).map(kind::cast);
+        return working(player).flatMap(this::core).map(BossCore::power).filter(kind::isInstance).map(kind::cast);
     }
 
     private Moment moment(ServerPlayer player) {

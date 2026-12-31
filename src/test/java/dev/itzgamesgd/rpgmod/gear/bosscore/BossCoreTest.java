@@ -7,10 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import dev.itzgamesgd.rpgmod.gear.smithing.SmithingTrack;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -42,6 +44,27 @@ class BossCoreTest {
     }
 
     @Test
+    void theSmithTakesNothingWhereTheFileSaysNothing() {
+        String core = "{\"grade\": 1, %s\"power\": {\"type\": \"steady\", \"every\": 5}}";
+        assertEquals(SmithingTrack.Cost.NONE, BossCore.parse(JsonParser.parseString(core.formatted(""))).forging());
+        SmithingTrack.Cost cost = BossCore.parse(JsonParser.parseString(core.formatted("\"forging\": {\"money\": {\"gold\": 5}, \"materials\": {\"steel\": 2}}, "))).forging();
+        assertEquals(new SmithingTrack.Cost(Map.of("gold", 5), Map.of("steel", 2)), cost);
+    }
+
+    /** Whoever wears one is seen with it, and the windows have its picture. */
+    @Test
+    void everyCoreHasItsOrnamentAndItsPicture() throws IOException {
+        try (Stream<Path> all = Files.list(RESOURCES.resolve("data/rpgmod/cores"))) {
+            for (Path file : all.toList()) {
+                String core = file.getFileName().toString();
+                for (String made : List.of("worn_cores/" + core, "models/item/core_" + core, "items/core_" + core)) {
+                    assertTrue(Files.exists(RESOURCES.resolve("assets/rpgmod/" + made)), made + " is missing: run tools/items/cores.py");
+                }
+            }
+        }
+    }
+
+    @Test
     void anUnknownPowerOrNumberIsRefused() {
         for (String power : List.of("{\"type\": \"attack\", \"more\": 1}", "{\"type\": \"steady\", \"every\": 0}", "{\"type\": \"steady\", \"every\": 5, \"less\": 1}")) {
             assertThrows(IllegalArgumentException.class, () -> BossCore.parse(JsonParser.parseString("{\"grade\": 1, \"power\": " + power + "}")), power);
@@ -49,11 +72,13 @@ class BossCoreTest {
     }
 
     @Test
-    void onlyAnOwnedCoreIsSetAndTheStateIsReadBack() {
+    void onlyAForgedCoreIsSetAndTheStateIsReadBack() {
         CoreState state = CoreState.NONE.with("b").with("a").with("b");
         assertEquals(List.of("a", "b"), state.owned());
-        assertEquals(Optional.empty(), state.set(Optional.of("c")).set());
-        CoreState set = state.set(Optional.of("a"));
+        assertEquals(Optional.empty(), state.set(Optional.of("a")).set(), "the smith comes first");
+        assertEquals(List.of("a"), state.forged("a").forged("a").forged("c").forged(), "and works only what is owned");
+        CoreState set = state.forged("a").set(Optional.of("a"));
+        assertEquals(Optional.of("a"), set.set());
         assertEquals(set, CoreState.CODEC.parse(JsonOps.INSTANCE, CoreState.CODEC.encodeStart(JsonOps.INSTANCE, set).getOrThrow()).getOrThrow());
         assertEquals(CoreState.NONE, CoreState.CODEC.parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow());
     }

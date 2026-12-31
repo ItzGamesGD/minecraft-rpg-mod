@@ -16,13 +16,16 @@ import dev.itzgamesgd.rpgmod.gear.smithing.SmithingView;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingWindow;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
@@ -123,7 +126,7 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
     @Override
     protected void onValuesChanged(SmithingView previous, SmithingView current) {
         if (previous == null || current == null) return;
-        if (previous.piece() != current.piece()) {
+        if (previous.piece() != current.piece() || !previous.core().equals(current.core())) {
             animation.finishImmediately();
             userYaw = userPitch = 0;
             return;
@@ -149,10 +152,11 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
         SmithingView view = values();
         WeaponState state = view.state();
         boolean breaks = view.next().isPresent();
-        Component label = view.finished() ? Component.translatable("screen.rpgmod.smithing.maximum", state.level())
+        Component label = view.finished() && view.core().isPresent() ? Component.translatable("screen.rpgmod.core.forged") : view.finished() ? Component.translatable("screen.rpgmod.smithing.maximum", state.level())
                 : breaks ? Component.translatable("screen.rpgmod.smithing.break_through")
+                : view.core().isPresent() ? Component.translatable("screen.rpgmod.smithing.core.forge")
                 : Component.translatable(state.cracked() ? "screen.rpgmod.smithing.mend" : "screen.rpgmod.smithing.smith", state.level() + 1);
-        Runnable submit = () -> press(breaks ? SmithingWindow.BREAK_THROUGH : SmithingWindow.SMITH,
+        Runnable submit = view.core().isPresent() ? () -> press(SmithingWindow.FORGE, view.core().get()) : () -> press(breaks ? SmithingWindow.BREAK_THROUGH : SmithingWindow.SMITH,
                 Integer.toString(breaks ? state.tier() + 1 : state.level() + 1));
 
         forgeButton = null;
@@ -170,14 +174,44 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
             addRenderableWidget(classicButton);
         }
         // The sword alone needs no choosing.
-        for (int i = 0; view.pieces().size() > 1 && i < view.pieces().size(); i++) {
+        int places = view.pieces().size() + (view.cores().isEmpty() ? 0 : 1);
+        for (int i = 0; places > 1 && i < view.pieces().size(); i++) {
             SmithingView.Tab tab = view.pieces().get(i);
-            ForgePieceButton button = new ForgePieceButton(layout != null ? layout.pieceX() : left - ForgePieceButton.SIZE - 3,
-                    layout != null ? layout.pieceY(i, view.pieces().size()) : top + HEADER + i * (ForgePieceButton.SIZE + 3),
-                    tab, tab.piece() == view.piece(), () -> press(SmithingWindow.PIECE, tab.piece().getSerializedName()));
+            piece(i, places, ForgePieceButton.Look.of(tab), view.core().isEmpty() && tab.piece() == view.piece(), () -> press(SmithingWindow.PIECE, tab.piece().getSerializedName()));
+        }
+        // Below them the boss cores: first the one on the anvil, or else one the smith has not worked yet.
+        view.coreShown().or(() -> view.cores().stream().filter(core -> core.known().isPresent()).min(Comparator.comparing(SmithingView.Core::forged)))
+                .ifPresent(core -> piece(places - 1, places, ForgePieceButton.Look.of(core), view.core().isPresent(), () -> press(SmithingWindow.CORE, core.id())));
+        for (int i = 0; view.core().isPresent() && i < view.cores().size(); i++) {
+            SmithingView.Core core = view.cores().get(i);
+            int count = view.cores().size();
+            ForgePieceButton button = new ForgePieceButton(layout != null ? layout.coreX(i, count) : left + panelWidth + 3,
+                    layout != null ? layout.coreY(i, count) : top + HEADER + i * (ForgePieceButton.SIZE + 3),
+                    ForgePieceButton.Look.of(core), view.core().get().equals(core.id()), () -> press(SmithingWindow.CORE, core.id()));
+            button.active = core.known().isPresent();
             pieceButtons.add(button);
             addRenderableWidget(button);
         }
+    }
+
+    private void piece(int index, int count, ForgePieceButton.Look look, boolean chosen, Runnable choose) {
+        ForgePieceButton button = new ForgePieceButton(layout != null ? layout.pieceX() : left - ForgePieceButton.SIZE - 3,
+                layout != null ? layout.pieceY(index, count) : top + HEADER + index * (ForgePieceButton.SIZE + 3), look, chosen, choose);
+        pieceButtons.add(button);
+        addRenderableWidget(button);
+    }
+
+    /** The middle of a boss core's place in the window, or of the one that leads to them. For tests, which click there. */
+    public int[] middleOfCore(Optional<String> id) {
+        // Behind the pieces comes the place of the cores, and then each of them.
+        int first = values().pieces().size();
+        ForgePieceButton button = pieceButtons.get(first + id.map(core -> 1 + values().cores().stream().map(SmithingView.Core::id).toList().indexOf(core)).orElse(0));
+        return new int[] {button.getX() + ForgePieceButton.SIZE / 2, button.getY() + ForgePieceButton.SIZE / 2};
+    }
+
+    /** The boss core on the anvil. */
+    public Optional<SmithingView.Core> shownCore() {
+        return values().coreShown();
     }
 
     @Override
@@ -304,7 +338,15 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
         int weaponHeight = WEAPON_HEIGHT + (opens ? OPENS_HEIGHT : 0);
         RpgStyle.inset(graphics, x, y, width, weaponHeight);
         int middle = x + width / 2;
-        if (view.finished()) {
+        SmithingView.Core.Known core = view.coreShown().flatMap(SmithingView.Core::known).orElse(null);
+        if (core != null) {
+            weapon(graphics, middle - RpgStyle.SLOT / 2, y + 4, core.item(), mouseX, mouseY);
+            int line = y + 31;
+            for (FormattedCharSequence part : font.split(core.about(), width - 12)) {
+                graphics.text(font, part, middle - font.width(part) / 2, line, RpgStyle.TEXT);
+                line += 10;
+            }
+        } else if (view.finished()) {
             weapon(graphics, middle - RpgStyle.SLOT / 2, y + 6, view.weapon(), mouseX, mouseY);
             centered(graphics, Component.translatable("screen.rpgmod.smithing." + view.piece().gives().getSerializedName(), amount(view, view.amount())), middle, y + 36, RpgStyle.ACCENT);
         } else {
@@ -319,7 +361,7 @@ public final class SmithingScreen extends RpgScreen<SmithingView> {
                     middle, y + 36, RpgStyle.TEXT);
         }
         if (view.next().isPresent()) centered(graphics, view.next().get().getHoverName(), middle, y + 50, RpgStyle.ACCENT);
-        else steps(graphics, view, middle, y + weaponHeight - 18, width - 16);
+        else if (core == null) steps(graphics, view, middle, y + weaponHeight - 18, width - 16);
         view.opens().ifPresent(name -> centered(graphics, Component.translatable("screen.rpgmod.smithing.opens", name), middle, y + 48, RpgStyle.ENOUGH));
         int row = y + weaponHeight + GAP;
         int cell = (width - GAP) / 2;

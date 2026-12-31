@@ -6,6 +6,7 @@ import dev.itzgamesgd.rpgmod.combat.fight.FloorSpikes;
 import dev.itzgamesgd.rpgmod.combat.moves.MoveLessons;
 import dev.itzgamesgd.rpgmod.combat.skill.Skills;
 import dev.itzgamesgd.rpgmod.combat.skill.Techniques;
+import dev.itzgamesgd.rpgmod.core.BossCoreLookup;
 import dev.itzgamesgd.rpgmod.core.CombatLookup;
 import dev.itzgamesgd.rpgmod.core.GrowthLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
@@ -64,21 +65,23 @@ public final class Status implements CombatLookup {
     private final Skills skills;
     private final Supplier<Optional<WeaponLookup>> weapons;
     private final Supplier<Optional<RuneLookup>> runes;
+    private final Supplier<Optional<BossCoreLookup>> cores;
     private final HudType<StatusLine> hud = RpgHuds.register(RpgIds.id("status"), StatusLine.CODEC);
     private final ScreenType<StatusView> screen = RpgScreens.register(RpgIds.id("status"), StatusView.CODEC, this::pressed);
     private final Map<UUID, Optional<StatusLine>> lines = new HashMap<>();
     private final Map<UUID, StatusView> windows = new HashMap<>();
 
-    private Status(Vitals vitals, GrowthLookup growth, Skills skills, Supplier<Optional<WeaponLookup>> weapons, Supplier<Optional<RuneLookup>> runes) {
+    private Status(Vitals vitals, GrowthLookup growth, Skills skills, Supplier<Optional<WeaponLookup>> weapons, Supplier<Optional<RuneLookup>> runes, Supplier<Optional<BossCoreLookup>> cores) {
         this.vitals = vitals;
         this.growth = growth;
         this.skills = skills;
         this.weapons = weapons;
         this.runes = runes;
+        this.cores = cores;
     }
 
-    public static Status install(Vitals vitals, GrowthLookup growth, Skills skills, Supplier<Optional<WeaponLookup>> weapons, Supplier<Optional<RuneLookup>> runes) {
-        Status status = new Status(vitals, growth, skills, weapons, runes);
+    public static Status install(Vitals vitals, GrowthLookup growth, Skills skills, Supplier<Optional<WeaponLookup>> weapons, Supplier<Optional<RuneLookup>> runes, Supplier<Optional<BossCoreLookup>> cores) {
+        Status status = new Status(vitals, growth, skills, weapons, runes, cores);
         current = status;
         PayloadTypeRegistry.serverboundPlay().register(StatusRequest.TYPE, StatusRequest.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(StatusRequest.TYPE, (request, context) -> status.openStatus(context.player()));
@@ -203,6 +206,7 @@ public final class Status implements CombatLookup {
                 growth(player),
                 skills.view(player, value(player, Stat.ATTACK)),
                 weapon(player).map(w -> new StatusView.Weapon(w.item().copy(), w.level(), w.maxLevel())),
+                cores.get().flatMap(lookup -> lookup.of(player)).map(core -> new StatusView.Core(core.item(), core.about(), core.works())),
                 Stream.concat(money(player).stream(), Materials.goods(player).stream()).toList(),
                 profile(player).unlocks().contains(MoveLessons.MOVES)));
     }

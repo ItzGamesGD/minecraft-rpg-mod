@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.gametest.npc;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.itzgamesgd.rpgmod.client.combat.status.StatusScreen;
+import dev.itzgamesgd.rpgmod.client.gear.CoreEquipScreen;
 import dev.itzgamesgd.rpgmod.client.gear.RuneEquipScreen;
 import dev.itzgamesgd.rpgmod.client.gear.RuneScreen;
 import dev.itzgamesgd.rpgmod.client.gear.SmithingScreen;
@@ -11,6 +12,8 @@ import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeDevConfig;
 import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeMode;
 import dev.itzgamesgd.rpgmod.client.gear.forge.ForgePieceButton;
 import dev.itzgamesgd.rpgmod.client.ui.NoticeHud;
+import dev.itzgamesgd.rpgmod.client.ui.RpgButton;
+import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
@@ -26,8 +29,11 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomModelData;
 
@@ -97,6 +103,9 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
             if (wanted("click")) smithByClicking(context, server);
             if (wanted("armor")) armor(context, server);
             if (wanted("cores")) cores(context, server);
+            if (wanted("ornaments")) ornaments(context, server);
+            // After the others: it is a fight, and in one no core is set.
+            if (wanted("hardens")) hardens(context, server);
 
             // 3. Verify other RpgScreen windows (Status & Rune) are visually untouched + capture rune glows.
             if (wanted("others")) captureOtherScreensAndRuneGlows(context, server);
@@ -123,7 +132,13 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
             clean(context);
         }
         for (String piece : List.of("helmet", "chest", "legs")) run(server, "execute as @a run rpgmod smith armor " + piece + " set 0 2");
-        run(server, "rpgmod core set @a stone_heart");
+        setting(context, server);
+    }
+
+    /** The stone heart answers a hard blow. */
+    private static void hardens(ClientGameTestContext context, TestDedicatedServerContext server) {
+        for (String piece : List.of("helmet", "chest", "legs")) run(server, "execute as @a run rpgmod smith armor " + piece + " set 0 2");
+        run(server, "rpgmod core forge @a stone_heart", "rpgmod core set @a stone_heart");
         context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
         context.waitTicks(10);
         clean(context);
@@ -131,6 +146,141 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
         context.waitTicks(3);
         context.takeScreenshot("growth-core-stone_heart-hardens");
         context.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
+    }
+
+    /** Decision 0100: worked at the anvil once and then set in the window behind G, with real clicks, and seen on the body. */
+    private static void setting(ClientGameTestContext context, TestDedicatedServerContext server) {
+        openForge(context, server);
+        click(context, context.computeOnClient(c -> ((SmithingScreen) c.gui.screen()).middleOfCore(Optional.empty())));
+        context.waitFor(c -> ((SmithingScreen) c.gui.screen()).shownCore().isPresent());
+        click(context, context.computeOnClient(c -> ((SmithingScreen) c.gui.screen()).middleOfCore(Optional.of("stone_heart"))));
+        context.waitFor(c -> ((SmithingScreen) c.gui.screen()).shownCore().filter(core -> core.id().equals("stone_heart")).isPresent());
+        clean(context);
+        context.waitTicks(2);
+        context.takeScreenshot("core-forge-poor");
+        server.runOnServer(s -> {
+            ServerPlayer player = s.getPlayerList().getPlayers().getFirst();
+            PlayerProfiles.of(s).update(player.getUUID(), p -> p.addMoney("gold", 600));
+            Materials.add(player, "steel", 12);
+        });
+        // Looking at another one fills the window in again.
+        click(context, context.computeOnClient(c -> ((SmithingScreen) c.gui.screen()).middleOfCore(Optional.of("goblin_horn"))));
+        context.waitFor(c -> ((SmithingScreen) c.gui.screen()).shownCore().filter(core -> core.id().equals("goblin_horn")).isPresent());
+        clean(context);
+        context.waitTicks(2);
+        context.takeScreenshot("core-forge-free");
+        click(context, context.computeOnClient(c -> ((SmithingScreen) c.gui.screen()).middleOfCore(Optional.of("stone_heart"))));
+        context.waitFor(c -> ((SmithingScreen) c.gui.screen()).shownCore().filter(core -> core.id().equals("stone_heart")).isPresent());
+        clean(context);
+        context.waitTicks(2);
+        context.takeScreenshot("core-forge-ready");
+        for (int guiScale : new int[] {4, 3, 2}) {
+            context.runOnClient(c -> {
+                c.options.guiScale().set(guiScale);
+                c.resizeGui();
+            });
+            context.waitTicks(3);
+            context.takeScreenshot("core-forge-scale-" + guiScale);
+        }
+        click(context, context.computeOnClient(c -> {
+            var button = c.gui.screen().children().stream().filter(ForgeActionButton.class::isInstance).map(ForgeActionButton.class::cast).findFirst().orElseThrow();
+            return new int[] {button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2};
+        }));
+        context.waitFor(c -> ((SmithingScreen) c.gui.screen()).animation().isPlaying());
+        context.waitFor(c -> ((SmithingScreen) c.gui.screen()).animation().progress() > 0.27F);
+        context.takeScreenshot("core-forge-strike");
+        context.waitFor(c -> ((SmithingScreen) c.gui.screen()).animation().progress() > 0.72F);
+        context.takeScreenshot("core-forge-done");
+        context.waitFor(c -> !((SmithingScreen) c.gui.screen()).animation().isPlaying());
+        clean(context);
+        context.takeScreenshot("core-forge-after");
+        closeScreen(context);
+
+        run(server, "rpgmod core forge @a goblin_horn", "execute as @a run rpgmod ui smithing old", "execute as @a run rpgmod smith open");
+        waitSmithing(context);
+        click(context, context.computeOnClient(c -> ((SmithingScreen) c.gui.screen()).middleOfCore(Optional.empty())));
+        context.waitFor(c -> ((SmithingScreen) c.gui.screen()).shownCore().isPresent());
+        clean(context);
+        context.waitTicks(2);
+        context.takeScreenshot("core-forge-old");
+        closeScreen(context);
+        run(server, "execute as @a run rpgmod ui smithing forge");
+        context.getInput().pressKey(InputConstants.KEY_G);
+        context.waitFor(c -> c.gui.screen() instanceof RuneEquipScreen);
+        clean(context);
+        context.waitTicks(3);
+        context.takeScreenshot("core-g-weapon");
+        click(context, context.computeOnClient(c -> {
+            var place = c.gui.screen().children().stream().filter(AbstractButton.class::isInstance).map(AbstractButton.class::cast).findFirst().orElseThrow();
+            return new int[] {place.getX() + place.getWidth() / 2, place.getY() + place.getHeight() / 2};
+        }));
+        context.waitFor(c -> c.gui.screen() instanceof CoreEquipScreen);
+        for (String core : List.of("bandit_pauldron", "goblin_horn", "stone_heart")) {
+            click(context, context.computeOnClient(c -> ((CoreEquipScreen) c.gui.screen()).middleOf(core)));
+            context.getInput().setCursorPos(500, 330);
+            context.waitTicks(3);
+            context.takeScreenshot("core-g-" + core);
+        }
+        click(context, context.computeOnClient(c -> {
+            var buttons = c.gui.screen().children().stream().filter(RpgButton.class::isInstance).map(RpgButton.class::cast).toList();
+            var button = buttons.get(buttons.size() - 1);
+            return new int[] {button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2};
+        }));
+        context.waitFor(c -> ItemMarks.bossCore(c.player.getItemBySlot(EquipmentSlot.CHEST)).filter("stone_heart"::equals).isPresent());
+        context.getInput().setCursorPos(400, 500);
+        context.waitTicks(3);
+        context.takeScreenshot("core-g-set");
+        run(server, "item replace entity @p hotbar.7 from entity @p armor.head", "item replace entity @p armor.head with air");
+        context.waitTicks(30);
+        context.runOnClient(c -> c.gui.setScreen(null));
+        context.waitTicks(3);
+        context.getInput().pressKey(InputConstants.KEY_G);
+        context.waitFor(c -> c.gui.screen() instanceof RuneEquipScreen);
+        closeScreen(context);
+        if (context.computeOnClient(c -> ItemMarks.bossCore(c.player.getItemBySlot(EquipmentSlot.CHEST)).isPresent())) throw new AssertionError("without the helmet the ornament should be gone");
+        context.getInput().pressKey(InputConstants.KEY_K);
+        context.waitFor(c -> c.gui.screen() instanceof StatusScreen);
+        context.waitTicks(4);
+        context.takeScreenshot("core-status-rests");
+        closeScreen(context);
+        run(server, "item replace entity @p armor.head from entity @p hotbar.7", "item replace entity @p hotbar.7 with air");
+        context.waitTicks(25);
+    }
+
+    /** Every ornament on the body, from before and behind. */
+    private static void ornaments(ClientGameTestContext context, TestDedicatedServerContext server) {
+        for (String piece : List.of("helmet", "chest", "legs")) run(server, "execute as @a run rpgmod smith armor " + piece + " set 0 2");
+        context.runOnClient(c -> c.options.fov().set(40));
+        for (String core : List.of("goblin_horn", "bandit_pauldron", "stone_heart", "broken_stone")) {
+            run(server, "rpgmod core forge @a " + core, "rpgmod core set @a " + core);
+            context.waitFor(c -> ItemMarks.bossCore(c.player.getItemBySlot(EquipmentSlot.CHEST)).filter(core::equals).isPresent());
+            for (CameraType camera : List.of(CameraType.THIRD_PERSON_FRONT, CameraType.THIRD_PERSON_BACK)) {
+                for (int turn : new int[] {0, camera == CameraType.THIRD_PERSON_FRONT ? -32 : 32}) {
+                    context.runOnClient(c -> {
+                        c.options.setCameraType(camera);
+                        c.player.setYRot(turn);
+                        c.player.setYBodyRot(0);
+                        c.player.yBodyRotO = 0;
+                        c.player.setXRot(5);
+                    });
+                    clean(context);
+                    context.waitTicks(2);
+                    context.takeScreenshot("core-worn-" + core + (camera == CameraType.THIRD_PERSON_FRONT ? "-front" : "-back") + (turn == 0 ? "" : "-turned"));
+                }
+            }
+        }
+        context.runOnClient(c -> {
+            c.options.fov().set(70);
+            c.player.setYRot(0);
+            c.options.setCameraType(CameraType.FIRST_PERSON);
+        });
+    }
+
+    private static void click(ClientGameTestContext context, int[] at) {
+        double scale = context.computeOnClient(c -> (double) c.getWindow().getGuiScale());
+        context.getInput().setCursorPos((at[0] + 0.5) * scale, (at[1] + 0.5) * scale);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(1);
     }
 
     /** Toasts and cards would cover what is to be seen, and so would the tooltip of whatever the mouse is over. */
@@ -313,7 +463,7 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
             ItemStack w = baseWeapon.copy();
             w.set(DataComponents.CUSTOM_NAME, Component.literal(label).withStyle(st -> st.withItalic(false)));
             SmithingView view = new SmithingView(Piece.WEAPON, List.of(), w, Optional.empty(), new WeaponState(tier, level, false), 10, atk, nextAtk,
-                    Optional.empty(), List.of(), true, Component.translatable("screen.rpgmod.smithing.never_fails"));
+                    Optional.empty(), List.of(), true, Component.translatable("screen.rpgmod.smithing.never_fails"), List.of(), Optional.empty());
             SmithingScreen preview = new SmithingScreen(GearModule.smithingWindow().type(), view);
             preview.animation().finishOpenImmediately();
             preview.setCaptureOverrides(2.2F, false);
@@ -369,7 +519,7 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
     private static void choose(ClientGameTestContext context, Piece piece) {
         double[] at = context.computeOnClient(c -> {
             var buttons = c.gui.screen().children().stream().filter(ForgePieceButton.class::isInstance).map(ForgePieceButton.class::cast).toList();
-            if (buttons.size() != Piece.values().length) throw new AssertionError("there should be a button for every piece, there are " + buttons.size());
+            if (buttons.size() < Piece.values().length) throw new AssertionError("there should be a button for every piece, there are " + buttons.size());
             var widget = buttons.get(piece.ordinal());
             double scale = c.getWindow().getGuiScale();
             return new double[] {(widget.getX() + widget.getWidth() / 2.0) * scale, (widget.getY() + widget.getHeight() / 2.0) * scale};

@@ -120,7 +120,7 @@ public final class Smithing implements WeaponLookup, Smithable {
         }
     }
 
-    private static void check(SmithingTrack.Cost cost, String where, Consumer<String> problem) {
+    public static void check(SmithingTrack.Cost cost, String where, Consumer<String> problem) {
         cost.materials().keySet().stream().filter(id -> !Materials.exists(id)).forEach(id -> problem.accept(where + " needs unknown material " + id));
         cost.money().keySet().stream().filter(id -> !Currencies.exists(id)).forEach(id -> problem.accept(where + " needs unknown currency " + id));
     }

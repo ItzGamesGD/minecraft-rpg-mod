@@ -125,6 +125,11 @@ public final class Runes implements RuneLookup {
         return PlayerProfiles.of(player.level().getServer()).get(player.getUUID());
     }
 
+    /** The picture of the one on the weapon. */
+    public Optional<Identifier> wornIcon(ServerPlayer player) {
+        return state(player).worn().flatMap(this::rune).map(Rune::icon);
+    }
+
     RuneState state(ServerPlayer player) {
         return profile(player).section(RuneState.SECTION);
     }

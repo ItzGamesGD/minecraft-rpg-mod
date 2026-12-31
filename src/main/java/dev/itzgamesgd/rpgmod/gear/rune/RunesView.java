@@ -13,8 +13,17 @@ import net.minecraft.world.item.ItemStack;
  * @param runes every kind the player has, the higher grades of each after the lower
  * @param note  translation key of why the last press did nothing
  * @param weapon the weapon in the hand as it is now, in the window that puts a rune on it
+ * @param armor  in the same window, once there is a boss core to put into it
  */
-public record RunesView(List<Entry> runes, Optional<String> note, Optional<ItemStack> weapon) {
+public record RunesView(List<Entry> runes, Optional<String> note, Optional<ItemStack> weapon, Optional<Armor> armor) {
+    /** @param item the chestplate @param core the boss core in the armor */
+    public record Armor(ItemStack item, Optional<ItemStack> core) {
+        static final Codec<Armor> CODEC = RecordCodecBuilder.create(i -> i.group(
+                ItemStack.CODEC.fieldOf("item").forGetter(Armor::item),
+                ItemStack.CODEC.optionalFieldOf("core").forGetter(Armor::core)).apply(i, Armor::new));
+    }
+
+
     /**
      * @param name     translation key
      * @param look     the item model the weapon takes on with it; empty if it is for another class
@@ -55,7 +64,8 @@ public record RunesView(List<Entry> runes, Optional<String> note, Optional<ItemS
     public static final Codec<RunesView> CODEC = RecordCodecBuilder.create(i -> i.group(
             Entry.CODEC.listOf().fieldOf("runes").forGetter(RunesView::runes),
             Codec.STRING.optionalFieldOf("note").forGetter(RunesView::note),
-            ItemStack.CODEC.optionalFieldOf("weapon").forGetter(RunesView::weapon)).apply(i, RunesView::new));
+            ItemStack.CODEC.optionalFieldOf("weapon").forGetter(RunesView::weapon),
+            Armor.CODEC.optionalFieldOf("armor").forGetter(RunesView::armor)).apply(i, RunesView::new));
 
     public RunesView {
         runes = List.copyOf(runes);

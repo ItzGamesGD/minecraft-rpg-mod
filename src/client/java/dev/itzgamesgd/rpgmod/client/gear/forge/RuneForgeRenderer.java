@@ -462,6 +462,10 @@ public final class RuneForgeRenderer {
         if (shownState.cracked()) {
             stageLine = Component.translatable("screen.rpgmod.smithing.cracked");
             stageColor = withAlpha(TEXT_LACKING, alpha);
+        } else if (view.core().isPresent()) {
+            boolean forged = shownState.level() > 0;
+            stageLine = Component.translatable(forged ? "screen.rpgmod.core.forged" : "screen.rpgmod.core.raw");
+            stageColor = withAlpha(forged ? TEXT_ENOUGH : TEXT_MUTED, alpha);
         } else if (view.finished()) {
             stageLine = Component.translatable("screen.rpgmod.smithing.maximum", shownState.level());
             stageColor = withAlpha(TEXT_GOLD, alpha);
@@ -477,6 +481,14 @@ public final class RuneForgeRenderer {
         // Subtle forged divider
         graphics.fill(innerX + 4, curY, innerX + innerW - 4, curY + 1, ARGB.color(Math.round(alpha * 0.42F), 0xB8, 0x94, 0x52));
         curY += (compact ? 4 : 7);
+
+        // A boss core has no steps. In their place are the others to choose, which are buttons of the screen.
+        if (view.core().isPresent()) {
+            if (compact) return;
+            FormattedCharSequence choose = RpgStyle.fit(font, Component.translatable("screen.rpgmod.smithing.core.choose"), innerW);
+            graphics.text(font, choose, cx - font.width(choose) / 2, y + h - pad - font.lineHeight + 1, withAlpha(TEXT_MUTED, alpha));
+            return;
+        }
 
         // 4. +1..+10 Rune Step Gems (2 rows x 5 columns)
         int maxSteps = Math.max(1, view.maxLevel());
@@ -541,12 +553,19 @@ public final class RuneForgeRenderer {
         int curY = y + (compact ? 8 : 13);
 
         // 1. Stats Section
-        Component statsHead = Component.translatable("screen.rpgmod.smithing.forge.stats");
+        Component statsHead = Component.translatable(view.core().isPresent() ? "screen.rpgmod.smithing.core.about" : "screen.rpgmod.smithing.forge.stats");
         FormattedCharSequence fittedHead = RpgStyle.fit(font, statsHead, innerW);
         graphics.text(font, fittedHead, innerX, curY, withAlpha(TEXT_GOLD, alpha));
         curY += font.lineHeight + (compact ? 2 : 4);
 
-        if (view.finished()) {
+        Component coreAbout = view.coreShown().flatMap(SmithingView.Core::known).map(SmithingView.Core.Known::about).orElse(null);
+        if (coreAbout != null) {
+            for (FormattedCharSequence line : font.split(coreAbout, innerW)) {
+                graphics.text(font, line, innerX, curY, withAlpha(TEXT_CREAM, alpha));
+                curY += font.lineHeight + (compact ? 1 : 2);
+            }
+            curY += compact ? 2 : 4;
+        } else if (view.finished()) {
             Component atk = Component.translatable("screen.rpgmod.smithing." + view.piece().gives().getSerializedName(), SmithingScreen.amount(view, view.amount()));
             graphics.text(font, RpgStyle.fit(font, atk, innerW), innerX, curY, withAlpha(TEXT_GOLD, alpha));
             curY += font.lineHeight + (compact ? 3 : 6);
@@ -775,9 +794,14 @@ public final class RuneForgeRenderer {
             float scale = (layout.compact() ? 1.85F : 2.85F) * (1.35F - 0.35F * easeOutBack(dropT));
             int dropY = layout.weaponY() + Math.round(Mth.lerp(easeOutCubic(dropT), -18.0F, layout.compact() ? 6.0F : 12.0F));
             String num = "+" + anim.toState().level();
+            if (view.core().isPresent()) {
+                num = Component.translatable("screen.rpgmod.smithing.core.done").getString();
+                scale *= 0.6F;
+            }
             int a = Math.round(Mth.clamp(fade, 0.0F, 1.0F) * 255.0F);
             int fill = ARGB.color(a, 0xFF, 0xF3, 0xC4);
-            int glow = ARGB.color(Math.round(a * 0.55F), 0xC8, 0x7A, 0xFF);
+            // A word is not to be read through a glow.
+            int glow = view.core().isPresent() ? 0 : ARGB.color(Math.round(a * 0.55F), 0xC8, 0x7A, 0xFF);
             int out = ARGB.color(Math.round(a * 0.92F), 0x12, 0x0A, 0x1E);
             drawGlowingScaledText(graphics, font, num, cx, dropY, scale, fill, glow, out);
         }

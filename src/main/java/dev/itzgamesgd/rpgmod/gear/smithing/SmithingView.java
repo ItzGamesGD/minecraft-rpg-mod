@@ -10,7 +10,8 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * What the smithing window shows, filled in by the server.
+ * What the smithing window shows, filled in by the server. A boss core on the anvil is shown as a piece of one step: +0 as
+ * it was found, +1 once it is worked.
  *
  * @param piece      which piece is on the anvil
  * @param pieces     every piece the player has with them, that one among them
@@ -23,9 +24,11 @@ import net.minecraft.world.item.ItemStack;
  * @param costs      what that takes
  * @param ready      whether pressing the button would do it
  * @param note       what the player is told below: why not, or that it cannot fail
+ * @param cores      every boss core there is, or none while the player has none
+ * @param core       the one on the anvil, if one is; then {@code piece} is where they all go
  */
 public record SmithingView(Piece piece, List<Tab> pieces, ItemStack weapon, Optional<ItemStack> next, WeaponState state, int maxLevel, double amount, double nextAmount,
-                           Optional<Component> opens, List<Cost> costs, boolean ready, Component note) {
+                           Optional<Component> opens, List<Cost> costs, boolean ready, Component note, List<Core> cores, Optional<String> core) {
     /** One piece to choose. @param open whether the smith already works on it */
     public record Tab(Piece piece, ItemStack item, WeaponState state, boolean open) {
         static final Codec<Tab> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -33,6 +36,22 @@ public record SmithingView(Piece piece, List<Tab> pieces, ItemStack weapon, Opti
                 ItemStack.CODEC.fieldOf("item").forGetter(Tab::item),
                 WeaponState.CODEC.fieldOf("state").forGetter(Tab::state),
                 Codec.BOOL.fieldOf("open").forGetter(Tab::open)).apply(i, Tab::new));
+    }
+
+    /** One boss core. @param known empty while the player has not got it */
+    public record Core(String id, int grade, boolean forged, Optional<Known> known) {
+        static final Codec<Core> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.STRING.fieldOf("id").forGetter(Core::id),
+                Codec.INT.fieldOf("grade").forGetter(Core::grade),
+                Codec.BOOL.fieldOf("forged").forGetter(Core::forged),
+                Known.CODEC.optionalFieldOf("known").forGetter(Core::known)).apply(i, Core::new));
+
+        /** @param about what it does */
+        public record Known(ItemStack item, Component about) {
+            static final Codec<Known> CODEC = RecordCodecBuilder.create(i -> i.group(
+                    ItemStack.CODEC.fieldOf("item").forGetter(Known::item),
+                    ComponentSerialization.CODEC.fieldOf("about").forGetter(Known::about)).apply(i, Known::new));
+        }
     }
 
     /** One currency or material: how much of it the player has, and how much it takes. */
@@ -58,7 +77,14 @@ public record SmithingView(Piece piece, List<Tab> pieces, ItemStack weapon, Opti
             ComponentSerialization.CODEC.optionalFieldOf("opens").forGetter(SmithingView::opens),
             Cost.CODEC.listOf().fieldOf("costs").forGetter(SmithingView::costs),
             Codec.BOOL.fieldOf("ready").forGetter(SmithingView::ready),
-            ComponentSerialization.CODEC.fieldOf("note").forGetter(SmithingView::note)).apply(i, SmithingView::new));
+            ComponentSerialization.CODEC.fieldOf("note").forGetter(SmithingView::note),
+            Core.CODEC.listOf().fieldOf("cores").forGetter(SmithingView::cores),
+            Codec.STRING.optionalFieldOf("core").forGetter(SmithingView::core)).apply(i, SmithingView::new));
+
+    /** The core on the anvil. */
+    public Optional<Core> coreShown() {
+        return cores.stream().filter(each -> core.filter(each.id()::equals).isPresent()).findFirst();
+    }
 
     /** Nothing comes after this. */
     public boolean finished() {

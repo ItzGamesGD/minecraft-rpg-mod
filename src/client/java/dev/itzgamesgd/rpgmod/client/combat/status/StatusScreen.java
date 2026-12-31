@@ -9,11 +9,14 @@ import dev.itzgamesgd.rpgmod.combat.status.Status;
 import dev.itzgamesgd.rpgmod.combat.status.StatusView;
 import dev.itzgamesgd.rpgmod.core.item.Good;
 import dev.itzgamesgd.rpgmod.core.ui.ScreenType;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -175,12 +178,13 @@ public final class StatusScreen extends RpgScreen<StatusView> {
         RpgStyle.slot(graphics, x, y, weapon);
         if (view.weapon().isPresent()) {
             StatusView.Weapon held = view.weapon().get();
-            beside(graphics, x, y, width, weapon.getHoverName(), Component.translatable("screen.rpgmod.status.level", held.level(), held.maxLevel()));
+            beside(graphics, x, y, view.core().isPresent() ? width - RpgStyle.SLOT - 4 : width, weapon.getHoverName(), Component.translatable("screen.rpgmod.status.level", held.level(), held.maxLevel()));
             tooltip(graphics, x, y, weapon, mouseX, mouseY);
         } else {
-            graphics.text(font, RpgStyle.fit(font, Component.translatable("screen.rpgmod.status.no_weapon"), width - RpgStyle.SLOT - 4),
+            graphics.text(font, RpgStyle.fit(font, Component.translatable("screen.rpgmod.status.no_weapon"), width - (view.core().isPresent() ? 2 : 1) * (RpgStyle.SLOT + 4)),
                     x + RpgStyle.SLOT + 4, y + 8, RpgStyle.LACKING);
         }
+        if (view.core().isPresent()) core(graphics, view.core().get(), x + width - RpgStyle.SLOT, y, mouseX, mouseY);
         y += RpgStyle.SLOT + 5;
 
         int cell = width / 3;
@@ -205,6 +209,17 @@ public final class StatusScreen extends RpgScreen<StatusView> {
         if (points > 0) {
             graphics.text(font, RpgStyle.fit(font, Component.translatable("screen.rpgmod.status.to_spend", points(Page.STATS), points(Page.SKILLS)), width), x, y, RpgStyle.ENOUGH);
         }
+    }
+
+    /** The boss core in the armor, dark while it rests. */
+    private void core(GuiGraphicsExtractor graphics, StatusView.Core core, int x, int y, int mouseX, int mouseY) {
+        RpgStyle.slot(graphics, x, y, core.item());
+        if (!core.works()) graphics.fill(x + 3, y + 3, x + RpgStyle.SLOT - 3, y + RpgStyle.SLOT - 3, 0xA0100C08);
+        if (mouseX < x || mouseX >= x + RpgStyle.SLOT || mouseY < y || mouseY >= y + RpgStyle.SLOT) return;
+        List<FormattedCharSequence> lines = new ArrayList<>(font.split(core.item().getHoverName().copy().withColor(RpgStyle.ACCENT), 170));
+        lines.addAll(font.split(core.about(), 170));
+        if (!core.works()) lines.addAll(font.split(Component.translatable("screen.rpgmod.core.rests").withColor(RpgStyle.LACKING), 170));
+        graphics.setTooltipForNextFrame(font, lines, mouseX, mouseY);
     }
 
     /** One line each: its picture, the name and the points in it, what it comes to now, and what the next point adds. */
