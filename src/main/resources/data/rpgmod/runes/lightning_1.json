@@ -8,8 +8,9 @@
     "swordsman": {
       "weapon": "rpgmod:swordsman_sword_lightning_1",
       "skills": [
-        "rpgmod:lightning_1_dash",
-        "rpgmod:lightning_1_area"
+        "rpgmod:lightning_1_thrust",
+        "rpgmod:lightning_1_charge",
+        "rpgmod:lightning_1_burst"
       ]
     }
   }

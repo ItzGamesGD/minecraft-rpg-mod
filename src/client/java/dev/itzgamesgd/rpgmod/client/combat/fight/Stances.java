@@ -69,6 +69,28 @@ public final class Stances {
     private static final Stance SWEEPS = new Stance(0.22F, -0.85F, -1.4F, -0.75F, -0.5F, 0, 0.65F, 2, 1.25F, 1.4F);
     private static final Stance HOLDS_UP = new Stance(-0.12F, 0.1F, -2.8F, -0.1F, -0.3F, 0.1F, 0.15F, 0, 1.25F, 0);
 
+    /** Of the runes' skills (decision 0102). The hilt back beside the hip, the point level; then the whole arm and the blade in one line. */
+    private static final Stance BESIDE = new Stance(0.12F, 0.95F, 0.5F, 0.15F, -1.3F, 0.1F, 0.35F, 2.5F, -0.45F, 0);
+    private static final Stance LUNGES = new Stance(0.32F, -0.8F, -1.5F, 0.35F, 0.6F, 0, -0.8F, 3, 1.5F, 0);
+    /** The point behind them near the ground, then high up on the other side. The edge looks up all the way. */
+    private static final Stance TRAILS = new Stance(0.35F, 0.9F, 0.35F, 0.45F, -0.4F, 0.3F, -0.35F, 3, 1.15F, 2.4F);
+    private static final Stance FLINGS_UP = new Stance(-0.05F, -0.75F, -2.35F, -0.45F, 0.35F, 0, 0.55F, 0.5F, 1.3F, 2.4F);
+    /** Round and round with the arm out. */
+    private static final Stance WINDS_UP = new Stance(0.15F, 0.9F, -1.35F, 0.7F, -1.1F, 0.1F, -0.3F, 2.5F, 1.2F, 1.4F);
+    private static final Stance TURNS = new Stance(0.1F, 0.25F, -1.45F, 0.95F, -1.1F, -0.9F, 0.35F, 2, 1.35F, 1.4F);
+    /** The blade points down from the moment it is lifted until it stands in the ground. */
+    private static final Stance LIFTED = new Stance(-0.18F, 0.1F, -2.4F, -0.3F, -2.4F, 0.3F, -0.25F, 0, 3.9F, 0);
+    private static final Stance PLANTS = new Stance(0.55F, 0, -0.95F, -0.35F, -0.95F, 0.35F, 0.45F, 3.5F, 2.1F, 0);
+    private static final Stance TEARS = new Stance(-0.2F, 0.15F, -2.5F, -0.2F, -2.35F, 0.3F, 0.3F, 0, 1.1F, 0);
+    /** The other hand at the guard, and then at the point. */
+    private static final Stance BEFORE = new Stance(0, 0.15F, -1.2F, -0.45F, -1.15F, 0.75F, 0.1F, 0, -0.35F, 1.5F);
+    private static final Stance KINDLES = new Stance(-0.06F, 0.1F, -1.35F, -0.45F, -2.15F, 0.7F, 0.1F, 0, -0.2F, 1.5F);
+    private static final Stance READY = new Stance(0.12F, 0.45F, -0.85F, 0.35F, -0.5F, 0.2F, 0.35F, 1.5F, 0.4F, 0);
+    /** Down from the right shoulder, and back up the same way with the other edge. */
+    private static final Stance SHOULDER = new Stance(-0.05F, 0.9F, -2.3F, 0.6F, -0.9F, 0.1F, -0.4F, 0.5F, 0.5F, 0.7F);
+    private static final Stance DOWN_LEFT = new Stance(0.32F, -0.75F, -0.95F, -0.75F, 0.2F, 0, 0.65F, 2, 1.1F, 0.7F);
+    private static final Stance UP_RIGHT = new Stance(0.05F, 0.75F, -1.95F, 0.95F, 0.3F, 0, 0.8F, 1, 1.25F, 3.6F);
+
     private record Key(float at, Stance stance) {
     }
 
@@ -169,6 +191,7 @@ public final class Stances {
     static void skill(HumanoidModel<?> model, SkillMotion motion, float t) {
         float legs = model.leftLeg.xRot;
         set(model, during(motion, t));
+        if (motion.kind() == SkillMotion.Kind.WHIRL) model.root().yRot -= Mth.TWO_PI * turned(motion, t);
         // The game has already let it walk.
         model.leftLeg.xRot -= 0.6F * legs;
         model.rightLeg.xRot += 0.6F * legs;
@@ -181,15 +204,44 @@ public final class Stances {
         pose.rotate(Axis.YP.rotation(stance.palm));
     }
 
+    /** How often somebody has gone around: every blow is seen as the arm comes ahead. */
+    private static float turned(SkillMotion motion, float t) {
+        List<Integer> strikes = motion.strikes();
+        float apart = strikes.size() == 1 ? 6 : (float) (strikes.getLast() - strikes.getFirst()) / (strikes.size() - 1);
+        float begins = strikes.getFirst() - 0.25F * apart;
+        return Mth.clamp((t - begins) / apart, 0, strikes.size());
+    }
+
     private static Stance during(SkillMotion motion, float t) {
         float strike = motion.strike();
+        float last = motion.strikes().getLast();
         float length = motion.ticks();
+        List<Key> own = new ArrayList<>(List.of(new Key(0, REST)));
+        switch (motion.kind()) {
+            case WHIRL -> own.addAll(List.of(new Key(strike - 3, WINDS_UP), new Key(strike - 1, TURNS), new Key(last + 4, TURNS)));
+            case PLANT -> {
+                own.addAll(List.of(new Key(strike * 0.55F, LIFTED), new Key(strike - 1.5F, LIFTED), new Key(strike + 0.5F, PLANTS)));
+                if (last > strike) own.addAll(List.of(new Key(last - 2, PLANTS), new Key(last + 1.5F, TEARS), new Key(length - 7, TEARS)));
+                else own.add(new Key(length - 6, PLANTS));
+            }
+            case KINDLE -> own.addAll(List.of(new Key(strike * 0.45F, BEFORE), new Key(strike, KINDLES), new Key(strike + 2, KINDLES), new Key(strike + 4.5F, READY)));
+            case DOUBLE -> own.addAll(List.of(new Key(strike - 2, SHOULDER), new Key(strike + 0.7F, DOWN_LEFT), new Key(last - 1.5F, DOWN_LEFT), new Key(last + 1, UP_RIGHT), new Key(length - 4, UP_RIGHT)));
+            default -> own.clear();
+        }
+        if (!own.isEmpty()) return at(own, t, length);
         Stance high = switch (motion.kind()) {
             case SMASH -> OVERHEAD;
             case SWEEP -> WINDS;
-            case CALL -> HOLDS_UP;
+            case THRUST -> BESIDE;
+            case SCOOP -> TRAILS;
+            default -> HOLDS_UP;
         };
-        Stance low = motion.kind() == SkillMotion.Kind.SWEEP ? SWEEPS : CHOPS;
+        Stance low = switch (motion.kind()) {
+            case SWEEP -> SWEEPS;
+            case THRUST -> LUNGES;
+            case SCOOP -> FLINGS_UP;
+            default -> CHOPS;
+        };
         List<Key> keys = new ArrayList<>(List.of(new Key(0, REST), new Key(strike * 0.45F, high), new Key(strike - 2, high), new Key(strike + 0.5F, low), new Key(Math.max(strike + 1, length - 5), low)));
         return at(keys, t, length);
     }

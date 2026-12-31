@@ -1,0 +1,18 @@
+{
+  "name": "skill.rpgmod.lightning_2_flash",
+  "icon": "rpgmod:icon/lightning_2_flash",
+  "mana": 30,
+  "cooldown": 4,
+  "damage_per_point": 0.1,
+  "parts": [
+    { "type": "motion", "name": "double", "ticks": 16, "strikes": [5, 10] },
+    { "type": "leap", "at": 2, "ticks": 3, "distance": 5, "height": 0 },
+    { "type": "strike", "at": 5, "reach": 3.2, "angle": 90, "most": 1, "damage": 1.1, "knockback": 0, "marks": [{"type": "shock", "ticks": 12, "groggy": 8}] },
+    { "type": "cut", "at": 5, "reach": 4.2, "angle": 130, "tilt": 28, "color": "#8CD0FF", "look": "slash_lightning" },
+    { "type": "strike", "at": 10, "reach": 3.4, "angle": 90, "most": 1, "damage": 1.3, "knockback": 0.2, "marks": [{"type": "shock", "ticks": 14, "groggy": 8}] },
+    { "type": "cut", "at": 10, "reach": 4.4, "angle": 130, "tilt": -28, "color": "#8CD0FF", "look": "slash_lightning" },
+    { "type": "sound", "at": 1, "sound": "rpgmod:skill.dash", "volume": 0.8, "pitch": 1.35 },
+    { "type": "sound", "at": 5, "sound": "rpgmod:skill.spark", "volume": 1, "pitch": 1.1 },
+    { "type": "sound", "at": 10, "sound": "rpgmod:skill.spark", "volume": 1, "pitch": 0.95 }
+  ]
+}

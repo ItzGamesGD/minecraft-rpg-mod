@@ -77,11 +77,15 @@ public final class RuneViewClientTest implements FabricClientGameTest {
                 context.waitTicks(20);
                 SkillInputs.press(context, 1);
                 context.waitTicks(rune.endsWith("2") ? 8 : 7);
-                context.takeScreenshot("runeview-05-" + rune + "-area");
+                context.takeScreenshot("runeview-05-" + rune + "-ahead");
                 context.waitTicks(16);
                 SkillInputs.press(context, 0);
                 context.waitTicks(4);
-                context.takeScreenshot("runeview-06-" + rune + "-dash");
+                context.takeScreenshot("runeview-06-" + rune + "-one");
+                context.waitTicks(25);
+                SkillInputs.press(context, 2);
+                context.waitTicks(12);
+                context.takeScreenshot("runeview-07-" + rune + "-around");
                 context.waitTicks(15);
                 run(server, "execute as @p at @s run tp @s ~ ~ ~-10");
             }

@@ -225,6 +225,14 @@ def flames():
     return norm(room(add((0, roar * lick, 1), (0, crackle(0.8, 60, 0.18), 0.35), (0, drop(130, 55, 0.05, 0.4, 0.12), 0.4)), 0.4, 0.2, 4500), 0.85)
 
 
+def kindle():
+    """Something catches fire with a deep breath, and goes on glowing."""
+    a = t(1.0)
+    breath = norm(sweep(noise(1.0), (180, 700, 1500, 420), 0.9)) * np.minimum(1, a / 0.16) ** 1.5 * np.exp(-np.maximum(0, a - 0.16) / 0.22)
+    glow = sum(np.sin(2 * np.pi * np.cumsum(f * (1 + 0.25 * np.minimum(1, a / 0.2))) / R) * g for f, g in ((147, 1), (220, 0.6), (441, 0.25))) * np.minimum(1, a / 0.15) * np.exp(-a / 0.3)
+    return norm(room(add((0, breath, 1), (0, norm(glow), 0.45), (0.1, crackle(0.8, 45, 0.2), 0.35), (0.12, drop(170, 70, 0.05, 0.4, 0.1), 0.5)), 0.4, 0.22, 5500), 0.85)
+
+
 def blast():
     """Fire goes off all at once."""
     a = t(1.3)

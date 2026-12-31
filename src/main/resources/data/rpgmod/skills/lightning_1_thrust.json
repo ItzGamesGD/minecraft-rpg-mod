@@ -1,0 +1,15 @@
+{
+  "name": "skill.rpgmod.lightning_1_thrust",
+  "icon": "rpgmod:icon/lightning_1_thrust",
+  "mana": 20,
+  "cooldown": 3,
+  "damage_per_point": 0.1,
+  "parts": [
+    { "type": "motion", "name": "thrust", "ticks": 11, "strike": 4 },
+    { "type": "leap", "at": 2, "ticks": 2, "distance": 2.5, "height": 0 },
+    { "type": "strike", "at": 4, "ticks": 2, "reach": 4, "angle": 60, "most": 1, "damage": 1.5, "knockback": 0, "marks": [{"type": "shock", "ticks": 12, "groggy": 12}] },
+    { "type": "show", "name": "thrust", "at": 4, "reach": 4.6, "color": "#8CD0FF", "look": "thrust_lightning" },
+    { "type": "sound", "at": 1, "sound": "rpgmod:skill.dash", "volume": 0.6, "pitch": 1.4 },
+    { "type": "sound", "at": 4, "sound": "rpgmod:skill.spark", "volume": 1, "pitch": 1.05 }
+  ]
+}

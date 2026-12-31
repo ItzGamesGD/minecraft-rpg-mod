@@ -31,7 +31,7 @@ public final class RuneEquipScreen extends RuneListScreen {
     private int glowColor = 0xCFE8FF;
 
     public RuneEquipScreen(ScreenType<RunesView> type, RunesView view) {
-        super(type, view, Component.translatable("screen.rpgmod.rune.equipping"), WEAPON + BELOW_WEAPON + 140);
+        super(type, view, Component.translatable("screen.rpgmod.rune.equipping"), WEAPON + BELOW_WEAPON + 150);
         this.lastWorn = wornId(view);
     }
 

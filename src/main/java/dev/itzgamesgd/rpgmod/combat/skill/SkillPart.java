@@ -2,10 +2,12 @@ package dev.itzgamesgd.rpgmod.combat.skill;
 
 import com.google.gson.JsonElement;
 import dev.itzgamesgd.rpgmod.core.data.Fields;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -16,6 +18,9 @@ import net.minecraft.sounds.SoundEvent;
  * different one, for example of a rune, is another file and seldom another part.
  */
 sealed interface SkillPart {
+    /** Those that are over as soon as they begin, or say themselves how long they last. */
+    Set<String> MOMENTS = Set.of("sound", "cut", "slam", "show", "fire", "charge");
+
     int at();
 
     int ticks();
@@ -47,19 +52,96 @@ sealed interface SkillPart {
      * @param marks     what else happens to whoever is hit
      */
     record Strike(int at, int ticks, SkillArea area, int most, double damage, double knockback, List<SkillMark> marks) implements SkillPart {
-        /** Against one enemy, with everything that comes after the blow. */
-        double all() {
-            return damage + marks.stream().mapToDouble(m -> m instanceof SkillMark.Burn burn ? burn.damage() * burn.seconds() : 0).sum();
-        }
     }
 
     /**
      * Flies off to where the player looks as it begins, up to a wall, and hits every enemy in its way once.
      *
-     * @param width from one of its ends to the other
-     * @param color of its light
+     * @param width    from one of its ends to the other
+     * @param ways     how many fly at once, nobody being hit by two of them, and {@code apart} by how many degrees they part
+     * @param particle what it leaves behind, if anything
+     * @param color    of its light
+     * @param look     the name of its picture (decision 0102), or empty if it is only light
      */
-    record Wave(int at, int ticks, double distance, double width, double damage, double knockback, Identifier particle, int color) implements SkillPart {
+    record Wave(int at, int ticks, double distance, double width, int ways, double apart, double damage, double knockback, List<SkillMark> marks, Optional<Identifier> particle, int color, String look) implements SkillPart {
+        /** How many degrees the one with this number turns away from the middle. */
+        double turned(int way) {
+            return (way - (ways - 1) / 2.0) * apart;
+        }
+    }
+
+    /**
+     * Fire that stays on the ground where the skill has been cast, long after it is over (decision 0102).
+     *
+     * @param lasts   how many ticks
+     * @param damage  of every half second in it, times the player's attack; one that does none is only there to be seen
+     * @param spreads what everyone in it takes when the player hits one of them, times their attack
+     */
+    record Fire(int at, int lasts, SkillArea area, double damage, double spreads) implements SkillPart {
+        @Override
+        public int ticks() {
+            return 1;
+        }
+
+        /** Against one enemy who stays in it to the end. */
+        double all() {
+            return damage * (lasts / FireFields.EVERY);
+        }
+    }
+
+    /**
+     * The next blows of the sword itself are stronger (decision 0102).
+     *
+     * @param blows   how many, if they come within {@code seconds}
+     * @param damage  on top of each, times the player's attack
+     * @param grows   by which part of that it is more with every further blow at the same enemy
+     * @param marks   what else happens to whoever is hit
+     */
+    record Charge(int at, int blows, int seconds, double damage, double grows, List<SkillMark> marks) implements SkillPart {
+        @Override
+        public int ticks() {
+            return 1;
+        }
+
+        double damage(int row) {
+            return damage * (1 + grows * row);
+        }
+
+        /** All of them at one enemy. */
+        double all() {
+            double sum = 0;
+            for (int row = 0; row < blows; row++) sum += damage(row);
+            return sum;
+        }
+    }
+
+    /**
+     * Something that is only seen (decision 0102).
+     *
+     * @param count how many of it there are
+     */
+    record Show(int at, Kind kind, double reach, int count, int color, String look) implements SkillPart {
+        enum Kind {
+            /** A blade thrust straight ahead. */
+            THRUST,
+            /** Fire that runs around the player. */
+            WHIRL,
+            /** The ground breaks open from the player to all sides. */
+            CRACKS,
+            /** And fire shoots up out of it. */
+            PILLARS,
+            /** Lightning leaps from the player to all sides. */
+            BOLTS;
+
+            static Optional<Kind> of(String name) {
+                return Stream.of(values()).filter(kind -> kind.name().toLowerCase(Locale.ROOT).equals(name)).findFirst();
+            }
+        }
+
+        @Override
+        public int ticks() {
+            return 1;
+        }
     }
 
     /**
@@ -84,9 +166,13 @@ sealed interface SkillPart {
     /**
      * How the body and the weapon go through it, instead of the game's own swing (decision 0101).
      *
-     * @param strike the tick of the cast at which the weapon lands
+     * @param strikes the ticks of the cast at which the weapon lands
      */
-    record Motion(int at, int ticks, SkillMotion.Kind kind, int strike) implements SkillPart {
+    record Motion(int at, int ticks, SkillMotion.Kind kind, List<Integer> strikes) implements SkillPart {
+        /** The last time. */
+        int strike() {
+            return strikes.getLast();
+        }
     }
 
     /** Particles along the edge of an area, every tick. */
@@ -132,22 +218,26 @@ sealed interface SkillPart {
     static SkillPart parse(Fields fields) {
         String type = fields.text("type");
         int at = fields.has("at") ? fields.whole("at", 0, 200) : 0;
-        int ticks = !type.equals("sound") && !type.equals("cut") && !type.equals("slam") && fields.has("ticks") ? fields.whole("ticks", 1, 200) : 1;
+        int ticks = !MOMENTS.contains(type) && fields.has("ticks") ? fields.whole("ticks", 1, 200) : 1;
         SkillPart part = switch (type) {
             case "dash" -> new Dash(at, ticks, fields.number("distance", 0.5, 20));
             case "leap" -> new Leap(at, ticks, fields.number("distance", 0.5, 12), fields.number("height", 0, 6));
-            case "strike" -> new Strike(at, ticks, area(fields), fields.has("most") ? fields.whole("most", 1, 100) : Integer.MAX_VALUE, fields.number("damage", 0, 100), fields.has("knockback") ? fields.number("knockback", 0, 5) : 0, marks(fields));
-            case "wave" -> new Wave(at, ticks, fields.number("distance", 1, 40), fields.number("width", 0.2, 10), fields.number("damage", 0, 100),
-                    fields.has("knockback") ? fields.number("knockback", 0, 5) : 0, Identifier.parse(fields.text("particle")), color(fields));
+            case "strike" -> new Strike(at, ticks, area(fields), fields.has("most") ? fields.whole("most", 1, 100) : Integer.MAX_VALUE, fields.number("damage", 0, 100), fields.has("knockback") ? fields.number("knockback", 0, 5) : 0, SkillMark.all(fields));
+            case "wave" -> new Wave(at, ticks, fields.number("distance", 1, 40), fields.number("width", 0.2, 10), fields.has("ways") ? fields.whole("ways", 1, 9) : 1,
+                    fields.has("apart") ? fields.number("apart", 1, 90) : 0, fields.number("damage", 0, 100), fields.has("knockback") ? fields.number("knockback", 0, 5) : 0, SkillMark.all(fields),
+                    fields.optionalText("particle").map(Identifier::parse), color(fields), fields.optionalText("look").orElse(""));
+            case "fire" -> new Fire(at, fields.whole("lasts", 1, 1200), area(fields), fields.has("damage") ? fields.number("damage", 0, 100) : 0, fields.has("spreads") ? fields.number("spreads", 0, 100) : 0);
+            case "charge" -> new Charge(at, fields.whole("blows", 1, 100), fields.whole("seconds", 1, 120), fields.number("damage", 0, 100), fields.has("grows") ? fields.number("grows", 0, 10) : 0, SkillMark.all(fields));
+            case "show" -> new Show(at, show(fields), fields.number("reach", 0.1, 32), fields.has("count") ? fields.whole("count", 1, 100) : 1, color(fields), fields.optionalText("look").orElse(""));
             case "drop" -> new Drop(at, ticks, fields.number("ahead", 0, 16), fields.number("reach", 0.5, 32), fields.number("damage", 0, 100),
                     fields.has("knockback") ? fields.number("knockback", 0, 5) : 0, Identifier.parse(fields.text("item")), fields.number("size", 0.1, 16), color(fields));
             case "slam" -> new Slam(at, fields.number("ahead", 0, 16), fields.number("reach", 0.5, 16), color(fields));
-            case "motion" -> new Motion(at, ticks, kind(fields), fields.whole("strike", 1, 200));
+            case "motion" -> new Motion(at, ticks, kind(fields), strikes(fields));
             case "look" -> new Look(at, ticks, area(fields), Identifier.parse(fields.text("particle")), fields.whole("count", 1, 100),
                     fields.has("height") ? fields.number("height", 0, 5) : 1);
             case "cut" -> new Cut(at, area(fields), fields.has("tilt") ? fields.number("tilt", -90, 90) : 0, color(fields), fields.optionalText("look").orElse(""));
             case "sound" -> new Sound(at, Identifier.parse(fields.text("sound")), fields.number("volume", 0, 4), fields.number("pitch", 0.5, 2));
-            default -> throw new IllegalArgumentException(fields.at("type") + " must be dash, leap, strike, wave, drop, slam, motion, look, cut or sound, not " + type);
+            default -> throw new IllegalArgumentException(fields.at("type") + " must be dash, leap, strike, wave, fire, charge, drop, slam, motion, show, look, cut or sound, not " + type);
         };
         fields.end();
         return part;
@@ -164,12 +254,19 @@ sealed interface SkillPart {
         return Integer.parseInt(text.substring(1), 16);
     }
 
-    private static List<SkillMark> marks(Fields fields) {
-        List<SkillMark> marks = new ArrayList<>();
-        if (fields.has("marks")) {
-            for (JsonElement mark : fields.list("marks")) marks.add(SkillMark.parse(Fields.of(mark, fields.at("marks") + "[" + marks.size() + "]")));
+    private static Show.Kind show(Fields fields) {
+        String name = fields.text("name");
+        return Show.Kind.of(name).orElseThrow(() -> new IllegalArgumentException(fields.at("name") + " is nothing to show: " + name));
+    }
+
+    /** One tick, or several, each after the last. */
+    private static List<Integer> strikes(Fields fields) {
+        if (fields.has("strike")) return List.of(fields.whole("strike", 1, 200));
+        List<Integer> strikes = fields.list("strikes").stream().map(JsonElement::getAsInt).toList();
+        for (int i = 0; i < strikes.size(); i++) {
+            if (strikes.get(i) <= (i == 0 ? 0 : strikes.get(i - 1)) || strikes.get(i) > 200) throw new IllegalArgumentException(fields.at("strikes") + " must be ticks from 1 to 200, each after the last");
         }
-        return List.copyOf(marks);
+        return strikes;
     }
 
     private static SkillArea area(Fields fields) {
@@ -179,7 +276,7 @@ sealed interface SkillPart {
     /** Reports names the game does not know. */
     default void check(Consumer<String> problem) {
         if (this instanceof Look look && look.options().isEmpty()) problem.accept("shows unknown particle " + look.particle());
-        if (this instanceof Wave wave && simple(wave.particle()).isEmpty()) problem.accept("shows unknown particle " + wave.particle());
+        if (this instanceof Wave wave) wave.particle().filter(particle -> simple(particle).isEmpty()).ifPresent(particle -> problem.accept("shows unknown particle " + particle));
         if (this instanceof Sound sound && sound.event().isEmpty()) problem.accept("plays unknown sound " + sound.sound());
     }
 }

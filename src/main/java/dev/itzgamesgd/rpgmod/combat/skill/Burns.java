@@ -1,9 +1,9 @@
 package dev.itzgamesgd.rpgmod.combat.skill;
 
+import dev.itzgamesgd.rpgmod.combat.fight.Lasting;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,9 +32,11 @@ final class Burns {
 
     private final Map<LivingEntity, Burn> burning = new HashMap<>();
 
-    /** A new fire takes the place of the old one. */
+    /** A new fire takes the place of the old one, but hurts when that would have: blow after blow does not keep putting it off. */
     void light(ServerPlayer by, LivingEntity target, double damage, int seconds) {
-        burning.put(target, new Burn(by, (float) damage, seconds * SECOND));
+        Burn before = burning.get(target);
+        burning.put(target, new Burn(by, (float) damage, seconds * SECOND + (before == null ? 0 : before.ticksLeft % SECOND)));
+        Lasting.on(target, Lasting.BURN, seconds * SECOND);
     }
 
     void tick() {
@@ -48,21 +50,19 @@ final class Burns {
                 continue;
             }
             burn.ticksLeft--;
-            if (burn.ticksLeft % 4 == 0) {
-                level.sendParticles(ParticleTypes.FLAME, target.getX(), target.getY(0.5), target.getZ(), 3,
-                        target.getBbWidth() / 3, target.getBbHeight() / 4, target.getBbWidth() / 3, 0.01);
+            if (burn.ticksLeft % SECOND == 0) {
+                // Without anyone who deals it directly, so that it pushes nobody.
+                hurt(level, target, new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DamageTypes.ON_FIRE), null, burn.by), burn.damage);
             }
-            if (burn.ticksLeft % SECOND == 0) hurt(level, target, burn);
             if (burn.ticksLeft <= 0) each.remove();
         }
     }
 
     /** Between two blows of a sword: neither may take the other away. */
-    private static void hurt(ServerLevel level, LivingEntity target, Burn burn) {
+    static void hurt(ServerLevel level, LivingEntity target, DamageSource source, float damage) {
         int pause = target.damageCooldownTime;
         target.damageCooldownTime = 0;
-        // Without anyone who deals it directly, so that it pushes nobody.
-        target.hurtServer(level, new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DamageTypes.ON_FIRE), null, burn.by), burn.damage);
+        target.hurtServer(level, source, damage);
         target.damageCooldownTime = pause;
     }
 

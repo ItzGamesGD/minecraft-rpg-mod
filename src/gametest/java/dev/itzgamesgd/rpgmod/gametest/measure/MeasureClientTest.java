@@ -15,6 +15,7 @@ import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.npc.RpgWorldView;
 import dev.itzgamesgd.rpgmod.gametest.ui.SkillInputs;
+import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
 import dev.itzgamesgd.rpgmod.zone.layout.Trail;
@@ -50,7 +51,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * (or only {@code -Drpgmod.measure.level}), trading blows
  * or parrying. {@code -Drpgmod.measure=road}: from the glade to the capital in {@code -Drpgmod.measure.minutes}
  * (default 20; 0 walks straight there), and what it earned on the way. {@code -Drpgmod.measure=boss}: whether it beats
- * the bandit chief (or {@code -Drpgmod.measure.boss=goblin_leader}), once for each {@code <weapon level>:<skill>[:<men>[:<potions>[:<level>[:<pace>[:<tier>]]]]]} of {@code -Drpgmod.measure.fights}; so many
+ * the bandit chief (or {@code -Drpgmod.measure.boss=goblin_leader}), once for each {@code <weapon level>:<skill>[:<men>[:<potions>[:<level>[:<pace>[:<tier>[:<rune>]]]]]]} of {@code -Drpgmod.measure.fights}; so many
  * men at the start, and as many as the file says in the second phase. Skill is how many
  * percent of the attacks it answers in time; with 0 it only trades blows, with -1 it stands still (decision 0038). Pace is how many blows it
  * strikes for every hundred it could: people strike about half as often as the bot (decision 0064).
@@ -191,6 +192,11 @@ public final class MeasureClientTest implements FabricClientGameTest {
                 command("execute as @a run rpgmod smith set " + fight[0] + (fight.length > 6 ? " " + (Integer.parseInt(fight[6]) + 1) : ""));
                 command("rpgmod level set @a " + (fight.length > 4 ? fight[4] : "1"));
                 server.runOnServer(s -> HuntMeasure.spend(RpgWorldView.player(s)));
+                command("rpgmod rune clear @a");
+                if (fight.length > 7) server.runOnServer(s -> {
+                    GearModule.runes().give(RpgWorldView.player(s), fight[7]);
+                    GearModule.runes().wear(RpgWorldView.player(s), fight[7]);
+                });
                 HuntMeasure.noWindow(context);
                 bossFight(Integer.parseInt(fight[0]), Integer.parseInt(fight[1]), fight.length > 2 ? Integer.parseInt(fight[2]) : 0,
                         fight.length > 3 ? Integer.parseInt(fight[3]) : 0, fight.length > 5 ? Integer.parseInt(fight[5]) : 100, new Random(i));

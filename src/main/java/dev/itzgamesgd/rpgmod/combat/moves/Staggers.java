@@ -16,4 +16,11 @@ public interface Staggers {
     void stagger(Cause cause, int ticks, double damageTaken);
 
     boolean staggered();
+
+    /**
+     * Lightning runs through it: for so long it does nothing (decision 0102).
+     *
+     * @param groggy what a boss, which goes on, adds to its gauge
+     */
+    void shock(int ticks, int groggy);
 }

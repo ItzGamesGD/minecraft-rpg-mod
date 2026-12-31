@@ -560,12 +560,251 @@ def sky_sword():
 """.replace(" ", "."))
 
 
+def shone(text, ramp, at=(0, 0), outline=True):
+    """A drawing of light in steps from 1 to 5, whether the ramp has that many or one less."""
+    return typed(text if len(RAMPS[ramp]) > 5 else text.translate(str.maketrans("12345", "11234")), ramp, at, outline)
+
+
+def rune_thrust(ramp):
+    """The sword driven to the right, and light that is swept back off its point."""
+    return shone("""
+................
+...1.2..........
+....1.33........
+.1...2.344......
+..22..3.4455....
+....33.44.555...
+......44...555..
+................
+................
+......44...555..
+....33.44.555...
+..22..3.4455....
+.1...2.344......
+....1.33........
+...1.2..........
+""", ramp).over(typed("""
+...e...........
+...d...........
+nmmdFFFFFFFFFE.
+nccdDDDDDDDDDDE
+...d...........
+...e...........
+""", at=(0, 5)))
+
+
+def rune_fan(ramp, burning):
+    """A fan ahead; one that stays has tongues of fire standing on it."""
+    c = Canvas(16)
+    dx, dy = c.x + 0.5 - 8, c.y + 0.5 - 15
+    r, a = np.hypot(dx, dy), np.arctan2(-dy, dx)
+    inside = (a > 0.42) & (a < np.pi - 0.42)
+    if burning:
+        edge = 9.5 + 3.8 * np.abs(np.cos(a * 4.5)) ** 0.7
+        c.put(inside & (r < edge) & (r > 3), ramp, 5 - (r / edge) * 3.2 - 0.9 * (np.sin(r * 1.7 + 5 * a) > 0.45))
+    else:
+        c.put(inside & (r < 13.5) & (r > 8.2 + 2.2 * np.abs(np.cos(a))), ramp, 4.6 - np.abs(r - 11.4) * 0.8)
+        c.put(inside & (r < 7) & (r > 5.6) & (np.sin(a * 9) > -0.2), ramp, 2.5)
+    return c.outline()
+
+
+def rune_whirl(ramp):
+    """Arms of fire that run around."""
+    c = Canvas(16)
+    dx, dy = c.x + 0.5 - 8, c.y + 0.5 - 8
+    r, a = np.hypot(dx, dy), np.arctan2(-dy, dx)
+    turn = (a / (2 * np.pi) * 3 + r * 0.17) % 1
+    c.put((r < 7.7) & (r > 2.2) & (turn < 0.62 - 0.03 * r), ramp, 5.2 - r * 0.45 - turn * 2)
+    c.put(r < 1.7, ramp, 5)
+    return c.outline()
+
+
+def rune_blade(ramp, lightning):
+    """The sword upright, and what is in it breaks out of its edges."""
+    c = Canvas(16)
+    x, y = c.x + 0.5 - 8, c.y + 0.5
+    if lightning:
+        glow = shone("""
+................
+...4........3...
+..44.......33...
+..4........44...
+.44.........44..
+..33.......44...
+...3.......3....
+..33.......33...
+..3.........3...
+..33.......22...
+...2.......2....
+................
+................
+................
+................
+................
+""", ramp)
+    else:
+        wide = 5.6 * np.clip(y / 5, 0, 1) ** 0.6 * np.clip((13 - y) / 4, 0, 1) * (0.72 + 0.28 * np.cos(y * 2.2 + (x > 0) * 2.4))
+        c.put(np.abs(x) < wide, ramp, 4.4 - np.abs(x) * 0.62)
+        glow = c.outline()
+    return glow.over(shone("""
+..5...
+.555..
+.5555.
+.5555.
+.5555.
+.5555.
+.5555.
+.5555.
+.5555.
+.4554.
+""", ramp, (5, 0), False)).over(typed("""
+.eddddde.
+...nm....
+...nm....
+...dd....
+""", at=(4, 11)))
+
+
+def rune_plant(ramp, pillars):
+    """The sword in the ground, and what comes up around it."""
+    if pillars:
+        c = Canvas(16)
+        for x0, high, half in ((2.2, 9, 1.9), (13.8, 9, 1.9), (5, 5.5, 1.5), (11, 5.5, 1.5)):
+            t = (15 - (c.y + 0.5)) / high
+            c.put((np.abs(c.x + 0.5 - x0 - 0.5 * np.sin(t * 7)) < half * np.clip(1.1 - t, 0, 1) ** 0.6) & (t < 1.05) & (t > -0.1), ramp, 4.8 - 2.6 * np.clip(t, 0, 1) - 0.7 * np.abs(c.x + 0.5 - x0))
+        under = c.outline()
+    else:
+        under = shone("""
+................
+................
+.3...........3..
+.33.........33..
+..3..........3..
+..33........33..
+...3........3...
+..33........33..
+..3..........3..
+.33..........33.
+...44......44...
+.33..4....4..33.
+3...4444444....3
+3..44....444...3
+.33..........33.
+...3333333333...
+""", ramp)
+    return under.over(typed("""
+...nm...
+...nm...
+.edddde.
+...FE...
+...FE...
+...FE...
+...FE...
+...FE...
+...FE...
+....E...
+""", at=(4, 2)))
+
+
+def rune_double(ramp):
+    """Two cuts across each other, the second over the first."""
+    return shone("""
+3..............
+.33............
+..344..........
+...3444........
+....34444......
+.....344444....
+......3444444..
+.......3444444.
+........3444443
+.........344443
+...........3333
+""", ramp, (0, 3)).over(shone("""
+..............4
+............44.
+..........455..
+........4555...
+......45555....
+....455555.....
+..4555555......
+.4555555.......
+45555554.......
+4555554........
+44444..........
+""", ramp, (1, 2)))
+
+
+def rune_trident(ramp):
+    """Three bolts that part from one another."""
+    side = """
+4.....
+55....
+.555..
+..55..
+.5555.
+...555
+....55
+.....5
+"""
+    left = shone(side, ramp, (1, 4))
+    right = shone("\n".join(row[::-1] for row in side.strip("\n").splitlines()), ramp, (9, 4))
+    return left.over(right).over(shone("""
+...5..
+..55..
+..55..
+.555..
+.5555.
+..555.
+...55.
+..555.
+.555..
+.5555.
+...55.
+..55..
+..5...
+""", ramp, (5, 1)))
+
+
+def rune_storm(ramp):
+    """Rings around the middle, each wider than the last, broken where the blade is."""
+    return shone("""
+.....333333....
+...33......33..
+..3...4444...3.
+.3..44....4....
+.3.4...55..4...
+3..4..5..5..4..
+3.4..5....5.4.3
+3.4..5.55.5.4.3
+3.4..5....5.4.3
+3..4..5....4..3
+....4..555.4.3.
+...4......4..3.
+.3...44444..3..
+..33......33...
+....333333.....
+""", ramp)
+
+
 ICON_FILES = {
     "dash_slash": dash_slash,
     "area_slash": area_slash,
     "leap_smash": leap_smash,
     "wide_sweep": wide_sweep,
     "sky_sword": sky_sword,
+    "fire_1_thrust": lambda: rune_thrust("fire"),
+    "fire_1_fan": lambda: rune_fan("fire", False),
+    "fire_1_whirl": lambda: rune_whirl("fire"),
+    "fire_2_blade": lambda: rune_blade("fire", False),
+    "fire_2_fan": lambda: rune_fan("fire", True),
+    "fire_2_eruption": lambda: rune_plant("fire", True),
+    "lightning_1_thrust": lambda: rune_thrust("spark"),
+    "lightning_1_charge": lambda: rune_blade("spark", True),
+    "lightning_1_burst": lambda: rune_plant("spark", False),
+    "lightning_2_flash": lambda: rune_double("spark"),
+    "lightning_2_trident": lambda: rune_trident("spark"),
+    "lightning_2_storm": lambda: rune_storm("spark"),
     **{f"{name}_{rune}": lambda draw=draw, ramp=ramp: draw(ramp) for rune, ramp in (("fire", "fire"), ("lightning", "spark"))
        for name, draw in (("dash_slash", dash_slash), ("area_slash", area_slash))},
     "rune_fire_1": lambda: rune_1("fire", "fire", FLAME_1, (5, 4)),

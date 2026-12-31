@@ -153,12 +153,18 @@ def item_model(name, elements, held, seen, move=(8, 0, 8), pictures=None, shares
     return len(made)
 
 
-def definition(name, better=None):
-    """items/<name>.json. With a better sword it takes that look from tier D on (WeaponItem says which tier it is)."""
-    plain = {"type": "minecraft:model", "model": "rpgmod:item/" + name}
+def definition(name, better=None, charged=None):
+    """items/<name>.json. With a better sword it takes that look from tier D on (WeaponItem says which tier it is). With `charged`
+    each of them has another look, whose name ends in that, while a skill waits in it for the next blow."""
+    def one(which):
+        plain = {"type": "minecraft:model", "model": "rpgmod:item/" + which}
+        if not charged:
+            return plain
+        return {"type": "minecraft:condition", "property": "rpgmod:charged", "on_true": {"type": "minecraft:model", "model": f"rpgmod:item/{which}_{charged}"}, "on_false": plain}
+    plain = one(name)
     if better:
         plain = {"type": "minecraft:range_dispatch", "property": "minecraft:custom_model_data", "index": 0,
-                 "entries": [{"threshold": 1, "model": {"type": "minecraft:model", "model": "rpgmod:item/" + better}}], "fallback": plain}
+                 "entries": [{"threshold": 1, "model": one(better)}], "fallback": plain}
     write(ASSETS / "items" / (name + ".json"), {"model": plain})
 
 
@@ -257,7 +263,10 @@ def sparks(low, high, wide, deep, grade):
     return bars
 
 
-def rune_sword(base, kind, grade):
+CHARGED = {("fire", 2): "hot", ("lightning", 1): "live"}  # the swords that a skill can charge, and what their other look is called
+
+
+def rune_sword(base, kind, grade, charged=None):
     held = Held(base)
     held.elements = {k: copy.deepcopy(e) for k, e in held.elements.items()}
     picture = np.array(held.pictures[0])
@@ -270,6 +279,7 @@ def rune_sword(base, kind, grade):
             picture[top + row, left + spot * 6:left + spot * 6 + 6] = (*color.astype(int), 255)
     elements = []
     letters = base.endswith("ascended")
+    low, high, wide, deep = BLADES[base]
     for e in held.elements.values():
         if letters and "rune" in e["name"]:  # the dwarven letters take the light of the rune
             for face in e["faces"].values():
@@ -278,8 +288,11 @@ def rune_sword(base, kind, grade):
             for face in e["faces"].values():
                 face["uv"] = [left + 2 * 6 + 1, top + 1, left + 2 * 6 + 5, top + 29]
             e["light_emission"] = 12
+        if charged and min(e["from"][1], e["to"][1]) > high - 0.1:  # the point is narrower with every step, so it glows by itself
+            for face in e["faces"].values():
+                face["uv"] = [left + 3 * 6 + 1, top + 1, left + 3 * 6 + 5, top + 29]
+            e["light_emission"] = 15
         elements.append(e)
-    low, high, wide, deep = BLADES[base]
     if kind == "fire":
         made, flames = fire(low, high, wide, deep, grade, letters)
     else:
@@ -287,9 +300,15 @@ def rune_sword(base, kind, grade):
     if letters and kind == "lightning":  # its letters are the heart of the blade, so only what is at the edges is laid on
         made = [bar for bar in made if abs((bar["from"][0] + bar["to"][0]) / 2) > wide * 0.9]
         made += [light(side * wide * 0.97, (low + high) / 2, 0, (0.09, (high - low) / 2 - 0.1, 0.12), 0, 1 + grade) for side in (1, -1)]
+    if charged:
+        # The whole blade glows, whatever is drawn on it.
+        half, tall = wide * 0.98, high - low
+        made = [light(0, low + tall * 0.5, 0, (half, tall * 0.5, deep + 0.1), 0, 3),
+            light(0, low + tall * 0.49, 0, (half * 0.42, tall * 0.45, deep + 0.16), 0, 4)] + (
+            [bar for bar in made if bar["faces"]["north"]["texture"] == 1 and bar["to"][0] > wide] if kind == "fire" else sparks(low - 0.2, high + 0.6, wide * 1.12, deep + 0.18, 2))
     held.pictures = [Image.fromarray(picture)] + ([flames] if kind == "fire" else [])
     held.sizes = [held.sizes[0], (64, 64)]
-    name = f"{base}_{kind}_{grade}"
+    name = f"{base}_{kind}_{grade}" + (f"_{charged}" if charged else "")
     return name, item_model(name, elements + made, held, SWORD_SEEN)
 
 
@@ -345,7 +364,10 @@ def main():
         for grade in (1, 2):
             names = [rune_sword(base, kind, grade) for base in BLADES]
             print(*names)
-            definition(names[0][0], names[1][0])
+            charged = CHARGED.get((kind, grade))
+            if charged:
+                print(*(rune_sword(base, kind, grade, charged) for base in BLADES))
+            definition(names[0][0], names[1][0], charged)
 
     print("knight", worn("knight", {"root": "head"}, (0, 23.2, 0)))
     for name, groups in (("paladin", ("Helmet", "Chestplate", "Leggings", "Boots")), ("rogue", ("helmet", "chestplate", "leggings", "boots"))):

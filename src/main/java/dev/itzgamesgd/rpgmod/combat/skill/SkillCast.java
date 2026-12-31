@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.combat.skill;
 
 import dev.itzgamesgd.rpgmod.combat.dummy.TrainingDummy;
+import dev.itzgamesgd.rpgmod.combat.fight.Effect;
 import dev.itzgamesgd.rpgmod.combat.fight.FightLooks;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import java.util.Collection;
@@ -13,7 +14,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -46,8 +46,9 @@ final class SkillCast {
     private final List<SkillPart> parts;
     /** Of the press, so a counter that was open then makes all of it stronger and one that opens later none of it. */
     private final double attack;
-    private final Burns burns;
-    private final Set<String> struck = new HashSet<>();
+    private final Aftermath aftermath;
+    /** Whom each part has struck. */
+    private final Map<Integer, Set<UUID>> struck = new HashMap<>();
     /** How many each part has hit. */
     private final Map<Integer, Integer> hits = new HashMap<>();
     /** Whether all parts together are one blow, which hits nobody twice. */
@@ -69,32 +70,32 @@ final class SkillCast {
     private record Flight(Vec3 at, Vec3 way, boolean low) {
     }
 
-    SkillCast(Skill skill, double attack, Burns burns) {
-        this(skill.parts(), skill.parts().size(), attack, burns, false);
+    SkillCast(Skill skill, double attack, Aftermath aftermath) {
+        this(skill.parts(), skill.parts().size(), attack, aftermath, false);
     }
 
-    private SkillCast(List<SkillPart> parts, int needHit, double attack, Burns burns, boolean single) {
+    private SkillCast(List<SkillPart> parts, int needHit, double attack, Aftermath aftermath, boolean single) {
         this.parts = List.copyOf(parts);
         this.needHit = needHit;
         this.attack = attack;
-        this.burns = burns;
+        this.aftermath = aftermath;
         this.single = single;
     }
 
     /** All of it is one blow with the sword, which has already hit these. {@code onceHit} only happens if it hits anybody. */
-    static SkillCast blow(List<SkillPart> always, List<SkillPart> onceHit, double attack, Burns burns, Collection<UUID> hit) {
-        SkillCast cast = new SkillCast(Stream.concat(always.stream(), onceHit.stream()).toList(), always.size(), attack, burns, true);
+    static SkillCast blow(List<SkillPart> always, List<SkillPart> onceHit, double attack, Aftermath aftermath, Collection<UUID> hit) {
+        SkillCast cast = new SkillCast(Stream.concat(always.stream(), onceHit.stream()).toList(), always.size(), attack, aftermath, true);
         hit.forEach(id -> cast.strikes(0, id));
         return cast;
     }
 
     /** Counts it as hit. False if it already was. */
     private boolean strikes(int part, UUID target) {
-        return struck.add(key(part, target));
+        return struck(part).add(target);
     }
 
-    private String key(int part, UUID target) {
-        return (single ? "" : part + "/") + target;
+    private Set<UUID> struck(int part) {
+        return struck.computeIfAbsent(single ? 0 : part, one -> new HashSet<>());
     }
 
     /** False once it is over. */
@@ -110,7 +111,7 @@ final class SkillCast {
                 if (part instanceof SkillPart.Leap && since == part.ticks()) push(player, new Vec3(0, -0.6, 0));
                 continue;
             }
-            if (i >= needHit && since == 0) missed = struck.isEmpty();
+            if (i >= needHit && since == 0) missed = struck.values().stream().allMatch(Set::isEmpty);
             if (i >= needHit && missed) continue;
             switch (part) {
                 case SkillPart.Dash dash -> {
@@ -119,6 +120,9 @@ final class SkillCast {
                 }
                 case SkillPart.Leap one -> leap(player, one, since);
                 case SkillPart.Drop drop -> drop(player, drop, since);
+                case SkillPart.Fire fire -> aftermath.fields().light(player, fire, attack);
+                case SkillPart.Charge charge -> aftermath.charges().charge(player, charge, attack);
+                case SkillPart.Show show -> show(player, show);
                 case SkillPart.Slam slam -> FightLooks.slam(player, player.position().add(Vec3.directionFromRotation(0, player.getYRot()).scale(slam.ahead())), slam.reach(), slam.color());
                 case SkillPart.Motion motion -> {
                     if (since == 0) SkillMotion.show(player, motion);
@@ -233,22 +237,41 @@ final class SkillCast {
             if (!strikes(part, target.getUUID())) continue;
             hits.merge(part, 1, Integer::sum);
             if (hurt(level, target, source, damage) && strike.knockback() > 0) target.knockback(strike.knockback(), -dx, -dz, source, damage);
-            for (SkillMark mark : strike.marks()) {
-                switch (mark) {
-                    case SkillMark.Burn burn -> burns.light(player, target, attack * burn.damage(), burn.seconds());
-                    case SkillMark.Chain chain -> chain(level, target, source, chain, part);
+            aftermath.mark(player, target, strike.marks(), attack, struck(part));
+        }
+    }
+
+    private static void show(ServerPlayer player, SkillPart.Show show) {
+        switch (show.kind()) {
+            case THRUST -> FightLooks.thrust(player, show.reach(), show.color(), show.look());
+            case WHIRL -> FightLooks.around(player, Effect.Kind.WHIRL, show.reach(), show.count(), show.color(), show.look());
+            case CRACKS -> FightLooks.around(player, Effect.Kind.CRACKS, show.reach(), show.count(), show.color(), show.look());
+            case PILLARS -> FightLooks.around(player, Effect.Kind.PILLARS, show.reach(), show.count(), show.color(), show.look());
+            case BOLTS -> {
+                double turned = player.getRandom().nextDouble() * 360;
+                Vec3 from = player.position().add(0, OVER_GROUND, 0);
+                for (int i = 0; i < show.count(); i++) {
+                    Vec3 way = Vec3.directionFromRotation(0, (float) (turned + 360.0 * i / show.count())).scale(show.reach() * (0.75 + 0.25 * player.getRandom().nextDouble()));
+                    FightLooks.bolt(player, from, clip(player, from, from.add(way.x, -0.7 * OVER_GROUND, way.z)).getLocation());
                 }
             }
         }
     }
 
+    /** All of its ways, each by itself. */
     private void fly(ServerPlayer player, SkillPart.Wave wave, int part) {
+        for (int way = 0; way < wave.ways(); way++) fly(player, wave, part, way);
+    }
+
+    private void fly(ServerPlayer player, SkillPart.Wave wave, int part, int number) {
+        int one = part * 16 + number;
         ServerLevel level = player.level();
         if (tick == wave.at()) {
             boolean low = Math.abs(player.getXRot()) <= LEVEL;
-            flights.put(part, new Flight(player.position().add(0, OVER_GROUND, 0), low ? Vec3.directionFromRotation(0, player.getYRot()) : player.getLookAngle(), low));
+            Vec3 way = low ? Vec3.directionFromRotation(0, player.getYRot()) : player.getLookAngle();
+            flights.put(one, new Flight(player.position().add(0, OVER_GROUND, 0), way.yRot((float) -Math.toRadians(wave.turned(number))), low));
         }
-        Flight flight = flights.get(part);
+        Flight flight = flights.get(one);
         if (flight == null) return;
         Vec3 from = flight.at();
         Vec3 step = flight.way().scale(wave.distance() / wave.ticks());
@@ -274,19 +297,20 @@ final class SkillCast {
             AABB reached = target.getBoundingBox().inflate(half, 0.4, half);
             if (!reached.contains(from) && !reached.contains(end) && reached.clip(from, end).isEmpty() || !strikes(part, target.getUUID())) continue;
             if (hurt(level, target, source, damage) && wave.knockback() > 0) target.knockback(wave.knockback(), -flight.way().x, -flight.way().z, source, damage);
+            aftermath.mark(player, target, wave.marks(), attack, struck(part));
         }
         Vec3 side = new Vec3(-flight.way().z, 0, flight.way().x).normalize();
         Vec3 tip = end;
-        SkillPart.simple(wave.particle()).ifPresent(particle -> {
+        boolean drawn = FightLooks.wave(player, tip, step, wave.width(), wave.color(), wave.look());
+        if (!drawn) wave.particle().flatMap(SkillPart::simple).ifPresent(particle -> {
             // What it leaves behind, its middle ahead.
             for (double off = -1; off <= 1; off += 0.25) {
                 Vec3 spark = tip.add(side.scale(off * half)).subtract(flight.way().scale(0.9 * off * off));
                 level.sendParticles(particle, spark.x, spark.y, spark.z, 1, 0.03, 0.03, 0.03, 0);
             }
         });
-        FightLooks.wave(player, tip, step, wave.width(), wave.color());
-        if (stopped) flights.remove(part);
-        else flights.put(part, new Flight(end, flight.way(), flight.low()));
+        if (stopped) flights.remove(one);
+        else flights.put(one, new Flight(end, flight.way(), flight.low()));
     }
 
     private static HitResult clip(ServerPlayer player, Vec3 from, Vec3 to) {
@@ -294,35 +318,14 @@ final class SkillCast {
     }
 
     /** A straw man stands inside the blocks he is made of, which would hide him. */
-    private static boolean sees(LivingEntity from, LivingEntity target) {
+    static boolean sees(LivingEntity from, LivingEntity target) {
         return from instanceof TrainingDummy || target instanceof TrainingDummy || from.hasLineOfSight(target);
     }
 
     /** The blow before this one must not take it away. */
-    private static boolean hurt(ServerLevel level, LivingEntity target, DamageSource source, float damage) {
+    static boolean hurt(ServerLevel level, LivingEntity target, DamageSource source, float damage) {
         target.damageCooldownTime = 0;
         return target.hurtServer(level, source, damage);
-    }
-
-    /** Everyone it reaches counts as hit, so nobody is hit twice by the same blow. */
-    private void chain(ServerLevel level, LivingEntity from, DamageSource source, SkillMark.Chain chain, int part) {
-        for (int jump = 0; jump < chain.jumps(); jump++) {
-            LivingEntity last = from;
-            Optional<LivingEntity> next = level.getEntitiesOfClass(LivingEntity.class, last.getBoundingBox().inflate(chain.reach()),
-                    e -> e instanceof Enemy && e.isAlive() && !struck.contains(key(part, e.getUUID())) && e.distanceTo(last) <= chain.reach() && sees(last, e))
-                    .stream().min(Comparator.comparingDouble(last::distanceToSqr));
-            if (next.isEmpty()) return;
-            LivingEntity target = next.get();
-            strikes(part, target.getUUID());
-            Vec3 start = last.getBoundingBox().getCenter();
-            Vec3 way = target.getBoundingBox().getCenter().subtract(start);
-            for (double at = 0; at < way.length(); at += 0.25) {
-                Vec3 spark = start.add(way.scale(at / way.length()));
-                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, spark.x, spark.y, spark.z, 1, 0.05, 0.05, 0.05, 0);
-            }
-            hurt(level, target, source, (float) (attack * chain.damage()));
-            from = target;
-        }
     }
 
     private static void look(ServerPlayer player, SkillPart.Look look) {

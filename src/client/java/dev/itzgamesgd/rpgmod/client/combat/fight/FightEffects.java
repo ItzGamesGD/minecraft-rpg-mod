@@ -5,7 +5,9 @@ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import dev.itzgamesgd.rpgmod.combat.fight.Effect;
+import dev.itzgamesgd.rpgmod.combat.fight.GroundFire;
 import dev.itzgamesgd.rpgmod.combat.fight.GroundMark;
+import dev.itzgamesgd.rpgmod.combat.fight.Lasting;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,7 +37,7 @@ import org.joml.Quaternionf;
 public final class FightEffects {
     private static final int WHITE = 0xFFFFFF;
     /** The light of the game's lightning, except that it hides nothing: what lies over each other here only becomes brighter. */
-    private static final RenderType LIGHT = RenderType.create("rpgmod_light", RenderSetup.builder(RenderPipelines.register(RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
+    static final RenderType LIGHT = RenderType.create("rpgmod_light", RenderSetup.builder(RenderPipelines.register(RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
             .withLocation(RpgIds.id("pipeline/light")).withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
             .withDepthStencilState(new DepthStencilState(DepthStencilState.DEFAULT.depthTest(), false)).build())).setOitPipelines(RenderPipelines.OIT_LIGHTNING).createRenderSetup());
 
@@ -59,12 +61,21 @@ public final class FightEffects {
             in(context.client().level);
             GroundMarks.add(mark);
         });
+        ClientPlayNetworking.registerGlobalReceiver(GroundFire.TYPE, (fire, context) -> {
+            in(context.client().level);
+            if (level != null) Flames.add(level, fire);
+        });
+        ClientPlayNetworking.registerGlobalReceiver(Lasting.TYPE, (lasting, context) -> {
+            in(context.client().level);
+            Flames.on(lasting);
+        });
         ClientTickEvents.END_LEVEL_TICK.register(now -> {
             in(now);
             if (!now.tickRateManager().runsNormally()) return;
             ticks++;
             SEEN.removeIf(seen -> ticks - seen.since > Math.max(life(seen.effect.kind()), Pictures.life(seen.effect.look())));
             GroundMarks.tick(now);
+            Flames.tick(now);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> in(null));
         LevelRenderEvents.COLLECT_SUBMITS.register(FightEffects::draw);
@@ -76,6 +87,7 @@ public final class FightEffects {
         level = now;
         SEEN.clear();
         GroundMarks.clear();
+        Flames.clear();
         Impacts.clear();
     }
 
@@ -88,10 +100,13 @@ public final class FightEffects {
         return switch (kind) {
             case WAVE -> 3;
             case HIT -> 5;
+            case BOLT -> 6;
             case THRUST, HEAVY_HIT -> 7;
             case SLASH, PARRY, TRAIL -> 8;
             case SLAM, GLINT, VANISH -> 10;
             case FALLS -> 12;
+            case CRACKS -> 14;
+            case WHIRL, PILLARS -> 16;
         };
     }
 
@@ -168,6 +183,8 @@ public final class FightEffects {
         Vec3 camera = context.levelState().cameraRenderState.pos;
         Quaternionf screen = new Quaternionf(context.levelState().cameraRenderState.orientation);
         GroundMarks.draw(context, camera, now());
+        float facing = yaw(screen);
+        Flames.draw(context, level, camera, facing, now());
         if (SEEN.isEmpty()) return;
         List<Seen> all = List.copyOf(SEEN);
         float now = now();
@@ -188,15 +205,18 @@ public final class FightEffects {
                         if (!Pictures.has(effect.look())) slash(brush.facing(effect.yaw(), effect.pitch(), effect.tilt()), effect, t, left);
                         else if (!effect.look().equals("wide_slash") && !effect.look().startsWith("ring")) slash(brush.facing(effect.yaw(), effect.pitch(), effect.tilt()), effect, t, GLOW * left);
                     }
-                    case WAVE -> wave(brush.facing(effect.yaw(), effect.pitch(), 0), effect, t);
-                    case THRUST -> thrust(brush.facing(effect.yaw(), effect.pitch(), 0), effect, t, left);
+                    case WAVE -> {
+                        if (!Pictures.has(effect.look())) wave(brush.facing(effect.yaw(), effect.pitch(), 0), effect, t);
+                    }
+                    case THRUST -> thrust(brush.facing(effect.yaw(), effect.pitch(), 0), effect, t, Pictures.has(effect.look()) ? GLOW * left : left);
                     case SLAM -> slam(brush, effect, t, left);
                     case FALLS -> falls(brush, effect, t);
                     case GLINT -> glint(brush.towards(screen), effect, t, left);
                     case HIT, HEAVY_HIT -> hit(brush.towards(screen).before(mine ? 0.7F : 1), effect, t, Pictures.has(effect.look()) ? GLOW * left : left, seen.hashCode());
                     case PARRY -> parry(brush.towards(screen).before(mine ? 0.4F : 1), effect, t, left);
-                    case VANISH -> vanish(brush.facing(yaw(screen), 0, 0), effect, t, left);
-                    case TRAIL -> {
+                    case VANISH -> vanish(brush.facing(facing, 0, 0), effect, t, left);
+                    case CRACKS -> Flames.cracks(brush, level, effect, t);
+                    case TRAIL, BOLT, WHIRL, PILLARS -> {
                     }
                 }
             }
@@ -206,18 +226,38 @@ public final class FightEffects {
                 if (!seen.effect.look().equals(look)) continue;
                 Effect effect = seen.effect;
                 Brush brush = new Brush(pose, buffer, at(seen).subtract(camera));
+                float t = now - seen.since;
+                if (effect.kind() == Effect.Kind.WHIRL) {
+                    Flames.whirl(brush, effect, t, facing, effect.entity() == self && Minecraft.getInstance().options.getCameraType().isFirstPerson());
+                    continue;
+                }
+                if (effect.kind() == Effect.Kind.PILLARS) {
+                    Flames.pillars(brush, level, effect, t, facing);
+                    continue;
+                }
+                if (effect.kind() == Effect.Kind.WAVE) {
+                    // Twice, leaning to both sides, or whoever has thrown it would see it from its edge.
+                    for (int side = -1; side <= 1; side += 2) {
+                        Pictures.draw(look, brush.copy().facing(effect.yaw(), effect.pitch(), 14 * side).ahead(effect.spread() * (Math.min(1, t) - 1)), t, effect.size(), 0, effect.at(), effect.yaw());
+                    }
+                    continue;
+                }
                 boolean flat = effect.kind() == Effect.Kind.HIT || effect.kind() == Effect.Kind.HEAVY_HIT;
                 // A little nearer than the light behind it.
                 if (flat) brush.towards(screen).before(effect.by() == self ? 0.66F : 0.98F);
                 else brush.facing(effect.yaw(), effect.pitch(), effect.tilt());
-                Pictures.draw(look, brush, now - seen.since, flat ? 1 : effect.size(), effect.tilt(), effect.at(), effect.yaw());
+                Pictures.draw(look, brush, t, flat ? 1 : effect.size(), effect.tilt(), effect.at(), effect.yaw());
             }
         }));
     }
 
     private static Vec3 at(Seen seen) {
         // A drawn blade goes with whoever swings it: in the middle of a dash it would be left behind.
-        boolean along = seen.effect.kind() == Effect.Kind.GLINT || seen.effect.kind() == Effect.Kind.SLASH && Pictures.has(seen.effect.look());
+        boolean along = switch (seen.effect.kind()) {
+            case GLINT, WHIRL -> true;
+            case SLASH, THRUST -> Pictures.has(seen.effect.look());
+            default -> false;
+        };
         Entity owner = along ? level.getEntity(seen.effect.entity()) : null;
         return owner == null ? seen.effect.at() : owner.getPosition(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)).add(seen.off);
     }

@@ -354,6 +354,196 @@ def trail(element, frames=8, w=128, h=64):
     return out
 
 
+# --- the runes' own skills (decision 0102)
+
+def thrust(element, frames=6, w=176, h=56):
+    """A blade driven straight ahead, which is to the right."""
+    out = []
+    y, x = np.mgrid[0:h, 0:w]
+    c = (h - 1) / 2
+    for i in range(frames):
+        r = np.random.default_rng(900 + i)
+        level = np.full((h, w), CLEAR)
+        tip = w * (.62, .97, 1, 1, 1, 1)[i] - 2
+        tail = w * (0, .04, .12, .34, .58, .8)[i]
+        along = np.clip((x - tail) / max(1, tip - tail), 0, 1)
+        left = (1, 1, .85, .6, .4, .22)[i]
+        half = 13 * left * np.minimum(1, (1 - along) * 5) ** .8 * np.minimum(1, along * 1.6) ** .7
+        if element == "fire":
+            # A spear of fire, and tongues that are swept back off it. Each is a hook that ends in a point.
+            body = (x > tail) & (x < tip) & (np.abs(y - c) < half * .72)
+            q = np.random.default_rng(901)
+            for k in range(22):
+                at, way, long = q.uniform(.02, .86), (-1, 1)[k % 2], q.uniform(9, 19) * left * (.8 + .2 * math.sin(k + i * 2))
+                x0 = tail + (tip - tail) * at
+                y0 = c + way * 11 * left * min(1, (1 - at) * 5) ** .8 * min(1, at * 1.6) ** .7 * .5
+                for t in np.linspace(0, 1, 26):
+                    body |= np.hypot(x - (x0 - 2.1 * long * t), y - (y0 + way * long * .8 * t ** 1.7)) < 4.2 * left * (1 - t) ** 1.1 + .5
+            level = tones(body, 8 * left + 2)
+            for k in range(26):
+                sparks(level, [(c + r.normal(0, 9), r.uniform(tail * .7, tip), 1 + (k % 4 == 0))], 3 if i < 3 else 1)
+        else:
+            body = (x > tail) & (x < tip) & (np.abs(y - c) < half * .42)
+            level = np.minimum(tones(body, 4), 3)
+            if i < frames - 1:
+                bolt(level, (c, tail), (c, tip), r, .05, .3, 2)
+                for k in range(2 if i < 3 else 1):
+                    bolt(level, (c + r.uniform(-6, 6), tail), (c, tip), r, .3, .5, 2 if i < 3 else 1)
+                if i in (1, 2, 3):  # it bursts at the point
+                    for a in np.linspace(-2.4, 2.4, 6):
+                        bolt(level, (c, tip - 8), (c + math.sin(a) * 22, tip - 8 + math.cos(a) * 16), r, .3, 0, 1)
+        out.append(level)
+    return out
+
+
+def flame(frames=8, w=36, h=52):
+    """One tongue of fire that burns on and on: after the last frame comes the first."""
+    out = []
+    y, x = np.mgrid[0:h, 0:w]
+    up = (h - 1 - y) / (h - 1)
+    c = (w - 1) / 2
+    for i in range(frames):
+        a = math.tau * i / frames
+        high = .82 + .14 * math.sin(a)
+        level = np.full((h, w), CLEAR)
+        for x0, tall, half, turn in ((0, 1, 10.5, 0), (-9, .52, 6, 2.1), (9, .62, 6, 4.0)):
+            t = up / (high * tall * (1 + .12 * math.sin(a * 2 + turn)))
+            middle = c + x0 + 4.2 * np.sin(up * 6.5 - a + turn) * np.clip(t, 0, 1)
+            wide = half * np.clip(1 - t, 0, 1) ** .8 * np.minimum(1, .55 + t * 3)
+            level = np.maximum(level, tones((np.abs(x - middle) < wide) & (t < 1), 8))
+        # And sparks that rise off it.
+        for k in range(3):
+            t = (i / frames + k / 3) % 1
+            sparks(level, [((1 - (.55 + .45 * t)) * (h - 2), c + 9 * math.sin(k * 2.4 + 3 * t), 2 if t < .5 else 1)], 2 if t < .5 else 1)
+        out.append(level)
+    return out
+
+
+def pillar(frames=10, w=64, h=168):
+    """Fire that shoots up out of a crack and falls apart."""
+    out = []
+    y, x = np.mgrid[0:h, 0:w]
+    up = (h - 1 - y) / (h - 1)
+    c = (w - 1) / 2
+    n1, n2 = noise((h * 3, w), 13, 910), noise((h * 3, w), 6, 911)
+    for i in range(frames):
+        high = (.35, .78, .98, 1, .97, .9, .82, .72, .6, .45)[i]
+        left = 1 - i / frames
+        roll = i * 22
+        n = .62 * np.roll(n1, -roll, 0)[:h] + .38 * np.roll(n2, -int(roll * 1.4), 0)[:h]
+        t = up / high
+        wide = (15 + 6 * np.exp(-up * 9)) * (.45 + .55 * left) * np.clip(1 - t, 0, 1) ** .45
+        sway = 3.5 * np.sin(up * 8 - i * .9)
+        body = (np.abs(x - c - sway) < wide * (.55 + .95 * n)) & (t < 1)
+        if i > 5:
+            body &= n > .28 + .07 * (i - 5)
+        level = tones(body, 12 - 6 * (1 - left))
+        r = np.random.default_rng(912 + i)
+        for k in range(16):
+            sparks(level, [((1 - min(.99, high * r.uniform(.3, 1.08))) * (h - 2), c + r.normal(0, 14), 1 + (k % 3 == 0))], 3 if i < 5 else 1)
+        out.append(level)
+    return out
+
+
+def beam(frames=6, w=128, h=40):
+    """Lightning from one to another: its left end meets the right one of the next piece."""
+    out = []
+    c = h / 2
+    for i in range(frames):
+        r = np.random.default_rng(920 + i)
+        level = np.full((h, w), CLEAR)
+        if i < frames - 1:
+            for wide, off in ((3, 5), (1, 12), (1, 12))[:3 if i < 3 else 1 if i > 3 else 2]:
+                points = [c] + [c + r.uniform(-off, off) for _ in range(3)] + [c]
+                for k in range(4):
+                    bolt(level, (points[k], k * w / 4), (points[k + 1], (k + 1) * w / 4), r, .24, .45 if i < 3 else 0, wide if i < 3 else 1)
+        else:
+            for k in range(9):
+                sparks(level, [(c + r.uniform(-7, 7), r.uniform(0, w), 1)], 2)
+        out.append(level)
+    return out
+
+
+def blade(element, frames=3, w=144, h=72):
+    """What a blade has thrown off, its middle ahead, which is up. Every tick there is a new one, and the others are what is left of it."""
+    out = []
+    y, x = np.mgrid[0:h, 0:w]
+    c = (w - 1) / 2
+    for i in range(frames):
+        r = np.random.default_rng(930 + i)
+        side = np.abs(x - c) / (w / 2)
+        front = 5 + 50 * side ** 2 + i * 3
+        thick = np.clip(1 - side ** 2.4, 0, 1) * (18, 11, 6)[i]
+        body = (y > front) & (y < front + thick)
+        if element == "fire":
+            n = noise((h, w), 8, 931)
+            body |= (y >= front) & (y < front + thick + np.clip(n - .3, 0, 1) * (70, 48, 26)[i] * np.clip(1 - side ** 2, 0, 1))
+            if i:
+                body &= n > .2 + .16 * i
+            level = tones(body, 12 - 3 * i)
+        else:
+            level = np.minimum(tones(body, 5), 3 - i)
+            for k in range((4, 3, 2)[i]):
+                spots = [(5 + 50 * (abs(q) ** 2) + i * 4 + r.uniform(0, 12 + 5 * k), c + q * w / 2 * .94) for q in np.linspace(-1, 1, 6)]
+                for a, b in zip(spots, spots[1:]):
+                    bolt(level, a, b, r, .3, .5 if i < 2 else 0, 2 if k < 1 and i < 2 else 1)
+        out.append(level)
+    return out
+
+
+def burst(element, frames=7, size=96):
+    """What comes of the blow of a sword that has waited for it."""
+    out = []
+    c = (size - 1) / 2
+    far, angle = polar((size, size))
+    for i in range(frames):
+        r = np.random.default_rng(940 + i // 2)
+        level = np.full((size, size), CLEAR)
+        grow = (.3, .66, .88, 1, 1, .98, .95)[i]
+        if element == "fire":
+            q = np.random.default_rng(941)
+            edge = np.zeros((size, size))
+            for many in (7, 11):
+                high = q.uniform(.5, 1, many)
+                at = (angle / math.tau * many + many * .13 + (far / size) * .6) % many
+                tooth = 1 - np.abs(at % 1 - .5) * 2
+                edge = np.maximum(edge, tooth ** 1.3 * high[at.astype(int) % many])
+            n = noise((size, size), 9, 942)
+            body = (far < c * grow * (.42 + .56 * edge)) & (far > c * (0, 0, .1, .3, .48, .62, .74)[i] * (.6 + .7 * n))
+            level = tones(body, 13 - 1.4 * i)
+        else:
+            for k in range(7):
+                a = math.tau * k / 7 + r.uniform(-.2, .2)
+                start, end = c * (0, 0, .1, .25, .45, .62, .8)[i], c * grow * (1 if k % 2 else .7)
+                bolt(level, (c + math.sin(a) * start, c + math.cos(a) * start), (c + math.sin(a) * end, c + math.cos(a) * end), r, .3, .4 if i in (1, 2, 3) else 0, 2 if i < 4 else 1)
+            heart = (7, 12, 10, 5, 0, 0, 0)[i]
+            level = np.where(far < heart, 4, np.where(far < heart * 1.35, np.maximum(level, 2), level))
+        q = np.random.default_rng(943)
+        for k in range(20):
+            a, s = q.uniform(0, math.tau), q.uniform(.5, 1.05) * c * grow
+            if i > 0:
+                sparks(level, [(c + math.sin(a) * s, c + math.cos(a) * s, 1 + (k % 4 == 0 and i < 5))], 3 if i < 4 else 1)
+        out.append(level)
+    return out
+
+
+def shock(frames=6, size=72):
+    """Lightning that crawls over somebody."""
+    out = []
+    for i in range(frames):
+        r = np.random.default_rng(950 + i)
+        level = np.full((size, size), CLEAR)
+        for k in range(3):
+            a = r.uniform(0, math.tau)
+            p = (size / 2 + math.sin(a) * r.uniform(18, 30), size / 2 + math.cos(a) * r.uniform(12, 24))
+            b = a + r.choice((-1, 1)) * r.uniform(1.2, 2.2)
+            bolt(level, p, (size / 2 + math.sin(b) * r.uniform(18, 30), size / 2 + math.cos(b) * r.uniform(12, 24)), r, .4, .3, 2 if k == 0 else 1)
+        for k in range(6):
+            sparks(level, [(r.uniform(8, size - 8), r.uniform(14, size - 14), 1 + (k == 0))], 3)
+        out.append(level)
+    return out
+
+
 def pictures():
     """Name -> frames in colour."""
     whole = Image.open(HERE / "given/wide_slash.png").convert("RGBA")
@@ -363,6 +553,10 @@ def pictures():
         for name, frames in (("wide_slash", crescent("wide_slash_fire", 8, e, (112, 112), 860)), ("slash", crescent("slash_fire", 6, e, (112, 84), 865)),
                              ("finisher", finisher_fire() if e == "fire" else finisher_lightning()), ("counter", counter(e)), ("ring", ring(e)), ("trail", trail(e))):
             made[f"{name}_{e}"] = [paint(f, colour[e]) for f in frames]
+        for name, draw in (("thrust", thrust), ("blade", blade), ("burst", burst)):
+            made[f"{name}_{e}"] = [paint(f, colour[e]) for f in draw(e)]
+    for name, frames in (("flame_fire", flame()), ("pillar_fire", pillar()), ("bolt_lightning", beam()), ("shock_lightning", shock())):
+        made[name] = [paint(f, colour[name.split("_")[1]]) for f in frames]
     return {name: Image.fromarray(np.concatenate(frames, 1)) for name, frames in made.items()}
 
 

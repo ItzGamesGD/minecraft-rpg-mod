@@ -33,7 +33,7 @@ MADE = {
     "combat/dodge2": (fx.dodge, -20),
     "combat/guard": (fx.guard, -20), "combat/blocked": (fx.blocked, -15), "combat/dodged": (fx.dodged, -17), "combat/broken": (fx.broken, -12), "combat/finisher": (fx.finisher, -11),
     "combat/rise": (fx.rise, -12), "combat/heavy_step": (fx.heavy_step, -16), "combat/vanish": (fx.vanish, -15), "combat/axe_thrown": (fx.whirling, -17), "combat/axe_caught": (fx.caught, -18),
-    "skill/dash": (fx.dash, -16), "skill/wave": (fx.wave, -16), "skill/gather": (fx.gather, -20), "skill/flames": (fx.flames, -15), "skill/blast": (fx.blast, -12),
+    "skill/dash": (fx.dash, -16), "skill/wave": (fx.wave, -16), "skill/gather": (fx.gather, -20), "skill/flames": (fx.flames, -15), "skill/blast": (fx.blast, -12), "skill/kindle": (fx.kindle, -16),
     "skill/spark": (fx.spark, -17), "skill/thunder": (fx.thunder, -12),
 }
 MUSIC = {"music/village": (music.village, -21), "music/kingdom": (music.kingdom, -21), "music/boss": (music.battle, -21)}

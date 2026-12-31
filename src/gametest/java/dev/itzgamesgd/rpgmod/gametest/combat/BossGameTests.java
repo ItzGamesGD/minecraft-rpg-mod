@@ -625,4 +625,18 @@ public final class BossGameTests {
             fight.leave();
         });
     }
+
+    /** Decision 0102: lightning does not hold a boss, but it adds to its gauge. */
+    @GameTest(maxTicks = 200)
+    public void lightningFillsTheGaugeOfABoss(GameTestHelper ctx) {
+        Fight fight = new Fight(ctx, 255);
+        fight.join(4);
+        fight.eachTick(() -> {
+            if (fight.boss.gauge() == 0) fight.boss.shock(12, 15);
+            else {
+                ctx.assertTrue(fight.boss.gauge() == 15, "15 of it, is " + fight.boss.gauge());
+                fight.leave();
+            }
+        });
+    }
 }

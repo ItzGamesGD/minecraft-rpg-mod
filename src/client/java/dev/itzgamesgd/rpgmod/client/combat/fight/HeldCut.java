@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.client.combat.fight;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.itzgamesgd.rpgmod.combat.skill.SkillMotion;
+import java.util.ArrayList;
 import java.util.List;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
@@ -36,6 +37,15 @@ public final class HeldCut {
     private static final Quaternionf ACROSS = lies(-0.9F, 0.1F, -0.42F, -0.42F, 0, 0.9F);
     private static final Quaternionf SKYWARD = lies(-0.05F, 0.99F, -0.12F, -0.3F, -0.1F, -0.95F);
 
+    /** Of the runes' skills (decision 0102). */
+    private static final Quaternionf AHEAD = lies(-0.12F, 0.04F, -1, -0.1F, -1, 0);
+    private static final Quaternionf LOW = lies(0.55F, -0.75F, 0.1F, 0, 0.2F, -1);
+    private static final Quaternionf FLUNG = lies(-0.7F, 0.75F, -0.3F, -0.6F, 0.4F, 0.3F);
+    private static final Quaternionf DOWNWARD = lies(0.02F, -1, -0.12F, -1, 0, 0);
+    private static final Quaternionf UPRIGHT = lies(-0.03F, 1, -0.06F, -1, 0, 0);
+    private static final Quaternionf BACK_ACROSS = lies(-0.8F, -0.1F, -0.55F, 0.42F, 0, -0.9F);
+    private static final Quaternionf RAISED = lies(0.75F, 0.6F, -0.3F, 0.4F, 0.2F, -0.9F);
+
     private static List<Pose> way(SkillMotion motion) {
         float strike = motion.strike();
         float end = motion.ticks();
@@ -46,6 +56,33 @@ public final class HeldCut {
                     pose(Math.min(strike + 4, end - 3), ACROSS, -0.8F, 0.14F, -0.15F));
             case CALL -> List.of(pose(strike * 0.35F, SKYWARD, -0.36F, 0.42F, -0.15F), pose(strike - 2, SKYWARD, -0.36F, 0.5F, -0.15F), pose(strike + 0.5F, CHOPPED, -0.4F, 0.02F, -0.3F),
                     pose(Math.min(strike + 5, end - 4), CHOPPED, -0.4F, -0.04F, -0.3F));
+            case THRUST -> List.of(pose(strike * 0.6F, AHEAD, 0.08F, 0.02F, 0.3F), pose(strike - 1, AHEAD, 0.08F, 0.02F, 0.35F), pose(strike + 0.7F, AHEAD, -0.38F, 0.2F, -0.75F),
+                    pose(Math.min(strike + 4, end - 3), AHEAD, -0.38F, 0.18F, -0.7F));
+            case SCOOP -> List.of(pose(strike * 0.55F, LOW, 0.15F, -0.02F, 0.05F), pose(strike - 1, LOW, 0.18F, -0.02F, 0.05F), pose(strike + 2, FLUNG, -0.7F, 0.5F, -0.25F),
+                    pose(Math.min(strike + 5, end - 3), FLUNG, -0.72F, 0.5F, -0.2F));
+            case WHIRL -> {
+                List<Pose> way = new ArrayList<>();
+                for (int one : motion.strikes()) {
+                    // In between it is behind them.
+                    way.add(pose(one - 2, ASIDE, 0.3F, way.isEmpty() ? 0.16F : -0.25F, 0.05F));
+                    way.add(pose(one - 1, ASIDE, 0.14F, 0.16F, 0.05F));
+                    way.add(pose(one + 1.5F, ACROSS, -0.8F, 0.16F, -0.2F));
+                }
+                yield way;
+            }
+            case PLANT -> {
+                List<Pose> way = new ArrayList<>(List.of(pose(strike * 0.55F, DOWNWARD, -0.4F, 0.75F, -0.3F), pose(strike - 1.5F, DOWNWARD, -0.4F, 0.8F, -0.3F), pose(strike + 0.5F, DOWNWARD, -0.42F, 0.2F, -0.45F)));
+                float last = motion.strikes().getLast();
+                if (last > strike) way.addAll(List.of(pose(last - 2, DOWNWARD, -0.42F, 0.16F, -0.45F), pose(last + 1.5F, SKYWARD, -0.36F, 0.5F, -0.2F), pose(end - 8, SKYWARD, -0.36F, 0.5F, -0.2F)));
+                else way.add(pose(end - 6, DOWNWARD, -0.42F, 0.18F, -0.45F));
+                yield way;
+            }
+            case KINDLE -> List.of(pose(strike * 0.5F, UPRIGHT, -0.42F, 0.12F, -0.15F), pose(strike + 2.5F, UPRIGHT, -0.42F, 0.16F, -0.15F));
+            case DOUBLE -> {
+                float last = motion.strikes().getLast();
+                yield List.of(pose(strike - 1.5F, RAISED, 0.12F, 0.3F, 0.05F), pose(strike + 1.5F, ACROSS, -0.75F, 0.02F, -0.2F), pose(last - 1, BACK_ACROSS, -0.75F, 0.02F, -0.15F), pose(last + 1.5F, RAISED, 0.12F, 0.32F, -0.15F),
+                        pose(end - 4, RAISED, 0.12F, 0.32F, -0.1F));
+            }
         };
     }
 

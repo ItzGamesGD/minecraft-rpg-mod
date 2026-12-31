@@ -35,8 +35,10 @@ class StrikePicturesTest {
         Set<String> runes = named("runes", "looks");
         assertEquals(Set.of("fire", "lightning"), runes);
         for (String rune : runes) {
-            for (String blow : new String[] {"slash", "wide_slash", "counter", "finisher", "trail"}) wanted.add(blow + "_" + rune);
+            for (String blow : new String[] {"slash", "wide_slash", "counter", "finisher", "trail", "blade", "burst"}) wanted.add(blow + "_" + rune);
         }
+        // What stays on the ground, on enemies and between them (decision 0102).
+        wanted.addAll(Set.of("flame_fire", "bolt_lightning", "shock_lightning"));
         try (Stream<Path> files = Files.list(PICTURES)) {
             assertEquals(wanted, new TreeSet<>(files.map(file -> file.getFileName().toString().replace(".png", "")).toList()));
         }

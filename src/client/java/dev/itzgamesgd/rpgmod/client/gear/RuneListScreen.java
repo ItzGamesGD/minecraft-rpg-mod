@@ -18,14 +18,14 @@ abstract class RuneListScreen extends RpgScreen<RunesView> {
     protected static final int LIST = COLUMNS * CELL - 4;
     private static final int GAP = 9;
     protected static final int LINE = 11;
-    private static final int SKILL_HEIGHT = 42;
+    private static final int SKILL_HEIGHT = 34;
     protected static final int BUTTON = 18;
 
     /** The rune looked at. Kept while the window is open, whatever the server sends. */
     protected String chosen = "";
 
     protected RuneListScreen(ScreenType<RunesView> type, RunesView view, Component title, int body) {
-        super(type, view, title, 300, HEADER + body + PADDING);
+        super(type, view, title, 360, HEADER + body + PADDING);
     }
 
     /** Where the runes start. */
@@ -126,14 +126,13 @@ abstract class RuneListScreen extends RpgScreen<RunesView> {
         if (line != null) graphics.text(font, RpgStyle.fit(font, line.text(), width), x, buttonsY() - LINE - 2, line.color());
     }
 
-    /** Its icon, name and values, and below in two lines what it does. */
+    /** Its icon, name and values, and below in two lines what it does. Three of them fit (decision 0102). */
     private void skill(GuiGraphicsExtractor graphics, RunesView.SkillNow skill, int x, int y, int width) {
         RpgStyle.sprite(graphics, skill.icon(), x, y + 1, 16, 16);
-        int room = width - 20;
-        graphics.text(font, RpgStyle.fit(font, Component.translatable(skill.name()), room), x + 20, y, RpgStyle.TEXT);
-        graphics.text(font, RpgStyle.fit(font, Component.translatable("screen.rpgmod.status.skill_values", skill.mana(), RpgStyle.number(skill.cooldown()),
-                RpgStyle.number(skill.damage())), room), x + 20, y + 10, RpgStyle.TEXT_QUIET);
-        wrapped(graphics, Component.translatable(skill.name() + ".about"), x, y + 20, width, 2);
+        Component values = Component.translatable("screen.rpgmod.status.skill_values", skill.mana(), RpgStyle.number(skill.cooldown()), RpgStyle.number(skill.damage()));
+        graphics.text(font, values, x + width - font.width(values), y, RpgStyle.TEXT_QUIET);
+        graphics.text(font, RpgStyle.fit(font, Component.translatable(skill.name()), width - font.width(values) - 26), x + 20, y, RpgStyle.TEXT);
+        wrapped(graphics, Component.translatable(skill.name() + ".about"), x + 20, y + 11, width - 20, 2);
     }
 
     protected final void wrapped(GuiGraphicsExtractor graphics, Component text, int x, int y, int width, int most) {

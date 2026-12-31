@@ -443,6 +443,11 @@ public final class Goblin extends Monster implements Staggers, Fighter {
         level().broadcastEntityEvent(this, STAGGER_EVENT);
     }
 
+    @Override
+    public void shock(int ticks, int groggy) {
+        stagger(Cause.COUNTER, ticks, 1);
+    }
+
     /** While it is staggered it does nothing at all; the game skips its thinking. */
     @Override
     protected boolean isImmobile() {
