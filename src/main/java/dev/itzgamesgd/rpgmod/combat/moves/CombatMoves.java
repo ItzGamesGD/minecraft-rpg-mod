@@ -45,6 +45,8 @@ import net.minecraft.world.phys.Vec3;
 public final class CombatMoves {
     private static final Identifier SHARED = RpgIds.id("shared");
     private static final Identifier COUNTER = RpgIds.id("counter");
+    /** Of what makes somebody faster for a while, such as mist they have laid (decision 0103). They dodge farther by as much. */
+    public static final Identifier SWIFT = RpgIds.id("swift");
 
     private static volatile CombatMoves current;
 
@@ -109,9 +111,15 @@ public final class CombatMoves {
         }
         // Pushing off needs ground; in the air the same push would carry five times as far.
         if (!player.onGround() || !state.dodge(rules, now)) return false;
-        slide(player, press, rules.dodge().distance());
+        slide(player, press, rules.dodge().distance() * swift(player));
         MoveCues.DODGE.play(player, 0.1);
         return true;
+    }
+
+    private static double swift(ServerPlayer player) {
+        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        AttributeModifier swift = speed == null ? null : speed.getModifier(SWIFT);
+        return swift == null ? 1 : 1 + swift.amount();
     }
 
     /** Pushes the player's own client, which moves them past walls and up steps as walking does. */

@@ -18,7 +18,8 @@ import net.minecraft.world.phys.Vec3;
  * @param yaw    which way it goes, and {@code pitch} how far down
  * @param tilt   how far it leans to the side, in degrees; below 0 it goes from the left to the right
  * @param size   how far it reaches, in blocks; of a wave to either side
- * @param spread how wide it is: of a cut in degrees, of a thrust in blocks; of a wave how far it has come in this tick
+ * @param spread how wide it is: of a cut in degrees, of a thrust in blocks; of a wave how far it has come in this tick;
+ *               of what comes in pieces how many there are
  * @param look   the name of its picture (decision 0087), or empty if it is only light
  */
 public record Effect(Kind kind, int entity, int by, Vec3 at, float yaw, float pitch, float tilt, float size, float spread, int color, String look) implements CustomPacketPayload {
@@ -58,7 +59,15 @@ public record Effect(Kind kind, int entity, int by, Vec3 at, float yaw, float pi
         /** The air bursts apart around a blade that goes as far as its size. */
         PIERCE,
         /** What burns or crackles on along the way of a dash, as {@link #TRAIL}. */
-        WAKE
+        WAKE,
+        /** So many spikes of ice out of the ground, as far as its size and as many degrees wide as it leans: with 0 all of them on one spot (decision 0103, as all that follow). */
+        SPIKES,
+        /** Cold that is blown out over the ground, as far as its size and as many degrees wide as it leans. */
+        BREATH,
+        /** Air that is drawn to this spot from as far as its size. */
+        VORTEX,
+        /** Wind that goes up around somebody. */
+        GALE
     }
 
     public static final Type<Effect> TYPE = new Type<>(RpgIds.id("effect"));

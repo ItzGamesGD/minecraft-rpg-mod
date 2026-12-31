@@ -1,0 +1,16 @@
+{
+  "name": "skill.rpgmod.ice_2_spike",
+  "icon": "rpgmod:icon/ice_2_spike",
+  "mana": 32,
+  "cooldown": 6,
+  "damage_per_point": 0.1,
+  "parts": [
+    { "type": "motion", "name": "scoop", "ticks": 17, "strike": 6 },
+    { "type": "leap", "at": 3, "ticks": 3, "distance": 3, "height": 0 },
+    { "type": "strike", "at": 6, "ticks": 2, "reach": 3.6, "angle": 120, "most": 1, "damage": 1.9, "marks": [{"type": "freeze", "ticks": 25, "groggy": 10}, {"type": "spikes", "count": 6}] },
+    { "type": "show", "name": "rush", "at": 3, "reach": 4, "color": "#7CCBFF", "look": "rush_ice" },
+    { "type": "cut", "at": 6, "reach": 4, "angle": 150, "tilt": -58, "color": "#7CCBFF", "look": "slash_ice" },
+    { "type": "sound", "at": 2, "sound": "rpgmod:skill.dash", "volume": 0.6, "pitch": 1.1 },
+    { "type": "sound", "at": 6, "sound": "rpgmod:skill.freeze", "volume": 1.1, "pitch": 0.95 }
+  ]
+}

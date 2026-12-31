@@ -30,6 +30,8 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
@@ -71,6 +73,8 @@ final class HuntMeasure {
     private float last;
     private float hurt;
     private int deaths;
+    /** For how many ticks there was somebody to fight. */
+    private long fought;
 
     HuntMeasure(ClientGameTestContext context) {
         this.context = context;
@@ -157,10 +161,17 @@ final class HuntMeasure {
         return at.level() == 0 && at.readyAt() <= player.level().getGameTime() && at.mana() <= Status.current().vitals().mana(player);
     }
 
+    /** Whether the skill in the last slot waits for a second press now, and its player has begun to fall. */
+    static boolean again(ServerPlayer player) {
+        List<SkillBar.Slot> slots = Skills.current().bar(player).map(SkillBar::slots).orElse(List.of());
+        return slots.size() > 2 && slots.get(2).again() && !player.onGround() && player.getKnownMovement().y < 0;
+    }
+
     private void start() {
         kills.clear();
         hurt = 0;
         deaths = 0;
+        fought = 0;
         last = 0;
     }
 
@@ -190,16 +201,28 @@ final class HuntMeasure {
             to(ground.column(next[0], next[1] + 7));
             stood = new double[] {next[0], next[1]};
             context.waitTicks(4);
+            long begins = look().time;
             fight(1200);
+            Eyes after = look();
+            fought += after.time - begins;
+            if (after.target) System.out.println("RPG_MEASURE_LEFT " + server.computeOnServer(s -> left(RpgWorldView.player(s))));
             System.out.printf("RPG_MEASURE_AT %s %d after %.1f min: %d kills, health %.0f, %d deaths%n", what, at, (look().time - from) / 1200.0, kills.values().stream().mapToInt(i -> i).sum(), look().health, deaths);
             at = (at + 1) % clearings.length;
             if (at == 0) laps++;
         }
         double spent = (look().time - from) / 1200.0;
         int[] now = server.computeOnServer(HuntMeasure::purse);
-        System.out.printf("RPG_MEASURE %s %s: %.1f min, %.1f laps, %d kills %s; a minute: %.1f kills, %.0f experience, %.0f gold, %.1f scrap, %.1f steel, %.0f damage taken; %d deaths, %.0f%% resting%n",
+        System.out.printf("RPG_MEASURE %s %s: %.1f min, %.1f laps, %d kills %s; a minute: %.1f kills, %.0f experience, %.0f gold, %.1f scrap, %.1f steel, %.0f damage taken; %d deaths, %.0f%% resting, %.1f s of fighting for each%n",
                 what, as, spent, laps + at / (double) clearings.length, kills.values().stream().mapToInt(i -> i).sum(), kills, kills.values().stream().mapToInt(i -> i).sum() / spent, experience() / spent,
-                (now[0] - before[0]) / spent, (now[1] - before[1]) / spent, (now[2] - before[2]) / spent, hurt / spent, deaths, resting / 12.0 / spent);
+                (now[0] - before[0]) / spent, (now[1] - before[1]) / spent, (now[2] - before[2]) / spent, hurt / spent, deaths, resting / 12.0 / spent, fought / 20.0 / Math.max(1, kills.values().stream().mapToInt(i -> i).sum()));
+    }
+
+    /** Who is still there after a fight that never ended, and what everyone stands on, to see who cannot get to whom. */
+    private static String left(ServerPlayer player) {
+        return Stream.concat(Stream.of(player), player.level().getEntitiesOfClass(Goblin.class, player.getBoundingBox().inflate(15, 6, 15), Goblin::isAlive).stream())
+                .map(e -> "%s at %.1f %.1f %.1f, %s, on %s".formatted(e.getType().toShortString(), e.getX(), e.getY(), e.getZ(), e.onGround() ? "standing" : "in the air",
+                        BuiltInRegistries.BLOCK.getKey(e.getBlockStateOn().getBlock()).getPath()))
+                .collect(Collectors.joining("; "));
     }
 
     /** From the numbers in the hunting files: at the highest level the player gathers no more. */
@@ -331,6 +354,7 @@ final class HuntMeasure {
             }
             if (answers && now.danger.until() <= 4) context.getInput().pressKey(now.danger.red() ? InputConstants.KEY_LALT : InputConstants.KEY_R);
             else if (now.winding && answers && now.distance < 3.5 && now.time - windingFrom >= now.strike - 5) context.getInput().pressKey(InputConstants.KEY_R);
+            else if (server.computeOnServer(s -> again(RpgWorldView.player(s)))) SkillInputs.press(context, 2);
             else if (now.sky && now.near >= 3) SkillInputs.press(context, 2);
             else if (now.area && now.near >= 2) SkillInputs.press(context, 1);
             else if (now.dash && now.distance < 6) SkillInputs.press(context, 0);

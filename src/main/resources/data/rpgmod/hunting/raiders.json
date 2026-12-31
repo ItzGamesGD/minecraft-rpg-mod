@@ -37,10 +37,11 @@
       "type": "rpgmod:find_rune",
       "from": [
         "fire_1",
-        "lightning_1"
+        "lightning_1",
+        "ice_1"
       ],
-      "at_first": 0.02,
-      "rise": 0.002
+      "at_first": 0.03,
+      "rise": 0.003
     }
   ]
 }

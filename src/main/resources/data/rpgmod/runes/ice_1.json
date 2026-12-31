@@ -1,0 +1,17 @@
+{
+  "name": "rune.rpgmod.ice_1",
+  "icon": "rpgmod:icon/rune_ice_1",
+  "grade": 1,
+  "looks": "ice",
+  "merges_into": "ice_2",
+  "classes": {
+    "swordsman": {
+      "weapon": "rpgmod:swordsman_sword_ice_1",
+      "skills": [
+        "rpgmod:ice_1_thrust",
+        "rpgmod:ice_1_fan",
+        "rpgmod:ice_1_mist"
+      ]
+    }
+  }
+}

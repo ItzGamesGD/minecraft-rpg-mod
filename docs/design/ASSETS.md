@@ -18,15 +18,17 @@
 |---|---|---|---|---|
 | `rpgmod:swordsman_sword` | 아이템 (직업 무기) | 완성 | 철 검 + `custom_data` 표시, 모습은 아래의 검 모델 | 기사의 시작 무기 "모험가의 검" (결정 0017, 이름은 0020) |
 | `rpgmod:iron_scrap` | 아이템 (강화 재료) | 바닐라 대체 | 철 조각 + `custom_data` 표시 | 모든 강화 단계 (결정 0024) |
-| `rpgmod:swordsman_sword`(E와 D), `swordsman_sword_cracked`와 룬 모습 `_fire_1`, `_fire_2`, `_lightning_1`, `_lightning_2`, 달구거나 충전한 `_fire_2_hot`, `_lightning_1_live` | 아이템 모델 (`items`, `models/item`) | 완성 | 제작자가 준 Blockbench 모델 (`tools/items/source`). 룬의 불꽃과 번개는 `tools/items/build.py`가 얹은 임시 그림 | 모험가의 검 (결정 0092, 0102) |
+| `rpgmod:swordsman_sword`(E와 D), `swordsman_sword_cracked` | 아이템 모델 (`items`, `models/item`) | 완성 | 제작자가 준 Blockbench 모델 (`tools/items/source`) | 모험가의 검 (결정 0092) |
+| `rpgmod:rune_sword_fire`, `rune_sword_lightning`, `rune_sword_wind` | 아이템 모델 (`models/item`, `items`의 `swordsman_sword_<룬>_1`, `_2`) | 완성 | 제작자가 준 Blockbench 모델 (`tools/items/source`). 검날의 이펙트는 코드가 그린다(`client/combat/fight/LivingBlade`, `BladeLook`) | 화염, 전기, 질풍 룬을 낀 검 (결정 0103) |
+| `rpgmod:rune_sword_ice` | 아이템 모델 (같음) | 임시 | `tools/items/ice_sword.py`가 상자로 만든 모델. 검날의 이펙트는 위와 같음 | 얼음 룬을 낀 검 (결정 0103) |
 | `rpgmod:violet_stone` | 아이템 모델 | 완성 | 제작자가 준 Blockbench 모델 (`tools/items/source`) | 보랏빛 돌 (결정 0092) |
 | `rpgmod:knight_helmet` | 아이템과 입은 모습 (`worn`) | 완성 | 제작자가 준 Blockbench 모델 (`tools/items/source`). 바탕은 가죽 투구, 방어력 없음 | 기사의 시작 장비, 직업 선택창 (결정 0092) |
 | 기사의 흉갑, 각반 | 아이템과 입은 모습 (`worn`) | 바닐라 대체 | 가죽 흉갑과 가죽 바지에 바닐라 철 갑옷 모습 + `custom_data` 표시. 투구와 한 벌인 모델이 필요하다 | 기사의 시작 장비, 갑옷 성장 (결정 0096) |
 | `rpgmod:core_goblin_horn`, `core_bandit_pauldron`, `core_stone_heart`, `core_broken_stone` | 갑옷에 달리는 장식 (`worn_cores`), 창의 그림 (`items`, `models/item`) | 완성 | `tools/items/cores.py`가 상자로 만든 모습 | 보스 핵 (결정 0100) |
 | `rpgmod:paladin`, `rogue`, `paladin_mace`, `paladin_shield` | 입은 모습, 아이템 모델 | 완성 | 제작자가 준 Blockbench 모델 (`tools/items/source`). 도적의 무기는 아직 바닐라 금 검 | 직업 선택창 (결정 0092) |
 | `rpgmod:sky_sword` | 스킬에 나오는 물건의 모델 (`items`, `models/item`) | 임시 | `tools/items/skysword.py`가 상자로 만든 대검 | 하늘 대검 낙하 (결정 0101) |
-| `rpgmod:icon/leap_smash`, `wide_sweep`, `sky_sword`, `dash_slash`, `area_slash`(지금 자리에는 없음)와 그 `_fire`, `_lightning`(지금 자리에는 없음), 룬 스킬의 `fire_1_thrust`처럼 룬과 이름을 붙인 12개 | 스킬 아이콘 (`textures/gui/sprites/icon`) | 임시 | `tools/icons/build.py`가 그린 그림 | 화면 오른쪽 아래, 상태창 (결정 0045, 0049, 0056, 0065, 0102) |
-| `rpgmod:icon/rune_fire_1`, `rune_fire_2`, `rune_lightning_1`, `rune_lightning_2` | 룬 아이콘 (`textures/gui/sprites/icon`) | 임시 | `tools/icons/build.py`가 그린 그림 | 룬 보관함 (결정 0045, 0050) |
+| `rpgmod:icon/leap_smash`, `wide_sweep`, `sky_sword`, `dash_slash`, `area_slash`(지금 자리에는 없음)와 그 `_fire`, `_lightning`(지금 자리에는 없음), 룬 스킬의 `fire_1_thrust`처럼 룬과 이름을 붙인 24개 | 스킬 아이콘 (`textures/gui/sprites/icon`) | 임시 | `tools/icons/build.py`가 그린 그림 | 화면 오른쪽 아래, 상태창 (결정 0045, 0049, 0056, 0065, 0102, 0103) |
+| `rpgmod:icon/rune_fire_1`, `rune_fire_2`, `rune_lightning_1`, `rune_lightning_2`, `rune_wind_1`, `rune_wind_2`, `rune_ice_1`, `rune_ice_2` | 룬 아이콘 (`textures/gui/sprites/icon`) | 임시 | `tools/icons/build.py`가 그린 그림 | 룬 보관함 (결정 0045, 0050, 0103) |
 | `rpgmod:icon/gold`, `sapphire`, `crystal` (`_small`도) | 화폐 아이콘 (`textures/gui/sprites/icon`) | 임시 | `tools/icons/build.py`가 그린 그림, 작은 것은 `tools/ui/build.py` | 지역 화폐 (결정 0045, 0051) |
 | `rpgmod:icon/stat_*` | 스탯 아이콘 (`textures/gui/sprites/icon`) | 임시 | `tools/icons/build.py`가 그린 그림 | 체력, 공격, 방어, 마나, 체력과 마나 회복 (결정 0045) |
 | `rpgmod:royal_smith`, `city_guard`(마을 경비병도), `village_chief`, `village_farmer` | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 대장장이 (결정 0026), 수도 (결정 0029), 마을 (결정 0032) |
@@ -72,7 +74,7 @@
 | `minecraft:container/generic_54`, `crafting_table` | 상자와 제작대 창 (`assets/minecraft/textures/gui/container`) | 임시 | `tools/ui/build.py`가 그린 그림 | 게임의 상자와 제작대 창 그림을 대신함 (결정 0074) |
 | `MoveCues`의 `WARNING`, `DODGE`, `DODGED`, `GUARD`, `PARRIED`, `COUNTER`, `DAZED`, `ROAR`, `BROKEN`, `FINISHED` | 이펙트 | 바닐라 대체 | 바닐라 파티클. 소리는 아래의 `combat.*` | 회피, 패링, 공격 예고 (결정 0034), 보스 (결정 0038) |
 | `Effect`의 `SLASH`, `WAVE`, `THRUST`, `SLAM`, `GLINT`, `HIT`, `HEAVY_HIT`, `PARRY`, `VANISH` | 이펙트 | 임시 | 그림 없이 코드로 그린 빛 (`client/combat/fight/FightEffects`) | 칼빛, 찌르기, 땅의 물결, 예고의 별, 타격, 패링, 사라짐 (결정 0082) |
-| `rpgmod:blade_`, `burst_`, `thrust_`, `rush_`, `pierce_`, `ring_`, `bolt_`, `flame_`, `embers_`, `pillar_`, `cracks_`, `web_`, `shock_`에 `fire`나 `lightning`을 붙인 그림 | 이펙트 (`textures/effect`) | 임시 | `tools/effects/build.py`가 그린 그림 | 불과 번개 룬의 스킬, 땅과 몸의 불, 굳은 적의 전기 (결정 0102) |
+| `rpgmod:blade_`, `slash_`, `wide_slash_`, `burst_`, `counter_`, `finisher_`, `thrust_`, `rush_`, `trail_`, `ring_`에 `fire`, `lightning`, `wind`, `ice`를 붙인 그림과 룬 하나만의 그림 (`flame_fire`, `wisp_fire`, `blaze_fire`, `cracks_fire`, `pop_lightning`, `web_lightning`, `gust_wind`, `mist_ice`, `crystal_ice` 등) | 이펙트 (`textures/effect`) | 임시 | `tools/effects/build.py`가 그린 그림 | 네 룬의 스킬과 평타, 검날의 불과 번개와 바람과 한기, 땅과 몸의 불, 굳거나 언 적 (결정 0102, 0103) |
 | `GroundMark` | 이펙트 | 임시 | 그림 없이 코드로 그린 붉은 줄과 원 | 막을 수 없는 공격이 닿을 땅 (결정 0082) |
 | 보스와 산적의 새 공격 동작 | 애니메이션 | 임시 | 사람 몸을 코드로 움직인 자세 (`client/combat/fight/Stances`) | 보스마다 다른 공격 (결정 0082) |
 | 산적 두목의 습격 | 소리 | 바닐라 대체 | 순찰대의 뿔피리(염소 뿔). 검이 튕기는 소리는 `combat.parry` | 왕국으로 가는 길 (결정 0067) |
@@ -84,10 +86,10 @@
 | `peddler`, `peddler_robbed`, `hunter`, `hunter_hurt`, `patrolman_hurt`, `surveyor`, `courier` | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 행상, 사냥꾼, 다친 순찰대원, 조사원, 심부름꾼 (결정 0081) |
 | `combat.swing`, `swing_heavy`, `hit`, `hit_heavy`, `finisher`, `guard`, `parry`, `dodge`, `dodged`, `blocked`, `broken` | 소리 (`sounds/combat`) | 임시 | `tools/sounds/build.py`가 만든 소리 | 휘두르기, 타격, 막기, 회피 (결정 0083) |
 | `combat.warning_yellow`, `warning_red`, `smash`, `rise`, `heavy_step`, `vanish`, `axe_thrown`, `axe_caught` | 소리 (`sounds/combat`) | 임시 | `tools/sounds/build.py`가 만든 소리 | 공격의 예고, 보스의 공격 (결정 0083) |
-| `skill.dash`, `wave`, `gather`, `flames`, `blast`, `spark`, `thunder`, `kindle` | 소리 (`sounds/skill`) | 임시 | `tools/sounds/build.py`가 만든 소리 | 스킬과 룬, 검기 (결정 0083, 0102) |
+| `skill.dash`, `wave`, `gather`, `flames`, `blast`, `spark`, `thunder`, `kindle`, `gust`, `whirlwind`, `freeze`, `shatter` | 소리 (`sounds/skill`) | 임시 | `tools/sounds/build.py`가 만든 소리 | 스킬과 룬, 검기 (결정 0083, 0102, 0103) |
 | `world.stone`, `quest.done`, `quest.level_up`, `ui.click` | 소리 (`sounds/world`, `quest`, `ui`) | 임시 | `tools/sounds/build.py`가 만든 소리 | 보랏빛 돌, 완료와 레벨 업의 가락, 버튼 (결정 0083) |
 | `music.village`, `music.kingdom`, `music.boss` | 음악 (`sounds/music`) | 임시 | `tools/sounds/build.py`가 만든 곡 | 숲속 마을, 왕국, 보스와 밤 습격 (결정 0083) |
-| `rpgmod:enhance_spark`, `breakthrough_ring`, `rune_infuse`, `rune_infuse_fire`, `rune_infuse_lightning`, `level_up` | 입자 (`particles`, `textures/particle`) | 임시 | `tools/vfx/build.py`가 그린 6프레임 임시 그림 (`core/GrowthParticles`) | 강화 성공, 돌파, 룬 장착·해제·합성, 레벨 업 (결정 0093) |
+| `rpgmod:enhance_spark`, `breakthrough_ring`, `rune_infuse`, `rune_infuse_fire`, `rune_infuse_lightning`, `rune_infuse_wind`, `rune_infuse_ice`, `level_up` | 입자 (`particles`, `textures/particle`) | 임시 | `tools/vfx/build.py`가 그린 6프레임 임시 그림 (`core/GrowthParticles`) | 강화 성공, 돌파, 룬 장착·해제·합성, 레벨 업 (결정 0093, 0103) |
 | `rpgmod:vfx/breakthrough_ring`, `vfx/level_up` | 3D 효과 모델 (`vfx`, `textures/vfx`) | 임시 | `tools/vfx/build.py`가 만든 큐브 모델과 텍스처 (`client/growth/GrowthModels`) | 돌파 고리, 레벨 업 빛기둥 (결정 0093) |
 | `rpgmod:vfx/ui_slot_glow`, `vfx/ui_combine_flash` | UI 이펙트 스프라이트 (`textures/gui/sprites/vfx`) | 임시 | `tools/vfx/build.py`가 그린 임시 그림 | 룬 장착·합성 빛남 연출 (결정 0093) |
 | `forge/forge_bg`, `panel`(9분할), `title_bar`, `anvil`, `button_enhance*`, `button_break*`, `emblem`, `gem_empty`, `gem_filled` | 룬 대장간 UI 그림 (`textures/gui/sprites/forge`) | 작업본 | 세션 내 AI 이미지 생성으로 제작해 긴 변 1024px 이하 투명/배경 처리 후 배치(원본 미커밋) | 전체 화면 룬 대장간 강화 창 본체 (결정 0093) |

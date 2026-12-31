@@ -1,0 +1,18 @@
+{
+  "name": "skill.rpgmod.ice_1_thrust",
+  "icon": "rpgmod:icon/ice_1_thrust",
+  "mana": 20,
+  "cooldown": 4,
+  "damage_per_point": 0.1,
+  "parts": [
+    { "type": "motion", "name": "thrust", "ticks": 14, "strike": 5 },
+    { "type": "leap", "at": 3, "ticks": 2, "distance": 2.5, "height": 0 },
+    { "type": "strike", "at": 5, "ticks": 2, "reach": 4, "angle": 50, "most": 1, "damage": 1.6, "knockback": 0.2, "marks": [{"type": "frost", "heaps": 3, "freezes": true}] },
+    { "type": "show", "name": "rush", "at": 3, "reach": 4.4, "color": "#7CCBFF", "look": "rush_ice" },
+    { "type": "show", "name": "thrust", "at": 5, "reach": 4.4, "color": "#7CCBFF", "look": "thrust_ice" },
+    { "type": "show", "name": "pierce", "at": 5, "reach": 4.4, "color": "#7CCBFF", "look": "ring_ice" },
+    { "type": "show", "name": "breath", "at": 5, "reach": 4.5, "count": 12, "angle": 36, "color": "#7CCBFF", "look": "mist_ice" },
+    { "type": "sound", "at": 2, "sound": "rpgmod:skill.dash", "volume": 0.6, "pitch": 1.1 },
+    { "type": "sound", "at": 5, "sound": "rpgmod:skill.freeze", "volume": 0.9, "pitch": 1.2 }
+  ]
+}

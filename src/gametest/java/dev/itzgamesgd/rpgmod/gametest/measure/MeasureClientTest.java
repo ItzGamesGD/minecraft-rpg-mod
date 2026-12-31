@@ -299,7 +299,8 @@ public final class MeasureClientTest implements FabricClientGameTest {
                 continue;
             }
             walk(distance > 2.4 && !(answered && now.danger.red()));
-            if (distance < 3 && until > 10 && (now.dash || now.area || now.sky) && view.time >= mayStrike) {
+            if (server.computeOnServer(s -> HuntMeasure.again(RpgWorldView.player(s)))) SkillInputs.press(context, 2);
+            else if (distance < 3 && until > 10 && (now.dash || now.area || now.sky) && view.time >= mayStrike) {
                 mayStrike = view.time + rest;
                 SkillInputs.press(context, now.sky ? 2 : now.dash ? 0 : 1);
                 context.waitTicks(4);

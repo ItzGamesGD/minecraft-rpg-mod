@@ -35,6 +35,7 @@ MADE = {
     "combat/rise": (fx.rise, -12), "combat/heavy_step": (fx.heavy_step, -16), "combat/vanish": (fx.vanish, -15), "combat/axe_thrown": (fx.whirling, -17), "combat/axe_caught": (fx.caught, -18),
     "skill/dash": (fx.dash, -16), "skill/wave": (fx.wave, -16), "skill/gather": (fx.gather, -20), "skill/flames": (fx.flames, -15), "skill/blast": (fx.blast, -12), "skill/kindle": (fx.kindle, -16),
     "skill/spark": (fx.spark, -17), "skill/thunder": (fx.thunder, -12),
+    "skill/gust": (fx.gust, -17), "skill/whirlwind": (fx.whirlwind, -15), "skill/freeze": (fx.freeze, -16), "skill/shatter": (fx.shatter, -15),
 }
 MUSIC = {"music/village": (music.village, -21), "music/kingdom": (music.kingdom, -21), "music/boss": (music.battle, -21)}
 ALL = [name for name, _, _ in CHOSEN] + list(MADE) + list(MUSIC)

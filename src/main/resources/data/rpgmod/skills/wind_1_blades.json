@@ -1,0 +1,15 @@
+{
+  "name": "skill.rpgmod.wind_1_blades",
+  "icon": "rpgmod:icon/wind_1_blades",
+  "mana": 28,
+  "cooldown": 6,
+  "damage_per_point": 0.1,
+  "parts": [
+    { "type": "motion", "name": "sweep", "ticks": 15, "strike": 5 },
+    { "type": "wave", "at": 5, "ticks": 7, "distance": 8, "width": 2, "ways": 3, "apart": 26, "leans": 38, "damage": 1.0, "knockback": 0.2, "color": "#62E09A", "look": "blade_wind" },
+    { "type": "cut", "at": 5, "reach": 4, "angle": 130, "tilt": 12, "color": "#62E09A", "look": "slash_wind" },
+    { "type": "sound", "sound": "rpgmod:skill.gather", "volume": 0.6, "pitch": 1.4 },
+    { "type": "sound", "at": 5, "sound": "rpgmod:skill.wave", "volume": 0.9, "pitch": 1.2 },
+    { "type": "sound", "at": 5, "sound": "rpgmod:skill.gust", "volume": 1, "pitch": 1 }
+  ]
+}

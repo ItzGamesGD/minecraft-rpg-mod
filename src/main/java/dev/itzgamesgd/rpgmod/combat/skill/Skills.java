@@ -50,6 +50,8 @@ public final class Skills {
     /** Points one slot can take. */
     static final int MAX_POINTS = 5;
     private static final int EVERY_TICKS = 5;
+    /** So long after the first press the second counts, in ticks: whoever hits a key twice at once means it once. */
+    private static final int AGAIN = 5;
     private static volatile Skills current;
 
     public enum Outcome { CAST, NOT_NOW, NO_SKILL, CLOSED, NO_WEAPON, COOLING_DOWN, NO_MANA }
@@ -57,6 +59,9 @@ public final class Skills {
     private static final class State {
         private final long[] readyAt = new long[ClassDefinition.MOST_SKILLS];
         private SkillCast cast;
+        /** Of what they are casting: its slot, and what a second press of that key makes of it, or nothing any more. */
+        private int slot;
+        private List<SkillPart> again = List.of();
         private Optional<SkillBar> shown = Optional.empty();
     }
 
@@ -117,7 +122,7 @@ public final class Skills {
     }
 
     private void check(SortedMap<Identifier, Skill> files, Consumer<String> problem) {
-        files.forEach((id, skill) -> skill.parts().forEach(part -> part.check(text -> problem.accept(id + " " + text))));
+        files.forEach((id, skill) -> skill.all().forEach(part -> part.check(text -> problem.accept(id + " " + text))));
         for (ClassDefinition each : classes.roster().classes()) {
             each.skills().stream().filter(s -> !files.containsKey(s.skill())).forEach(s -> problem.accept("class " + each.id() + " has unknown skill " + s.skill()));
         }
@@ -199,7 +204,8 @@ public final class Skills {
 
     private Outcome cast(ServerPlayer player, int slot) {
         State state = state(player);
-        if (player.isDeadOrDying() || player.isSpectator() || player.isSleeping() || player.isPassenger() || state.cast != null) return Outcome.NOT_NOW;
+        if (player.isDeadOrDying() || player.isSpectator() || player.isSleeping() || player.isPassenger()) return Outcome.NOT_NOW;
+        if (state.cast != null) return again(player, state, slot);
         List<Slot> slots = slots(player);
         if (slot < 0 || slot >= slots.size()) return Outcome.NO_SKILL;
         if (!open(player, slots.get(slot))) return Outcome.CLOSED;
@@ -210,17 +216,38 @@ public final class Skills {
         Skill skill = slots.get(slot).skill();
         if (!vitals.spendMana(player, skill.mana())) return Outcome.NO_MANA;
         state.readyAt[slot] = now + skill.cooldownTicks();
-        state.cast = new SkillCast(skill, player.getAttributeValue(Attributes.ATTACK_DAMAGE) * skill.power(spent(player).in(slot)), aftermath);
+        state.slot = slot;
+        state.again = skill.again();
+        state.cast = new SkillCast(skill.parts(), player.getAttributeValue(Attributes.ATTACK_DAMAGE) * skill.power(spent(player).in(slot)), aftermath);
         if (!skill.moves()) player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), true);
         show(player, state);
         return Outcome.CAST;
+    }
+
+    /** The second press, while the first is still going on. */
+    private Outcome again(ServerPlayer player, State state, int slot) {
+        if (slot != state.slot || state.again.isEmpty() || state.cast.ticks() < AGAIN) return Outcome.NOT_NOW;
+        state.cast.stop(player);
+        state.cast = state.cast.then(state.again);
+        state.again = List.of();
+        show(player, state);
+        return Outcome.CAST;
+    }
+
+    /** Whether a second press of a key would do more now. */
+    public boolean waits(ServerPlayer player) {
+        State state = states.get(player.getUUID());
+        return state != null && state.cast != null && !state.again.isEmpty();
     }
 
     private void tick(MinecraftServer server) {
         aftermath.tick();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             State state = state(player);
-            if (state.cast != null && (player.isDeadOrDying() || !state.cast.run(player))) state.cast = null;
+            if (state.cast != null && (player.isDeadOrDying() || !state.cast.run(player))) {
+                state.cast.stop(player);
+                state.cast = null;
+            }
             if (server.getTickCount() % EVERY_TICKS == 0) show(player, state);
         }
     }
@@ -238,7 +265,7 @@ public final class Skills {
         List<SkillBar.Slot> shown = new ArrayList<>();
         for (int i = 0; i < slots.size(); i++) {
             Slot slot = slots.get(i);
-            shown.add(new SkillBar.Slot(slot.skill().icon(), slot.skill().mana(), slot.skill().cooldownTicks(), state.readyAt[i], open(player, slot) ? 0 : slot.level()));
+            shown.add(new SkillBar.Slot(slot.skill().icon(), slot.skill().mana(), slot.skill().cooldownTicks(), state.readyAt[i], open(player, slot) ? 0 : slot.level(), i == state.slot && waits(player)));
         }
         return Optional.of(new SkillBar(shown));
     }

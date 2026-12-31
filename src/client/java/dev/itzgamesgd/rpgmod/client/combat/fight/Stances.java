@@ -91,6 +91,12 @@ public final class Stances {
     private static final Stance DOWN_LEFT = new Stance(0.32F, -0.75F, -0.95F, -0.75F, 0.2F, 0, 0.65F, 2, 1.1F, 0.7F);
     private static final Stance UP_RIGHT = new Stance(0.05F, 0.75F, -1.95F, 0.95F, 0.3F, 0, 0.8F, 1, 1.25F, 3.6F);
 
+    /** A crouch before the jump, aloft with the blade drawn back over the shoulder, headlong after its point, and down on it (decision 0103). */
+    private static final Stance CROUCHES = new Stance(0.4F, 0.35F, 0.3F, 0.3F, 0.2F, -0.2F, 0.5F, 4.5F, 0.6F, 0);
+    private static final Stance ALOFT = new Stance(0.12F, 0.7F, -2.55F, 0.75F, -1.5F, -0.35F, 0.45F, -0.5F, 0.35F, 0.3F);
+    private static final Stance DIVES = new Stance(1.05F, -0.35F, -1.25F, -0.1F, 0.95F, 0, -0.3F, 0, 1.5F, 0);
+    private static final Stance STRUCK = new Stance(0.75F, -0.15F, -0.5F, -0.3F, 0.7F, 0, 0.85F, 5, 1.1F, 0);
+
     private record Key(float at, Stance stance) {
     }
 
@@ -225,7 +231,19 @@ public final class Stances {
                 else own.add(new Key(length - 6, PLANTS));
             }
             case KINDLE -> own.addAll(List.of(new Key(strike * 0.45F, BEFORE), new Key(strike, KINDLES), new Key(strike + 2, KINDLES), new Key(strike + 4.5F, READY)));
-            case DOUBLE -> own.addAll(List.of(new Key(strike - 2, SHOULDER), new Key(strike + 0.7F, DOWN_LEFT), new Key(last - 1.5F, DOWN_LEFT), new Key(last + 1, UP_RIGHT), new Key(length - 4, UP_RIGHT)));
+            case DOUBLE -> {
+                Stance lies = SHOULDER;
+                for (int i = 0; i < motion.strikes().size(); i++) {
+                    float cut = motion.strikes().get(i);
+                    own.add(new Key(cut - (i == 0 ? 2 : 1.3F), lies));
+                    lies = i % 2 == 0 ? DOWN_LEFT : UP_RIGHT;
+                    own.add(new Key(cut + 0.8F, lies));
+                }
+                own.add(new Key(length - 4, lies));
+            }
+            case RISE -> own.addAll(List.of(new Key(strike, CROUCHES), new Key(strike + 4, ALOFT), new Key(length - 1, ALOFT)));
+            case DIVE -> own.addAll(List.of(new Key(2, DIVES), new Key(length - 1, DIVES)));
+            case LAND -> own.addAll(List.of(new Key(strike, STRUCK), new Key(Math.max(strike + 1, length - 8), STRUCK)));
             default -> own.clear();
         }
         if (!own.isEmpty()) return at(own, t, length);

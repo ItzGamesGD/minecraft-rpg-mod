@@ -669,6 +669,8 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
                 {"breakthrough_ring", "growth-world-breakthrough"},
                 {"rune_infuse_fire", "growth-world-rune-fire"},
                 {"rune_infuse_lightning", "growth-world-rune-lightning"},
+                {"rune_infuse_wind", "growth-world-rune-wind"},
+                {"rune_infuse_ice", "growth-world-rune-ice"},
                 {"level_up", "growth-world-level-up"}
         }) {
             clean(context);

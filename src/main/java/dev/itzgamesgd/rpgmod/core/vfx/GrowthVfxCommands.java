@@ -26,7 +26,7 @@ public final class GrowthVfxCommands {
     private static final List<String> MODES = List.of("forge", "old");
     private static final List<String> GROWTH_NAMES = List.of(
             "enhance_spark", "breakthrough_ring", "rune_infuse",
-            "rune_infuse_fire", "rune_infuse_lightning", "rune_unequip", "rune_combine", "level_up");
+            "rune_infuse_fire", "rune_infuse_lightning", "rune_infuse_wind", "rune_infuse_ice", "rune_unequip", "rune_combine", "level_up");
 
     private static final SuggestionProvider<CommandSourceStack> MODE_SUGGESTIONS =
             (ctx, builder) -> SharedSuggestionProvider.suggest(MODES, builder);
@@ -84,15 +84,10 @@ public final class GrowthVfxCommands {
                 kind = GrowthEffect.Kind.RUNE_EQUIP;
                 color = GrowthParticles.elementColor("");
             }
-            case "rune_infuse_fire" -> {
+            case "rune_infuse_fire", "rune_infuse_lightning", "rune_infuse_wind", "rune_infuse_ice" -> {
                 kind = GrowthEffect.Kind.RUNE_EQUIP;
-                variant = "fire";
-                color = GrowthParticles.elementColor("fire");
-            }
-            case "rune_infuse_lightning" -> {
-                kind = GrowthEffect.Kind.RUNE_EQUIP;
-                variant = "lightning";
-                color = GrowthParticles.elementColor("lightning");
+                variant = name.substring("rune_infuse_".length());
+                color = GrowthParticles.elementColor(variant);
             }
             case "rune_unequip" -> {
                 kind = GrowthEffect.Kind.RUNE_UNEQUIP;

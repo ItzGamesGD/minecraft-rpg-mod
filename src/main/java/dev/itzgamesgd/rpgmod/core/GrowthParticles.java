@@ -16,6 +16,8 @@ public final class GrowthParticles {
     public static SimpleParticleType RUNE_INFUSE;
     public static SimpleParticleType RUNE_INFUSE_FIRE;
     public static SimpleParticleType RUNE_INFUSE_LIGHTNING;
+    public static SimpleParticleType RUNE_INFUSE_WIND;
+    public static SimpleParticleType RUNE_INFUSE_ICE;
     public static SimpleParticleType LEVEL_UP;
 
     private static boolean installed;
@@ -32,6 +34,8 @@ public final class GrowthParticles {
         RUNE_INFUSE = register("rune_infuse");
         RUNE_INFUSE_FIRE = register("rune_infuse_fire");
         RUNE_INFUSE_LIGHTNING = register("rune_infuse_lightning");
+        RUNE_INFUSE_WIND = register("rune_infuse_wind");
+        RUNE_INFUSE_ICE = register("rune_infuse_ice");
         LEVEL_UP = register("level_up");
     }
 
@@ -45,6 +49,8 @@ public final class GrowthParticles {
         return switch (element.toLowerCase(Locale.ROOT)) {
             case "fire" -> RUNE_INFUSE_FIRE;
             case "lightning" -> RUNE_INFUSE_LIGHTNING;
+            case "wind" -> RUNE_INFUSE_WIND;
+            case "ice" -> RUNE_INFUSE_ICE;
             default -> RUNE_INFUSE;
         };
     }

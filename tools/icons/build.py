@@ -28,6 +28,10 @@ RAMPS = {name: [tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) for c in colors.sp
     "fire": "3d0a06 8f1d0c d8430f f98a1c ffd04a fff6c0",
     "lightning": "2e2102 6e5204 c69a08 f6d020 fff07a ffffff",
     "spark": "4a3a04 b08c06 f6cc14 fff066 ffffe0",
+    "wind": "0a2c20 146348 2fa877 6fdca6 b6f7d2 f4fff8",
+    "gale": "124a36 2c9a6e 6fdca6 bdf8d6 ffffff",
+    "ice": "0b2547 1f5a9c 4a97dc 8fcdfa cdeeff ffffff",
+    "frost": "1c4a80 3f86cc 86c6fa cdeeff ffffff",
     "sapphire": "070f40 13298a 2150d4 4a86f8 8db8ff dcebff",
     "crack": "14171c 2a0f45 8f45d8",
     "crystal": "113848 2b7a94 5cc2d8 aeeef4 ffffff",
@@ -271,6 +275,26 @@ BOLT_1 = """
 .33...
 .3....
 """
+SWIRL_1 = """
+..3444..
+.44..44.
+.4....45
+......45
+3444455.
+........
+.344443.
+.....33.
+"""
+CRYSTAL_1 = """
+...4....
+..344...
+..345.3.
+4.3454.4
+344545.4
+34454544
+.3443443
+..33.33.
+"""
 TABLET = """
 ..yyyyyyxx..
 .yzyyyyyxxw.
@@ -386,6 +410,29 @@ BOLT_2 = """
 ..33...
 .33....
 33.....
+"""
+SWIRL_2 = """
+...3444..
+..44..45.
+..4....45
+.......45
+33444455.
+.........
+344444444
+.......45
+...4..45.
+...4445..
+"""
+CRYSTAL_2 = """
+....4....
+...445...
+.3.445...
+.4344544.
+.4434545.
+3443454553
+.4334454.
+..343443.
+...3.33..
 """
 MEDAL = """
 c.....fe.....c
@@ -787,6 +834,198 @@ def rune_storm(ramp):
 """, ramp)
 
 
+def bows(c, ramp, *each):
+    """Crescents of air: where the middle of its circle is, how large it is, where on it the bow goes and how thick it is."""
+    for x0, y0, size, middle, half, thick, step in each:
+        dx, dy = c.x + 0.5 - x0, c.y + 0.5 - y0
+        off = np.abs((np.degrees(np.arctan2(-dy, dx)) - middle + 180) % 360 - 180) / half
+        wide = thick * np.clip(1 - off ** 2, 0, 1)
+        out = size - np.hypot(dx, dy)
+        c.put((out > -0.3) & (out < wide) & (off < 1), ramp, step + 1 - 1.6 * out / np.maximum(wide, 0.5))
+    return c
+
+
+def rune_triple(ramp):
+    """Three quick cuts, one beside the other."""
+    cut = """
+33..........
+.443........
+..4543......
+...45543....
+....455543..
+.....4455543
+.......44443
+"""
+    c = shone(cut, ramp, (2, 0))
+    for at in ((1, 4), (2, 9)):
+        c = c.over(shone(cut, ramp, at))
+    return c
+
+
+def rune_blades(ramp):
+    """Three crescents that fly apart."""
+    left = """
+....344
+...455.
+..455..
+.355...
+.45....
+345....
+44.....
+4......
+"""
+    c = shone(left, ramp, (0, 7)).over(shone("\n".join(row.ljust(7, ".")[::-1] for row in left.strip("\n").splitlines()), ramp, (9, 7)))
+    return c.over(shone("""
+...455554...
+.4555555554.
+455544445554
+45.......354
+4..........4
+""", ramp, (2, 1)))
+
+
+def rune_dive(ramp):
+    """The sword comes down out of the sky, point first, and the air is thrown aside where it lands."""
+    c = Canvas(16)
+    bows(c, ramp, (8, 9.5, 6.4, 205, 62, 2.2, 3.6), (8, 9.5, 6.4, 335, 62, 2.2, 3.6), (8, 5.5, 6.6, 200, 40, 1.6, 2.6), (8, 5.5, 6.6, 340, 40, 1.6, 2.6))
+    return c.outline().over(typed("""
+..nm..
+..nm..
+edddde
+..FE..
+..FE..
+..FE..
+..FE..
+..FE..
+..FE..
+..FE..
+..FE..
+...E..
+""", at=(5, 1)))
+
+
+def rune_scoop(ramp):
+    """A cut from below up into the air."""
+    c = Canvas(16)
+    bows(c, ramp, (4.5, 6.5, 9.6, 322, 82, 3.6, 4.6), (4, 6, 5.6, 318, 74, 1.8, 2.8))
+    for x0, y0 in ((4, 4), (8, 2.5)):
+        c.put((np.abs(c.x + 0.5 - x0) < 0.4 + np.clip(c.y + 0.5 - y0, 0, 1.6)) & (c.y + 0.5 > y0) & (c.y + 0.5 < y0 + 2.2), ramp, 4)
+        c.put((np.abs(c.x + 0.5 - x0) < 0.6) & (c.y + 0.5 > y0 + 2) & (c.y + 0.5 < y0 + 5), ramp, 3)
+    return c.outline()
+
+
+def rune_vacuum(ramp):
+    """Air that runs in to one spot from all sides, and the cut through it."""
+    c = Canvas(16)
+    dx, dy = c.x + 0.5 - 8, c.y + 0.5 - 8
+    r, a = np.hypot(dx, dy), np.arctan2(-dy, dx)
+    turn = (a / (2 * np.pi) * 4 - r * 0.13) % 1
+    c.put((r < 7.8) & (r > 1.6) & (turn < 0.5 - 0.035 * r + 0.1), ramp, 4.4 - r * 0.32)
+    c.put(r < 2, ramp, 5)
+    return c.outline().over(shone("""
+.............45
+...........4554
+.........45554.
+.......455554..
+.....4555544...
+...4555444.....
+.45554.........
+4554...........
+44.............
+""", ramp, (0, 4)))
+
+
+def rune_cyclone(ramp):
+    """A whirlwind, narrow below."""
+    return shone("""
+...3333333333..
+.33444444455533
+3445......44553
+.3444555555533.
+...333333333...
+....3445554....
+..33444445553..
+...333333333...
+.....34555.....
+....334445533..
+.....333333....
+......3454.....
+.....33443.....
+.......34......
+""", ramp, (0, 1))
+
+
+def spikes(c, ramp, *each):
+    """Crystals, each from its foot to its point, with one bright and one dark side."""
+    for x0, y0, x1, y1, half in each:
+        long = np.hypot(x1 - x0, y1 - y0)
+        t = ((c.x + 0.5 - x0) * (x1 - x0) + (c.y + 0.5 - y0) * (y1 - y0)) / long ** 2
+        side = ((c.x + 0.5 - x0) * (y1 - y0) - (c.y + 0.5 - y0) * (x1 - x0)) / long
+        wide = half * np.where(t < 0.3, 0.7 + t, np.clip((1.04 - t) / 0.74, 0, 1))
+        c.put((t > -0.02) & (t < 1.02) & (np.abs(side) < wide), ramp, np.where(side > 0.1 * half, 4.7, np.where(side > -0.35 * half, 3.4, 2)))
+    return c
+
+
+def rune_chill(ramp):
+    """Cold that is blown out ahead, with shards in it."""
+    c = Canvas(16)
+    for turned in (-52, -26, 26, 52, 0):
+        a = np.radians(90 - turned)
+        spikes(c, ramp, (8 + 4 * np.cos(a), 15 - 4 * np.sin(a), 8 + (14.4 - 0.035 * abs(turned)) * np.cos(a), 15 - (14.4 - 0.035 * abs(turned)) * np.sin(a), 1.7))
+    c.outline()
+    return c.over(shone("""
+.34443.
+3455543
+.34543.
+""", ramp, (5, 13)))
+
+
+def rune_mist(ramp):
+    """A flake of snow over a bank of mist."""
+    c = Canvas(16)
+    for x0, y0, r in ((3.4, 12, 2.7), (7.4, 11, 3.3), (12, 11.8, 3), (9.6, 13, 2.4), (5, 13.4, 2)):
+        d = np.hypot(c.x + 0.5 - x0, (c.y + 0.5 - y0) * 1.15)
+        c.put(d < r, ramp, 4.8 - 0.75 * (c.y + 0.5 - y0 + r) / r * 1.6)
+    return c.outline().over(shone("""
+....4....
+..4.5.4..
+...454...
+.44555444
+...454...
+..4.5.4..
+....4....
+""", ramp, (3, 0)))
+
+
+def rune_spike(ramp):
+    """Ice that shoots up out of one spot."""
+    c = Canvas(16)
+    return spikes(c, ramp, (4.6, 15, 1.6, 7, 1.8), (11.4, 15, 14.4, 7.4, 1.8), (6, 15.4, 4.6, 3.8, 1.9), (10.4, 15.4, 12, 5, 1.8), (8, 15.6, 8.3, 0.8, 2.6)).outline()
+
+
+def rune_sheet(ramp):
+    """The ground is frozen, and small spikes stand on it."""
+    under = shone("""
+...3333333333...
+..345444443454..
+.34454444344543.
+3444544334444543
+2333353344445333
+.22233335333322.
+...2222222222...
+""", ramp, (0, 9))
+    c = Canvas(16)
+    return under.over(spikes(c, ramp, (4, 12.4, 2.8, 5.2, 1.5), (12, 12.4, 13.2, 6, 1.5), (8, 13, 8.2, 2, 2)).outline())
+
+
+def rune_ring_of_spikes(ramp):
+    c = Canvas(16)
+    for k in range(8):
+        a = np.pi * (k + 0.5) / 4
+        spikes(c, ramp, (8 + 2.9 * np.cos(a), 8 + 2.9 * np.sin(a), 8 + 8.1 * np.cos(a), 8 + 8.1 * np.sin(a), 1.75))
+    return c.outline()
+
+
 ICON_FILES = {
     "dash_slash": dash_slash,
     "area_slash": area_slash,
@@ -805,12 +1044,28 @@ ICON_FILES = {
     "lightning_2_flash": lambda: rune_double("spark"),
     "lightning_2_trident": lambda: rune_trident("spark"),
     "lightning_2_storm": lambda: rune_storm("spark"),
+    "wind_1_triple": lambda: rune_triple("gale"),
+    "wind_1_blades": lambda: rune_blades("gale"),
+    "wind_1_dive": lambda: rune_dive("gale"),
+    "wind_2_scoop": lambda: rune_scoop("gale"),
+    "wind_2_vacuum": lambda: rune_vacuum("gale"),
+    "wind_2_cyclone": lambda: rune_cyclone("gale"),
+    "ice_1_thrust": lambda: rune_thrust("frost"),
+    "ice_1_fan": lambda: rune_chill("frost"),
+    "ice_1_mist": lambda: rune_mist("frost"),
+    "ice_2_spike": lambda: rune_spike("frost"),
+    "ice_2_sheet": lambda: rune_sheet("frost"),
+    "ice_2_ring": lambda: rune_ring_of_spikes("frost"),
     **{f"{name}_{rune}": lambda draw=draw, ramp=ramp: draw(ramp) for rune, ramp in (("fire", "fire"), ("lightning", "spark"))
        for name, draw in (("dash_slash", dash_slash), ("area_slash", area_slash))},
     "rune_fire_1": lambda: rune_1("fire", "fire", FLAME_1, (5, 4)),
     "rune_fire_2": lambda: rune_2("fire", "fire", FLAME_2, (4, 2)),
     "rune_lightning_1": lambda: rune_1("lightning", "spark", BOLT_1, (5, 4)),
     "rune_lightning_2": lambda: rune_2("lightning", "spark", BOLT_2, (4, 3)),
+    "rune_wind_1": lambda: rune_1("wind", "wind", SWIRL_1, (5, 4)),
+    "rune_wind_2": lambda: rune_2("wind", "wind", SWIRL_2, (3, 3)),
+    "rune_ice_1": lambda: rune_1("ice", "ice", CRYSTAL_1, (5, 4)),
+    "rune_ice_2": lambda: rune_2("ice", "ice", CRYSTAL_2, (4, 3)),
     "gold": gold,
     "sapphire": sapphire,
     "crystal": crystal,

@@ -9,6 +9,7 @@ import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -46,13 +47,20 @@ class SkillTest {
     void everySkillCutsThroughTheAir() throws IOException {
         try (Stream<Path> found = Files.list(RESOURCES.resolve("data/rpgmod/skills"))) {
             for (Path file : found.toList()) {
-                List<SkillPart> parts = read(Files.readString(file)).parts();
+                Skill skill = read(Files.readString(file));
+                List<SkillPart> parts = Stream.concat(skill.parts().stream(), skill.again().stream()).toList();
                 // What falls from the sky is seen by itself, and so is what flies away or waits in the sword.
+                // What only lies on the ground is seen as long as it is there.
                 if (parts.stream().anyMatch(part -> part instanceof SkillPart.Drop || part instanceof SkillPart.Wave || part instanceof SkillPart.Charge)) continue;
-                SkillPart.Strike strike = parts.stream().filter(SkillPart.Strike.class::isInstance).map(SkillPart.Strike.class::cast).findFirst().orElseThrow();
+                var strikes = parts.stream().filter(SkillPart.Strike.class::isInstance).map(SkillPart.Strike.class::cast).toList();
+                if (strikes.isEmpty()) {
+                    assertTrue(parts.stream().anyMatch(SkillPart.Field.class::isInstance), file.toString());
+                    continue;
+                }
+                SkillPart.Strike strike = strikes.getFirst();
                 assertTrue(parts.stream().anyMatch(part -> part instanceof SkillPart.Cut cut && cut.at() >= strike.at() && cut.at() < strike.at() + strike.ticks()
                         && cut.area().reach() >= strike.area().reach()
-                        || part instanceof SkillPart.Show show && show.kind() == SkillPart.Show.Kind.THRUST && show.at() == strike.at() && show.reach() >= strike.area().reach()), file.toString());
+                        || part instanceof SkillPart.Show show && (show.kind() == SkillPart.Show.Kind.THRUST || show.kind() == SkillPart.Show.Kind.SPIKES) && show.at() == strike.at() && show.reach() >= strike.area().reach()), file.toString());
             }
         }
     }
@@ -85,7 +93,7 @@ class SkillTest {
 
     @Test
     void aLeapComesDownAgain() {
-        SkillPart.Leap leap = new SkillPart.Leap(0, 8, 3, 1.5);
+        SkillPart.Leap leap = new SkillPart.Leap(0, 8, 3, 1.5, 0);
         assertEquals(0, leap.height(0));
         assertEquals(1.5, leap.height(4));
         assertEquals(0, leap.height(8));
@@ -119,13 +127,16 @@ class SkillTest {
                     case SkillPart.Drop drop -> drop.at() + drop.ticks() - 1;
                     case SkillPart.Wave wave -> wave.at();
                     case SkillPart.Charge charge -> charge.at();
+                    case SkillPart.Field field -> field.at();
                     default -> -1;
                 }).max().orElseThrow();
+                // The first press of some only lifts them up, and the blow comes with the second.
+                if (lands < 0 && !skill.again().isEmpty()) continue;
                 assertTrue(Math.abs(motion.strike() - lands) <= 1, file + " lands at " + lands + " and its motion at " + motion.strike());
                 assertTrue(motion.ticks() > motion.strike() + 5, file + " has no way back");
             }
         }
-        assertEquals(15, moved, "the knight's own three and twelve of the runes");
+        assertEquals(27, moved, "the knight's own three and twenty-four of the runes");
     }
 
     /** Decision 0102: fire gives the greater blows, and lightning breaks off what enemies do. */
@@ -144,6 +155,36 @@ class SkillTest {
         }
     }
 
+    /** Decision 0103: wind is quick and gathers enemies, and ice slows and freezes them. Neither hits as hard as fire. */
+    @Test
+    void windGathersAndIceHolds() throws IOException {
+        for (String name : List.of("ice_1_thrust", "ice_1_fan", "ice_1_mist", "ice_2_spike", "ice_2_sheet", "ice_2_ring")) {
+            assertTrue(marks(name).stream().anyMatch(mark -> mark instanceof SkillMark.Frost || mark instanceof SkillMark.Freeze || mark instanceof SkillMark.Slow), name + " is cold");
+        }
+        for (int grade = 1; grade <= 2; grade++) {
+            String rune = "wind_" + grade;
+            assertTrue(skillIn(rune, 0).cooldownTicks() + skillIn(rune, 1).cooldownTicks() <= skillIn("fire_" + grade, 0).cooldownTicks() + skillIn("fire_" + grade, 1).cooldownTicks(), rune + " is ready again at least as soon as fire");
+            for (int slot = 0; slot < 3; slot++) for (String other : List.of("wind_", "ice_")) {
+                double fire = skillIn("fire_" + grade, slot).damage(0);
+                double less = skillIn(other + grade, slot).damage(0);
+                assertTrue(fire >= less, other + grade + ", slot " + (slot + 1) + ": " + less + ", and fire " + fire);
+            }
+        }
+        List<SkillPart> winds = new ArrayList<>();
+        for (int grade = 1; grade <= 2; grade++) for (int slot = 0; slot < 3; slot++) winds.addAll(skillIn("wind_" + grade, slot).parts());
+        assertEquals(2, winds.stream().filter(SkillPart.Pull.class::isInstance).count(), "one of each grade draws them together");
+    }
+
+    /** Decision 0103: what a second press adds is there from the start, and only a skill that leaves time for it has one. */
+    @Test
+    void aSecondPressHasTimeAndABlow() throws IOException {
+        Skill dive = read(Files.readString(RESOURCES.resolve("data/rpgmod/skills/wind_1_dive.json")));
+        assertFalse(dive.again().isEmpty());
+        assertTrue(dive.again().stream().anyMatch(SkillPart.Strike.class::isInstance), "it comes down on somebody");
+        assertTrue(dive.damage(0) > 0, "and that is counted");
+        assertTrue(dive.parts().stream().filter(SkillPart.Rise.class::isInstance).mapToInt(SkillPart::ticks).max().orElse(0) >= 40, "they are up there for two seconds");
+    }
+
     private static Skill skillIn(String rune, int slot) throws IOException {
         var skills = JsonParser.parseString(Files.readString(RESOURCES.resolve("data/rpgmod/runes/" + rune + ".json"))).getAsJsonObject()
                 .getAsJsonObject("classes").getAsJsonObject("swordsman").getAsJsonArray("skills");
@@ -156,6 +197,7 @@ class SkillTest {
             case SkillPart.Strike strike -> strike.marks().stream();
             case SkillPart.Wave wave -> wave.marks().stream();
             case SkillPart.Charge charge -> charge.marks().stream();
+            case SkillPart.Field field -> field.marks().stream();
             default -> Stream.<SkillMark>empty();
         }).toList();
     }

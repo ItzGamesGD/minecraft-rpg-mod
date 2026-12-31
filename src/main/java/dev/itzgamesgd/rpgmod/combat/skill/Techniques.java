@@ -132,6 +132,7 @@ public final class Techniques {
         if (state != null && !state.told && state.hit.filter(hit -> hit.target().equals(target.getUUID()) && hit.charge() >= CHARGED).isPresent()) {
             state.told = true;
             aftermath.charges().landed(player, target);
+            aftermath.colds().landed(player, target);
         }
         if (state == null || state.finishing.filter(target.getUUID()::equals).isEmpty()) return;
         state.finishing = Optional.empty();

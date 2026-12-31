@@ -1,10 +1,9 @@
 package dev.itzgamesgd.rpgmod.client.combat.fight;
 
 import dev.itzgamesgd.rpgmod.combat.fight.Effect;
-import dev.itzgamesgd.rpgmod.combat.fight.GroundFire;
+import dev.itzgamesgd.rpgmod.combat.fight.GroundField;
 import dev.itzgamesgd.rpgmod.combat.fight.Lasting;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -17,7 +16,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 /** Fire that burns on the ground and on enemies, and lightning that crawls over them (decision 0102). All of it is made of the same few drawn flames. */
-public final class Flames {
+final class Flames {
     private static final String FIRE = "flame_fire";
     private static final String COALS = "embers_fire";
     private static final String PILLAR = "pillar_fire";
@@ -40,34 +39,19 @@ public final class Flames {
     private record Tongue(Vec3 at, float when, float high, int which, int phase, Floor coals) {
     }
 
-    private record Burning(GroundFire fire, float since, List<Tongue> tongues) {
+    private record Burning(GroundField fire, float since, List<Tongue> tongues) {
     }
 
     private static final List<Burning> BURNING = new ArrayList<>();
-    /** Until when something is seen on somebody. */
-    private static final Map<Integer, Map<String, Float>> ON = new HashMap<>();
 
     private Flames() {
     }
 
     static void clear() {
         BURNING.clear();
-        ON.clear();
     }
 
-    static void on(Lasting lasting) {
-        Map<String, Float> looks = ON.computeIfAbsent(lasting.entity(), id -> new HashMap<>());
-        if (lasting.ticks() == 0) looks.remove(lasting.look());
-        else looks.put(lasting.look(), FightEffects.now() + lasting.ticks());
-    }
-
-    /** Whether somebody's weapon waits for its next blow. */
-    public static boolean charged(int entity) {
-        Float until = ON.getOrDefault(entity, Map.of()).get(Lasting.BLADE);
-        return until != null && FightEffects.now() < until;
-    }
-
-    static void add(ClientLevel level, GroundFire fire) {
+    static void add(ClientLevel level, GroundField fire) {
         Random random = new Random(Double.hashCode(fire.at().x * 31 + fire.at().z));
         double half = Math.toRadians(fire.angle() / 2);
         int many = (int) Math.min(MOST, DENSE * half * fire.reach() * fire.reach());
@@ -93,25 +77,15 @@ public final class Flames {
         BURNING.add(new Burning(fire, FightEffects.now(), tongues));
     }
 
-    static void tick(ClientLevel level) {
-        float now = FightEffects.now();
-        BURNING.removeIf(one -> now - one.since > one.fire.ticks());
-        ON.entrySet().removeIf(one -> {
-            Entity who = level.getEntity(one.getKey());
-            one.getValue().values().removeIf(until -> now > until);
-            return one.getValue().isEmpty() || who == null || !who.isAlive();
-        });
+    static void tick() {
+        BURNING.removeIf(one -> FightEffects.now() - one.since > one.fire.ticks());
     }
 
     /** @param yaw where whoever looks looks */
     static void draw(LevelRenderContext context, ClientLevel level, Vec3 camera, float yaw, float now) {
-        if (BURNING.isEmpty() && ON.isEmpty()) return;
         List<Burning> burning = List.copyOf(BURNING);
-        Map<Entity, Map<String, Float>> on = new HashMap<>();
-        ON.forEach((id, looks) -> {
-            Entity who = level.getEntity(id);
-            if (who != null) on.put(who, Map.copyOf(looks));
-        });
+        Map<Entity, Bodies.On> alight = Bodies.with(level, Lasting.BURN);
+        Map<Entity, Bodies.On> shocked = Bodies.with(level, Lasting.SHOCK);
         float part = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
         if (!burning.isEmpty()) {
             context.submitNodeCollector().submitCustomGeometry(context.poseStack(), FightEffects.LIGHT, (pose, buffer) -> each(burning, now, (tongue, size) -> {
@@ -130,13 +104,12 @@ public final class Flames {
                 }
             });
         }
-        context.submitNodeCollector().submitCustomGeometry(context.poseStack(), Pictures.type(FIRE), (pose, buffer) -> {
+        if (!burning.isEmpty() || !alight.isEmpty()) context.submitNodeCollector().submitCustomGeometry(context.poseStack(), Pictures.type(FIRE), (pose, buffer) -> {
             Consumer<Flame> put = flame -> Pictures.upright(FIRE, new Brush(pose, buffer, flame.at.subtract(camera)).facing(yaw, 0, 0), flame.frame, flame.high);
             each(burning, now, (tongue, size) -> put.accept(new Flame(tongue.at, Pictures.flame(tongue.which, (int) (now * 0.7F) + tongue.phase), size)));
-            on.forEach((who, looks) -> {
-                if (!looks.containsKey(Lasting.BURN)) return;
+            alight.forEach((who, on) -> {
                 Vec3 feet = who.getPosition(part);
-                float left = Mth.clamp((looks.get(Lasting.BURN) - now) / DIES, 0, 1);
+                float left = Mth.clamp((on.until() - now) / DIES, 0, 1);
                 float high = Mth.clamp(0.42F * who.getBbHeight(), 0.45F, 1.3F) * (0.4F + 0.6F * left);
                 for (int i = 0; i < 5; i++) {
                     double angle = who.getId() + i * 2.4;
@@ -145,8 +118,7 @@ public final class Flames {
                 }
             });
         });
-        if (on.values().stream().anyMatch(looks -> looks.containsKey(Lasting.SHOCK))) context.submitNodeCollector().submitCustomGeometry(context.poseStack(), Pictures.type(SHOCK), (pose, buffer) -> on.forEach((who, looks) -> {
-            if (!looks.containsKey(Lasting.SHOCK)) return;
+        if (!shocked.isEmpty()) context.submitNodeCollector().submitCustomGeometry(context.poseStack(), Pictures.type(SHOCK), (pose, buffer) -> shocked.forEach((who, on) -> {
             float high = Math.max(1.1F, who.getBbHeight() * 1.15F);
             Brush brush = new Brush(pose, buffer, who.getPosition(part).add(0, -0.04 * high, 0).subtract(camera)).facing(yaw, 0, 0).before(0.9F);
             Pictures.upright(SHOCK, brush, (int) (now * 0.8F) + who.getId(), high);

@@ -28,10 +28,10 @@ public final class FightLooks {
     public static final int GOLD = 0xFFDC82;
 
     /** What the light around a picture and the splinters of a blow are coloured with, for each kind of rune. */
-    private static final Map<String, Integer> COLORS = Map.of("fire", 0xFF8A3C, "lightning", 0xFFC800);
+    private static final Map<String, Integer> COLORS = Map.of("fire", 0xFF8A3C, "lightning", 0xFFC800, "wind", 0x62E09A, "ice", 0x7CCBFF);
 
     /** What burns or crackles on where somebody has dashed. */
-    private static final Map<String, String> WAKES = Map.of("fire", "flame_fire", "lightning", "shock_lightning");
+    private static final Map<String, String> WAKES = Map.of("fire", "flame_fire", "lightning", "shock_lightning", "wind", "gust_wind", "ice", "mist_ice");
 
     private static Supplier<Optional<RuneLookup>> runes = Optional::empty;
 
@@ -43,14 +43,14 @@ public final class FightLooks {
         runes = lookup;
         PayloadTypeRegistry.clientboundPlay().register(Effect.TYPE, Effect.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(GroundMark.TYPE, GroundMark.CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(GroundFire.TYPE, GroundFire.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(GroundField.TYPE, GroundField.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Lasting.TYPE, Lasting.CODEC);
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, dealt, taken, blocked) -> met(entity, source, taken));
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> met(entity, source, entity.getMaxHealth()));
         HitSounds.install();
     }
 
-    /** {@code fire}, {@code lightning}, or empty without a rune. */
+    /** {@code fire}, {@code lightning}, {@code wind}, {@code ice}, or empty without a rune. */
     private static String rune(ServerPlayer player) {
         return ItemMarks.classWeapon(player.getMainHandItem()).isEmpty() ? "" : runes.get().map(lookup -> lookup.looks(player)).orElse("");
     }
@@ -146,9 +146,24 @@ public final class FightLooks {
                 (float) way.length(), 0, COLORS.get("lightning"), "bolt_lightning").show(player.level());
     }
 
-    /** Fire leaps up at somebody. */
-    public static void bursts(ServerPlayer player, LivingEntity target) {
-        new Effect(Effect.Kind.HIT, target.getId(), player.getId(), target.getBoundingBox().getCenter(), player.getYRot(), 0, 0, 0.9F, 0, COLORS.get("fire"), "burst_fire").show(player.level());
+    /** The same, but it opens only so many degrees ahead of them. */
+    public static void ahead(ServerPlayer player, Effect.Kind kind, double reach, int count, double degrees, int color, String look) {
+        new Effect(kind, player.getId(), player.getId(), player.position(), player.getYRot(), 0, (float) degrees, (float) reach, count, color, look).show(player.level());
+    }
+
+    /** Fire leaps up at somebody, or splinters of ice fly off them. */
+    public static void bursts(ServerPlayer player, LivingEntity target, String rune) {
+        new Effect(Effect.Kind.HIT, target.getId(), player.getId(), target.getBoundingBox().getCenter(), player.getYRot(), 0, 0, 0.9F, 0, COLORS.get(rune), "burst_" + rune).show(player.level());
+    }
+
+    /** Ice shoots up under somebody. */
+    public static void spikes(ServerPlayer player, LivingEntity target, int count) {
+        new Effect(Effect.Kind.SPIKES, target.getId(), player.getId(), target.position(), player.getYRot(), 0, 0, 0.35F + target.getBbWidth() / 2, count, COLORS.get("ice"), "").show(player.level());
+    }
+
+    /** Air is drawn to a spot from as far as that. */
+    public static void vortex(ServerPlayer player, Vec3 at, double reach, int color, String look) {
+        new Effect(Effect.Kind.VORTEX, player.getId(), player.getId(), at, player.getYRot(), 0, 0, (float) reach, 0, color, look).show(player.level());
     }
 
     /** What a dash with a rune leaves behind on the way from there. */
@@ -180,14 +195,15 @@ public final class FightLooks {
      * A wave from the player's blade.
      *
      * @param step how far it has come since the last tick
+     * @param leans how far it is turned on its edge, in degrees
      * @param look the name of its picture, or empty for the one of the player's rune
      * @return whether it has a picture
      */
-    public static boolean wave(ServerPlayer player, Vec3 at, Vec3 step, double width, int color, String look) {
+    public static boolean wave(ServerPlayer player, Vec3 at, Vec3 step, double width, double leans, int color, String look) {
         String picture = look.isEmpty() ? withRune(player, "blade") : look;
         float yaw = (float) Math.toDegrees(Math.atan2(-step.x, step.z));
         float pitch = (float) -Math.toDegrees(Math.atan2(step.y, step.horizontalDistance()));
-        new Effect(Effect.Kind.WAVE, player.getId(), player.getId(), at, yaw, pitch, 0, (float) width / 2, (float) step.length(), color(player, color), picture).show(player.level());
+        new Effect(Effect.Kind.WAVE, player.getId(), player.getId(), at, yaw, pitch, (float) leans, (float) width / 2, (float) step.length(), color(player, color), picture).show(player.level());
         return !picture.isEmpty();
     }
 }

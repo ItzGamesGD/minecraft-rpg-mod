@@ -1,0 +1,16 @@
+{
+  "name": "skill.rpgmod.wind_2_vacuum",
+  "icon": "rpgmod:icon/wind_2_vacuum",
+  "mana": 42,
+  "cooldown": 9,
+  "damage_per_point": 0.1,
+  "parts": [
+    { "type": "motion", "name": "sweep", "ticks": 22, "strike": 12 },
+    { "type": "pull", "at": 2, "ticks": 9, "reach": 7.5, "angle": 110, "ahead": 2.4, "speed": 0.6, "color": "#62E09A", "look": "gust_wind" },
+    { "type": "strike", "at": 12, "reach": 4.4, "angle": 150, "damage": 1.9, "knockback": 0.4 },
+    { "type": "cut", "at": 12, "reach": 5, "angle": 160, "tilt": 10, "color": "#62E09A", "look": "wide_slash_wind" },
+    { "type": "sound", "at": 1, "sound": "rpgmod:skill.whirlwind", "volume": 0.9, "pitch": 1.35 },
+    { "type": "sound", "at": 12, "sound": "rpgmod:skill.gust", "volume": 1.1, "pitch": 0.85 },
+    { "type": "sound", "at": 12, "sound": "rpgmod:skill.blast", "volume": 0.5, "pitch": 1.4 }
+  ]
+}

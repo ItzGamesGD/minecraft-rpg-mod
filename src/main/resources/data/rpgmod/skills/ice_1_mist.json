@@ -1,0 +1,16 @@
+{
+  "name": "skill.rpgmod.ice_1_mist",
+  "icon": "rpgmod:icon/ice_1_mist",
+  "mana": 44,
+  "cooldown": 16,
+  "damage_per_point": 0.1,
+  "parts": [
+    { "type": "motion", "name": "kindle", "ticks": 18, "strike": 8 },
+    { "type": "field", "at": 8, "look": "mist", "lasts": 140, "reach": 5, "angle": 360, "every": 20, "damage": 0.2, "speed": 0.25, "marks": [{"type": "frost", "heaps": 1}] },
+    { "type": "cut", "at": 8, "reach": 4.6, "angle": 360, "tilt": 0, "color": "#7CCBFF", "look": "ring_ice" },
+    { "type": "show", "name": "breath", "at": 8, "reach": 5.4, "count": 40, "angle": 360, "color": "#7CCBFF", "look": "mist_ice" },
+    { "type": "sound", "sound": "rpgmod:skill.gather", "volume": 0.8, "pitch": 0.9 },
+    { "type": "sound", "at": 8, "sound": "rpgmod:skill.freeze", "volume": 0.9, "pitch": 0.8 },
+    { "type": "sound", "at": 8, "sound": "rpgmod:skill.gust", "volume": 0.7, "pitch": 0.7 }
+  ]
+}

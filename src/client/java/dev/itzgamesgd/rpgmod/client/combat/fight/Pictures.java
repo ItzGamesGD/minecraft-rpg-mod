@@ -52,6 +52,8 @@ final class Pictures {
     /** One picture holds this many different flames or coals, and so many frames of each. */
     static final int FLAMES = 3;
     static final int COALS = 4;
+    /** So many different sides of a crystal. */
+    static final int CRYSTALS = 3;
     private static final int FLICKER = 8;
     private static final int GLIMMER = 4;
 
@@ -78,7 +80,8 @@ final class Pictures {
                 "pierce", new Kind(8, 144, 144, 72, 72, 66, Stands.ACROSS),
                 "cracks", new Kind(9, 320, 320, 160, 160, 154, Stands.FLOOR),
                 "web", new Kind(8, 320, 320, 160, 160, 154, Stands.FLOOR),
-                "embers", new Kind(COALS * GLIMMER, 52, 52, 26, 26, 26, Stands.FLOOR)));
+                "embers", new Kind(COALS * GLIMMER, 52, 52, 26, 26, 26, Stands.FLOOR),
+                "sheet", new Kind(12, 64, 64, 32, 32, 32, Stands.FLOOR)));
     }
     private static final Map<String, RenderType> TYPES = new HashMap<>();
 
@@ -152,6 +155,11 @@ final class Pictures {
     /** It glows, and hides nothing behind it but where it is painted. */
     static RenderType type(String look) {
         return TYPES.computeIfAbsent(look, name -> RenderTypes.eyes(RpgIds.id("textures/effect/" + name + ".png")));
+    }
+
+    /** Of the sides of what is solid: it hides what is behind it, and each side is as bright as the way it looks. */
+    static RenderType solid() {
+        return TYPES.computeIfAbsent("crystal_ice", name -> RenderTypes.entityTranslucent(RpgIds.id("textures/effect/" + name + ".png")));
     }
 
     /**

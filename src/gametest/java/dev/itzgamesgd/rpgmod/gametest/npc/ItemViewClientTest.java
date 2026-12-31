@@ -30,11 +30,11 @@ import net.minecraft.world.item.component.SwingAnimation;
 /**
  * Decision 0092: the swords, the violet stone, the waypoint and the class armor as models, in the hand, on the body, in the
  * windows and on the ground. Opt-in with {@code -Drpgmod.itemview=true}, one of its parts with
- * {@code -Drpgmod.itemview.part=swords|classes|stone|hold}. {@code hold} shows how things lie in the hand, those of
+ * {@code -Drpgmod.itemview.part=swords|classes|stone|hold|blades}. {@code hold} shows how things lie in the hand, those of
  * {@code -Drpgmod.itemview.hold=<item model>,<item model>} beside each other.
  */
 public final class ItemViewClientTest implements FabricClientGameTest {
-    private static final List<String> RUNES = List.of("fire_1", "fire_2", "lightning_1", "lightning_2");
+    private static final List<String> RUNES = List.of("fire_1", "fire_2", "lightning_1", "lightning_2", "wind_1", "wind_2", "ice_1", "ice_2");
 
     private ClientGameTestContext context;
     private TestDedicatedServerContext server;
@@ -60,6 +60,7 @@ public final class ItemViewClientTest implements FabricClientGameTest {
             context.waitTicks(40);
             if (part.isEmpty() || part.equals("swords")) swords();
             if (part.equals("hold")) hold(System.getProperty("rpgmod.itemview.hold", "minecraft:iron_sword,rpgmod:swordsman_sword").split(","));
+            if (part.equals("blades")) blades(System.getProperty("rpgmod.itemview.hold", String.join(",", RUNES)).split(","));
             if (part.isEmpty() || part.equals("stone")) stone();
             System.out.println("RPG_ITEMVIEW_COMPLETE");
         }
@@ -175,6 +176,71 @@ public final class ItemViewClientTest implements FabricClientGameTest {
             run("item replace entity @p weapon.mainhand with minecraft:diamond_sword[minecraft:item_model=\"" + model + "\"]");
             held("hold-" + model.substring(model.indexOf(':') + 1).replace('/', '-'));
         }
+    }
+
+    /** What lives on the blades of these runes' swords (decision 0103): some moments of each, in a row, in the player's hand and in a window. */
+    private void blades(String[] runes) {
+        run("execute at @p run fill ~-12 ~ ~-8 ~12 ~6 ~16 minecraft:air", "execute at @p run fill ~-12 ~-1 ~-8 ~12 ~-1 ~16 minecraft:smooth_stone", "execute as @p at @s run tp @s ~ ~ ~ 0 0");
+        // With an empty hand, or the player's own sword would hide some of them.
+        context.getInput().pressKey(InputConstants.KEY_9);
+        for (int turn : new int[] {180, 90}) {
+            for (int i = 0; i < runes.length; i++) {
+                double x = ((runes.length - 1) / 2.0 - i) * 1.6;
+                run("execute at @p run summon minecraft:mannequin ~" + x + " ~ ~" + (1.2 + runes.length * 0.45) + " {Rotation:[" + turn + "f,0f],immovable:1b,hide_description:1b,equipment:{mainhand:{id:\"minecraft:diamond_sword\",count:1,components:{\"minecraft:item_model\":\"rpgmod:swordsman_sword_" + runes[i] + "\"}}}}");
+            }
+            context.waitTicks(20);
+            shot("blades-row-" + turn);
+            for (int moment = 1; moment < 4; moment++) {
+                context.waitTicks(3);
+                context.takeScreenshot("blades-row-" + turn + "-" + moment);
+            }
+            if (turn == 90) {
+                run("time set 18000");
+                shot("blades-row-night");
+                run("time set 6000");
+            }
+            run("kill @e[type=minecraft:mannequin]");
+            context.waitTicks(5);
+        }
+        context.getInput().pressKey(InputConstants.KEY_1);
+        for (String rune : runes) {
+            run("item replace entity @p weapon.mainhand with minecraft:diamond_sword[minecraft:item_model=\"rpgmod:swordsman_sword_" + rune + "\"]");
+            context.waitTicks(15);
+            shot("blade-" + rune);
+            for (int moment = 1; moment < 4; moment++) {
+                context.waitTicks(3);
+                context.takeScreenshot("blade-" + rune + "-" + moment);
+            }
+            for (int tick = 1; tick <= Integer.getInteger("rpgmod.itemview.moving", 0); tick++) {
+                context.waitTick();
+                context.takeScreenshot("blade-" + rune + "-moving-" + tick);
+            }
+            context.getInput().pressKey(options -> options.keyAttack);
+            for (int tick = 1; tick <= 4; tick++) {
+                context.waitTick();
+                context.takeScreenshot("blade-" + rune + "-strike-" + tick);
+            }
+            for (CameraType camera : new CameraType[] {CameraType.THIRD_PERSON_BACK, CameraType.THIRD_PERSON_FRONT}) {
+                context.runOnClient(c -> c.options.setCameraType(camera));
+                context.waitTicks(10);
+                String from = camera == CameraType.THIRD_PERSON_BACK ? "back" : "front";
+                context.takeScreenshot("blade-" + rune + "-" + from);
+                // Tick after tick, for a moving picture.
+                for (int tick = 1; tick <= Integer.getInteger("rpgmod.itemview.moving", 0); tick++) {
+                    context.waitTick();
+                    context.takeScreenshot("blade-" + rune + "-" + from + "-moving-" + tick);
+                }
+            }
+            context.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
+        }
+        run("clear @a");
+        for (String rune : runes) run("give @a minecraft:firework_star[minecraft:item_model=\"rpgmod:swordsman_sword_" + rune + "\"]");
+        context.waitTicks(10);
+        context.getInput().pressKey(options -> options.keyInventory);
+        context.waitFor(c -> c.gui.screen() instanceof InventoryScreen);
+        context.waitTicks(10);
+        context.takeScreenshot("blades-window");
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
     }
 
     private void held(String name) {
