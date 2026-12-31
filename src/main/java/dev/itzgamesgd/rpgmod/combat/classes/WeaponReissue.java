@@ -16,10 +16,11 @@ public final class WeaponReissue {
     private WeaponReissue() {
     }
 
-    /** Gives it if it is really gone, and returns what the giver says. */
+    /** Gives it if it is really gone, and returns what the giver says. Armor that is gone comes with it. */
     public static Component reissue(ServerPlayer player, ClassChoice choice) {
         String classId = choice.classOf(player.level().getServer(), player.getUUID()).orElse(null);
         ClassDefinition definition = classId == null ? null : choice.roster().get(classId).orElse(null);
+        ClassArmor.restore(player, choice);
         String answer;
         if (definition == null || definition.weapon().isEmpty()) {
             answer = "no_class";

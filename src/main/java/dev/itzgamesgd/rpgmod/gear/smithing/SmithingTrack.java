@@ -40,7 +40,7 @@ import net.minecraft.resources.Identifier;
  * }
  * }</pre>
  */
-public record SmithingTrack(Identifier model, Identifier cracked, List<Tier> tiers) {
+public record SmithingTrack(Identifier model, Identifier cracked, List<Tier> tiers) implements Ladder {
     /** By currency and by material, in the order of the file. */
     public record Cost(Map<String, Integer> money, Map<String, Integer> materials) {
         public Cost {
@@ -66,7 +66,7 @@ public record SmithingTrack(Identifier model, Identifier cracked, List<Tier> tie
         }
     }
 
-    public record Step(double attack, Cost cost, Optional<String> opens) {
+    public record Step(double amount, Cost cost, Optional<String> opens) {
     }
 
     /**
@@ -76,8 +76,12 @@ public record SmithingTrack(Identifier model, Identifier cracked, List<Tier> tie
     public record Breakthrough(Optional<Condition> when, Optional<String> message, Cost cost) {
     }
 
-    /** @param name translation key with a place for the weapon's name */
-    public record Tier(String name, int runeGrade, double attack, List<Step> steps, Optional<Breakthrough> breakthrough) {
+    /**
+     * @param name      translation key with a place for the name of the piece
+     * @param runeGrade of a weapon; 0 for armor
+     * @param amount    what it gives at +0
+     */
+    public record Tier(String name, int runeGrade, double amount, List<Step> steps, Optional<Breakthrough> breakthrough) {
         public Tier {
             steps = List.copyOf(steps);
         }
@@ -91,24 +95,14 @@ public record SmithingTrack(Identifier model, Identifier cracked, List<Tier> tie
             return steps.get(level);
         }
 
-        /** Attack at this level. One above the last, left over from a longer tier, counts as the last. */
-        double attack(int level) {
-            return level == 0 ? attack : steps.get(Math.min(level, maxLevel()) - 1).attack();
+        /** What it gives at this level. One above the last, left over from a longer tier, counts as the last. */
+        public double amount(int level) {
+            return level == 0 ? amount : steps.get(Math.min(level, maxLevel()) - 1).amount();
         }
     }
 
     public SmithingTrack {
         tiers = List.copyOf(tiers);
-    }
-
-    /** The tier the weapon is of. One above the last, left over from a longer track, counts as the last. */
-    public Tier tier(WeaponState weapon) {
-        return tiers.get(Math.min(weapon.tier(), tiers.size() - 1));
-    }
-
-    /** Attack the weapon adds. A crack takes nothing from it (decision 0058). */
-    public double attack(WeaponState weapon) {
-        return tier(weapon).attack(weapon.level());
     }
 
     /** The techniques that are open to it, in the order they were opened. A breakthrough takes none away. */
@@ -126,32 +120,44 @@ public record SmithingTrack(Identifier model, Identifier cracked, List<Tier> tie
         Fields fields = Fields.of(element, "track");
         Identifier model = Identifier.parse(fields.text("model"));
         Identifier cracked = Identifier.parse(fields.text("cracked_model"));
+        List<Tier> tiers = tiers(fields, "attack", 100_000, true);
+        fields.end();
+        return new SmithingTrack(model, cracked, tiers);
+    }
+
+    /**
+     * Reads the tiers of a piece.
+     *
+     * @param amount what the file calls the amount it gives
+     * @param most   the highest amount that makes sense
+     * @param runes  whether its tiers let runes in
+     */
+    static List<Tier> tiers(Fields fields, String amount, double most, boolean runes) {
         List<Tier> tiers = new ArrayList<>();
         double before = 0;
         List<JsonElement> given = fields.list("tiers");
         if (given.isEmpty()) throw new IllegalArgumentException("tiers must not be empty");
         for (JsonElement each : given) {
-            Tier tier = tier(Fields.of(each, fields.at("tiers") + "[" + tiers.size() + "]"), before);
+            Tier tier = tier(Fields.of(each, fields.at("tiers") + "[" + tiers.size() + "]"), before, amount, most, runes);
             if (tier.breakthrough().isPresent() != tiers.size() < given.size() - 1) {
                 throw new IllegalArgumentException(fields.at("tiers") + "[" + tiers.size() + "]: every tier but the last needs a breakthrough");
             }
-            before = tier.attack(tier.maxLevel());
+            before = tier.amount(tier.maxLevel());
             tiers.add(tier);
         }
-        fields.end();
-        return new SmithingTrack(model, cracked, tiers);
+        return tiers;
     }
 
-    /** @param least the attack of the tier before, below which a breakthrough must not lead */
-    private static Tier tier(Fields fields, double least) {
-        double attack = fields.number("attack", 0, 100_000);
-        if (attack < least) throw new IllegalArgumentException(fields.at("attack") + " must not be below " + least + ", the last of the tier before");
+    /** @param least the amount of the tier before, below which a breakthrough must not lead */
+    private static Tier tier(Fields fields, double least, String amount, double most, boolean runes) {
+        double start = fields.number(amount, 0, most);
+        if (start < least) throw new IllegalArgumentException(fields.at(amount) + " must not be below " + least + ", the last of the tier before");
         List<Step> steps = new ArrayList<>();
-        double before = attack;
+        double before = start;
         for (JsonElement each : fields.list("steps")) {
             Fields step = Fields.of(each, fields.at("steps") + "[" + steps.size() + "]");
-            double next = step.number("attack", 0, 100_000);
-            if (next <= before) throw new IllegalArgumentException(step.at("attack") + " must be higher than the step before");
+            double next = step.number(amount, 0, most);
+            if (next <= before) throw new IllegalArgumentException(step.at(amount) + " must be higher than the step before");
             before = next;
             steps.add(new Step(next, Cost.parse(step), step.optionalText("opens")));
             step.end();
@@ -166,7 +172,7 @@ public record SmithingTrack(Identifier model, Identifier cracked, List<Tier> tie
             breakthrough = Optional.of(new Breakthrough(when, message, Cost.parse(way)));
             way.end();
         }
-        Tier tier = new Tier(fields.text("name"), fields.whole("rune_grade", 1, 100), attack, steps, breakthrough);
+        Tier tier = new Tier(fields.text("name"), runes ? fields.whole("rune_grade", 1, 100) : 0, start, steps, breakthrough);
         fields.end();
         return tier;
     }

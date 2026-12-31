@@ -17,6 +17,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -47,7 +48,7 @@ public final class BoundItemsGameTests {
     private static int swords(ServerPlayer player) {
         int count = 0;
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
-            if (BoundItems.isBound(player.getInventory().getItem(slot))) count++;
+            if (ItemMarks.classWeapon(player.getInventory().getItem(slot)).isPresent()) count++;
         }
         return count;
     }
@@ -131,6 +132,7 @@ public final class BoundItemsGameTests {
         ctx.assertTrue(swords(back) == 2, "both marked swords should be back, got " + swords(back));
         ctx.assertTrue(BoundItems.isBound(back.getInventory().getItem(0)) && BoundItems.isBound(back.getInventory().getItem(40)),
                 "in the same places");
+        ctx.assertTrue(BoundItems.isBound(back.getItemBySlot(EquipmentSlot.HEAD)) && BoundItems.isBound(back.getItemBySlot(EquipmentSlot.LEGS)), "and the armor is still worn");
         ctx.assertTrue(back.getInventory().getItem(9).isEmpty(), "the dirt stays where it fell");
         leave(ctx, back);
     }
@@ -163,6 +165,7 @@ public final class BoundItemsGameTests {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),
                 "rpgmod class reset @a[tag=rpgmod_reset_test,limit=1]");
         ctx.assertTrue(swords(player) == 0, "the reset should take the sword");
+        ctx.assertTrue(player.getItemBySlot(EquipmentSlot.CHEST).isEmpty(), "and the armor");
         ClassSelection.give(player, ClassSelection.current().choice().choose(server, player.getUUID(), "swordsman").kit());
         ctx.assertTrue(swords(player) == 1, "there should be exactly one sword, got " + swords(player));
         ctx.assertTrue(ItemMarks.classWeapon(player.getMainHandItem()).isPresent(), "in the hand");

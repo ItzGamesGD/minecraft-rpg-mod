@@ -9,12 +9,14 @@ import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeActionButton;
 import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeAnimation;
 import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeDevConfig;
 import dev.itzgamesgd.rpgmod.client.gear.forge.ForgeMode;
+import dev.itzgamesgd.rpgmod.client.gear.forge.ForgePieceButton;
 import dev.itzgamesgd.rpgmod.client.ui.NoticeHud;
 import dev.itzgamesgd.rpgmod.core.item.Materials;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.QuestSkips;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
+import dev.itzgamesgd.rpgmod.gear.smithing.Piece;
 import dev.itzgamesgd.rpgmod.gear.smithing.SmithingView;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
 import java.util.List;
@@ -93,6 +95,7 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
             context.waitFor(c -> ForgeDevConfig.current() == ForgeMode.FORGE);
             if (wanted("forge")) captureForgeScenes(context, server);
             if (wanted("click")) smithByClicking(context, server);
+            if (wanted("armor")) armor(context, server);
 
             // 3. Verify other RpgScreen windows (Status & Rune) are visually untouched + capture rune glows.
             if (wanted("others")) captureOtherScreensAndRuneGlows(context, server);
@@ -152,6 +155,12 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
         context.runOnClient(c -> ((SmithingScreen) c.gui.screen()).animation().finishOpenImmediately());
         context.waitTicks(3);
         context.takeScreenshot("growth-forge-res-" + mode + "-break");
+        closeScreen(context);
+        run(server, "execute as @a run rpgmod smith set 0 2", "execute as @a run rpgmod smith armor chest set 9 2", "execute as @a run rpgmod smith armor chest supply");
+        openForge(context, server);
+        context.takeScreenshot("growth-forge-res-" + mode + "-pieces");
+        choose(context, Piece.CHEST);
+        context.takeScreenshot("growth-forge-res-" + mode + "-armor");
         closeScreen(context);
     }
 
@@ -282,7 +291,7 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
         context.runOnClient(c -> {
             ItemStack w = baseWeapon.copy();
             w.set(DataComponents.CUSTOM_NAME, Component.literal(label).withStyle(st -> st.withItalic(false)));
-            SmithingView view = new SmithingView(w, Optional.empty(), new WeaponState(tier, level, false), 10, atk, nextAtk,
+            SmithingView view = new SmithingView(Piece.WEAPON, List.of(), w, Optional.empty(), new WeaponState(tier, level, false), 10, atk, nextAtk,
                     Optional.empty(), List.of(), true, Component.translatable("screen.rpgmod.smithing.never_fails"));
             SmithingScreen preview = new SmithingScreen(GearModule.smithingWindow().type(), view);
             preview.animation().finishOpenImmediately();
@@ -302,12 +311,21 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
 
     private static void clickButton(ClientGameTestContext context, TestDedicatedServerContext server, int level,
                                     ForgeAnimation.Phase expected, WeaponState after, String shotName) {
-        run(server, "execute as @a run rpgmod smith set " + level + " 1", "execute as @a run rpgmod smith supply",
-                "execute as @a run rpgmod smith open");
+        run(server, "execute as @a run rpgmod smith set " + level + " 1", "execute as @a run rpgmod smith supply");
+        openForge(context, server);
+        pressButton(context, expected, after, shotName);
+        closeScreen(context);
+    }
+
+    private static void openForge(ClientGameTestContext context, TestDedicatedServerContext server) {
+        run(server, "execute as @a run rpgmod smith open");
         waitSmithing(context);
         clean(context);
         context.runOnClient(c -> ((SmithingScreen) c.gui.screen()).animation().finishOpenImmediately());
         context.waitTicks(2);
+    }
+
+    private static void pressButton(ClientGameTestContext context, ForgeAnimation.Phase expected, WeaponState after, String shotName) {
         double[] button = context.computeOnClient(c -> {
             var widget = c.gui.screen().children().stream().filter(ForgeActionButton.class::isInstance)
                     .map(ForgeActionButton.class::cast).findFirst().orElseThrow();
@@ -324,7 +342,71 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
         if (!shown.equals(after)) throw new AssertionError("after the click the window shows " + shown + " instead of " + after);
         context.waitTicks(3);
         context.takeScreenshot(shotName);
+    }
+
+    /** Clicks the small picture of a piece, as a player would, and waits until it lies on the anvil. */
+    private static void choose(ClientGameTestContext context, Piece piece) {
+        double[] at = context.computeOnClient(c -> {
+            var buttons = c.gui.screen().children().stream().filter(ForgePieceButton.class::isInstance).map(ForgePieceButton.class::cast).toList();
+            if (buttons.size() != Piece.values().length) throw new AssertionError("there should be a button for every piece, there are " + buttons.size());
+            var widget = buttons.get(piece.ordinal());
+            double scale = c.getWindow().getGuiScale();
+            return new double[] {(widget.getX() + widget.getWidth() / 2.0) * scale, (widget.getY() + widget.getHeight() / 2.0) * scale};
+        });
+        context.getInput().setCursorPos(at[0], at[1]);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(c -> c.gui.screen() instanceof SmithingScreen s && s.shownPiece() == piece);
+        clean(context);
+        context.waitTicks(2);
+    }
+
+    /** Decision 0096: the armor waits for the weapon, and then each piece is smithed with real clicks. */
+    private static void armor(ClientGameTestContext context, TestDedicatedServerContext server) {
+        run(server, "execute as @a run rpgmod smith set 7 1", "execute as @a run rpgmod smith armor chest set 0");
+        openForge(context, server);
+        context.takeScreenshot("growth-armor-01-pieces");
+        choose(context, Piece.CHEST);
+        context.takeScreenshot("growth-armor-02-locked");
         closeScreen(context);
+        run(server, "execute as @a run rpgmod smith set 0 2", "execute as @a run rpgmod smith armor helmet set 2",
+                "execute as @a run rpgmod smith armor helmet supply", "execute as @a run rpgmod smith armor chest set 10",
+                "execute as @a run rpgmod smith armor chest supply", "execute as @a run rpgmod smith armor legs set 5 2");
+        openForge(context, server);
+        choose(context, Piece.HELMET);
+        context.takeScreenshot("growth-armor-03-helmet");
+        pressButton(context, ForgeAnimation.Phase.ENHANCING, new WeaponState(0, 3, false), "growth-armor-04-helmet-done");
+        choose(context, Piece.CHEST);
+        context.takeScreenshot("growth-armor-05-chest");
+        pressButton(context, ForgeAnimation.Phase.BREAKTHROUGH, new WeaponState(1, 0, false), "growth-armor-06-chest-done");
+        choose(context, Piece.LEGS);
+        context.takeScreenshot("growth-armor-07-legs");
+        for (Piece piece : List.of(Piece.HELMET, Piece.CHEST, Piece.LEGS)) {
+            choose(context, piece);
+            for (float p : new float[] {0.24F, 0.30F}) moment(context, ForgeAnimation.Phase.ENHANCING, p, "growth-armor-08-" + piece.getSerializedName() + "-strike-" + Math.round(p * 100));
+            moment(context, ForgeAnimation.Phase.BREAKTHROUGH, 0.62F, "growth-armor-09-" + piece.getSerializedName() + "-light");
+            context.runOnClient(c -> ((SmithingScreen) c.gui.screen()).animation().finishImmediately());
+        }
+        closeScreen(context);
+        context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        context.waitTicks(10);
+        context.takeScreenshot("growth-armor-10-worn");
+        context.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
+        context.getInput().pressKey(InputConstants.KEY_K);
+        context.waitFor(c -> c.gui.screen() instanceof StatusScreen);
+        context.waitTicks(4);
+        context.takeScreenshot("growth-armor-11-status");
+        closeScreen(context);
+    }
+
+    private static void moment(ClientGameTestContext context, ForgeAnimation.Phase phase, float p, String name) {
+        context.runOnClient(c -> {
+            SmithingScreen s = (SmithingScreen) c.gui.screen();
+            ItemStack item = s.shownItem();
+            s.setCaptureOverrides(3.0F + p * 1.95F, false);
+            s.animation().freezeForCapture(phase, new WeaponState(0, 4, false), phase == ForgeAnimation.Phase.ENHANCING ? new WeaponState(0, 5, false) : new WeaponState(1, 0, false), item, item, p);
+        });
+        context.waitTicks(2);
+        context.takeScreenshot(name);
     }
 
     /** Every moment of the motion that is playing, for a moving picture of it. */

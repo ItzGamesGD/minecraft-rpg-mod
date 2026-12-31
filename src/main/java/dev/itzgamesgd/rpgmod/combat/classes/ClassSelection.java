@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.component.DataComponents;
@@ -59,6 +60,7 @@ public final class ClassSelection implements StartLookup {
         current = selection;
         ServerLifecycleEvents.SERVER_STARTED.register(server -> selection.shown.clear());
         ServerTickEvents.END_SERVER_TICK.register(selection::tick);
+        ServerPlayerEvents.JOIN.register(player -> ClassArmor.restore(player, selection.choice()));
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) ->
                 ClassCommands.register(dispatcher, selection));
         return selection;

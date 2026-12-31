@@ -55,12 +55,32 @@
           "minecraft:item_model": "rpgmod:knight_helmet",
           "minecraft:equippable": { "slot": "head", "asset_id": "rpgmod:knight", "equip_sound": "minecraft:item.armor.equip_iron" },
           "minecraft:attribute_modifiers": [],
-          "minecraft:unbreakable": {}
+          "minecraft:unbreakable": {},
+          "minecraft:custom_data": { "rpgmod": { "class_armor": "swordsman" } }
         }
       },
       {
         "id": "minecraft:leather_chestplate",
-        "count": 1
+        "count": 1,
+        "components": {
+          "minecraft:item_name": { "translate": "item.rpgmod.knight_chestplate" },
+          "minecraft:item_model": "minecraft:iron_chestplate",
+          "minecraft:equippable": { "slot": "chest", "asset_id": "minecraft:iron", "equip_sound": "minecraft:item.armor.equip_iron" },
+          "minecraft:unbreakable": {},
+          "minecraft:custom_data": { "rpgmod": { "class_armor": "swordsman" } }
+        }
+      },
+      {
+        "id": "minecraft:leather_leggings",
+        "count": 1,
+        "components": {
+          "minecraft:item_name": { "translate": "item.rpgmod.knight_leggings" },
+          "minecraft:item_model": "minecraft:iron_leggings",
+          "minecraft:equippable": { "slot": "legs", "asset_id": "minecraft:iron", "equip_sound": "minecraft:item.armor.equip_iron" },
+          "minecraft:attribute_modifiers": [],
+          "minecraft:unbreakable": {},
+          "minecraft:custom_data": { "rpgmod": { "class_armor": "swordsman" } }
+        }
       },
       {
         "id": "minecraft:potion",

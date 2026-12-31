@@ -78,7 +78,7 @@ public final class SmithingGameTests {
             ctx.assertTrue(outcome == Outcome.DONE, "+" + level + " should succeed, got " + outcome);
             paid(ctx, player, step.cost(), "+" + level);
             double now = attack(player.getMainHandItem());
-            ctx.assertTrue(Math.abs(now - base - step.attack()) < 1.0E-6, "+" + level + " attack should be " + (base + step.attack()) + ", got " + now);
+            ctx.assertTrue(Math.abs(now - base - step.amount()) < 1.0E-6, "+" + level + " attack should be " + (base + step.amount()) + ", got " + now);
         }
         ctx.assertTrue(profile(player).unlocks().contains(Smithing.MAX_UNLOCK), "the last step should leave the unlock");
         ctx.assertTrue(smithing().smith(player, track.maxLevel() + 1) == Outcome.MAX_LEVEL, "there should be no step above the maximum");
@@ -113,7 +113,7 @@ public final class SmithingGameTests {
             ctx.assertTrue(smithing().smith(player, level) == Outcome.DONE, "the next tier's +" + level);
             paid(ctx, player, second.next(level - 1).cost(), "+" + level);
         }
-        ctx.assertTrue(attack(player.getMainHandItem()) == base + second.next(second.maxLevel() - 1).attack(), "it ends as strong as the file says");
+        ctx.assertTrue(attack(player.getMainHandItem()) == base + second.next(second.maxLevel() - 1).amount(), "it ends as strong as the file says");
         ctx.assertTrue(smithing().smith(player, second.maxLevel() + 1) == Outcome.MAX_LEVEL && smithing().breakThrough(player, 2) == Outcome.MAX_LEVEL, "nothing comes after the last tier");
         leave(ctx, player);
     }
@@ -192,7 +192,7 @@ public final class SmithingGameTests {
         ctx.assertTrue(smithing().smith(player, 1) == Outcome.DONE, "mending should succeed");
         ctx.assertTrue(smithing().state(player).equals(new WeaponState(1, false)) && track.model().equals(player.getMainHandItem().get(DataComponents.ITEM_MODEL)),
                 "the crack should be gone");
-        ctx.assertTrue(attack(player.getMainHandItem()) == base + track.tiers().getFirst().next(0).attack(), "the sword should be +1");
+        ctx.assertTrue(attack(player.getMainHandItem()) == base + track.tiers().getFirst().next(0).amount(), "the sword should be +1");
         leave(ctx, player);
     }
 

@@ -117,6 +117,11 @@ final class HuntMeasure {
     private void become(String[] as) {
         command("rpgmod level set @p " + as[0]);
         command("execute as @p run rpgmod smith set " + as[2] + " " + (Integer.parseInt(as[1]) + 1));
+        // A fifth part, such as "1.10", is the tier and level of every piece of armor (decision 0096).
+        String[] armor = (as.length > 4 ? as[4] : "0.0").split("\\.");
+        for (String piece : new String[] {"helmet", "chest", "legs"}) {
+            command("execute as @p run rpgmod smith armor " + piece + " set " + armor[1] + " " + (Integer.parseInt(armor[0]) + 1));
+        }
         server.runOnServer(s -> {
             ServerPlayer player = RpgWorldView.player(s);
             GearModule.runes().clear(player);

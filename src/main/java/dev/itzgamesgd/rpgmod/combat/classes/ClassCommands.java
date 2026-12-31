@@ -73,18 +73,22 @@ final class ClassCommands {
 
     private static int reset(CommandContext<CommandSourceStack> c, ClassSelection selection, ServerPlayer target) {
         boolean had = selection.choice().reset(c.getSource().getServer(), target.getUUID());
-        // The weapon cannot be thrown away, so the reset has to take it, or the next pick would give a second one.
-        takeClassWeapons(target);
+        // The weapon and the armor cannot be thrown away, so the reset has to take them, or the next pick would give a second set.
+        takeClassGear(target);
         c.getSource().sendSuccess(() -> Component.translatable(had ? "message.rpgmod.class.reset" : "message.rpgmod.class.reset_none",
                 target.getDisplayName()), true);
         return had ? 1 : 0;
     }
 
-    private static void takeClassWeapons(ServerPlayer player) {
+    private static void takeClassGear(ServerPlayer player) {
         Inventory inventory = player.getInventory();
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-            if (ItemMarks.classWeapon(inventory.getItem(slot)).isPresent()) inventory.setItem(slot, ItemStack.EMPTY);
+            if (ofClass(inventory.getItem(slot))) inventory.setItem(slot, ItemStack.EMPTY);
         }
-        if (ItemMarks.classWeapon(player.containerMenu.getCarried()).isPresent()) player.containerMenu.setCarried(ItemStack.EMPTY);
+        if (ofClass(player.containerMenu.getCarried())) player.containerMenu.setCarried(ItemStack.EMPTY);
+    }
+
+    private static boolean ofClass(ItemStack stack) {
+        return ItemMarks.classWeapon(stack).isPresent() || ItemMarks.classArmor(stack).isPresent();
     }
 }

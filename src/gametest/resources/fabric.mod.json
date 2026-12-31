@@ -18,6 +18,7 @@
       "dev.itzgamesgd.rpgmod.gametest.world.RpgStructureGameTests",
       "dev.itzgamesgd.rpgmod.gametest.start.StartFlowGameTests",
       "dev.itzgamesgd.rpgmod.gametest.gear.SmithingGameTests",
+      "dev.itzgamesgd.rpgmod.gametest.gear.ArmorGameTests",
       "dev.itzgamesgd.rpgmod.gametest.gear.BoundItemsGameTests",
       "dev.itzgamesgd.rpgmod.gametest.npc.NpcGameTests",
       "dev.itzgamesgd.rpgmod.gametest.npc.TownsfolkGameTests",

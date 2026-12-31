@@ -54,8 +54,8 @@ class SmithingTrackTest {
         assertEquals(List.of(10, 10), track.tiers().stream().map(SmithingTrack.Tier::maxLevel).toList());
         for (SmithingTrack.Tier tier : track.tiers()) {
             for (int level : new int[] {3, 6, 10}) {
-                double leap = tier.attack(level) - tier.attack(level - 1);
-                assertTrue(leap > tier.attack(level - 1) - tier.attack(level - 2), tier.name() + " +" + level + " should be a leap");
+                double leap = tier.amount(level) - tier.amount(level - 1);
+                assertTrue(leap > tier.amount(level - 1) - tier.amount(level - 2), tier.name() + " +" + level + " should be a leap");
             }
         }
         // The first step is what the first quest and the way to it pay for.
@@ -68,14 +68,14 @@ class SmithingTrackTest {
         SmithingTrack.Cost cost = new SmithingTrack.Cost(Map.of("gold", 5), Map.of("iron_scrap", 2));
         assertEquals(new SmithingTrack.Step(1, cost, Optional.empty()), track.tiers().getFirst().next(0));
         assertEquals(Optional.of(new SmithingTrack.Breakthrough(Optional.empty(), Optional.empty(), cost)), track.tiers().getFirst().breakthrough());
-        assertEquals(0, track.attack(WeaponState.NEW));
-        assertEquals(1, track.attack(new WeaponState(1, false)));
-        assertEquals(2.5, track.attack(new WeaponState(2, false)));
-        assertEquals(2.5, track.attack(new WeaponState(2, true)));
-        assertEquals(3, track.attack(new WeaponState(1, 0, false)));
-        assertEquals(4, track.attack(new WeaponState(1, 1, false)));
-        assertEquals(2.5, track.attack(new WeaponState(9, false)), "a level above a shortened tier counts as its last");
-        assertEquals(4, track.attack(new WeaponState(5, 9, false)), "and so does a tier above a shortened track");
+        assertEquals(0, track.amount(WeaponState.NEW));
+        assertEquals(1, track.amount(new WeaponState(1, false)));
+        assertEquals(2.5, track.amount(new WeaponState(2, false)));
+        assertEquals(2.5, track.amount(new WeaponState(2, true)));
+        assertEquals(3, track.amount(new WeaponState(1, 0, false)));
+        assertEquals(4, track.amount(new WeaponState(1, 1, false)));
+        assertEquals(2.5, track.amount(new WeaponState(9, false)), "a level above a shortened tier counts as its last");
+        assertEquals(4, track.amount(new WeaponState(5, 9, false)), "and so does a tier above a shortened track");
     }
 
     @Test
