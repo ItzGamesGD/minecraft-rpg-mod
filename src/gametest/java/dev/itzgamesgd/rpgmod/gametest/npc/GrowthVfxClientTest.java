@@ -104,6 +104,8 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
             if (wanted("armor")) armor(context, server);
             if (wanted("cores")) cores(context, server);
             if (wanted("ornaments")) ornaments(context, server);
+            // After the others: it is a fight, and in one no core is set.
+            if (wanted("hardens")) hardens(context, server);
 
             // 3. Verify other RpgScreen windows (Status & Rune) are visually untouched + capture rune glows.
             if (wanted("others")) captureOtherScreensAndRuneGlows(context, server);
@@ -131,6 +133,12 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
         }
         for (String piece : List.of("helmet", "chest", "legs")) run(server, "execute as @a run rpgmod smith armor " + piece + " set 0 2");
         setting(context, server);
+    }
+
+    /** The stone heart answers a hard blow. */
+    private static void hardens(ClientGameTestContext context, TestDedicatedServerContext server) {
+        for (String piece : List.of("helmet", "chest", "legs")) run(server, "execute as @a run rpgmod smith armor " + piece + " set 0 2");
+        run(server, "rpgmod core forge @a stone_heart", "rpgmod core set @a stone_heart");
         context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
         context.waitTicks(10);
         clean(context);
