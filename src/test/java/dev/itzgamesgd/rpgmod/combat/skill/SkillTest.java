@@ -109,6 +109,15 @@ class SkillTest {
         }
     }
 
+    /** Decision 0101: those that were there before are kept, though no slot has them now. */
+    @Test
+    void theOlderSkillsAreKept() throws IOException {
+        Skill dash = read(Files.readString(RESOURCES.resolve("data/rpgmod/skills/dash_slash.json")));
+        assertTrue(dash.parts().stream().anyMatch(SkillPart.Dash.class::isInstance));
+        Skill area = read(Files.readString(RESOURCES.resolve("data/rpgmod/skills/area_slash.json")));
+        assertTrue(area.parts().stream().anyMatch(part -> part instanceof SkillPart.Strike strike && strike.area().angle() == 360));
+    }
+
     @Test
     void pointsBelongToSlotsAndMakeThemStronger() {
         SkillPoints points = SkillPoints.NONE.more(1).more(1);

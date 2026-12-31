@@ -25,7 +25,7 @@
 | `rpgmod:core_goblin_horn`, `core_bandit_pauldron`, `core_stone_heart`, `core_broken_stone` | 갑옷에 달리는 장식 (`worn_cores`), 창의 그림 (`items`, `models/item`) | 완성 | `tools/items/cores.py`가 상자로 만든 모습 | 보스 핵 (결정 0100) |
 | `rpgmod:paladin`, `rogue`, `paladin_mace`, `paladin_shield` | 입은 모습, 아이템 모델 | 완성 | 제작자가 준 Blockbench 모델 (`tools/items/source`). 도적의 무기는 아직 바닐라 금 검 | 직업 선택창 (결정 0092) |
 | `rpgmod:sky_sword` | 스킬에 나오는 물건의 모델 (`items`, `models/item`) | 임시 | `tools/items/skysword.py`가 상자로 만든 대검 | 하늘 대검 낙하 (결정 0101) |
-| `rpgmod:icon/leap_smash`, `wide_sweep`, `sky_sword`, 룬의 `dash_slash`, `area_slash`의 `_fire`, `_lightning` | 스킬 아이콘 (`textures/gui/sprites/icon`) | 임시 | `tools/icons/build.py`가 그린 그림 | 화면 오른쪽 아래, 상태창 (결정 0045, 0049, 0056, 0065) |
+| `rpgmod:icon/leap_smash`, `wide_sweep`, `sky_sword`, `dash_slash`, `area_slash`(지금 자리에는 없음)와 룬의 `_fire`, `_lightning` | 스킬 아이콘 (`textures/gui/sprites/icon`) | 임시 | `tools/icons/build.py`가 그린 그림 | 화면 오른쪽 아래, 상태창 (결정 0045, 0049, 0056, 0065) |
 | `rpgmod:icon/rune_fire_1`, `rune_fire_2`, `rune_lightning_1`, `rune_lightning_2` | 룬 아이콘 (`textures/gui/sprites/icon`) | 임시 | `tools/icons/build.py`가 그린 그림 | 룬 보관함 (결정 0045, 0050) |
 | `rpgmod:icon/gold`, `sapphire`, `crystal` (`_small`도) | 화폐 아이콘 (`textures/gui/sprites/icon`) | 임시 | `tools/icons/build.py`가 그린 그림, 작은 것은 `tools/ui/build.py` | 지역 화폐 (결정 0045, 0051) |
 | `rpgmod:icon/stat_*` | 스탯 아이콘 (`textures/gui/sprites/icon`) | 임시 | `tools/icons/build.py`가 그린 그림 | 체력, 공격, 방어, 마나, 체력과 마나 회복 (결정 0045) |

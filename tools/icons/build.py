@@ -561,6 +561,8 @@ def sky_sword():
 
 
 ICON_FILES = {
+    "dash_slash": dash_slash,
+    "area_slash": area_slash,
     "leap_smash": leap_smash,
     "wide_sweep": wide_sweep,
     "sky_sword": sky_sword,
