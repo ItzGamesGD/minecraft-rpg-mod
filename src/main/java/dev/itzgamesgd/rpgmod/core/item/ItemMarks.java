@@ -13,6 +13,7 @@ import net.minecraft.world.item.component.CustomData;
 public final class ItemMarks {
     private static final String ROOT = "rpgmod";
     private static final String CLASS_WEAPON = "class_weapon";
+    private static final String CLASS_ARMOR = "class_armor";
     private static final String MATERIAL = "material";
     private static final String KEEPSAKE = "keepsake";
 
@@ -22,6 +23,11 @@ public final class ItemMarks {
     /** The class an item is the class weapon of. */
     public static Optional<String> classWeapon(ItemStack stack) {
         return read(stack, CLASS_WEAPON);
+    }
+
+    /** The class an item is a piece of the armor of. Where it is worn says which piece. */
+    public static Optional<String> classArmor(ItemStack stack) {
+        return read(stack, CLASS_ARMOR);
     }
 
     /** The material an item is, a file name under {@code data/rpgmod/materials/}. */

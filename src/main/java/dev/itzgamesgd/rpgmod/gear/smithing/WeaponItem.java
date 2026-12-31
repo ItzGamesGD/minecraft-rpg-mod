@@ -37,7 +37,7 @@ final class WeaponItem {
         ItemAttributeModifiers now = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
         // Replaces the modifier of the same id.
         ItemAttributeModifiers next = now.withModifierAdded(Attributes.ATTACK_DAMAGE,
-                new AttributeModifier(ATTACK, track.attack(weapon), AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND);
+                new AttributeModifier(ATTACK, track.amount(weapon), AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND);
         // The order inside changes with every call, so an unchanged weapon must be left alone.
         if (!java.util.Set.copyOf(next.modifiers()).equals(java.util.Set.copyOf(now.modifiers()))) {
             stack.set(DataComponents.ATTRIBUTE_MODIFIERS, next);
