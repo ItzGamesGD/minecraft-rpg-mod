@@ -1,0 +1,5 @@
+{
+  "grade": 1,
+  "power": { "type": "counter", "more": 0.25 },
+  "earned_when": { "type": "rpgmod:story", "from": "first_road.follow" }
+}

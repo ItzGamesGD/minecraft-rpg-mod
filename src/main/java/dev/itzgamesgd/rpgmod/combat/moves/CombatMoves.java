@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.combat.moves;
 
 import dev.itzgamesgd.rpgmod.combat.fight.FightLooks;
+import dev.itzgamesgd.rpgmod.core.BossCoreLookup;
 import dev.itzgamesgd.rpgmod.core.RpgIds;
 import dev.itzgamesgd.rpgmod.core.data.DataFolder;
 import dev.itzgamesgd.rpgmod.core.data.DataFolders;
@@ -11,7 +12,9 @@ import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -51,13 +54,15 @@ public final class CombatMoves {
                 .forEach(id -> problem.accept(id + " is neither shared nor a class"));
     });
     private final Map<UUID, MoveState> states = new HashMap<>();
+    private final Supplier<Optional<BossCoreLookup>> cores;
 
-    private CombatMoves() {
+    private CombatMoves(Supplier<Optional<BossCoreLookup>> cores) {
+        this.cores = cores;
     }
 
     /** Registers the moves, their message and what opens them. Called once by the combat module. */
-    public static CombatMoves install() {
-        CombatMoves moves = new CombatMoves();
+    public static CombatMoves install(Supplier<Optional<BossCoreLookup>> cores) {
+        CombatMoves moves = new CombatMoves(cores);
         current = moves;
         PayloadTypeRegistry.serverboundPlay().register(MovePress.TYPE, MovePress.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(MovePress.TYPE, (press, context) -> moves.press(context.player(), press));
@@ -146,7 +151,7 @@ public final class CombatMoves {
         MoveRules rules = rules(player);
         MoveState.Outcome outcome = state.blow(rules, now(player), parryable);
         if (outcome == MoveState.Outcome.DODGED) {
-            setCounter(player, rules.counter().damage());
+            setCounter(player, rules.counter().damage() * cores.get().map(core -> core.counter(player)).orElse(1.0));
             MoveCues.DODGED.play(player, 0.5);
             player.sendOverlayMessage(Component.translatable("message.rpgmod.moves.dodged"));
         } else if (outcome == MoveState.Outcome.PARRIED) {

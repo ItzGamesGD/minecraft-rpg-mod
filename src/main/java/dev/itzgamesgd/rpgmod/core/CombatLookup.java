@@ -21,6 +21,9 @@ public interface CombatLookup {
     /** Until a few seconds after the last blow, and while someone is after the player. */
     boolean fighting(ServerPlayer player);
 
+    /** Whether they are in the middle of an attack: a skill, or a strike of the sword that is hardly over. */
+    boolean striking(ServerPlayer player);
+
     /** What a skill would be for this player in this slot, counted from 0. */
     Optional<SkillInfo> skill(ServerPlayer player, Identifier skill, int slot);
 

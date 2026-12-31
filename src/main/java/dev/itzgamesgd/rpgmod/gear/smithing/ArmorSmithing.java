@@ -53,6 +53,12 @@ public final class ArmorSmithing {
         return profile(player).section(ArmorState.SECTION).of(piece);
     }
 
+    /** The grade of the whole set, which is that of its lowest piece (decision 0076): 1 for E, 0 without a class. */
+    public int grade(ServerPlayer player) {
+        ArmorState state = profile(player).section(ArmorState.SECTION);
+        return trackOf(player).map(track -> 1 + track.pieces().keySet().stream().mapToInt(piece -> state.of(piece).tier()).min().orElseThrow()).orElse(0);
+    }
+
     /** Which piece of this class's armor an item is. */
     private static Optional<Piece> pieceOf(ItemStack stack, String classId) {
         if (stack.isEmpty() || ItemMarks.classArmor(stack).filter(classId::equals).isEmpty()) return Optional.empty();

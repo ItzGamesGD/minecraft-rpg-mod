@@ -14,6 +14,7 @@ import dev.itzgamesgd.rpgmod.combat.skill.Skills;
 import dev.itzgamesgd.rpgmod.combat.skill.Techniques;
 import dev.itzgamesgd.rpgmod.combat.status.Status;
 import dev.itzgamesgd.rpgmod.combat.status.Vitals;
+import dev.itzgamesgd.rpgmod.core.BossCoreLookup;
 import dev.itzgamesgd.rpgmod.core.CombatLookup;
 import dev.itzgamesgd.rpgmod.core.GrowthLookup;
 import dev.itzgamesgd.rpgmod.core.HuntLookup;
@@ -42,7 +43,7 @@ public final class CombatModule implements RpgModule {
 
     @Override
     public void initialize(RpgServices services) {
-        CombatMoves.install();
+        CombatMoves.install(() -> services.find(BossCoreLookup.class));
         FightLooks.install(() -> services.find(RuneLookup.class));
         Goblins.install(services.require(RegionLookup.class), services.require(PlaceLookup.class));
         Bosses.install();

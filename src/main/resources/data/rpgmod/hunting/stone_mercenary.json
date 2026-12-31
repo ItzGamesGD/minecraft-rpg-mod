@@ -30,6 +30,16 @@
       ],
       "at_first": 0.1,
       "rise": 0.01
+    },
+    {
+      "type": "rpgmod:give_core",
+      "core": "stone_heart",
+      "again": [
+        {
+          "type": "rpgmod:give_money",
+          "amount": 150
+        }
+      ]
     }
   ]
 }

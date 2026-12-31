@@ -25,6 +25,16 @@
     {
       "type": "rpgmod:unlock",
       "unlock": "bandit_chief_down"
+    },
+    {
+      "type": "rpgmod:give_core",
+      "core": "bandit_pauldron",
+      "again": [
+        {
+          "type": "rpgmod:give_money",
+          "amount": 50
+        }
+      ]
     }
   ]
 }
