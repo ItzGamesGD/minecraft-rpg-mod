@@ -32,13 +32,17 @@ class StrikePicturesTest {
     void everyPictureThatIsNamedIsThereAndNoOther() throws IOException {
         Set<String> wanted = new TreeSet<>(named("skills", "look"));
         wanted.addAll(named("techniques", "look"));
+        // Not pictures, but what lies on the ground or goes along with somebody.
+        wanted.removeAll(Set.of("gale", "ice", "mist"));
         Set<String> runes = named("runes", "looks");
-        assertEquals(Set.of("fire", "lightning"), runes);
+        assertEquals(Set.of("fire", "ice", "lightning", "wind"), runes);
         for (String rune : runes) {
             for (String blow : new String[] {"slash", "wide_slash", "counter", "finisher", "trail", "blade", "burst"}) wanted.add(blow + "_" + rune);
         }
-        // What stays on the ground, on enemies and between them (decision 0102).
-        wanted.addAll(Set.of("flame_fire", "embers_fire", "bolt_lightning", "shock_lightning"));
+        // What stays on the ground, on enemies and between them (decisions 0102 and 0103).
+        wanted.addAll(Set.of("flame_fire", "embers_fire", "bolt_lightning", "shock_lightning", "crystal_ice", "sheet_ice"));
+        // What is always seen along the blade of each.
+        wanted.addAll(Set.of("plain", "blaze_fire", "pop_lightning", "gust_wind", "mist_ice", "glint_ice", "flake_ice"));
         try (Stream<Path> files = Files.list(PICTURES)) {
             assertEquals(wanted, new TreeSet<>(files.map(file -> file.getFileName().toString().replace(".png", "")).toList()));
         }

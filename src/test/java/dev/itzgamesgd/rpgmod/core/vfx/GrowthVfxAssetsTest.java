@@ -25,7 +25,7 @@ class GrowthVfxAssetsTest {
     void everyGrowthParticleDefinitionAndTextureExists() throws IOException {
         List<String> particles = List.of(
                 "enhance_spark", "breakthrough_ring",
-                "rune_infuse", "rune_infuse_fire", "rune_infuse_lightning",
+                "rune_infuse", "rune_infuse_fire", "rune_infuse_lightning", "rune_infuse_wind", "rune_infuse_ice",
                 "level_up");
         for (String name : particles) {
             Path def = ASSETS.resolve("particles/" + name + ".json");

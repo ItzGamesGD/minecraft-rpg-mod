@@ -30,7 +30,8 @@ public final class SkillViewClientTest implements FabricClientGameTest {
     private static final SkillMotion[] MOTIONS = {
             new SkillMotion(0, SkillMotion.Kind.SMASH, List.of(8), 16), new SkillMotion(0, SkillMotion.Kind.SWEEP, List.of(5), 15), new SkillMotion(0, SkillMotion.Kind.CALL, List.of(14), 26),
             new SkillMotion(0, SkillMotion.Kind.THRUST, List.of(6), 14), new SkillMotion(0, SkillMotion.Kind.SCOOP, List.of(7), 18), new SkillMotion(0, SkillMotion.Kind.WHIRL, List.of(7, 14), 26),
-            new SkillMotion(0, SkillMotion.Kind.PLANT, List.of(8, 18), 34), new SkillMotion(0, SkillMotion.Kind.KINDLE, List.of(9), 18), new SkillMotion(0, SkillMotion.Kind.DOUBLE, List.of(5, 10), 16)};
+            new SkillMotion(0, SkillMotion.Kind.PLANT, List.of(8, 18), 34), new SkillMotion(0, SkillMotion.Kind.KINDLE, List.of(9), 18), new SkillMotion(0, SkillMotion.Kind.DOUBLE, List.of(5, 10), 16),
+            new SkillMotion(0, SkillMotion.Kind.RISE, List.of(3), 24), new SkillMotion(0, SkillMotion.Kind.DIVE, List.of(14), 14), new SkillMotion(0, SkillMotion.Kind.LAND, List.of(1), 12)};
     private ClientGameTestContext context;
 
     @Override
@@ -68,7 +69,7 @@ public final class SkillViewClientTest implements FabricClientGameTest {
                 System.out.println("RPG_SKILLVIEW_COMPLETE");
                 return;
             }
-            if (part.startsWith("fire") || part.startsWith("lightning")) {
+            if (part.matches("(fire|lightning|wind|ice)_\\d")) {
                 rune(server, from, part);
                 System.out.println("RPG_SKILLVIEW_COMPLETE");
                 return;
@@ -184,7 +185,8 @@ public final class SkillViewClientTest implements FabricClientGameTest {
     /** Decision 0102: the three skills of a rune, from the eyes and from behind, and two blows after each that waits in the sword. */
     private void rune(TestDedicatedServerContext server, Vec3 from, String rune) {
         run(server, "kill @e[type=rpgmod:mossear_goblin]", "execute as @a run rpgmod smith set 0 2", "execute as @p at @s run fill ~-6 ~ ~2 ~6 ~ ~12 minecraft:air",
-                "execute as @p at @s run tp @s " + from.x + " " + (from.y + 1) + " " + (from.z + 5) + " 0 14");
+                // Nothing overhead for whoever leaps up.
+                "execute as @p at @s run fill ~-6 ~3 ~-6 ~6 ~14 ~14 minecraft:air", "execute as @p at @s run tp @s " + from.x + " " + (from.y + 1) + " " + (from.z + 5) + " 0 14");
         server.runOnServer(s -> {
             ServerPlayer player = RpgWorldView.player(s);
             GearModule.runes().give(player, rune);
@@ -205,10 +207,20 @@ public final class SkillViewClientTest implements FabricClientGameTest {
                 // So that they are still there to burn and to be held.
                 run(server, "execute as @e[type=rpgmod:mossear_goblin] run attribute @s minecraft:max_health base set 400",
                         "execute as @e[type=rpgmod:mossear_goblin] run data merge entity @s {Health:400f,CustomNameVisible:0b}");
-                context.waitTicks(25);
+                // Wind has to be able to move them.
+                if (rune.startsWith("wind")) run(server, "execute as @e[type=rpgmod:mossear_goblin] run attribute @s minecraft:movement_speed base set 0",
+                        "execute as @e[type=rpgmod:mossear_goblin] run data merge entity @s {NoAI:0b}");
+                context.waitTicks(rune.startsWith("wind") ? 5 : 25);
                 SkillInputs.press(context, slot);
-                frames("skillview-" + rune + "-" + how + "-" + (slot + 1), 14, 2);
-                if (slot == 0 && rune.equals("fire_2") || slot == 1 && rune.equals("lightning_1")) for (int blow = 1; blow <= 2; blow++) {
+                boolean twice = slot == 2 && rune.equals("wind_1");
+                frames("skillview-" + rune + "-" + how + "-" + (slot + 1), twice ? 5 : 14, 2);
+                if (twice) {
+                    // The second press, looking at them from above.
+                    context.runOnClient(c -> c.player.setXRot(48));
+                    SkillInputs.press(context, slot);
+                    frames("skillview-" + rune + "-" + how + "-again", 14, 2);
+                }
+                if (slot == 0 && rune.equals("fire_2") || slot == 1 && (rune.equals("lightning_1") || rune.equals("ice_1"))) for (int blow = 1; blow <= 2; blow++) {
                     context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
                     frames("skillview-" + rune + "-" + how + "-" + (slot + 1) + "-blow-" + blow, 6, 2);
                     context.waitTicks(6);

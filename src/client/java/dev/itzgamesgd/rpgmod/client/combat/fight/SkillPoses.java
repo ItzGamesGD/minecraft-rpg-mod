@@ -9,6 +9,8 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.Entity;
 
 /** Who is in the middle of a skill, and how far: their body, and the weapon in one's own hand, go through it (decision 0101). */
 public final class SkillPoses {
@@ -33,7 +35,15 @@ public final class SkillPoses {
     }
 
     private static Optional<Going> of(int entity) {
-        return Optional.ofNullable(GOING.get(entity)).filter(going -> going.t() >= 0 && going.t() < going.motion.ticks());
+        return Optional.ofNullable(GOING.get(entity)).filter(going -> going.t() >= 0 && going.t() < going.motion.ticks() && !landed(entity, going));
+    }
+
+    /** Whoever has jumped is done with it once they stand again, however long it could have been. */
+    private static boolean landed(int entity, Going going) {
+        if (going.motion.kind() != SkillMotion.Kind.RISE || going.t() < going.motion.strike() + 6) return false;
+        ClientLevel level = Minecraft.getInstance().level;
+        Entity who = level == null ? null : level.getEntity(entity);
+        return who == null || who.onGround();
     }
 
     /** After the game has posed them. */

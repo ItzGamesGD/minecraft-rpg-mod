@@ -38,8 +38,14 @@ public record SkillMotion(int entity, Kind kind, List<Integer> strikes, int tick
         PLANT,
         /** The blade upright before the face, and the other hand goes along it. */
         KINDLE,
-        /** Two quick cuts, there and back. */
-        DOUBLE;
+        /** Quick cuts, there and back, once for every strike. */
+        DOUBLE,
+        /** A crouch, and up into the air with the weapon held high; there it waits (decision 0103, as all that follow). */
+        RISE,
+        /** Headlong down after the point of the weapon. */
+        DIVE,
+        /** Into the ground with it, and up again from one knee. */
+        LAND;
 
         static Optional<Kind> of(String name) {
             return Stream.of(values()).filter(kind -> kind.name().toLowerCase(Locale.ROOT).equals(name)).findFirst();

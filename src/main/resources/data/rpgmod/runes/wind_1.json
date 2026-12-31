@@ -1,0 +1,17 @@
+{
+  "name": "rune.rpgmod.wind_1",
+  "icon": "rpgmod:icon/rune_wind_1",
+  "grade": 1,
+  "looks": "wind",
+  "merges_into": "wind_2",
+  "classes": {
+    "swordsman": {
+      "weapon": "rpgmod:swordsman_sword_wind_1",
+      "skills": [
+        "rpgmod:wind_1_triple",
+        "rpgmod:wind_1_blades",
+        "rpgmod:wind_1_dive"
+      ]
+    }
+  }
+}

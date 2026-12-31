@@ -52,6 +52,8 @@ public final class GrowthParticle extends SingleQuadParticle {
         registry.register(GrowthParticles.RUNE_INFUSE, sprites -> provider(sprites, 16, 0.22F, 0.92F, 0.012F, true));
         registry.register(GrowthParticles.RUNE_INFUSE_FIRE, sprites -> provider(sprites, 16, 0.24F, 0.92F, 0.014F, false));
         registry.register(GrowthParticles.RUNE_INFUSE_LIGHTNING, sprites -> provider(sprites, 12, 0.24F, 0.89F, 0.008F, false));
+        registry.register(GrowthParticles.RUNE_INFUSE_WIND, sprites -> provider(sprites, 14, 0.24F, 0.91F, 0.016F, false));
+        registry.register(GrowthParticles.RUNE_INFUSE_ICE, sprites -> provider(sprites, 18, 0.22F, 0.9F, -0.004F, false));
         registry.register(GrowthParticles.LEVEL_UP, sprites -> provider(sprites, 20, 0.26F, 0.94F, 0.016F, false));
     }
 

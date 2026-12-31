@@ -1,0 +1,16 @@
+{
+  "name": "rune.rpgmod.wind_2",
+  "icon": "rpgmod:icon/rune_wind_2",
+  "grade": 2,
+  "looks": "wind",
+  "classes": {
+    "swordsman": {
+      "weapon": "rpgmod:swordsman_sword_wind_2",
+      "skills": [
+        "rpgmod:wind_2_scoop",
+        "rpgmod:wind_2_vacuum",
+        "rpgmod:wind_2_cyclone"
+      ]
+    }
+  }
+}

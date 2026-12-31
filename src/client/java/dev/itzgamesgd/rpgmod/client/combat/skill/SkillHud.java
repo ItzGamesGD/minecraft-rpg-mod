@@ -17,7 +17,8 @@ import net.minecraft.world.entity.HumanoidArm;
 
 /**
  * The skills as rings in the bottom right corner with their keys. While one cools down its ring fills again clockwise
- * (decision 0065); it is blue while there is not enough mana, and shows the level that opens it while closed.
+ * (decision 0065); it is blue while there is not enough mana, and shows the level that opens it while closed. While a second
+ * press would do more it beats (decision 0103).
  */
 public final class SkillHud implements HudElement {
     public static final SkillHud INSTANCE = new SkillHud();
@@ -63,7 +64,7 @@ public final class SkillHud implements HudElement {
         Font font = minecraft.font;
         float left = slot.readyAt() - minecraft.level.getGameTime() - delta.getGameTimeDeltaPartialTick(false);
         boolean cooling = left > 0 && slot.cooldown() > 0;
-        boolean usable = slot.level() == 0 && !cooling && mana >= slot.mana();
+        boolean usable = slot.again() || slot.level() == 0 && !cooling && mana >= slot.mana();
         RpgStyle.sprite(graphics, usable ? "ring_ready" : "ring", x, y, Rings.SIZE, Rings.SIZE);
         RpgStyle.sprite(graphics, slot.icon(), x + 7, y + 7, 16, 16);
         if (slot.level() > 0) {
@@ -71,7 +72,11 @@ public final class SkillHud implements HudElement {
             graphics.centeredText(font, Component.translatable("screen.rpgmod.skill.closed", slot.level()), x + Rings.SIZE / 2, y + 11, RpgStyle.TEXT_QUIET);
             return;
         }
-        if (cooling) {
+        if (slot.again()) {
+            // Now is the time to press it a second time.
+            double beat = 0.5 + 0.5 * Math.sin((minecraft.level.getGameTime() + delta.getGameTimeDeltaPartialTick(false)) * 0.9);
+            Rings.band(graphics, x, y, Rings.FIELD - 1, Rings.RIM + 1, 0, 1, (int) (110 + 145 * beat) << 24 | 0xFFF3C8);
+        } else if (cooling) {
             double done = Math.clamp(1 - left / slot.cooldown(), 0, 1);
             // The seconds have to be readable on the part that is back, too.
             Rings.band(graphics, x, y, 0, Rings.FIELD, 0, done, HALF_DARK);

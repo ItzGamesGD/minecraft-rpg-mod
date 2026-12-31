@@ -30,6 +30,8 @@ FORGE_ADDITIVE = ASSETS / "textures/gui/forge"
 # Five-tone ramps matching the mod's drawn-effect style (decision 0087).
 FIRE_RAMP = ((212, 72, 15), (255, 122, 26), (255, 166, 45), (255, 210, 74), (255, 240, 160))
 LIGHTNING_RAMP = ((154, 116, 0), (255, 200, 0), (255, 227, 46), (255, 246, 154), (255, 255, 255))
+WIND_RAMP = ((47, 156, 102), (98, 214, 146), (152, 239, 184), (210, 255, 224), (255, 255, 255))
+ICE_RAMP = ((79, 156, 214), (143, 208, 245), (192, 232, 255), (230, 247, 255), (255, 255, 255))
 GOLD_RAMP = ((168, 102, 18), (218, 148, 32), (255, 196, 68), (255, 230, 132), (255, 252, 224))
 VIOLET_RAMP = ((96, 36, 156), (146, 68, 220), (192, 123, 255), (226, 182, 255), (252, 238, 255))
 WHITE_RAMP = ((148, 156, 174), (188, 196, 212), (220, 226, 236), (242, 246, 252), (255, 255, 255))
@@ -149,7 +151,7 @@ def make_breakthrough_ring_frames() -> list[Image.Image]:
 
 
 def make_rune_infuse_frames(variant: str) -> list[Image.Image]:
-    """6 frames (16x16): rune infusion spark (default white-tintable, fire, or lightning)."""
+    """6 frames (16x16): rune infusion spark (default white-tintable, or of the rune's own element)."""
     frames: list[Image.Image] = []
     for f in range(6):
         img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
@@ -194,6 +196,31 @@ def make_rune_infuse_frames(variant: str) -> list[Image.Image]:
                 sy = int(round(cy + math.sin(ang) * r_dist))
                 if 0 <= sx < 16 and 0 <= sy < 16:
                     px[sx, sy] = LIGHTNING_RAMP[3] + (alpha,)
+        elif variant == "wind":
+            # Three curls of air that wind outward
+            for k in range(3):
+                for step in range(60):
+                    s = step / 59.0
+                    ang = k * math.tau / 3 + t * 2.2 + s * 2.3
+                    r_dist = 1.0 + s * (3.6 + 3.0 * t)
+                    x = int(round(cx + math.cos(ang) * r_dist))
+                    y = int(round(7.5 + math.sin(ang) * r_dist))
+                    if 0 <= x < 16 and 0 <= y < 16:
+                        px[x, y] = WIND_RAMP[3 if s > 0.7 else 2 if s > 0.35 else 1] + (int(round(255 * fade * (0.45 + 0.55 * s))),)
+        elif variant == "ice":
+            # A flake with six arms that grows and turns a little
+            arm = 3.6 + 3.2 * math.sin(clamp(t * 1.2, 0, 1) * math.pi / 2)
+            alpha = int(round(255 * fade))
+            for k in range(6):
+                ang = k * math.pi / 3 + 0.26 * t
+                for step in range(20):
+                    r_dist = arm * step / 19.0
+                    for side in (0, 1, -1) if step == 12 else (0,):
+                        reach = 1.7 if side else 0.0
+                        x = int(round(cx + math.cos(ang) * r_dist + math.cos(ang + side * 1.05) * reach))
+                        y = int(round(7.5 + math.sin(ang) * r_dist + math.sin(ang + side * 1.05) * reach))
+                        if 0 <= x < 16 and 0 <= y < 16:
+                            px[x, y] = ICE_RAMP[4 if step < 8 else 3 if step < 15 else 2] + (alpha,)
         else:
             # Neutral white-luminance runic diamond + halo (color-multiplied in game)
             rot = t * 0.8
@@ -760,6 +787,8 @@ def build_all() -> dict[Path, bytes]:
         "rune_infuse": make_rune_infuse_frames("default"),
         "rune_infuse_fire": make_rune_infuse_frames("fire"),
         "rune_infuse_lightning": make_rune_infuse_frames("lightning"),
+        "rune_infuse_wind": make_rune_infuse_frames("wind"),
+        "rune_infuse_ice": make_rune_infuse_frames("ice"),
         "level_up": make_level_up_frames(),
     }
     for name, frames in particle_sets.items():

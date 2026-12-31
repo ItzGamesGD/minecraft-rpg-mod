@@ -33,6 +33,7 @@ import net.minecraft.world.phys.Vec3;
 /** A skill, or a technique of the sword, on its way: every tick it does what its parts say for that tick. */
 final class SkillCast {
     private static final Identifier STRIDE = RpgIds.id("dash");
+    private static final Identifier SLOW_FALL = RpgIds.id("rise");
     /** How high a wave flies, and up to how many degrees up or down it still goes along the ground. */
     private static final double OVER_GROUND = 1;
     private static final float LEVEL = 40;
@@ -65,13 +66,25 @@ final class SkillCast {
     private Vec3 landing = Vec3.ZERO;
     /** Up to where the trail of a dash is seen. */
     private Vec3 trailed;
+    /** Where the player was a tick ago, while they dive. */
+    private Vec3 dived;
 
     /** Where a wave is and where it goes: along the ground, or straight on. */
     private record Flight(Vec3 at, Vec3 way, boolean low) {
     }
 
-    SkillCast(Skill skill, double attack, Aftermath aftermath) {
-        this(skill.parts(), skill.parts().size(), attack, aftermath, false);
+    SkillCast(List<SkillPart> parts, double attack, Aftermath aftermath) {
+        this(parts, parts.size(), attack, aftermath, false);
+    }
+
+    /** What the second press makes of it, as strong as the first was. */
+    SkillCast then(List<SkillPart> again) {
+        return new SkillCast(again, attack, aftermath);
+    }
+
+    /** How long it has been going on. */
+    int ticks() {
+        return tick;
     }
 
     private SkillCast(List<SkillPart> parts, int needHit, double attack, Aftermath aftermath, boolean single) {
@@ -112,6 +125,8 @@ final class SkillCast {
                     if (leap.height() == 0) trail(player);
                     if (since == part.ticks()) push(player, new Vec3(0, -0.6, 0));
                 }
+                // Whoever was carried up or down by this has not fallen.
+                if (part instanceof SkillPart.Dive && since >= part.ticks()) player.resetFallDistance();
                 continue;
             }
             if (i >= needHit && since == 0) missed = struck.values().stream().allMatch(Set::isEmpty);
@@ -127,7 +142,15 @@ final class SkillCast {
                     leap(player, one, since);
                 }
                 case SkillPart.Drop drop -> drop(player, drop, since);
-                case SkillPart.Fire fire -> aftermath.fields().light(player, fire, attack);
+                case SkillPart.Field field -> aftermath.fields().lay(player, field, attack);
+                case SkillPart.Pull pull -> pull(player, pull, since);
+                case SkillPart.Rise rise -> {
+                    // Back on the ground there is nothing more to come.
+                    if (rise(player, rise, since)) return false;
+                }
+                case SkillPart.Dive dive -> {
+                    if (dive(player, dive, since)) tick = Math.max(tick, dive.at() + dive.ticks() - 1);
+                }
                 case SkillPart.Charge charge -> aftermath.charges().charge(player, charge, attack);
                 case SkillPart.Show show -> show(player, show);
                 case SkillPart.Slam slam -> FightLooks.slam(player, player.position().add(Vec3.directionFromRotation(0, player.getYRot()).scale(slam.ahead())), slam.reach(), slam.color());
@@ -159,7 +182,7 @@ final class SkillCast {
     private static void dash(ServerPlayer player, SkillPart.Dash dash) {
         AttributeInstance step = player.getAttribute(Attributes.STEP_HEIGHT);
         if (step != null) step.addOrUpdateTransientModifier(new AttributeModifier(STRIDE, 0.5, AttributeModifier.Operation.ADD_VALUE));
-        Vec3 way = Vec3.directionFromRotation(0, player.getYRot()).scale(dash.distance() / dash.ticks());
+        Vec3 way = Vec3.directionFromRotation(0, player.getYRot() + (float) dash.turned()).scale(dash.distance() / dash.ticks());
         // Down a little, to stay on ground that falls away.
         push(player, new Vec3(way.x, -0.25, way.z));
     }
@@ -168,6 +191,72 @@ final class SkillCast {
         AttributeInstance step = player.getAttribute(Attributes.STEP_HEIGHT);
         if (step != null) step.removeModifier(STRIDE);
         push(player, new Vec3(0, -0.1, 0));
+    }
+
+    /** It is over, or something else takes its place. */
+    void stop(ServerPlayer player) {
+        AttributeInstance step = player.getAttribute(Attributes.STEP_HEIGHT);
+        if (step != null) step.removeModifier(STRIDE);
+        AttributeInstance gravity = player.getAttribute(Attributes.GRAVITY);
+        if (gravity != null && gravity.hasModifier(SLOW_FALL)) {
+            gravity.removeModifier(SLOW_FALL);
+            player.resetFallDistance();
+        }
+    }
+
+    /** True once they are down again. */
+    private static boolean rise(ServerPlayer player, SkillPart.Rise rise, int since) {
+        player.resetFallDistance();
+        AttributeInstance gravity = player.getAttribute(Attributes.GRAVITY);
+        if (since == 0 && gravity != null) {
+            gravity.addOrUpdateTransientModifier(new AttributeModifier(SLOW_FALL, -rise.slow(), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            Vec3 now = player.getDeltaMovement();
+            // The air holds them back a little on their way up.
+            push(player, new Vec3(now.x * 0.5, Math.sqrt(2 * gravity.getValue() * rise.height()) * 1.12, now.z * 0.5));
+        }
+        return since > 4 && player.onGround();
+    }
+
+    /** True once they have met something. */
+    private boolean dive(ServerPlayer player, SkillPart.Dive dive, int since) {
+        player.resetFallDistance();
+        Vec3 look = player.getLookAngle();
+        // Always down a little, or they would never land.
+        Vec3 way = new Vec3(look.x, Math.min(look.y, -0.22), look.z).normalize();
+        Vec3 here = player.position();
+        boolean stands = dived != null && here.distanceTo(dived) < 0.15 * dive.speed();
+        dived = here;
+        boolean met = !around(player.level(), player.getBoundingBox().inflate(0.7, 0.4, 0.7).move(way.scale(0.5))).isEmpty();
+        if (since > 0 && (player.onGround() || met) || since > 3 && stands) {
+            push(player, new Vec3(0, -0.4, 0));
+            return true;
+        }
+        if (since > 0) trail(player);
+        push(player, way.scale(dive.speed()));
+        return false;
+    }
+
+    /** Everyone in the area comes a step nearer to the spot. Whoever stands firm comes less far, and a boss not at all. */
+    private void pull(ServerPlayer player, SkillPart.Pull pull, int since) {
+        ServerLevel level = player.level();
+        Vec3 from = player.position().add(0, OVER_GROUND, 0);
+        Vec3 way = pull.aims() ? player.getLookAngle() : Vec3.directionFromRotation(0, player.getYRot());
+        HitResult wall = clip(player, pull.aims() ? player.getEyePosition() : from, (pull.aims() ? player.getEyePosition() : from).add(way.scale(pull.ahead())));
+        Vec3 spot = wall.getLocation().subtract(way.scale(wall.getType() == HitResult.Type.MISS ? 0 : 0.4));
+        HitResult ground = clip(player, spot, spot.add(0, -8, 0));
+        if (ground.getType() != HitResult.Type.MISS) spot = ground.getLocation();
+        Vec3 middle = pull.aims() ? spot : player.position();
+        if (since % 4 == 0) FightLooks.vortex(player, spot, pull.aims() ? pull.area().reach() * 0.6 : 2.2, pull.color(), pull.look());
+        for (LivingEntity target : around(level, new AABB(middle, middle).inflate(pull.area().reach() + 1, 4, pull.area().reach() + 1))) {
+            if (target instanceof TrainingDummy || !pull.area().holds(target.getX() - middle.x, target.getZ() - middle.z, player.getYRot(), target.getBbWidth() / 2)) continue;
+            double firm = target.getAttribute(Attributes.KNOCKBACK_RESISTANCE) == null ? 0 : target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+            Vec3 to = new Vec3(spot.x - target.getX(), 0, spot.z - target.getZ());
+            if (firm >= 1 || to.length() < 0.3) continue;
+            // Never past it.
+            Vec3 step = to.normalize().scale(Math.min(pull.speed(), to.length() * 0.5) * (1 - firm));
+            target.setDeltaMovement(step.x, target.getDeltaMovement().y, step.z);
+            target.needsSync = true;
+        }
     }
 
     private void leap(ServerPlayer player, SkillPart.Leap leap, int since) {
@@ -180,7 +269,8 @@ final class SkillCast {
             aimed = target.map(LivingEntity::getUUID);
             Vec3 way = target.map(e -> {
                 Vec3 to = flat(player, e);
-                return to.normalize().scale(Math.clamp(to.length() - e.getBbWidth() / 2 - ARM, 0, leap.distance()));
+                Vec3 beside = new Vec3(-to.z, 0, to.x).normalize().scale(leap.aside());
+                return to.normalize().scale(Math.clamp(to.length() - e.getBbWidth() / 2 - ARM, 0, leap.distance())).add(beside);
             }).orElseGet(() -> look.scale(leap.distance() / 2));
             // Up to whoever stands higher.
             double up = target.map(e -> Math.clamp(e.getY() - player.getY(), 0, HIGHER)).orElse(0.0);
@@ -256,6 +346,9 @@ final class SkillCast {
             case WHIRL -> FightLooks.around(player, Effect.Kind.WHIRL, show.reach(), show.count(), show.color(), show.look());
             case GROUND -> FightLooks.around(player, Effect.Kind.GROUND, show.reach(), show.count(), show.color(), show.look());
             case PILLARS -> FightLooks.around(player, Effect.Kind.PILLARS, show.reach(), show.count(), show.color(), show.look());
+            case GALE -> FightLooks.around(player, Effect.Kind.GALE, show.reach(), show.count(), show.color(), show.look());
+            case SPIKES -> FightLooks.ahead(player, Effect.Kind.SPIKES, show.reach(), show.count(), show.angle(), show.color(), show.look());
+            case BREATH -> FightLooks.ahead(player, Effect.Kind.BREATH, show.reach(), show.count(), show.angle(), show.color(), show.look());
             case BOLTS -> {
                 double turned = player.getRandom().nextDouble() * 360;
                 Vec3 from = player.position().add(0, OVER_GROUND, 0);
@@ -310,7 +403,7 @@ final class SkillCast {
         }
         Vec3 side = new Vec3(-flight.way().z, 0, flight.way().x).normalize();
         Vec3 tip = end;
-        boolean drawn = FightLooks.wave(player, tip, step, wave.width(), wave.color(), wave.look());
+        boolean drawn = FightLooks.wave(player, tip, step, wave.width(), wave.leaning(number), wave.color(), wave.look());
         if (!drawn) wave.particle().flatMap(SkillPart::simple).ifPresent(particle -> {
             // What it leaves behind, its middle ahead.
             for (double off = -1; off <= 1; off += 0.25) {

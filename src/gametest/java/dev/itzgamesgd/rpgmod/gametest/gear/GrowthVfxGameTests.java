@@ -160,19 +160,23 @@ public final class GrowthVfxGameTests {
                     "rpgmod vfx growth rune_infuse",
                     "rpgmod vfx growth rune_infuse_fire",
                     "rpgmod vfx growth rune_infuse_lightning",
+                    "rpgmod vfx growth rune_infuse_wind",
+                    "rpgmod vfx growth rune_infuse_ice",
                     "rpgmod vfx growth level_up",
                     "rpgmod ui smithing old",
                     "rpgmod ui smithing forge")) {
                 server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS), cmd);
             }
         }
-        ctx.assertTrue(sent.size() == 6, "six vfx growth commands should send six effects, sent " + sent.size());
+        ctx.assertTrue(sent.size() == 8, "eight vfx growth commands should send eight effects, sent " + sent.size());
         ctx.assertTrue(sent.get(0).kind() == GrowthEffect.Kind.ENHANCE, "0: enhance");
         ctx.assertTrue(sent.get(1).kind() == GrowthEffect.Kind.BREAKTHROUGH, "1: breakthrough");
         ctx.assertTrue(sent.get(2).kind() == GrowthEffect.Kind.RUNE_EQUIP && sent.get(2).variant().isEmpty(), "2: default rune_infuse");
         ctx.assertTrue(sent.get(3).kind() == GrowthEffect.Kind.RUNE_EQUIP && "fire".equals(sent.get(3).variant()), "3: fire rune_infuse");
         ctx.assertTrue(sent.get(4).kind() == GrowthEffect.Kind.RUNE_EQUIP && "lightning".equals(sent.get(4).variant()), "4: lightning rune_infuse");
-        ctx.assertTrue(sent.get(5).kind() == GrowthEffect.Kind.LEVEL_UP, "5: level_up");
+        ctx.assertTrue(sent.get(5).kind() == GrowthEffect.Kind.RUNE_EQUIP && "wind".equals(sent.get(5).variant()), "5: wind rune_infuse");
+        ctx.assertTrue(sent.get(6).kind() == GrowthEffect.Kind.RUNE_EQUIP && "ice".equals(sent.get(6).variant()), "6: ice rune_infuse");
+        ctx.assertTrue(sent.get(7).kind() == GrowthEffect.Kind.LEVEL_UP, "7: level_up");
         PlayerProfile after = PlayerProfiles.of(server).get(player.getUUID());
         ctx.assertTrue(before.equals(after), "dev ui/vfx commands must not touch PlayerProfile");
         leave(ctx, player);

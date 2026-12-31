@@ -6,8 +6,8 @@ import dev.itzgamesgd.rpgmod.client.combat.MoveKeys;
 import dev.itzgamesgd.rpgmod.client.combat.boss.BossRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.boss.ElfRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.boss.LeaderRenderer;
-import dev.itzgamesgd.rpgmod.client.combat.fight.ChargedBlade;
 import dev.itzgamesgd.rpgmod.client.combat.fight.FightEffects;
+import dev.itzgamesgd.rpgmod.client.combat.fight.LivingBlade;
 import dev.itzgamesgd.rpgmod.client.combat.fight.SkillPoses;
 import dev.itzgamesgd.rpgmod.client.combat.mob.BanditRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.mob.BeastRenderer;
@@ -144,7 +144,7 @@ public final class RpgModClient implements ClientModInitializer {
         HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Skills.current().hud().id(), SkillHud.INSTANCE);
         BarrierWalls.install();
         FightEffects.install();
-        ChargedBlade.install();
+        LivingBlade.install();
         SkillPoses.install();
         GrowthParticle.install();
         GrowthWorldEffects.install();

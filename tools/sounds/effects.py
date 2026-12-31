@@ -264,3 +264,53 @@ def thunder():
     lumps = 0.35 + np.maximum(0, norm(lowpass(noise(1.7), 9)))
     roll = norm(lowpass(noise(1.7), 190, 3) * lumps * np.exp(-a / 0.55))
     return norm(crush(room(add((0, crack, 1.1), (0.012, spark(0.2, 24), 0.35), (0.02, roll, 0.8), (0, drop(140, 38, 0.05, 0.9, 0.25), 0.9)), 0.9, 0.3, 3500), 1.8), 0.95)
+
+
+def gust():
+    """A gust that is thrown, thin and clear, with nothing behind it."""
+    a = t(0.55)
+    air = norm(sweep(noise(0.55), (700, 2600, 3900, 1500, 700), 1.7)) * np.minimum(1, a / 0.025) * np.exp(-a / 0.13)
+    under = norm(sweep(noise(0.55), (260, 720, 420), 1.3)) * np.minimum(1, a / 0.04) * np.exp(-a / 0.16)
+    # It whistles past an edge.
+    glide = np.cumsum(1150 + 900 * np.exp(-((a - 0.07) / 0.09) ** 2)) / R
+    whistle = np.sin(2 * np.pi * glide + 0.5 * lowpass(noise(0.55), 30) * 40) * np.minimum(1, a / 0.04) * np.exp(-a / 0.12)
+    return norm(room(add((0, air, 1), (0, under, 0.55), (0, whistle, 0.12)), 0.4, 0.25, 8000), 0.8)
+
+
+def whirlwind(seconds=1.4):
+    """Air that goes round and round, and comes up out of the ground with it."""
+    a = t(seconds)
+    turn = 0.6 + 0.4 * np.sin(2 * np.pi * np.cumsum(4.5 + 3 * np.minimum(1, a / 0.5)) / R)
+    howl = norm(sweep(noise(seconds), (300, 640, 900, 700, 420), 1.9))
+    high = norm(sweep(noise(seconds), (900, 2100, 2700, 1500), 2.2))
+    shape = np.minimum(1, a / 0.12) ** 1.3 * np.exp(-np.maximum(0, a - 0.35) / 0.35) * np.minimum(1, (seconds - a) / 0.15)
+    return norm(room(add((0, howl * shape * turn, 1), (0, high * shape * np.roll(turn, int(0.05 * R)), 0.4), (0, drop(95, 48, 0.1, 0.7, 0.2), 0.4)), 0.6, 0.3, 6000), 0.85)
+
+
+def freeze():
+    """Water that turns to ice within a moment: it creaks, and small crystals ring as they shoot up."""
+    a = t(0.9)
+    rime = norm(sweep(noise(0.9), (2400, 5200, 8200), 1.6)) * np.minimum(1, a / 0.01) * np.exp(-a / 0.11)
+    parts = [(0, rime, 0.55), (0, norm(decay(band(noise(0.12), 900, 5200), 0.014)), 0.7), (0, drop(240, 90, 0.03, 0.3, 0.07), 0.55)]
+    for i in range(26):
+        # Each higher than those before it.
+        at = rng.uniform(0, 0.34)
+        f = 1500 * 2 ** (1.7 * at / 0.34 + rng.uniform(-0.25, 0.25))
+        d = rng.uniform(0.03, 0.14)
+        parts.append((at, tone(f, 0.7, d) + 0.45 * tone(f * 2.76, 0.7, d * 0.5), rng.uniform(0.05, 0.17)))
+    for _ in range(14):
+        parts.append((rng.uniform(0.01, 0.4), norm(decay(highpass(noise(0.03), 2600), rng.uniform(0.001, 0.004), 0.0003)), rng.uniform(0.1, 0.4)))
+    return norm(room(add(*parts), 0.6, 0.32, 10000), 0.85)
+
+
+def shatter():
+    """A block of ice bursts, and its pieces rain down."""
+    crack = norm(highpass(noise(0.3), 1500) * np.exp(-t(0.3) / 0.01) + 0.8 * band(noise(0.3), 500, 4200) * np.exp(-t(0.3) / 0.035))
+    parts = [(0, crack, 1), (0, drop(210, 70, 0.03, 0.3, 0.07), 0.7)]
+    for _ in range(46):
+        at = rng.exponential(0.13)
+        if at > 0.8:
+            continue
+        f, d = rng.uniform(2100, 7200), rng.uniform(0.015, 0.09)
+        parts.append((at, tone(f, 0.5, d) + 0.5 * tone(f * 1.63, 0.5, d * 0.6), rng.uniform(0.05, 0.22) * np.exp(-at / 0.5)))
+    return norm(room(add(*parts), 0.6, 0.3, 10000), 0.9)

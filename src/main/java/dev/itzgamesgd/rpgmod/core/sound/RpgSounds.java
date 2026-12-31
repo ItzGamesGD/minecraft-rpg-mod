@@ -55,6 +55,12 @@ public enum RpgSounds {
     KINDLE("skill.kindle", true),
     SPARK("skill.spark", true),
     THUNDER("skill.thunder", true),
+    /** Wind that cuts, and wind that goes round and round. */
+    GUST("skill.gust", true),
+    WHIRLWIND("skill.whirlwind", true),
+    /** Something freezes over, and ice breaks. */
+    FREEZE("skill.freeze", true),
+    SHATTER("skill.shatter", true),
     /** The violet stone, when it grows or breaks. */
     STONE("world.stone", true),
     /** Comes with a notice, as the next one does: something is done that one worked for. */

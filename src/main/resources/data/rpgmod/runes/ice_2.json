@@ -1,0 +1,16 @@
+{
+  "name": "rune.rpgmod.ice_2",
+  "icon": "rpgmod:icon/rune_ice_2",
+  "grade": 2,
+  "looks": "ice",
+  "classes": {
+    "swordsman": {
+      "weapon": "rpgmod:swordsman_sword_ice_2",
+      "skills": [
+        "rpgmod:ice_2_spike",
+        "rpgmod:ice_2_sheet",
+        "rpgmod:ice_2_ring"
+      ]
+    }
+  }
+}

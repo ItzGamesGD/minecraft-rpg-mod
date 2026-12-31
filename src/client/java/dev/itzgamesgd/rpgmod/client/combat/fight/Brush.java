@@ -7,6 +7,7 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
 import org.joml.Vector3f;
 
@@ -22,9 +23,12 @@ final class Brush {
     private final Matrix4f place;
     private final Vector3f corner = new Vector3f();
     private final float[] corners = new float[16];
-    private final float[] piece = new float[20];
+    private final float[] piece = new float[24];
     private final double far;
     private float nearer = 1;
+    private float clear = 1;
+    /** So near to the eyes nothing is seen of a picture's corner, and from twice as far and a little more on all of it. */
+    private float thins;
     private int drawn;
 
     /** @param at where its middle is, seen from the camera */
@@ -57,6 +61,8 @@ final class Brush {
     Brush copy() {
         Brush other = new Brush(pose, buffer, far, new Matrix4f(place));
         other.nearer = nearer;
+        other.clear = clear;
+        other.thins = thins;
         return other;
     }
 
@@ -75,6 +81,18 @@ final class Brush {
     /** It looks the same, but nothing that is farther away than this share of its own distance can cover it. */
     Brush before(float share) {
         nearer = share;
+        return this;
+    }
+
+    /** From here on this much is seen of every corner of a picture, from 0 to 1. */
+    Brush clear(double how) {
+        clear = Mth.clamp((float) how, 0, 1);
+        return this;
+    }
+
+    /** From here on whatever of its pictures comes nearer to the eyes than this many blocks is lost to them, and gets clearer before that. */
+    Brush thins(double blocks) {
+        thins = (float) blocks;
         return this;
     }
 
@@ -102,12 +120,12 @@ final class Brush {
 
     /** The next corner of a quad with a picture, and which spot of the picture is there, from 0 to 1. */
     Brush at(double x, double y, double z, double u, double v) {
-        for (double one : new double[] {x, y, z, u, v}) piece[drawn++] = (float) one;
+        for (double one : new double[] {x, y, z, u, v, clear}) piece[drawn++] = (float) one;
         return this;
     }
 
     void picture() {
-        if (drawn != 20) throw new IllegalStateException("a quad has four corners");
+        if (drawn != 24) throw new IllegalStateException("a quad has four corners");
         drawn = 0;
         // Its colors stay as they were painted. What is too near to the eyes is left out as a whole, since there are no half clear spots in it.
         for (int i = 0; i < 4; i++) painted(i);
@@ -115,9 +133,56 @@ final class Brush {
     }
 
     private void painted(int i) {
-        place.transformPosition(piece[5 * i], piece[5 * i + 1], piece[5 * i + 2], corner);
-        buffer.addVertex(pose, corner.x * nearer, corner.y * nearer, corner.z * nearer).setColor(255, 255, 255, 255).setUv(piece[5 * i + 3], piece[5 * i + 4])
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
+        painted(i, 0, 1, 0);
+    }
+
+    private void painted(int i, float nx, float ny, float nz) {
+        place.transformPosition(piece[6 * i], piece[6 * i + 1], piece[6 * i + 2], corner);
+        float seen = thins == 0 ? 1 : Mth.clamp((corner.length() - thins) / (1.4F * thins), 0, 1);
+        buffer.addVertex(pose, corner.x * nearer, corner.y * nearer, corner.z * nearer).setColor(255, 255, 255, Math.round(255 * seen * piece[6 * i + 5])).setUv(piece[6 * i + 3], piece[6 * i + 4])
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(pose, nx, ny, nz);
+    }
+
+    /** One side of something solid, its corners against the clock as seen from outside. It is as bright as the way it looks. */
+    private void side() {
+        if (drawn != 24) throw new IllegalStateException("a side has four corners");
+        drawn = 0;
+        Vector3f across = new Vector3f(piece[6], piece[7], piece[8]).sub(piece[0], piece[1], piece[2]);
+        Vector3f up = new Vector3f(piece[18], piece[19], piece[20]).sub(piece[0], piece[1], piece[2]);
+        Vector3f out = place.transformDirection(across.cross(up)).normalize();
+        for (int i = 0; i < 4; i++) painted(i, out.x, out.y, out.z);
+    }
+
+    /**
+     * Something solid whose cross-sections lie one over the other: their heights, and how far each goes from the middle.
+     *
+     * @param kind which piece of the picture is on it, of {@link Pictures#CRYSTALS}
+     */
+    private void solid(int sides, double[] high, double[] far, double turned, int kind) {
+        double wide = 1.0 / Pictures.CRYSTALS;
+        double top = high[high.length - 1];
+        for (int i = 0; i < sides; i++) {
+            // The other way around, or its sides would look inward.
+            double a = turned - i * 2 * Math.PI / sides;
+            double b = turned - (i + 1) * 2 * Math.PI / sides;
+            double left = Math.floorMod(kind + i, Pictures.CRYSTALS) * wide;
+            for (int k = 0; k + 1 < high.length; k++) {
+                at(Math.cos(a) * far[k], high[k], Math.sin(a) * far[k], left, 1 - high[k] / top).at(Math.cos(b) * far[k], high[k], Math.sin(b) * far[k], left + wide, 1 - high[k] / top)
+                        .at(Math.cos(b) * far[k + 1], high[k + 1], Math.sin(b) * far[k + 1], left + wide, 1 - high[k + 1] / top).at(Math.cos(a) * far[k + 1], high[k + 1], Math.sin(a) * far[k + 1], left, 1 - high[k + 1] / top).side();
+            }
+        }
+    }
+
+    /** A crystal that goes from here along that way, as long as it. */
+    void spike(Vec3 way, double half, int kind) {
+        double long_ = way.length();
+        place.rotate(new Quaternionf().rotationTo(0, 1, 0, (float) (way.x / long_), (float) (way.y / long_), (float) (way.z / long_)));
+        solid(5, new double[] {0, 0.3 * long_, long_}, new double[] {0.8 * half, half, 0.05 * half}, kind, kind);
+    }
+
+    /** A block of ice around somebody who stands here. */
+    void block(double wide, double high, int kind) {
+        solid(7, new double[] {0, 0.62 * high, 0.9 * high, high}, new double[] {0.95 * wide, 1.05 * wide, 0.72 * wide, 0.05 * wide}, kind, kind);
     }
 
     private void vertex(int i, int color) {

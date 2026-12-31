@@ -1,0 +1,16 @@
+{
+  "name": "skill.rpgmod.ice_1_fan",
+  "icon": "rpgmod:icon/ice_1_fan",
+  "mana": 30,
+  "cooldown": 7,
+  "damage_per_point": 0.1,
+  "parts": [
+    { "type": "motion", "name": "sweep", "ticks": 16, "strike": 6 },
+    { "type": "strike", "at": 6, "reach": 5, "angle": 120, "damage": 1.0, "knockback": 0.2, "marks": [{"type": "frost", "heaps": 2}, {"type": "slow", "by": 0.4, "ticks": 60}] },
+    { "type": "cut", "at": 6, "reach": 5.4, "angle": 140, "tilt": 12, "color": "#7CCBFF", "look": "wide_slash_ice" },
+    { "type": "show", "name": "breath", "at": 6, "reach": 6, "count": 34, "angle": 110, "color": "#7CCBFF", "look": "mist_ice" },
+    { "type": "sound", "sound": "rpgmod:skill.gather", "volume": 0.7, "pitch": 1.25 },
+    { "type": "sound", "at": 6, "sound": "rpgmod:skill.gust", "volume": 0.7, "pitch": 0.8 },
+    { "type": "sound", "at": 6, "sound": "rpgmod:skill.freeze", "volume": 1, "pitch": 1 }
+  ]
+}

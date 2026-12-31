@@ -79,10 +79,19 @@ public final class HeldCut {
             }
             case KINDLE -> List.of(pose(strike * 0.5F, UPRIGHT, -0.42F, 0.12F, -0.15F), pose(strike + 2.5F, UPRIGHT, -0.42F, 0.16F, -0.15F));
             case DOUBLE -> {
-                float last = motion.strikes().getLast();
-                yield List.of(pose(strike - 1.5F, RAISED, 0.12F, 0.3F, 0.05F), pose(strike + 1.5F, ACROSS, -0.75F, 0.02F, -0.2F), pose(last - 1, BACK_ACROSS, -0.75F, 0.02F, -0.15F), pose(last + 1.5F, RAISED, 0.12F, 0.32F, -0.15F),
-                        pose(end - 4, RAISED, 0.12F, 0.32F, -0.1F));
+                List<Pose> way = new ArrayList<>();
+                for (int i = 0; i < motion.strikes().size(); i++) {
+                    float cut = motion.strikes().get(i);
+                    way.add(i % 2 == 0 ? pose(cut - 1.5F, RAISED, 0.12F, 0.3F, 0.05F) : pose(cut - 1, BACK_ACROSS, -0.75F, 0.02F, -0.15F));
+                    way.add(i % 2 == 0 ? pose(cut + 1.5F, ACROSS, -0.75F, 0.02F, -0.2F) : pose(cut + 1.5F, RAISED, 0.12F, 0.32F, -0.15F));
+                }
+                Pose last = way.getLast();
+                way.add(new Pose(end - 4, last.turn, last.move));
+                yield way;
             }
+            case RISE -> List.of(pose(strike, LOW, 0.1F, -0.1F, 0.05F), pose(strike + 4, RAISED, 0.1F, 0.3F, 0), pose(end - 1, RAISED, 0.1F, 0.32F, 0));
+            case DIVE -> List.of(pose(2, AHEAD, -0.36F, 0.16F, -0.55F), pose(end - 1, AHEAD, -0.36F, 0.18F, -0.6F));
+            case LAND -> List.of(pose(strike, CHOPPED, -0.42F, -0.08F, -0.35F), pose(end - 6, CHOPPED, -0.42F, -0.12F, -0.35F));
         };
     }
 

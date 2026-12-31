@@ -98,6 +98,8 @@ public final class GrowthVfx {
                 level.playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.8F, 1.1F);
                 if ("fire".equals(variant)) RpgSounds.FLAMES.play(player, 0.55, 1.15);
                 else if ("lightning".equals(variant)) RpgSounds.SPARK.play(player, 0.55, 1.15);
+                else if ("wind".equals(variant)) RpgSounds.GUST.play(player, 0.6, 1.05);
+                else if ("ice".equals(variant)) RpgSounds.FREEZE.play(player, 0.5, 1.15);
             }
             case RUNE_UNEQUIP -> level.playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.6F, 0.85F);
             case RUNE_COMBINE -> level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.85F, 1.15F);

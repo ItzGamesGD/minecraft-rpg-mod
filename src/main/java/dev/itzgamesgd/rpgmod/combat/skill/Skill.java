@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import dev.itzgamesgd.rpgmod.core.data.Fields;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -28,26 +29,41 @@ import net.minecraft.resources.Identifier;
  *     { "type": "fire", "at": 6, "lasts": 100, "reach": 5, "angle": 110, "damage": 0.12, "spreads": 0.35 },     // each half second in it, and when one in it is struck
  *     { "type": "charge", "at": 8, "blows": 4, "seconds": 8, "damage": 0.6, "grows": 0.25 },                    // the next blows of the sword
  *     { "type": "show", "name": "pillars", "at": 16, "reach": 5, "count": 9, "color": "#FF8A3C", "look": "pillar_fire" },
+ *     { "type": "field", "at": 6, "look": "mist", "lasts": 140, "reach": 5, "angle": 360, "every": 20, "damage": 0.2, "speed": 0.25, "marks": [ … ] },     // or "ice"; "gale" with "follows": true goes along
+ *     { "type": "pull", "at": 2, "ticks": 9, "reach": 7, "angle": 110, "ahead": 2.2, "speed": 0.6, "color": "#62E09A" },     // enemies come to a spot; with "aims": true to where the player looks
+ *     { "type": "rise", "ticks": 60, "height": 4.5, "slow": 0.3 },                 // up into the air, and slowly down
+ *     { "type": "dive", "ticks": 14, "speed": 1.6 },                               // to where they look, and what comes after it comes when they land
  *     { "type": "slam", "at": 8, "ahead": 1.4, "reach": 1.6, "color": "#E6F0FF" },
  *     { "type": "look", "at": 6, "particle": "minecraft:crit", "reach": 1.5, "angle": 90, "count": 3 },
  *     { "type": "sound", "sound": "minecraft:entity.player.attack.sweep", "volume": 1, "pitch": 0.9 }
- *   ]
+ *   ],
+ *   "again": [ … ]                         // more parts, which take the place of those if the key is pressed a second time before they are over
  * }
  * }</pre>
  */
-record Skill(String name, Identifier icon, int mana, int cooldownTicks, double damagePerPoint, List<SkillPart> parts) {
+record Skill(String name, Identifier icon, int mana, int cooldownTicks, double damagePerPoint, List<SkillPart> parts, List<SkillPart> again) {
     Skill {
         parts = List.copyOf(parts);
+        again = List.copyOf(again);
     }
 
     static Skill parse(JsonElement json) {
         Fields fields = Fields.of(json, "skill");
-        List<SkillPart> parts = new ArrayList<>();
-        for (JsonElement part : fields.list("parts")) parts.add(SkillPart.parse(Fields.of(part, fields.at("parts") + "[" + parts.size() + "]")));
         Skill skill = new Skill(fields.text("name"), Identifier.parse(fields.text("icon")), fields.whole("mana", 0, 10000),
-                (int) Math.round(fields.number("cooldown", 0, 3600) * 20), fields.number("damage_per_point", 0, 10), parts);
+                (int) Math.round(fields.number("cooldown", 0, 3600) * 20), fields.number("damage_per_point", 0, 10), parts(fields, "parts"), fields.has("again") ? parts(fields, "again") : List.of());
         fields.end();
         return skill;
+    }
+
+    private static List<SkillPart> parts(Fields fields, String name) {
+        List<SkillPart> parts = new ArrayList<>();
+        for (JsonElement part : fields.list(name)) parts.add(SkillPart.parse(Fields.of(part, fields.at(name) + "[" + parts.size() + "]")));
+        return parts;
+    }
+
+    /** All of them, of both presses. */
+    List<SkillPart> all() {
+        return Stream.concat(parts.stream(), again.stream()).toList();
     }
 
     String about() {
@@ -73,11 +89,11 @@ record Skill(String name, Identifier icon, int mana, int cooldownTicks, double d
         return 1 + points * damagePerPoint;
     }
 
-    /** Times the player's attack, against one enemy who is hit by all of it. A new fire takes the place of the old one, so only the strongest counts. */
+    /** Times the player's attack, against one enemy who is hit by all of it, after both presses. A new fire takes the place of the old one, so only the strongest counts. */
     double damage(int points) {
         double burns = 0;
         double blows = 0;
-        for (SkillPart part : parts) {
+        for (SkillPart part : all()) {
             burns = Math.max(burns, SkillMark.damage(switch (part) {
                 case SkillPart.Strike strike -> strike.marks();
                 case SkillPart.Wave wave -> wave.marks();
@@ -88,7 +104,7 @@ record Skill(String name, Identifier icon, int mana, int cooldownTicks, double d
                 case SkillPart.Strike strike -> strike.damage();
                 case SkillPart.Wave wave -> wave.damage();
                 case SkillPart.Drop drop -> drop.damage();
-                case SkillPart.Fire fire -> fire.all();
+                case SkillPart.Field field -> field.all();
                 case SkillPart.Charge charge -> charge.all();
                 default -> 0;
             };
