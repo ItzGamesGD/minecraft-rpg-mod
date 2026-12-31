@@ -126,18 +126,20 @@ public final class RuneSkillGameTests extends RuneSkills {
         });
     }
 
-    @GameTest(maxTicks = 200)
+    @GameTest(maxTicks = 600)
     public void aChargedSwordSendsLightningFromOneToTheNext(GameTestHelper ctx) {
-        ServerPlayer player = swordsman(ctx, "lightning_1", 240);
+        ServerPlayer player = swordsman(ctx, "lightning_1");
         swings(ctx, player);
         List<Mob> row = new ArrayList<>();
         for (int i = 0; i < 7; i++) row.add(creeper(ctx, player, i % 2 * 0.4, 2 + 3 * i));
         int[] at = new int[row.size()];
         int[] now = {-1};
+        awake(ctx, player, 24).thenExecute(() -> {
+            press(ctx, player, 1);
+            now[0] = 0;
+        });
         ctx.onEachTick(() -> {
-            // The far ones may stand in a chunk that comes a little later, and nothing leaps to who is not there yet.
-            if (now[0] < 0 && !ctx.getLevel().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(24)).containsAll(row)) return;
-            if (now[0] == -1) press(ctx, player, 1);
+            if (now[0] < 0) return;
             now[0]++;
             if (now[0] == 20) strike(player, row.getFirst());
             for (int i = 0; i < at.length; i++) if (at[i] == 0 && lost(row.get(i)) > 0) at[i] = now[0];

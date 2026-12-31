@@ -72,22 +72,22 @@ public final class ColdWindGameTests extends RuneSkills {
     }
 
     /** The first press gathers them, the second comes down on them, and without a second nothing falls. */
-    @GameTest(maxTicks = 160)
+    @GameTest(maxTicks = 600)
     public void aSecondPressBringsThePlayerDown(GameTestHelper ctx) {
         ServerPlayer player = swordsman(ctx, "wind_1");
         Mob far = light(ctx, player, 5, 12);
         Mob below = creeper(ctx, player, 0, 2.5);
-        press(ctx, player, 2);
-        ctx.assertTrue(Skills.current().press(player, 2) == Skills.Outcome.NOT_NOW, "not in the same moment");
-        ctx.runAfterDelay(30, () -> {
+        awake(ctx, player, 16).thenExecute(() -> {
+            press(ctx, player, 2);
+            ctx.assertTrue(Skills.current().press(player, 2) == Skills.Outcome.NOT_NOW, "not in the same moment");
+        }).thenExecuteAfter(30, () -> {
             ctx.assertTrue(far.getX() - player.getX() < 3, "the wind draws it to where the player looks, now " + (far.getX() - player.getX()) + " aside");
             ctx.assertTrue(player.getAttributeValue(Attributes.GRAVITY) < player.getAttributeBaseValue(Attributes.GRAVITY) * 0.75, "and holds the player up");
             ctx.assertTrue(lost(below) == 0, "nobody is struck yet");
             double mana = Status.current().vitals().mana(player);
             ctx.assertTrue(Skills.current().press(player, 2) == Skills.Outcome.CAST, "the second press");
             ctx.assertTrue(Status.current().vitals().mana(player) >= mana, "costs nothing");
-        });
-        ctx.runAfterDelay(50, () -> {
+        }).thenExecuteAfter(20, () -> {
             lost(ctx, below, 19, "1.9 times 10 around where they land");
             ctx.assertTrue(player.getAttributeValue(Attributes.GRAVITY) == player.getAttributeBaseValue(Attributes.GRAVITY), "they fall as ever again");
             ctx.assertTrue(Skills.current().press(player, 2) != Skills.Outcome.CAST, "there is no third");
@@ -108,37 +108,33 @@ public final class ColdWindGameTests extends RuneSkills {
         });
     }
 
-    @GameTest(maxTicks = 60)
+    @GameTest(maxTicks = 600)
     public void theVacuumDrawsThemToTheBlade(GameTestHelper ctx) {
         ServerPlayer player = swordsman(ctx, "wind_2");
         Mob left = light(ctx, player, 2.5, 6);
         Mob right = light(ctx, player, -2.5, 6);
         Mob firm = creeper(ctx, player, 0, 6.6);
         Mob behind = light(ctx, player, 0, -4);
-        press(ctx, player, 1);
-        ctx.runAfterDelay(11, () -> {
+        awake(ctx, player, 8).thenExecute(() -> press(ctx, player, 1)).thenExecuteAfter(11, () -> {
             for (Mob one : List.of(left, right)) ctx.assertTrue(one.distanceTo(player) < 4, "it is drawn in, now " + one.distanceTo(player));
             ctx.assertTrue(Math.abs(behind.getZ() - player.getZ() + 4) < 0.01, "but not who is behind");
-        });
-        ctx.runAfterDelay(20, () -> {
+        }).thenExecuteAfter(9, () -> {
             for (Mob one : List.of(left, right)) lost(ctx, one, 19, "and cut, 1.9 times 10");
             ctx.assertTrue(lost(firm) == 0, "whoever stands firm stays out there");
             leave(ctx, player, left, right, firm, behind);
         });
     }
 
-    @GameTest(maxTicks = 160)
+    @GameTest(maxTicks = 600)
     public void theCycloneRunsWithThePlayer(GameTestHelper ctx) {
-        ServerPlayer player = swordsman(ctx, "wind_2", 260);
+        ServerPlayer player = swordsman(ctx, "wind_2");
         Mob near = creeper(ctx, player, 0, 3);
         Mob later = creeper(ctx, player, 0, 12);
-        press(ctx, player, 2);
-        ctx.runAfterDelay(60, () -> {
+        awake(ctx, player, 16).thenExecute(() -> press(ctx, player, 2)).thenExecuteAfter(60, () -> {
             speed(ctx, player, 1.35, "it makes the player faster");
             ctx.assertTrue(lost(near) > 6 + 2.4 * 4 - 0.1 && lost(later) == 0, "it cuts who is near, lost " + lost(near));
             player.snapTo(player.getX(), player.getY(), player.getZ() + 10, 0, 0);
-        });
-        ctx.runAfterDelay(125, () -> {
+        }).thenExecuteAfter(65, () -> {
             speed(ctx, player, 1, "it is over");
             ctx.assertTrue(lost(later) > 2.4 * 4 - 0.1, "it goes where they go, lost " + lost(later));
             lost(ctx, near, 6 + 24 - lost(later), "ten times in all");

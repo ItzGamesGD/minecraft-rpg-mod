@@ -7,8 +7,10 @@ import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.gametest.SurvivalPlayer;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -16,23 +18,28 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.ChunkPos;
 
 /** What the tests for the skills of runes stand on. */
 abstract class RuneSkills {
-    /** Looks towards +z, hits for 10, and stands where no mob of another test comes. */
-    static ServerPlayer swordsman(GameTestHelper ctx, String rune) {
-        return swordsman(ctx, rune, 120);
+    /** The game puts its tests in rows this far apart, and these skills reach farther: into the mobs of the rows behind. */
+    private static final int ROW = 17;
+    private static final int LEVELS = 4;
+
+    /** So every row has a level of its own, over all other tests. */
+    private static int height(GameTestHelper ctx) {
+        return 240 + 15 * Math.floorMod(Math.floorDiv(ctx.absolutePos(BlockPos.ZERO).getZ(), ROW), LEVELS);
     }
 
-    /** At a height of its own, for tests that reach over the places of the tests behind them, which would strike their mobs. */
-    static ServerPlayer swordsman(GameTestHelper ctx, String rune, int height) {
+    /** Looks towards +z, hits for 10, and stands where no mob of another test comes. */
+    static ServerPlayer swordsman(GameTestHelper ctx, String rune) {
         ServerPlayer player = SurvivalPlayer.join(ctx);
         MinecraftServer server = ctx.getLevel().getServer();
         player.getInventory().clearContent();
         PlayerProfiles.of(server).reset(player.getUUID());
         ClassSelection.give(player, ClassSelection.current().choice().choose(server, player.getUUID(), "swordsman").kit());
         GearModule.smithing().set(player, new WeaponState(1, 0, false));
-        BlockPos at = ctx.absolutePos(new BlockPos(3, height, 3));
+        BlockPos at = ctx.absolutePos(new BlockPos(3, height(ctx), 3));
         player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
         player.setNoGravity(true);
         player.getAbilities().invulnerable = true;
@@ -74,6 +81,14 @@ abstract class RuneSkills {
 
     static Mob creeper(GameTestHelper ctx, ServerPlayer player, double dx, double dz) {
         return still(ctx, player, EntityTypes.CREEPER, dx, dz);
+    }
+
+    /** For tests that reach out of their own place: once things move in all chunks this near, which nobody else sees to at the edge of all tests. It can take a hundred ticks. */
+    static GameTestSequence awake(GameTestHelper ctx, ServerPlayer player, int blocks) {
+        BlockPos at = player.blockPosition();
+        List<ChunkPos> around = ChunkPos.rangeClosed(ChunkPos.containing(at.offset(-blocks, 0, -blocks)), ChunkPos.containing(at.offset(blocks, 0, blocks))).toList();
+        around.forEach(chunk -> ctx.getLevel().setChunkForced(chunk.x(), chunk.z(), true));
+        return ctx.startSequence().thenWaitUntil(() -> around.forEach(chunk -> ctx.assertTrue(ctx.getLevel().areEntitiesActuallyLoadedAndTicking(chunk), "nothing moves yet in " + chunk)));
     }
 
     static double lost(Mob mob) {
