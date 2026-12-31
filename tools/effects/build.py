@@ -25,7 +25,7 @@ OUT = HERE.parents[1] / "src/main/resources/assets/rpgmod/textures/effect"
 CLEAR = -1
 # From the darkest rim to the brightest core. The fire's middle three are the given ones.
 FIRE = ("#d4480f", "#ff7a1a", "#ffa62d", "#ffd24a", "#fff0a0")
-LIGHTNING = ("#2a4bd0", "#4f8dff", "#7cc4ff", "#b9ecff", "#ffffff")
+LIGHTNING = ("#9a7400", "#ffc800", "#ffe32e", "#fff69a", "#ffffff")
 # Fire that lies in the ground, down to what it has burnt.
 MOLTEN = ("#26100a", "#98230a", "#f0600f", "#ffb02e", "#fff0a0")
 COAL = ("#33241a", "#5a2a14", "#a83c10", "#f07018", "#ffb83a")

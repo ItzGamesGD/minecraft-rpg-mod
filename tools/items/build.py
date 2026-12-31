@@ -48,7 +48,7 @@ GRIPS = {"swordsman_sword": (4.4, 0.75, 0.62), "swordsman_sword_cracked": (4.4, 
 GRIP_SEEN = {"thirdperson": ((0, -2, 1), (0, 0.985, -0.174), (0, -0.174, -0.985)), "firstperson": ((1.2, -0.3, -1), (-0.33, 0.86, -0.42), (-0.47, 0, -0.88))}
 
 # Dark to light, from the edge of the light to its heart.
-LIGHTS = {"fire": ["8f1d0c", "d8430f", "f98a1c", "ffd04a", "fff6c0"], "lightning": ["1c3a9c", "2f6fe0", "6cb4ff", "b9ecff", "ffffff"]}
+LIGHTS = {"fire": ["8f1d0c", "d8430f", "f98a1c", "ffd04a", "fff6c0"], "lightning": ["7a5a00", "e0ac00", "ffdc22", "fff48e", "ffffff"]}
 
 
 def rgb(color):

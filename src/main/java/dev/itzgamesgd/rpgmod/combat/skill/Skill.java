@@ -24,7 +24,7 @@ import net.minecraft.resources.Identifier;
  *       "marks": [ { "type": "burn", "damage": 0.2, "seconds": 3 } ] },   // {@link SkillMark}; both may be left out
  *     { "type": "cut", "at": 6, "reach": 2.5, "angle": 200, "tilt": 20, "color": "#FFDC82" },     // a crescent of light
  *     { "type": "drop", "at": 6, "ticks": 8, "ahead": 2, "reach": 5, "damage": 2, "item": "rpgmod:sky_sword", "size": 2.6, "color": "#E6F0FF" },
- *     { "type": "wave", "at": 5, "ticks": 7, "distance": 8, "width": 1.8, "ways": 3, "apart": 24, "damage": 1.2, "color": "#3C5CFF", "look": "blade_lightning" },
+ *     { "type": "wave", "at": 5, "ticks": 7, "distance": 8, "width": 1.8, "ways": 3, "apart": 24, "damage": 1.2, "color": "#FFC800", "look": "blade_lightning" },
  *     { "type": "fire", "at": 6, "lasts": 100, "reach": 5, "angle": 110, "damage": 0.12, "spreads": 0.35 },     // each half second in it, and when one in it is struck
  *     { "type": "charge", "at": 8, "blows": 4, "seconds": 8, "damage": 0.6, "grows": 0.25 },                    // the next blows of the sword
  *     { "type": "show", "name": "pillars", "at": 16, "reach": 5, "count": 9, "color": "#FF8A3C", "look": "pillar_fire" },

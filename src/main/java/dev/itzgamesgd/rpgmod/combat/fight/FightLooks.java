@@ -28,7 +28,7 @@ public final class FightLooks {
     public static final int GOLD = 0xFFDC82;
 
     /** What the light around a picture and the splinters of a blow are coloured with, for each kind of rune. */
-    private static final Map<String, Integer> COLORS = Map.of("fire", 0xFF8A3C, "lightning", 0x3C5CFF);
+    private static final Map<String, Integer> COLORS = Map.of("fire", 0xFF8A3C, "lightning", 0xFFC800);
 
     /** What burns or crackles on where somebody has dashed. */
     private static final Map<String, String> WAKES = Map.of("fire", "flame_fire", "lightning", "shock_lightning");
