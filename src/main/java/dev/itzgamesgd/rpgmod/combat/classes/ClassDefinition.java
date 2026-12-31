@@ -24,7 +24,7 @@ import net.minecraft.resources.Identifier;
  *   "health": 20, "mana": 100,        // health is only shown; mana is what there is (decision 0046)
  *   "recovery": { "health": 1, "mana": 4 }, // each second: health out of a fight, mana always
  *   "stats": { "attack": 4, ... },    // 1 to 5 for each of STATS, to compare classes; nothing in combat reads them
- *   "skills": [ { "skill": "rpgmod:dash_slash", "level": 1 }, ... ], // in the order of the keys, open from this level (decision 0049)
+ *   "skills": [ { "skill": "rpgmod:leap_smash", "level": 1 }, ... ], // in the order of the keys, open from this level (decision 0049)
  *   "preview": { "weapon": "minecraft:iron_sword", "weapon_model": "rpgmod:swordsman_sword", "outfit": [ "minecraft:iron_boots", { "item": "minecraft:iron_helmet", "worn": "rpgmod:knight" } ] }, // on the screen's figure; "worn" is its look on the body, "model" in the hand
  *   "kit": {                          // given once, when the class is picked
  *     "weapon": { item stack },       // the class weapon, the main gear (DESIGN §1)

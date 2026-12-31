@@ -1,9 +1,9 @@
 package dev.itzgamesgd.rpgmod.gametest.npc;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import dev.itzgamesgd.rpgmod.combat.fight.FightLooks;
 import dev.itzgamesgd.rpgmod.combat.skill.Techniques;
 import dev.itzgamesgd.rpgmod.core.sound.RpgSounds;
+import dev.itzgamesgd.rpgmod.gametest.ui.SkillInputs;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.rune.Runes;
 import java.util.List;
@@ -17,7 +17,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 
-/** Decision 0087 in a real world: what every blow and both skills look like without a rune and with each. Opt-in with {@code -Drpgmod.strikeview=true}. */
+/** Decision 0087 in a real world: what every blow and the skills look like without a rune and with each. Opt-in with {@code -Drpgmod.strikeview=true}. */
 public final class StrikeViewClientTest implements FabricClientGameTest {
     private ClientGameTestContext context;
     private TestDedicatedServerContext server;
@@ -68,16 +68,16 @@ public final class StrikeViewClientTest implements FabricClientGameTest {
                             run("kill @e[type=rpgmod:mossear_goblin]");
                         }
                     }
-                    for (int key : new int[] {InputConstants.KEY_Z, InputConstants.KEY_X}) {
+                    for (int slot = 0; slot < 3; slot++) {
                         run("execute as @a run rpgmod mana 1000");
                         context.waitTicks(4);
-                        context.getInput().pressKey(key);
-                        context.waitTicks(key == InputConstants.KEY_Z ? 6 : 8);
-                        picture(how + (key == InputConstants.KEY_Z ? "-dash" : "-area"));
+                        SkillInputs.press(context, slot);
+                        context.waitTicks(new int[] {6, 6, 13}[slot]);
+                        picture(how + "-skill-" + (slot + 1));
                         context.waitTicks(2);
-                        picture(how + (key == InputConstants.KEY_Z ? "-dash" : "-area") + "-later");
-                        context.waitTicks(200);
-                        run("tp @p " + home.get(0) + " " + home.get(1) + " " + home.get(2) + " 0 8");
+                        picture(how + "-skill-" + (slot + 1) + "-later");
+                        context.waitTicks(30);
+                        run("rpgmod skills reset @p", "tp @p " + home.get(0) + " " + home.get(1) + " " + home.get(2) + " 0 8");
                         context.waitTicks(5);
                     }
                 }

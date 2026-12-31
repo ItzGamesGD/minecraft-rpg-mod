@@ -1,6 +1,9 @@
 package dev.itzgamesgd.rpgmod.client.combat.fight;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import dev.itzgamesgd.rpgmod.combat.fight.Action;
+import dev.itzgamesgd.rpgmod.combat.skill.SkillMotion;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.model.HumanoidModel;
@@ -18,15 +21,22 @@ public final class Stances {
      * @param left   the same of the other arm
      * @param stride how far the left leg is ahead
      * @param sink   how far it goes down on its knees, in pixels
+     * @param wrist  how far the weapon is laid back from square to the arm to in line with it
+     * @param palm   how far the hand is turned over, and the edge with it
      */
-    private record Stance(float lean, float chest, float right, float across, float left, float leftAcross, float stride, float sink) {
+    private record Stance(float lean, float chest, float right, float across, float left, float leftAcross, float stride, float sink, float wrist, float palm) {
+        private Stance(float lean, float chest, float right, float across, float left, float leftAcross, float stride, float sink) {
+            this(lean, chest, right, across, left, leftAcross, stride, sink, 0, 0);
+        }
+
         private Stance to(Stance other, float how) {
             return new Stance(Mth.lerp(how, lean, other.lean), Mth.lerp(how, chest, other.chest), Mth.lerp(how, right, other.right), Mth.lerp(how, across, other.across),
-                    Mth.lerp(how, left, other.left), Mth.lerp(how, leftAcross, other.leftAcross), Mth.lerp(how, stride, other.stride), Mth.lerp(how, sink, other.sink));
+                    Mth.lerp(how, left, other.left), Mth.lerp(how, leftAcross, other.leftAcross), Mth.lerp(how, stride, other.stride), Mth.lerp(how, sink, other.sink),
+                    Mth.lerp(how, wrist, other.wrist), Mth.lerp(how, palm, other.palm));
         }
 
         private Stance plus(float lean, float chest, float arms) {
-            return new Stance(this.lean + lean, this.chest + chest, right + arms, across, left + arms, leftAcross, stride, sink);
+            return new Stance(this.lean + lean, this.chest + chest, right + arms, across, left + arms, leftAcross, stride, sink, wrist, palm);
         }
     }
 
@@ -50,6 +60,14 @@ public final class Stances {
     private static final Stance HIDES = new Stance(0.35F, 0.9F, -0.7F, 1.0F, -0.9F, -0.6F, 0.35F, 3);
     private static final Stance LIFTS = new Stance(-0.12F, -0.35F, -0.35F, 0.2F, -2.95F, -0.1F, -0.15F, 0);
     private static final Stance PRESSES = new Stance(0.55F, 0.25F, -0.2F, 0.3F, -0.85F, 0.15F, 0.45F, 2.5F);
+
+    /** Of the skills with a sword (decision 0101): both hands on it, and one foot well ahead. */
+    private static final Stance OVERHEAD = new Stance(-0.2F, 0.15F, -2.75F, -0.25F, -2.6F, 0.45F, -0.5F, 0);
+    private static final Stance CHOPS = new Stance(0.5F, -0.1F, -0.35F, -0.3F, -0.45F, 0.5F, 0.7F, 2.5F, 0.3F, 0);
+    /** Level, so that the edge goes ahead, and the blade as far out as the arm can hold it. */
+    private static final Stance WINDS = new Stance(0.08F, 1.0F, -1.3F, 0.75F, -1.25F, 0.2F, -0.35F, 1.5F, 0.8F, 1.4F);
+    private static final Stance SWEEPS = new Stance(0.22F, -0.85F, -1.4F, -0.75F, -0.5F, 0, 0.65F, 2, 1.25F, 1.4F);
+    private static final Stance HOLDS_UP = new Stance(-0.12F, 0.1F, -2.8F, -0.1F, -0.3F, 0.1F, 0.15F, 0, 1.25F, 0);
 
     private record Key(float at, Stance stance) {
     }
@@ -145,6 +163,35 @@ public final class Stances {
             model.head.xRot += 0.35F * reels;
         }
         return true;
+    }
+
+    /** The same for a skill of a player. */
+    static void skill(HumanoidModel<?> model, SkillMotion motion, float t) {
+        float legs = model.leftLeg.xRot;
+        set(model, during(motion, t));
+        // The game has already let it walk.
+        model.leftLeg.xRot -= 0.6F * legs;
+        model.rightLeg.xRot += 0.6F * legs;
+    }
+
+    /** And its hand, for what is in it. */
+    static void hand(PoseStack pose, SkillMotion motion, float t) {
+        Stance stance = during(motion, t);
+        pose.rotate(Axis.XP.rotation(-stance.wrist));
+        pose.rotate(Axis.YP.rotation(stance.palm));
+    }
+
+    private static Stance during(SkillMotion motion, float t) {
+        float strike = motion.strike();
+        float length = motion.ticks();
+        Stance high = switch (motion.kind()) {
+            case SMASH -> OVERHEAD;
+            case SWEEP -> WINDS;
+            case CALL -> HOLDS_UP;
+        };
+        Stance low = motion.kind() == SkillMotion.Kind.SWEEP ? SWEEPS : CHOPS;
+        List<Key> keys = new ArrayList<>(List.of(new Key(0, REST), new Key(strike * 0.45F, high), new Key(strike - 2, high), new Key(strike + 0.5F, low), new Key(Math.max(strike + 1, length - 5), low)));
+        return at(keys, t, length);
     }
 
     private static Stance at(List<Key> keys, float t, float length) {

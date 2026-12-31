@@ -95,7 +95,7 @@ public final class DummyGameTests {
         BlockPos feet = build(ctx, 80);
         Dummies.current().ensure(ctx.getLevel(), feet);
         ServerPlayer player = swordsman(ctx, feet, 2);
-        ctx.assertTrue(Skills.current().press(player, 1) == Skills.Outcome.CAST, "the area slash is cast");
+        ctx.assertTrue(Skills.current().press(player, 1) == Skills.Outcome.CAST, "the sweep is cast");
         ctx.runAfterDelay(15, () -> {
             ctx.assertTrue(Dummies.current().dealt(player) > 0, "and hits him");
             clear(ctx, feet, player);

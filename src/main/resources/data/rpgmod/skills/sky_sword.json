@@ -1,0 +1,14 @@
+{
+  "name": "skill.rpgmod.sky_sword",
+  "icon": "rpgmod:icon/sky_sword",
+  "mana": 45,
+  "cooldown": 18,
+  "damage_per_point": 0.1,
+  "parts": [
+    { "type": "motion", "name": "call", "ticks": 26, "strike": 14 },
+    { "type": "drop", "at": 5, "ticks": 10, "ahead": 2.5, "reach": 5.5, "damage": 2.2, "knockback": 0.7, "item": "rpgmod:sky_sword", "size": 2.6, "color": "#E6F0FF" },
+    { "type": "sound", "sound": "rpgmod:skill.gather", "volume": 1, "pitch": 0.9 },
+    { "type": "sound", "at": 8, "sound": "rpgmod:combat.swing_heavy", "volume": 1, "pitch": 0.6 },
+    { "type": "sound", "at": 14, "sound": "rpgmod:combat.smash", "volume": 1.4, "pitch": 0.8 }
+  ]
+}

@@ -7,12 +7,18 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** A stone of the old elves on its foot: dark, or awake. Their light is that of the sea, not the violet of what has befallen them. */
 record RuneStone(BlockPos at) {
     private static final int HIGH = 2;
     /** Notes that go together, whichever of them follows whichever. */
     private static final float[] NOTES = {0.75F, 0.84F, 1.0F, 1.12F, 1.26F, 1.5F, 1.68F, 2.0F};
+
+    /** What one looks like to a client, which does not know where they stand. */
+    static boolean looks(BlockState state) {
+        return state.is(Blocks.CHISELED_STONE_BRICKS) || state.is(Blocks.SEA_LANTERN) || state.is(Blocks.DARK_PRISMARINE);
+    }
 
     void build(ServerLevel level) {
         level.setBlock(at, Blocks.CHISELED_STONE_BRICKS.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);

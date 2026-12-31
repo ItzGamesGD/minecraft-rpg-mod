@@ -1,6 +1,8 @@
 package dev.itzgamesgd.rpgmod.client.combat.status;
 
 import dev.itzgamesgd.rpgmod.client.combat.MoveKeys;
+import dev.itzgamesgd.rpgmod.client.combat.skill.SkillKeys;
+import dev.itzgamesgd.rpgmod.client.ui.Rings;
 import dev.itzgamesgd.rpgmod.client.ui.RpgButton;
 import dev.itzgamesgd.rpgmod.client.ui.RpgScreen;
 import dev.itzgamesgd.rpgmod.client.ui.RpgStyle;
@@ -254,14 +256,17 @@ public final class StatusScreen extends RpgScreen<StatusView> {
             RpgStyle.slot(graphics, x, line, ItemStack.EMPTY);
             RpgStyle.sprite(graphics, slot.icon(), x + 4, line + 4, 16, 16);
             if (!open) graphics.fill(x + 3, line + 3, x + RpgStyle.SLOT - 3, line + RpgStyle.SLOT - 3, 0xA0100C08);
-            Component name = Component.translatable("screen.rpgmod.status.move", Component.translatable(slot.name()), MoveKeys.skill(i));
+            Component name = Component.translatable(slot.name());
+            int keys = Rings.width(font, SkillKeys.of(i));
             Component below = open ? Component.translatable("screen.rpgmod.status.skill_values", slot.mana(), RpgStyle.number(slot.cooldown()), RpgStyle.number(slot.damage()))
                     : Component.translatable("screen.rpgmod.status.skill_level", slot.level());
             int at = x + RpgStyle.SLOT + 4;
             int room = width - RpgStyle.SLOT - 4;
             String points = open ? slot.points() + "/" + slot.maxPoints() : "";
             right(graphics, points, x + width - PLUS - 5, line + 3, RpgStyle.ACCENT);
-            graphics.text(font, RpgStyle.fit(font, name, room - PLUS - 9 - font.width(points)), at, line + 3, open ? RpgStyle.TEXT : RpgStyle.TEXT_QUIET);
+            var shown = RpgStyle.fit(font, name, room - PLUS - 15 - keys - font.width(points));
+            graphics.text(font, shown, at, line + 3, open ? RpgStyle.TEXT : RpgStyle.TEXT_QUIET);
+            Rings.plate(graphics, font, SkillKeys.of(i), at + font.width(shown) + 4, line + 1);
             graphics.text(font, RpgStyle.fit(font, below, room), at, line + 15, open ? RpgStyle.TEXT_QUIET : RpgStyle.LACKING);
             graphics.text(font, RpgStyle.fit(font, Component.translatable(slot.name() + ".about"), width), x, line + 27, RpgStyle.TEXT_QUIET);
         }

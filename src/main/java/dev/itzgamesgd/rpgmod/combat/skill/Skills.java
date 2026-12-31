@@ -85,6 +85,7 @@ public final class Skills {
         Skills skills = new Skills(classes, growth, vitals, runes);
         current = skills;
         PayloadTypeRegistry.serverboundPlay().register(SkillPress.TYPE, SkillPress.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(SkillMotion.TYPE, SkillMotion.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(SkillPress.TYPE, (press, context) -> skills.press(context.player(), press.slot()));
         ServerTickEvents.END_SERVER_TICK.register(skills::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> skills.states.remove(listener.getPlayer().getUUID()));
@@ -208,7 +209,7 @@ public final class Skills {
         if (!vitals.spendMana(player, skill.mana())) return Outcome.NO_MANA;
         state.readyAt[slot] = now + skill.cooldownTicks();
         state.cast = new SkillCast(skill, player.getAttributeValue(Attributes.ATTACK_DAMAGE) * skill.power(spent(player).in(slot)), burns);
-        player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), true);
+        if (!skill.moves()) player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), true);
         show(player, state);
         return Outcome.CAST;
     }
@@ -261,7 +262,12 @@ public final class Skills {
             Slot slot = slots.get(i);
             if (slot.level() <= gained.before() || slot.level() > gained.now()) continue;
             Notices.card(player, Notice.Look.LESSON, Component.translatable("message.rpgmod.skill.learned"), Component.translatable("message.rpgmod.skill.learned.how",
-                    Component.translatable(slot.skill().name()), Component.keybind("key.rpgmod.skill_" + (i + 1))));
+                    Component.translatable(slot.skill().name()), key(i)));
         }
+    }
+
+    /** What the player presses for a slot, as they have set it. The third is the other two together (decision 0101). */
+    private static Component key(int slot) {
+        return slot == 2 ? Component.translatable("key.rpgmod.both", key(1), key(0)) : Component.keybind("key.rpgmod.skill." + (slot + 1));
     }
 }

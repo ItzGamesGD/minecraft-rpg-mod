@@ -38,7 +38,7 @@ sealed interface Technique {
             case "third_strike", "third_hit" -> {
                 List<SkillPart> parts = new ArrayList<>();
                 for (JsonElement part : fields.list("parts")) parts.add(SkillPart.parse(Fields.of(part, fields.at("parts") + "[" + parts.size() + "]")));
-                if (parts.stream().anyMatch(SkillPart.Dash.class::isInstance)) throw new IllegalArgumentException(fields.at("parts") + " must not move the player");
+                if (parts.stream().anyMatch(part -> part instanceof SkillPart.Dash || part instanceof SkillPart.Leap)) throw new IllegalArgumentException(fields.at("parts") + " must not move the player");
                 yield new ThirdStrike(parts, on.equals("third_hit"));
             }
             case "nearly_dead" -> new NearlyDead(fields.number("below", 0.01, 1), fields.number("damage", 1, 100));

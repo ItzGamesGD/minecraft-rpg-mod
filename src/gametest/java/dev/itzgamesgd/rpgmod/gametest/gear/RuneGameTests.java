@@ -87,7 +87,7 @@ public final class RuneGameTests {
         runes.give(player, "fire_2");
         ctx.assertTrue(skills(player).equals(own), "having one changes nothing");
         ctx.assertTrue(runes.wear(player, "fire_1") == Runes.Outcome.DONE, "it can be worn");
-        ctx.assertTrue(skills(player).equals(List.of("skill.rpgmod.fire_1_dash", "skill.rpgmod.fire_1_area")), "its skills are in the slots, are " + skills(player));
+        ctx.assertTrue(skills(player).equals(List.of("skill.rpgmod.fire_1_dash", "skill.rpgmod.fire_1_area", own.get(2))), "its skills are in the first slots, are " + skills(player));
         ctx.assertTrue(look(player).equals("rpgmod:swordsman_sword_fire_1"), "the weapon looks like it, is " + look(player));
         runes.wear(player, "fire_2");
         ctx.assertTrue(skills(player).getFirst().equals("skill.rpgmod.fire_2_dash") && look(player).equals("rpgmod:swordsman_sword_fire_2"), "the other takes its place");

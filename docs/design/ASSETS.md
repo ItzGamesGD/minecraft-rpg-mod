@@ -24,7 +24,8 @@
 | 기사의 흉갑, 각반 | 아이템과 입은 모습 (`worn`) | 바닐라 대체 | 가죽 흉갑과 가죽 바지에 바닐라 철 갑옷 모습 + `custom_data` 표시. 투구와 한 벌인 모델이 필요하다 | 기사의 시작 장비, 갑옷 성장 (결정 0096) |
 | `rpgmod:core_goblin_horn`, `core_bandit_pauldron`, `core_stone_heart`, `core_broken_stone` | 갑옷에 달리는 장식 (`worn_cores`), 창의 그림 (`items`, `models/item`) | 완성 | `tools/items/cores.py`가 상자로 만든 모습 | 보스 핵 (결정 0100) |
 | `rpgmod:paladin`, `rogue`, `paladin_mace`, `paladin_shield` | 입은 모습, 아이템 모델 | 완성 | 제작자가 준 Blockbench 모델 (`tools/items/source`). 도적의 무기는 아직 바닐라 금 검 | 직업 선택창 (결정 0092) |
-| `rpgmod:icon/dash_slash`, `area_slash`와 각각의 `_fire`, `_lightning` | 스킬 아이콘 (`textures/gui/sprites/icon`) | 임시 | `tools/icons/build.py`가 그린 그림 | 화면 오른쪽 아래, 상태창 (결정 0045, 0049, 0056, 0065) |
+| `rpgmod:sky_sword` | 스킬에 나오는 물건의 모델 (`items`, `models/item`) | 임시 | `tools/items/skysword.py`가 상자로 만든 대검 | 하늘 대검 낙하 (결정 0101) |
+| `rpgmod:icon/leap_smash`, `wide_sweep`, `sky_sword`, `dash_slash`, `area_slash`(지금 자리에는 없음)와 룬의 `_fire`, `_lightning` | 스킬 아이콘 (`textures/gui/sprites/icon`) | 임시 | `tools/icons/build.py`가 그린 그림 | 화면 오른쪽 아래, 상태창 (결정 0045, 0049, 0056, 0065) |
 | `rpgmod:icon/rune_fire_1`, `rune_fire_2`, `rune_lightning_1`, `rune_lightning_2` | 룬 아이콘 (`textures/gui/sprites/icon`) | 임시 | `tools/icons/build.py`가 그린 그림 | 룬 보관함 (결정 0045, 0050) |
 | `rpgmod:icon/gold`, `sapphire`, `crystal` (`_small`도) | 화폐 아이콘 (`textures/gui/sprites/icon`) | 임시 | `tools/icons/build.py`가 그린 그림, 작은 것은 `tools/ui/build.py` | 지역 화폐 (결정 0045, 0051) |
 | `rpgmod:icon/stat_*` | 스탯 아이콘 (`textures/gui/sprites/icon`) | 임시 | `tools/icons/build.py`가 그린 그림 | 체력, 공격, 방어, 마나, 체력과 마나 회복 (결정 0045) |
@@ -76,8 +77,6 @@
 | 산적 두목의 습격 | 소리 | 바닐라 대체 | 순찰대의 뿔피리(염소 뿔). 검이 튕기는 소리는 `combat.parry` | 왕국으로 가는 길 (결정 0067) |
 | 산적의 상자 | 블록 그림 | 바닐라 대체 | 상자 하나와 여는 소리. 편지와 보랏빛 돌은 글로만 나온다 | 산적의 공터 (결정 0068) |
 | `rpgmod:duelist` | 몹 (E1 정예) | 바닐라 대체 | 위더 스켈레톤 + 돌 검 | E1 전투 실험 (PR #7) |
-| `rpgmod:dash_slash` | 스킬 아이콘 | 바닐라 대체 | 아이콘 없음 | E1 전투 실험 (PR #7) |
-| `rpgmod:area_slash` | 스킬 아이콘 | 바닐라 대체 | 아이콘 없음 | 기사 스킬 (E1) |
 | `rpgmod:heavy_strike` | 스킬 아이콘 | 바닐라 대체 | 아이콘 없음 | 기사 스킬 (E1) |
 | `foreman`, `miner_boy`, `farmer_woman` | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 광부 반장, 막내 광부, 농부 (결정 0091) |
 | `props`의 소품 63개 (수레 짐, 방어벽, 구멍, 수정, 게시판, 깃발 등) | 표시용 엔티티 | 임시 | `tools/props/build.py`가 바닐라 블록을 줄이고 돌려서 만든 것 | 이야기가 보이는 세계 (결정 0081) |
