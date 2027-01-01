@@ -144,7 +144,7 @@ public final class MeasureClientTest implements FabricClientGameTest {
             context.waitTicks(3);
             long from = -1;
             float health = 0;
-            int strike = server.computeOnServer(s -> Goblins.pattern(kind).strike());
+            int strike = Goblins.pattern(kind).strike();
             long windingFrom = -1;
             for (int tick = 0; tick < 1200; tick++) {
                 View view = look(12);
@@ -161,7 +161,12 @@ public final class MeasureClientTest implements FabricClientGameTest {
                 face(view.targetX, view.targetY, view.targetZ, view);
                 walk(view.targetDistance > 2.4);
                 if (!view.winding) windingFrom = -1;
-                else if (windingFrom < 0) windingFrom = view.time;
+                else if (windingFrom < 0) {
+                    windingFrom = view.time;
+                    // How long it winds up depends on whom it swings at (decision 0110).
+                    strike = server.computeOnServer(s -> s.overworld().getEntitiesOfClass(Goblin.class, RpgWorldView.player(s).getBoundingBox().inflate(16)).stream()
+                            .mapToInt(Goblin::strikeTicks).findFirst().orElse(Goblins.pattern(kind).strike()));
+                }
                 // Someone who parries waits for the blow, then uses the opening.
                 if (parry && view.winding && view.time - windingFrom >= strike - 5) context.getInput().pressKey(InputConstants.KEY_R);
                 else if (view.targetDistance < 2.9 && view.charge >= 1 && (!parry || view.staggered || !view.winding)) {

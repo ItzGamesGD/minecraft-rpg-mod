@@ -72,7 +72,7 @@ public final class MoveGameTests {
             if (goblin.windingUp()) {
                 winding[0]++;
                 // The wind-up shows strike - 1 ticks; the blow falls on the next.
-                if (press != null && winding[0] == Goblins.pattern(kind).strike() - early) CombatMoves.current().press(player, press);
+                if (press != null && winding[0] == goblin.strikeTicks() - early) CombatMoves.current().press(player, press);
             } else if (winding[0] > 0) {
                 over[0] = true;
                 atBlow.accept(player, goblin);

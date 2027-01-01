@@ -26,7 +26,17 @@ class AttackPatternTest {
         JsonObject json = JsonParser.parseString(Files.readString(MOBS.resolve(mob + ".json"))).getAsJsonObject();
         // Which weapon gets through is a condition of another module.
         json.remove("armor");
+        // So are the quest and the level one has to reach first (decision 0110): put a core one in their place.
+        JsonObject core = JsonParser.parseString("{\"type\": \"rpgmod:unlocked\", \"unlock\": \"test\"}").getAsJsonObject();
+        if (json.has("blunt")) json.getAsJsonObject("blunt").add("until", core);
+        if (json.has("habits")) json.getAsJsonArray("habits").forEach(habit -> {
+            if (habit.getAsJsonObject().has("when")) habit.getAsJsonObject().add("when", core);
+        });
         return json;
+    }
+
+    private static JsonObject raw(String mob) throws IOException {
+        return JsonParser.parseString(Files.readString(MOBS.resolve(mob + ".json"))).getAsJsonObject();
     }
 
     private static void refused(String mob, Consumer<JsonObject> spoil) throws IOException {
@@ -76,6 +86,32 @@ class AttackPatternTest {
         assertTrue(AttackPattern.parse(file("ruin_goblin")).habits().getFirst().crashes() >= 40);
     }
 
+    /**
+     * Decision 0110: on the first road the forest goblins fight simply. One who only steps back gets out of the reach of
+     * their plain blow in time, and their habits come one after another with the level.
+     */
+    @Test
+    void theFirstRoadIsForThoseWhoOnlyStepBack() throws IOException {
+        for (String mob : new String[] {"mossear_goblin", "oliveear_goblin", "coinpouch_goblin"}) {
+            JsonObject raw = raw(mob);
+            JsonObject until = raw.getAsJsonObject("blunt").getAsJsonObject("until");
+            assertEquals("rpgmod:quest_finished", until.get("type").getAsString(), mob);
+            assertEquals("first_road", until.get("quest").getAsString(), mob);
+            AttackPattern pattern = AttackPattern.parse(file(mob));
+            AttackPattern.Blunt blunt = pattern.blunt().orElseThrow();
+            // Close enough to be struck is 1.2 blocks; one walks back at 4.3 blocks a second and answers in 5 ticks.
+            double out = (pattern.reach() + 0.3 - 1.2) / 4.3 * 20 + 5;
+            assertTrue(out <= blunt.strike() - 2, mob + " is out of reach only after " + out + " ticks");
+            assertTrue(blunt.swing() - blunt.strike() > pattern.swing() - pattern.strike(), mob + " is not open for longer");
+            for (AttackPattern.Habit habit : pattern.habits()) {
+                assertTrue(habit.when().isPresent(), mob + " does its habit from the first level");
+                // The warning is just long enough to read and no longer.
+                assertTrue(habit.attack().blows().getFirst().at() <= 12, mob + " warns for too long");
+            }
+        }
+        assertEquals(3, raw("mossear_goblin").getAsJsonArray("habits").get(0).getAsJsonObject().getAsJsonObject("when").get("level").getAsInt());
+    }
+
     @Test
     void brokenOnesAreRefused() throws IOException {
         refused("bandit", json -> habit(json).remove("again"));
@@ -84,5 +120,8 @@ class AttackPatternTest {
         refused("bandit", json -> habit(json).addProperty("colour", "red"));
         refused("bandit", json -> json.addProperty("strike_ticks", 3));
         refused("stonetouched_goblin", json -> json.getAsJsonObject("bursts").addProperty("after", 25));
+        refused("mossear_goblin", json -> json.getAsJsonObject("blunt").addProperty("strike_ticks", 8));
+        refused("mossear_goblin", json -> json.getAsJsonObject("blunt").addProperty("swing_ticks", 12));
+        refused("mossear_goblin", json -> json.getAsJsonObject("blunt").remove("until"));
     }
 }
