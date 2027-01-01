@@ -76,11 +76,15 @@ final class MovesStep implements PlayLoopStep {
             goblin.keepPlain();
             goblin.setTarget(PlayLoop.player(s));
         });
-        int strike = loop.server().computeOnServer(s -> Goblins.pattern(Goblin.Kind.COINPOUCH).strike());
+        // How long it winds up depends on whom it swings at (decision 0110), so it is read once it does.
+        int strike = Integer.MAX_VALUE;
         int winding = 0;
         for (int i = 0; i < 200 && winding < strike - early - 1; i++) {
             loop.client().waitTick();
-            if (loop.server().computeOnServer(s -> goblin(loop, s).windingUp())) winding++;
+            if (loop.server().computeOnServer(s -> goblin(loop, s).windingUp())) {
+                winding++;
+                strike = loop.server().computeOnServer(s -> goblin(loop, s).strikeTicks());
+            }
             if (winding == 4) loop.client().takeScreenshot("playloop-moves-warning-" + name);
         }
         loop.client().getInput().pressKey(key);

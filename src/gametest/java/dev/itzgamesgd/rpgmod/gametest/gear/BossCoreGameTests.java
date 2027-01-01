@@ -207,7 +207,7 @@ public final class BossCoreGameTests {
             player.setOnGround(true);
             if (goblin.windingUp()) {
                 winding[0]++;
-                if (winding[0] == Goblins.pattern(Goblin.Kind.MOSSEAR).strike() - early) CombatMoves.current().press(player, press);
+                if (winding[0] == goblin.strikeTicks() - early) CombatMoves.current().press(player, press);
             } else if (winding[0] > 0) {
                 over[0] = true;
                 atBlow.accept(goblin);

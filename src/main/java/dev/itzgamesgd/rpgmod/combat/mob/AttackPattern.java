@@ -19,15 +19,35 @@ import net.minecraft.resources.Identifier;
  * {@code "shield": {"degrees": 150, "lets": 0.15}}, and one that would rather throw than come near
  * {@code "keeps_off": 9} (decision 0091). One of stone (decision 0094) holds its guard at all times, {@code "always": true} in
  * its shield, and turns no faster than {@code "turns": 4} degrees a tick, so that one can get behind it.
+ * One that fights more simply against whoever is new to fighting (decision 0110) has
+ * {@code "blunt": {"until": <condition>, "strike_ticks": 12, "swing_ticks": 30}}: until its target meets the condition it
+ * winds up and stays open longer, no longer turns once it has raised its weapon and does none of its habits.
  *
  * @param strike ticks from the warning until the blow
  * @param swing  ticks until the swing is over; what is left after the blow is the opening to hit back
  * @param reach  how far from its middle the blow lands, in blocks
  * @param keepsOff nearer than this, in blocks, it stays where it is and throws; 0 for whoever comes close
  * @param turns  how many degrees it turns in a tick at most; 0 for as many as it likes
+ * @param blunt  how it fights whoever is new to fighting, if it does so differently
  */
 public record AttackPattern(int strike, int swing, double reach, Optional<Armor> armor, List<Habit> habits, Optional<Burst> bursts, Optional<Shield> shield, double keepsOff,
-                            double turns) {
+                            double turns, Optional<Blunt> blunt) {
+    /**
+     * How it fights whoever does not meet {@code until} yet (decision 0110).
+     *
+     * @param strike ticks from the warning until the blow, at least as many as its usual
+     * @param swing  ticks until the swing is over
+     */
+    public record Blunt(Condition until, int strike, int swing) {
+        private static Blunt parse(Fields fields, int usual) {
+            Condition until = Rules.condition(fields.get("until"), fields.at("until"));
+            int strike = fields.whole("strike_ticks", usual, 200);
+            Blunt blunt = new Blunt(until, strike, fields.whole("swing_ticks", strike + 1, 200));
+            fields.end();
+            return blunt;
+        }
+    }
+
     /**
      * @param degrees how wide in front of it the shield covers
      * @param lets    the share of a blow that gets through
@@ -69,18 +89,21 @@ public record AttackPattern(int strike, int swing, double reach, Optional<Armor>
      *   "rallies": 10,                       // optional: at its first blow it cheers on those of its kind this far around, unless it is hit before
      *   "plants": 10,                        // optional: at its first blow it sets up a banner under which those of its kind this far around fight better
      *   "crashes": 50,                       // optional: for how many ticks it stands open once it has run into something hard
+     *   "when": <condition>,                 // optional: only against whoever meets it, so that its habits come one after another (decision 0110)
      *   "animation": "leap", "strikes": ...  // see combat.fight.Attack; damage is times its own
      * }
      * }</pre>
      */
-    public record Habit(Attack attack, double from, double range, int again, int every, boolean broken, Optional<Identifier> thrown, double rallies, double plants, int crashes) {
+    public record Habit(Attack attack, double from, double range, int again, int every, boolean broken, Optional<Identifier> thrown, double rallies, double plants, int crashes,
+                        Optional<Condition> when) {
         private static Habit parse(JsonElement element, String where) {
             Fields fields = Fields.of(element, where);
             double range = fields.number("range", 0.5, 20);
             Habit habit = new Habit(Attack.parse(fields), fields.has("from") ? fields.number("from", 0, range) : 0, range, fields.has("again") ? fields.whole("again", 1, 2400) : 0,
                     fields.has("every") ? fields.whole("every", 2, 20) : 0, fields.has("broken") && fields.truth("broken"), fields.optionalText("throws").map(Identifier::parse),
                     fields.has("rallies") ? fields.number("rallies", 1, 32) : 0, fields.has("plants") ? fields.number("plants", 1, 32) : 0,
-                    fields.has("crashes") ? fields.whole("crashes", 1, 200) : 0);
+                    fields.has("crashes") ? fields.whole("crashes", 1, 200) : 0,
+                    fields.has("when") ? Optional.of(Rules.condition(fields.get("when"), fields.at("when"))) : Optional.empty());
             if (habit.again == 0 == (habit.every == 0)) throw new IllegalArgumentException(where + " needs either again or every");
             fields.end();
             return habit;
@@ -103,7 +126,7 @@ public record AttackPattern(int strike, int swing, double reach, Optional<Armor>
         }
     }
 
-    static final AttackPattern FALLBACK = new AttackPattern(9, 22, 1.7, Optional.empty(), List.of(), Optional.empty(), Optional.empty(), 0, 0);
+    static final AttackPattern FALLBACK = new AttackPattern(9, 22, 1.7, Optional.empty(), List.of(), Optional.empty(), Optional.empty(), 0, 0, Optional.empty());
 
     static AttackPattern parse(JsonElement element) {
         Fields fields = Fields.of(element, "mob");
@@ -115,7 +138,8 @@ public record AttackPattern(int strike, int swing, double reach, Optional<Armor>
                 fields.has("armor") ? Optional.of(Armor.parse(Fields.of(fields.get("armor"), fields.at("armor")))) : Optional.empty(), List.copyOf(habits),
                 fields.has("bursts") ? Optional.of(Burst.parse(Fields.of(fields.get("bursts"), fields.at("bursts")))) : Optional.empty(),
                 fields.has("shield") ? Optional.of(Shield.parse(Fields.of(fields.get("shield"), fields.at("shield")))) : Optional.empty(),
-                fields.has("keeps_off") ? fields.number("keeps_off", 1, 20) : 0, fields.has("turns") ? fields.number("turns", 0.5, 90) : 0);
+                fields.has("keeps_off") ? fields.number("keeps_off", 1, 20) : 0, fields.has("turns") ? fields.number("turns", 0.5, 90) : 0,
+                fields.has("blunt") ? Optional.of(Blunt.parse(Fields.of(fields.get("blunt"), fields.at("blunt")), strike)) : Optional.empty());
         fields.end();
         return pattern;
     }

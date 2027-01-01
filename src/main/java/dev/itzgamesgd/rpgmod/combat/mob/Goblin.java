@@ -295,6 +295,8 @@ public final class Goblin extends Monster implements Staggers, Fighter {
     /** Client only: since when it does so, in its own ticks. */
     private int doingSince;
     private Action action = Action.NONE;
+    /** Whether it fights whoever it is after now the simple way, because they are new to fighting (decision 0110). */
+    private boolean blunt;
     /** Client only: how far its shield is up, from 0 to 1, now and a tick ago. */
     private float raised;
     private float raisedBefore;
@@ -363,6 +365,32 @@ public final class Goblin extends Monster implements Staggers, Fighter {
         return Goblins.pattern(kind);
     }
 
+    /** Ticks from the warning until its usual blow falls, against whoever it is after now. */
+    private int strikeAt() {
+        // A file read again may have taken the simple way away.
+        return pattern().blunt().filter(simple -> blunt).map(AttackPattern.Blunt::strike).orElse(pattern().strike());
+    }
+
+    /** From this tick of its usual swing on it no longer turns after its target: at once against someone new to fighting. */
+    private int raisedAt() {
+        return blunt && pattern().blunt().isPresent() ? 1 : pattern().strike() / 2;
+    }
+
+    /** Ticks until its usual swing is over. */
+    private int swingFor() {
+        return pattern().blunt().filter(simple -> blunt).map(AttackPattern.Blunt::swing).orElse(pattern().swing());
+    }
+
+    /** Whether it would fight this one the simple way (decision 0110): those who are not yet ready for more are. */
+    private boolean bluntAgainst(LivingEntity target) {
+        return target instanceof ServerPlayer player && pattern().blunt().filter(simple -> !simple.until().test(player)).isPresent();
+    }
+
+    /** Whether it fights whoever it is after now the simple way. For tests and the measuring bot. */
+    public boolean blunt() {
+        return blunt;
+    }
+
     /** How fast the swing animation has to run for its blow to fall when the real one does. */
     public float swingSpeed() {
         return DRAWN_STRIKE / entityData.get(STRIKE);
@@ -406,7 +434,7 @@ public final class Goblin extends Monster implements Staggers, Fighter {
         if (shield == null || staggerLeft > 0 || !isAlive()) return false;
         if (shield.always()) return true;
         if (getTarget() == null) return false;
-        return doing == null ? swung < pattern().strike() : doing.into() < doing.attack().strikes().getFirst();
+        return doing == null ? swung < strikeAt() : doing.into() < doing.attack().strikes().getFirst();
     }
 
     /** Whether a blow from there meets the shield. */
@@ -468,7 +496,7 @@ public final class Goblin extends Monster implements Staggers, Fighter {
         if (level().isClientSide() || most == 0 || tickCount < 5) return;
         LivingEntity target = getTarget();
         // Once a blow is halfway up it stays the way it stands.
-        boolean committed = doing != null || staggerLeft > 0 || swung >= pattern().strike() / 2;
+        boolean committed = doing != null || staggerLeft > 0 || swung >= raisedAt();
         float to = committed || target == null ? committed ? body : yBodyRot : wayTo(target);
         yBodyRot = Mth.approachDegrees(body, to, (float) most);
         setYRot(yBodyRot);
@@ -524,7 +552,9 @@ public final class Goblin extends Monster implements Staggers, Fighter {
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         if (hopLeft > 0) hopLeft--;
-        entityData.set(STRIKE, pattern().strike());
+        // Not in the middle of a swing, which keeps the pace it began with.
+        if (swung == 0) blunt = bluntAgainst(getTarget());
+        entityData.set(STRIKE, strikeAt());
         entityData.set(GUARDS, guarding());
         if (getTarget() != null) fought++;
         if (tickCount % 10 != 0) return;
@@ -626,7 +656,7 @@ public final class Goblin extends Monster implements Staggers, Fighter {
 
     /** Begins one of its habits, if there is one for how far away they are. */
     private boolean beginHabit(LivingEntity target) {
-        if (plain || !onGround() || !getSensing().hasLineOfSight(target)) return false;
+        if (plain || blunt || !onGround() || !getSensing().hasLineOfSight(target)) return false;
         if (target instanceof ServerPlayer player && !PlayerProfiles.of(player.level().getServer()).get(player.getUUID()).unlocks().contains(MoveLessons.MOVES)) return false;
         List<AttackPattern.Habit> all = pattern().habits();
         double far = Math.hypot(target.getX() - getX(), target.getZ() - getZ());
@@ -634,7 +664,8 @@ public final class Goblin extends Monster implements Staggers, Fighter {
             AttackPattern.Habit next = all.get(i);
             // Not all of a pack at once, and not as soon as they see somebody. A banner comes early, or few would see it.
             boolean ready = next.every() > 0 ? strikes % next.every() == next.every() - 1 : tickCount >= readyAt.computeIfAbsent(i, n -> tickCount + (next.plants() > 0 ? PLANTS_AFTER : 10 + random.nextInt(next.again())));
-            if (!ready || far < next.from() || far > next.range() || next.broken() != broken() || next.rallies() > 0 && companions(next.rallies()).isEmpty()
+            boolean learned = next.when().isEmpty() || !(target instanceof ServerPlayer player) || next.when().get().test(player);
+            if (!ready || !learned || far < next.from() || far > next.range() || next.broken() != broken() || next.rallies() > 0 && companions(next.rallies()).isEmpty()
                     || next.plants() > 0 && banner().isPresent()) continue;
             readyAt.put(i, tickCount + next.again() * 3 / 4 + random.nextInt(next.again() / 2 + 1));
             strikes++;
@@ -740,7 +771,7 @@ public final class Goblin extends Monster implements Staggers, Fighter {
 
     /** Whether it has started a swing whose blow has not landed yet. */
     public boolean windingUp() {
-        return swung > 0 && swung < pattern().strike();
+        return swung > 0 && swung < strikeAt();
     }
 
     /** For how many ticks it has been at its usual blow, or -1. For tests. */
@@ -799,9 +830,12 @@ public final class Goblin extends Monster implements Staggers, Fighter {
         return (float) Math.toDegrees(Math.atan2(getX() - target.getX(), target.getZ() - getZ()));
     }
 
-    /** One that turns slowly strikes only at whoever is before it; any other has turned by then. */
+    /**
+     * One that turns slowly strikes only at whoever is before it; any other has turned by then. One that fights the simple
+     * way has stopped turning once its weapon was up, so whoever stepped aside is not there any more (decision 0110).
+     */
     private boolean faces(LivingEntity target, double degrees) {
-        return pattern().turns() == 0 || Math.abs(Mth.wrapDegrees(wayTo(target) - yBodyRot)) <= degrees;
+        return pattern().turns() == 0 && raisedAt() > 1 || Math.abs(Mth.wrapDegrees(wayTo(target) - yBodyRot)) <= degrees;
     }
 
     private boolean reaches(LivingEntity target) {
@@ -883,7 +917,7 @@ public final class Goblin extends Monster implements Staggers, Fighter {
             if (target != null && (hopLeft > 0 || swung > 0)) {
                 getNavigation().stop();
                 // It commits: once the blow is halfway up it no longer turns after the target.
-                if (swung < pattern().strike() / 2) getLookControl().setLookAt(target, 30.0F, 30.0F);
+                if (swung < raisedAt()) getLookControl().setLookAt(target, 30.0F, 30.0F);
                 if (swung > 0) swing(target);
                 return;
             }
@@ -899,13 +933,13 @@ public final class Goblin extends Monster implements Staggers, Fighter {
 
         private void swing(LivingEntity target) {
             swung++;
-            if (swung == pattern().strike()) {
+            if (swung == strikeAt()) {
                 RpgSounds.SWING.play(Goblin.this, 0.8, 1.08);
                 if (reaches(target) && faces(target, 80) && getSensing().hasLineOfSight(target)) strike((ServerLevel) level(), target);
                 else CombatMoves.current().whiffed(Goblin.this, target, pattern().reach());
             }
             // A parry has already ended it.
-            if (swung >= pattern().swing()) swung = 0;
+            if (swung >= swingFor()) swung = 0;
         }
 
         @Override

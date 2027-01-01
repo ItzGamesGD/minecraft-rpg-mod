@@ -57,7 +57,11 @@ public final class Goblins {
             for (Goblin.Kind kind : Goblin.Kind.values()) {
                 if (!files.containsKey(RpgIds.id(kind.id()))) problem.accept("nothing says how " + kind.id() + " strikes");
             }
-            files.forEach((id, pattern) -> pattern.armor().ifPresent(armor -> armor.opensTo().check(text -> problem.accept(id + " " + text))));
+            files.forEach((id, pattern) -> {
+                pattern.armor().ifPresent(armor -> armor.opensTo().check(text -> problem.accept(id + " " + text)));
+                pattern.blunt().ifPresent(blunt -> blunt.until().check(text -> problem.accept(id + " " + text)));
+                pattern.habits().forEach(habit -> habit.when().ifPresent(when -> when.check(text -> problem.accept(id + " " + text))));
+            });
         });
         for (Goblin.Kind kind : Goblin.Kind.values()) {
             ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, RpgIds.id(kind.id()));

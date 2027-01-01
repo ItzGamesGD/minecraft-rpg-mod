@@ -2,12 +2,13 @@
   "strike_ticks": 14,
   "swing_ticks": 28,
   "reach": 2.7,
+  "blunt": { "until": { "type": "rpgmod:quest_finished", "quest": "first_road" }, "strike_ticks": 16, "swing_ticks": 34 },
   "habits": [
     {
-      "range": 2.1, "again": 80,
-      "animation": "thrust", "strikes": [{ "at": 20, "aims": 5 }], "length": 36,
+      "range": 2.1, "again": 80, "when": { "type": "rpgmod:level_at_least", "level": 4 },
+      "animation": "thrust", "strikes": [{ "at": 12, "aims": 4 }], "length": 28,
       "shape": "line", "reach": 4.8, "width": 1.2, "damage": 1, "parryable": true,
-      "moves": [{ "from": 1, "to": 9, "way": "back", "blocks": 2.4, "height": 0.5 }]
+      "moves": [{ "from": 1, "to": 7, "way": "back", "blocks": 2.4, "height": 0.5 }]
     }
   ]
 }
