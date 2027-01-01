@@ -6,7 +6,7 @@
   "habits": [
     {
       "range": 2.4, "again": 90, "when": { "type": "rpgmod:level_at_least", "level": 4 },
-      "animation": "double", "strikes": [10, 18], "length": 36,
+      "animation": "double", "strikes": [10, 20], "length": 38,
       "shape": "arc", "reach": 2.6, "degrees": 140, "damage": 0.5, "parryable": true,
       "moves": [{ "from": 11, "to": 16, "way": "target", "blocks": 1.4 }]
     }
