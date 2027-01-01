@@ -8,7 +8,7 @@ all frames of one side by side.
 
 `given/` holds what the owner had made elsewhere, frame by frame as it came. `wide_slash` goes into the game untouched. Of the
 others the shape is kept where it was good, and everything is drawn in the same way: five flat tones, hard edges, and about 34
-texels to a block, so that blows with different runes look like the same hand drew them. Only the fire on a blade
+texels to a block, so that blows with different runes look like the same hand drew them. Only fire that burns on
 is reckoned as it moves in the world (fire.py), and wind is half clear (wind.py). Ice is in frost.py. Needs numpy and Pillow.
 """
 from __future__ import annotations
@@ -269,32 +269,6 @@ def thrust(element, frames=8, w=176, h=56):
     return out
 
 
-def pillar(frames=10, w=64, h=168):
-    """Fire that shoots up out of a crack and falls apart."""
-    out = []
-    y, x = np.mgrid[0:h, 0:w]
-    up = (h - 1 - y) / (h - 1)
-    c = (w - 1) / 2
-    n1, n2 = noise((h * 3, w), 13, 910), noise((h * 3, w), 6, 911)
-    for i in range(frames):
-        high = (.35, .78, .98, 1, .97, .9, .82, .72, .6, .45)[i]
-        left = 1 - i / frames
-        roll = i * 22
-        n = .62 * np.roll(n1, -roll, 0)[:h] + .38 * np.roll(n2, -int(roll * 1.4), 0)[:h]
-        t = up / high
-        wide = (15 + 6 * np.exp(-up * 9)) * (.45 + .55 * left) * np.clip(1 - t, 0, 1) ** .45
-        sway = 3.5 * np.sin(up * 8 - i * .9)
-        body = (np.abs(x - c - sway) < wide * (.55 + .95 * n)) & (t < 1)
-        if i > 5:
-            body &= n > .28 + .07 * (i - 5)
-        level = tones(body, 12 - 6 * (1 - left))
-        r = np.random.default_rng(912 + i)
-        for k in range(16):
-            sparks(level, [((1 - min(.99, high * r.uniform(.3, 1.08))) * (h - 2), c + r.normal(0, 14), 1 + (k % 3 == 0))], 3 if i < 5 else 1)
-        out.append(level)
-    return out
-
-
 def beam(frames=6, w=128, h=40):
     """Lightning from one to another: its left end meets the right one of the next piece."""
     out = []
@@ -513,10 +487,10 @@ def embers(kinds=4, frames=4, size=52):
     return out
 
 
-# --- fire on a blade, reckoned as air that is hot (decision 0103)
+# --- fire that burns, reckoned as air that is hot (decision 0103)
 
-def wisp(frames=16, w=44, h=56):
-    """Three single fires for a blade, and each burns on and on: after its last frame comes its first again."""
+def flame(frames=16, w=44, h=56):
+    """Three fires, and each burns on and on: after its last frame comes its first again."""
     kinds = ((((22, 9, 1), (13, 5, .9), (32, 6, .9)), .014, .115), (((16, 7, 1), (29, 6, .95)), .02, .108), (((22, 7, 1), (30, 4, .8)), .018, .13))
     return [f for k, (spots, gathers, cools) in enumerate(kinds) for f in fire.burns(h, w, spots, frames, 1000 + k, gathers=gathers, cools=cools)]
 
@@ -528,57 +502,16 @@ def blaze(frames=16, w=128, h=56):
     return fire.burns(h, w, spots, frames, 1011, gathers=0, rises=1., cools=.11, round_=True)
 
 
-# --- fire that burns on
-
-def rising(h, w, period, cell, narrow, seed, round_=False):
-    """Noise that comes back to itself after `period` texels upwards, and with `round_` sideways after its whole width. It changes
-    over `cell` texels upwards and `narrow` sideways."""
-    r = np.random.default_rng(seed)
-    gh, gw = period // cell, w // narrow
-    g = r.random((gh, gw + 3))
-    if round_:
-        g[:, gw:] = g[:, :3]
-    y, x = np.mgrid[0:period, 0:w]
-    y, x = y / cell, x / narrow
-    i, k = y.astype(int), x.astype(int)
-    fy, fx = y - i, x - k
-    fy, fx = fy * fy * (3 - 2 * fy), fx * fx * (3 - 2 * fx)
-    n = (g[i % gh, k] * (1 - fy) + g[(i + 1) % gh, k] * fy) * (1 - fx) + (g[i % gh, k + 1] * (1 - fy) + g[(i + 1) % gh, k + 1] * fy) * fx
-    return lambda up: np.take(n, (np.arange(h) + int(round(up))) % period, 0)
-
-
-def licks(h, w, humps, i, frames, seed, strength=1., round_=False):
-    """One moment of a fire: `humps` are where it stands, how wide and how high. What rises off it tears away from it."""
-    y, x = np.mgrid[0:h, 0:w]
-    up = (h - 1 - y) / (h - 1)
-    big, small = rising(h, w, 64, 16, 8, seed, round_), rising(h, w, 64, 8, 4, seed + 1, round_)
-    n = .6 * big(64 * i / frames) + .4 * small(128 * i / frames)
-    high = np.zeros((h, w))
-    for at, half, tall, turn in humps:
-        sway = 2.6 * np.sin(up * 5 - math.tau * i / frames + turn) * up
-        off = (x - at - sway + w / 2) % w - w / 2 if round_ else x - at - sway
-        # Narrower where it stands than a little above.
-        high = np.maximum(high, tall * np.exp(-(off / (half * np.minimum(1, .62 + up * 3.2))) ** 2 * (1 + 1.6 * up)))
-    v = high * (.3 + 1.35 * n) * strength - up - .06 - (.1 if round_ else .55) * np.clip(1 - up * 6.5, 0, 1) ** 1.6
-    body = (v > 0) & (high > .12)
-    level = np.where(body, np.clip((v * 7.6 + .15).astype(int), 0, 4), CLEAR)
-    around = np.pad(np.pad(body, ((0, 6), (0, 0)), "edge"), ((0, 0), (4, 4)), "wrap" if round_ else "constant")
-    return np.where(body & (inner(around)[:h, 4:-4] <= 1), np.minimum(level, 1), level)
-
-
-def flame(frames=8, w=44, h=56):
-    """Three small fires, and each burns on and on: after its last frame comes its first again."""
-    kinds = (((21, 9, .95, 0), (12, 6, .55, 2), (31, 7, .62, 4)),
-             ((15, 7, .7, 1), (27, 8, .9, 3), (35, 5, .4, 5)),
-             ((13, 7, .55, 0), (22, 8, .62, 2), (32, 7, .5, 4)))
-    return [licks(h, w, humps, i, frames, 1000 + 7 * k) for k, humps in enumerate(kinds) for i in range(frames)]
-
-
 def fire_trail(frames=8, w=128, h=64):
-    """The same fire along the way of a dash, its left end meeting the right one of the next piece."""
+    """The same along the way of a dash, and it burns down."""
     r = np.random.default_rng(1030)
-    humps = [(w * (k + r.uniform(-.2, .2)) / 9, r.uniform(8, 13), r.uniform(.6, 1), r.uniform(0, 6)) for k in range(9)]
-    return [licks(h, w, humps, i, frames, 1031, s, True) for i, s in enumerate((.75, 1.05, 1.1, 1, .85, .66, .45, .27))]
+    spots = [(w * (k + r.uniform(-.25, .25)) / 10, r.uniform(6, 11), r.uniform(.85, 1)) for k in range(10)]
+    return fire.burns(h, w, spots, frames, 1031, gathers=0, rises=1.4, cools=.08, first=34, round_=True, fades=(1, 1, 1, .92, .82, .7, .5, .2))
+
+
+def pillar(frames=10, w=64, h=168):
+    """Fire that shoots up out of a crack and burns out."""
+    return fire.burns(h, w, ((32, 9, 1), (25, 5, 1), (39, 5, 1)), frames, 910, every=5, lift=.5, curl=.7, cools=.034, drag=.06, rises=2.4, gathers=.018, wild=1., first=6, fades=(1, 1, 1, .9, .7, .5, .3, .1, 0, 0))
 
 
 # --- a dash that drives a blade home
@@ -723,15 +656,15 @@ def pictures():
 
     for e in ("fire", "lightning"):
         for name, frames in (("wide_slash", crescent("wide_slash_fire", 8, e, (112, 112), 860)), ("slash", crescent("slash_fire", 6, e, (112, 84), 865)),
-                             ("finisher", finisher_fire() if e == "fire" else finisher_lightning()), ("counter", counter(e)), ("ring", fire_ring() if e == "fire" else lightning_ring()), ("trail", fire_trail() if e == "fire" else lightning_trail())):
+                             ("finisher", finisher_fire() if e == "fire" else finisher_lightning()), ("counter", counter(e)), ("ring", fire_ring() if e == "fire" else lightning_ring()), *((("trail", lightning_trail()),) if e == "lightning" else ())):
             made[f"{name}_{e}"] = [light(f, e) for f in frames]
         for name, draw in (("thrust", thrust), ("rush", rush), ("blade", blade), ("burst", burst)):
             made[f"{name}_{e}"] = [light(f, e) for f in draw(e)]
-    for name, frames in (("flame_fire", flame()), ("pillar_fire", pillar()), ("bolt_lightning", beam()), ("shock_lightning", shock()), ("web_lightning", web()), ("pierce_lightning", pierce())):
+    for name, frames in (("bolt_lightning", beam()), ("shock_lightning", shock()), ("web_lightning", web()), ("pierce_lightning", pierce())):
         made[name] = [light(f, name.split("_")[1]) for f in frames]
     made["cracks_fire"] = [paint(f, MOLTEN) for f in cracks()]
     made["embers_fire"] = [paint(f, COAL) for f in embers()]
-    for name, frames, foot in (("wisp_fire", wisp(), 7), ("blaze_fire", blaze(), 8)):
+    for name, frames, foot in (("flame_fire", flame(), 7), ("blaze_fire", blaze(), 8), ("trail_fire", fire_trail(), 6), ("pillar_fire", pillar(), 5)):
         made[name] = [fire.painted(f, foot, f.shape[1] == 128) for f in frames]
     made["pop_lightning"] = [paint(f, LIGHTNING) for f in pop()]
     made |= wind.pictures() | frost.pictures()

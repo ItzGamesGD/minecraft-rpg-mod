@@ -40,7 +40,7 @@ enum BladeLook {
                 glow(brush, blade, GLOW, 2, (0.2F + 0.1F * strength) * flicker);
             });
             int fires = seen.window() ? 6 : 7 + 2 * strength;
-            submit.as(picture("wisp_fire"), (pose, buffer) -> fires(brush.on(pose, buffer), blade, fires, high, now, -1, 0.9F));
+            submit.as(picture("flame_fire"), (pose, buffer) -> fires(brush.on(pose, buffer), blade, fires, high, now, -1, 0.9F));
             submit.as(picture("blaze_fire"), (pose, buffer) -> {
                 brush.on(pose, buffer);
                 sheet(brush, blade, 0, -1, high, now, 5, 0.9F);
@@ -48,7 +48,7 @@ enum BladeLook {
                 sheet(brush, blade, -1, 0, high * 0.95F, now, 9, 1);
                 sheet(brush, blade, 0, 1, high * 0.8F, now, 13, 0.85F);
             });
-            submit.as(picture("wisp_fire"), (pose, buffer) -> fires(brush.on(pose, buffer), blade, fires + 3, high * 0.62F, now, 1, 0.85F));
+            submit.as(picture("flame_fire"), (pose, buffer) -> fires(brush.on(pose, buffer), blade, fires + 3, high * 0.62F, now, 1, 0.85F));
             submit.as(picture("plain"), (pose, buffer) -> {
                 brush.on(pose, buffer);
                 Vector3f up = brush.up();
