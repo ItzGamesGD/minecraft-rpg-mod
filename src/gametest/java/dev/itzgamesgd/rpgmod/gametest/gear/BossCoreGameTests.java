@@ -198,6 +198,12 @@ public final class BossCoreGameTests {
 
     /** Runs {@code atBlow} as the goblin's first swing has come down, after pressing {@code early} ticks before. */
     private static void swing(GameTestHelper ctx, ServerPlayer player, MovePress press, int early, Consumer<Goblin> atBlow) {
+        swing(ctx, player, press, early, () -> {
+        }, atBlow);
+    }
+
+    /** The same, and runs {@code beforePress} just before the press. */
+    private static void swing(GameTestHelper ctx, ServerPlayer player, MovePress press, int early, Runnable beforePress, Consumer<Goblin> atBlow) {
         Goblin goblin = goblin(ctx, false);
         goblin.setTarget(player);
         int[] winding = {0};
@@ -207,7 +213,10 @@ public final class BossCoreGameTests {
             player.setOnGround(true);
             if (goblin.windingUp()) {
                 winding[0]++;
-                if (winding[0] == goblin.strikeTicks() - early) CombatMoves.current().press(player, press);
+                if (winding[0] == goblin.strikeTicks() - early) {
+                    beforePress.run();
+                    CombatMoves.current().press(player, press);
+                }
             } else if (winding[0] > 0) {
                 over[0] = true;
                 atBlow.accept(goblin);
@@ -231,18 +240,13 @@ public final class BossCoreGameTests {
     @GameTest(maxTicks = 200)
     public void theBrokenStoneTurnsAParryIntoMana(GameTestHelper ctx) {
         ServerPlayer player = wearing(ctx, STONE);
-        int[] before = {0};
-        swing(ctx, player, new MovePress(true, 0, 0), 2, goblin -> {
-            int gained = Status.current().vitals().mana(player) - before[0];
+        // How long the goblin takes to come and wind up does not count (decision 0110): the mana is set just before the parry.
+        swing(ctx, player, new MovePress(true, 0, 0), 2, () -> Status.current().vitals().setMana(player, 1), goblin -> {
+            int gained = Status.current().vitals().mana(player) - 1;
             ctx.assertTrue(goblin.staggered(), "the blow was parried");
             // Some comes back by itself in the few ticks between.
             ctx.assertTrue(gained >= 10 && gained <= 16, "a parry should give 10 mana, gave " + gained);
             leave(ctx, player, goblin);
-        });
-        ctx.onEachTick(() -> {
-            if (before[0] != 0) return;
-            before[0] = 1;
-            Status.current().vitals().setMana(player, 1);
         });
     }
 
