@@ -646,6 +646,8 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
     }
 
     private static void captureOtherScreensAndRuneGlows(ClientGameTestContext context, TestDedicatedServerContext server) {
+        // Nobody merges runes or puts one on in the middle of a fight, and there may have been one just now.
+        context.waitTicks(130);
         run(server,
                 "execute as @a run rpgmod smith set 0 2",
                 "rpgmod rune clear @a",
