@@ -62,10 +62,10 @@ public final class SoundViewClientTest implements FabricClientGameTest {
             hears("in the village", "music.village");
             if (context.computeOnClient(c -> c.getMusicManager().isPlayingMusic(Musics.GAME))) throw new AssertionError("the game's own music should be over");
             context.waitTicks(200);
-            go(layout, "forest_town", 0);
+            go(layout, "plains_town", 0);
             hears("in the kingdom", "music.kingdom");
             context.waitTicks(200);
-            go(layout, "forest_town", 300);
+            go(layout, "plains_town", 420);
             hears("outside", null);
 
             server.runOnServer(s -> {
@@ -79,7 +79,7 @@ public final class SoundViewClientTest implements FabricClientGameTest {
             // Out of the place's music and back within its pause: not from the start again.
             server.runOnServer(s -> RpgWorldView.command(s, "kill @e[type=rpgmod:goblin_leader]"));
             hears("after the fight", null);
-            go(layout, "forest_town", 0);
+            go(layout, "plains_town", 0);
             context.waitTicks(100);
             if (heard().isPresent()) throw new AssertionError("the kingdom's music has only just been heard");
             System.out.println("RPG_SOUNDVIEW_COMPLETE");

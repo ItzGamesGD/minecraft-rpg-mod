@@ -34,6 +34,11 @@ public final class PackKeeper {
     /** How much higher or lower than that they may stand. */
     private static final int SLOPE = 5;
 
+    /** So far below its ground one is lost after so many rounds, if nobody is this near to it. */
+    private static final int DEEP = 7;
+    private static final int LOST_ROUNDS = 5;
+    private static final double AT_THEM = 12;
+
     private record Member(String pack, int number) {
     }
 
@@ -42,6 +47,7 @@ public final class PackKeeper {
 
     private final Map<Member, Mob> standing = new HashMap<>();
     private final Map<String, Integer> missed = new HashMap<>();
+    private final Map<Mob, Integer> below = new HashMap<>();
     private final List<Entity> strays = new ArrayList<>();
 
     /**
@@ -59,6 +65,7 @@ public final class PackKeeper {
             return;
         }
         if (nearest > COMES) return;
+        if (!players.isEmpty()) fetch(level, id, pack, road, home);
         // Someone who joined or was put down right here never came along the road, and would find nobody (decision 0042).
         boolean seen = nearest <= SEEN;
         if (!seen || !standing(id).isEmpty()) missed.remove(id);
@@ -70,6 +77,22 @@ public final class PackKeeper {
             Member member = new Member(id, i);
             if (!standing.containsKey(member) && !memory.hasFallen(id, i)) place(level, member, pack, road, home);
         }
+    }
+
+    /** Whoever has fallen down somewhere, or was pushed, and cannot come up again is put back, unless they are at somebody down there. */
+    private void fetch(ServerLevel level, String id, Pack pack, BlockPos road, BlockPos home) {
+        for (Mob mob : standing(id)) {
+            boolean lost = mob.getY() < road.getY() - DEEP && (mob.getTarget() == null || mob.distanceTo(mob.getTarget()) > AT_THEM);
+            if (!lost) below.remove(mob);
+            else if (below.merge(mob, 1, Integer::sum) >= LOST_ROUNDS) {
+                below.remove(mob);
+                BlockPos at = spot(level, mob.getType(), road, home, pack.spread());
+                mob.setTarget(null);
+                mob.snapTo(Vec3.atBottomCenterOf(at));
+                mob.resetFallDistance();
+            }
+        }
+        below.keySet().removeIf(Entity::isRemoved);
     }
 
     private void place(ServerLevel level, Member member, Pack pack, BlockPos road, BlockPos home) {

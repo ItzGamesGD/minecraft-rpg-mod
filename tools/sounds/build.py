@@ -37,7 +37,7 @@ MADE = {
     "skill/spark": (fx.spark, -17), "skill/thunder": (fx.thunder, -12),
     "skill/gust": (fx.gust, -17), "skill/whirlwind": (fx.whirlwind, -15), "skill/freeze": (fx.freeze, -16), "skill/shatter": (fx.shatter, -15),
 }
-MUSIC = {"music/village": (music.village, -21), "music/kingdom": (music.kingdom, -21), "music/boss": (music.battle, -21)}
+MUSIC = {"music/village": (music.village, -21), "music/hunt": (music.hunt, -23), "music/kingdom": (music.kingdom, -21), "music/boss": (music.battle, -21)}
 ALL = [name for name, _, _ in CHOSEN] + list(MADE) + list(MUSIC)
 STEREO = {"quest/done", "quest/level_up", *MUSIC}
 

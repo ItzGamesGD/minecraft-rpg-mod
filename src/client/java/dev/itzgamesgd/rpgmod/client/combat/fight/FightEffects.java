@@ -132,6 +132,11 @@ public final class FightEffects {
         };
     }
 
+    /** One that the client thinks of by itself. */
+    public static void show(Effect effect) {
+        begin(effect);
+    }
+
     private static void begin(Effect effect) {
         in(Minecraft.getInstance().level);
         LocalPlayer player = Minecraft.getInstance().player;

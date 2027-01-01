@@ -8,6 +8,7 @@ import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.event.BlowAnswered;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
+import dev.itzgamesgd.rpgmod.core.item.Keepsakes;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.rule.Effect;
 import dev.itzgamesgd.rpgmod.core.rule.RuleContext;
@@ -31,10 +32,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
@@ -49,6 +52,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.block.Blocks;
 
 /**
@@ -95,6 +99,7 @@ public final class BossCores implements BossCoreLookup, CoreSmith {
         this.armor = armor;
         Rules.effect("rpgmod:give_core", fields -> new Give(this, fields.text("core"), Rules.effects(fields.list("again"), fields.at("again"))));
         RpgEvents.listen(BlowAnswered.class, this::answered);
+        Keepsakes.also(this::carried);
         ServerPlayConnectionEvents.JOIN.register((listener, sender, server) -> giveEarned(listener.getPlayer()));
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> moments.remove(listener.getPlayer().getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> moments.clear());
@@ -120,12 +125,34 @@ public final class BossCores implements BossCoreLookup, CoreSmith {
         return Component.translatable("core.rpgmod." + id + ".about", core(id).map(core -> core.power().numbers()).orElseGet(() -> new Object[0]));
     }
 
-    /** For windows only: nobody ever holds it. */
+    /** As it is seen in windows. */
     private static ItemStack item(String id) {
         ItemStack item = new ItemStack(Items.PAPER);
         item.set(DataComponents.ITEM_MODEL, RpgIds.id("core_" + id));
         item.set(DataComponents.ITEM_NAME, name(id));
         return item;
+    }
+
+    /** As the player has it with them (decision 0104): all but the one that is in the armor. */
+    private Map<String, Supplier<ItemStack>> carried(ServerPlayer player) {
+        CoreState state = state(player);
+        Map<String, Supplier<ItemStack>> items = new HashMap<>();
+        for (String id : state.owned()) {
+            if (state.set().filter(id::equals).isPresent() || core(id).isEmpty()) continue;
+            // Another item once it is worked, or the one that is there would go on saying that it is not.
+            boolean forged = state.forged().contains(id);
+            String mark = "core_" + id + (forged ? "_forged" : "");
+            items.put(mark, () -> {
+                ItemStack item = item(id);
+                item.set(DataComponents.MAX_STACK_SIZE, 1);
+                item.set(DataComponents.LORE, new ItemLore(List.of(about(id).copy().withStyle(style -> style.withItalic(false).withColor(ChatFormatting.GRAY)),
+                        (forged ? Component.translatable("item.rpgmod.core.forged", Component.keybind("key.rpgmod.runes")) : Component.translatable("item.rpgmod.core.raw"))
+                                .withStyle(style -> style.withItalic(false).withColor(ChatFormatting.LIGHT_PURPLE)))));
+                ItemMarks.markKeepsake(item, mark);
+                return item;
+            });
+        }
+        return items;
     }
 
     private static CoreState state(ServerPlayer player) {
@@ -134,6 +161,7 @@ public final class BossCores implements BossCoreLookup, CoreSmith {
 
     private static void change(ServerPlayer player, UnaryOperator<CoreState> change) {
         PlayerProfiles.of(player.level().getServer()).update(player.getUUID(), p -> p.withSection(CoreState.SECTION, change.apply(p.section(CoreState.SECTION))));
+        Keepsakes.show(player);
     }
 
     public List<String> owned(ServerPlayer player) {
@@ -181,6 +209,7 @@ public final class BossCores implements BossCoreLookup, CoreSmith {
         if (outcome == Outcome.DONE) {
             change(player, s -> s.set(id));
             showOnArmor(player);
+            if (id.isPresent()) GrowthVfx.sendRune(player, GrowthEffect.Kind.RUNE_EQUIP, "core");
         }
         return outcome;
     }

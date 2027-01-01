@@ -100,6 +100,7 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
             run(server, "execute as @a run rpgmod ui smithing forge");
             context.waitFor(c -> ForgeDevConfig.current() == ForgeMode.FORGE);
             if (wanted("forge")) captureForgeScenes(context, server);
+            if (wanted("swords")) swords(context, server);
             if (wanted("click")) smithByClicking(context, server);
             if (wanted("armor")) armor(context, server);
             if (wanted("cores")) cores(context, server);
@@ -122,6 +123,35 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
         return parts.isEmpty() || List.of(parts.split(",")).contains(part);
     }
 
+    /** Every sword that can lie on the anvil, turned to all sides, and under the hammer. */
+    private static void swords(ClientGameTestContext context, TestDedicatedServerContext server) {
+        for (String rune : List.of("", "fire_1", "lightning_1", "wind_1", "ice_1")) {
+            server.runOnServer(s -> {
+                ServerPlayer player = RpgWorldView.player(s);
+                if (rune.isEmpty()) return;
+                GearModule.runes().give(player, rune);
+                GearModule.runes().wear(player, rune);
+            });
+            run(server, "execute as @a run rpgmod smith set 4 1", "execute as @a run rpgmod smith supply");
+            context.waitTicks(5);
+            openForge(context, server);
+            String name = "forge-sword-" + (rune.isEmpty() ? "plain" : rune);
+            for (float moment : new float[] {0, 2.24F, 6.73F}) {
+                context.runOnClient(c -> ((SmithingScreen) c.gui.screen()).setCaptureOverrides(moment, false));
+                context.waitTicks(2);
+                context.takeScreenshot(name + "-" + Math.round(moment));
+            }
+            ItemStack weapon = context.computeOnClient(c -> c.player.getMainHandItem().copy());
+            context.runOnClient(c -> ((SmithingScreen) c.gui.screen()).animation().freezeForCapture(ForgeAnimation.Phase.ENHANCING,
+                    new WeaponState(0, 4, false), new WeaponState(0, 5, false), weapon, weapon, 0.3F));
+            context.waitTicks(2);
+            context.takeScreenshot(name + "-lies");
+            context.runOnClient(c -> ((SmithingScreen) c.gui.screen()).animation().finishOpenImmediately());
+            context.runOnClient(c -> c.gui.setScreen(null));
+            context.waitTicks(4);
+        }
+    }
+
     /** Decision 0097: what a boss leaves behind, as the player reads it, and what two of them look like when they do something. */
     private static void cores(ClientGameTestContext context, TestDedicatedServerContext server) {
         clean(context);
@@ -132,6 +162,13 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
             clean(context);
         }
         for (String piece : List.of("helmet", "chest", "legs")) run(server, "execute as @a run rpgmod smith armor " + piece + " set 0 2");
+        // They are in the inventory, and say what they do (decision 0104).
+        context.getInput().pressKey(options -> options.keyInventory);
+        context.waitTicks(4);
+        context.getInput().setCursorPos(317, 256);
+        context.waitTicks(3);
+        context.takeScreenshot("growth-core-inventory");
+        closeScreen(context);
         setting(context, server);
     }
 
@@ -609,6 +646,8 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
     }
 
     private static void captureOtherScreensAndRuneGlows(ClientGameTestContext context, TestDedicatedServerContext server) {
+        // Nobody merges runes or puts one on in the middle of a fight, and there may have been one just now.
+        context.waitTicks(130);
         run(server,
                 "execute as @a run rpgmod smith set 0 2",
                 "rpgmod rune clear @a",
@@ -648,10 +687,12 @@ public final class GrowthVfxClientTest implements FabricClientGameTest {
         ScreenClicks.rune(context, "fire_1");
         context.waitTicks(3);
         ScreenClicks.click(context, "장착");
-        context.waitTicks(3);
-        clean(context);
-        context.takeScreenshot("growth-rune-equip-glow");
-        closeScreen(context);
+        // The window makes room for what happens now (decision 0104).
+        context.waitFor(c -> c.gui.screen() == null);
+        for (int moment = 0; moment < 6; moment++) {
+            context.waitTicks(6);
+            context.takeScreenshot("growth-rune-equip-" + moment);
+        }
     }
 
     private static void captureWorldVfx(ClientGameTestContext context, TestDedicatedServerContext server) {

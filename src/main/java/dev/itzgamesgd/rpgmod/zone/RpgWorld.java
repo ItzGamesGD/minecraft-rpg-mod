@@ -3,6 +3,7 @@ package dev.itzgamesgd.rpgmod.zone;
 import dev.itzgamesgd.rpgmod.core.PlaceLookup;
 import dev.itzgamesgd.rpgmod.core.RegionLookup;
 import dev.itzgamesgd.rpgmod.core.TrailLookup;
+import dev.itzgamesgd.rpgmod.zone.layout.PlaceSlot;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionHit;
 import dev.itzgamesgd.rpgmod.zone.layout.RegionLayout;
 import dev.itzgamesgd.rpgmod.zone.layout.Trail;
@@ -96,6 +97,17 @@ public final class RpgWorld implements RegionLookup, PlaceLookup, TrailLookup {
         int point = (int) Math.round(at / Trail.STEP);
         return layout.trails().stream().filter(t -> t.id().equals(trailId) && point < t.way().size()).findFirst()
                 .map(trail -> trail.beside(point, side)).map(p -> new BlockPos(p.blockX(), 0, p.blockZ()));
+    }
+
+    @Override
+    public Optional<Next> toward(MinecraftServer server, BlockPos from, BlockPos to) {
+        RegionLayout layout = layout(server).orElse(null);
+        if (layout == null) return Optional.empty();
+        // Within a town one sees where to go.
+        Optional<String> place = layout.placeAt(from.getX(), from.getZ()).map(PlaceSlot::id);
+        if (place.isPresent() && place.equals(layout.placeAt(to.getX(), to.getZ()).map(PlaceSlot::id))) return Optional.empty();
+        return layout.roads().next(new RegionLayout.Point(from.getX(), from.getZ()), new RegionLayout.Point(to.getX(), to.getZ()))
+                .map(next -> new Next(new BlockPos(next.at().blockX(), 0, next.at().blockZ()), next.rest()));
     }
 
     @Override

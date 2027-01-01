@@ -167,9 +167,14 @@ public final class RuneGameTests {
         List<Effect> find = Rules.effects(JsonParser.parseString(
                 "[{\"type\": \"rpgmod:find_rune\", \"from\": [\"fire_1\"], \"at_first\": 0, \"rise\": 0.5}]").getAsJsonArray().asList(), "test");
         for (int i = 0; i < 9; i++) Rules.apply(find, player);
-        // Never the first time and always by the third, so between three and four in nine.
+        ctx.assertTrue(runes.window().view(player, Optional.empty()).runes().isEmpty(), "the first one is the story's to give");
+        // Whoever throws away the last one is no beginner again.
+        runes.give(player, "fire_1");
+        runes.discard(player, "fire_1");
+        for (int i = 0; i < 9; i++) Rules.apply(find, player);
+        // Never right after one and always by the third, and the first could be one at once: between three and five in nine.
         int found = runes.window().view(player, Optional.empty()).runes().stream().mapToInt(RunesView.Entry::count).sum();
-        ctx.assertTrue(found >= 3 && found <= 4, "three or four in nine, not " + found);
+        ctx.assertTrue(found >= 3 && found <= 5, "three to five in nine, not " + found);
         leave(ctx, player);
     }
 }

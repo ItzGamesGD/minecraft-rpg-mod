@@ -7,6 +7,7 @@ import dev.itzgamesgd.rpgmod.combat.classes.ClassSelection;
 import dev.itzgamesgd.rpgmod.core.item.Keepsakes;
 import dev.itzgamesgd.rpgmod.core.ui.RpgScreens;
 import dev.itzgamesgd.rpgmod.gametest.ui.ScreenClicks;
+import dev.itzgamesgd.rpgmod.gametest.ui.SkillInputs;
 import dev.itzgamesgd.rpgmod.gear.GearModule;
 import dev.itzgamesgd.rpgmod.gear.rune.Runes;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
@@ -30,7 +31,8 @@ import net.minecraft.world.item.component.SwingAnimation;
 /**
  * Decision 0092: the swords, the violet stone, the waypoint and the class armor as models, in the hand, on the body, in the
  * windows and on the ground. Opt-in with {@code -Drpgmod.itemview=true}, one of its parts with
- * {@code -Drpgmod.itemview.part=swords|classes|stone|hold|blades}. {@code hold} shows how things lie in the hand, those of
+ * {@code -Drpgmod.itemview.part=swords|classes|stone|hold|grip|blades}. {@code grip} is only what
+ * the player sees of their own hand, at rest, in a swing and in every skill of a rune, {@code hold} shows how things lie in the hand, those of
  * {@code -Drpgmod.itemview.hold=<item model>,<item model>} beside each other.
  */
 public final class ItemViewClientTest implements FabricClientGameTest {
@@ -60,6 +62,7 @@ public final class ItemViewClientTest implements FabricClientGameTest {
             context.waitTicks(40);
             if (part.isEmpty() || part.equals("swords")) swords();
             if (part.equals("hold")) hold(System.getProperty("rpgmod.itemview.hold", "minecraft:iron_sword,rpgmod:swordsman_sword").split(","));
+            if (part.equals("grip")) grip();
             if (part.equals("blades")) blades(System.getProperty("rpgmod.itemview.hold", String.join(",", RUNES)).split(","));
             if (part.isEmpty() || part.equals("stone")) stone();
             System.out.println("RPG_ITEMVIEW_COMPLETE");
@@ -241,6 +244,41 @@ public final class ItemViewClientTest implements FabricClientGameTest {
         context.waitTicks(10);
         context.takeScreenshot("blades-window");
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+    }
+
+    /** How the sword rests, swings, goes through each rune's skills, and takes a rune in first person. */
+    private void grip() {
+        run("execute at @p run fill ~-12 ~ ~-8 ~12 ~6 ~16 minecraft:air", "execute at @p run fill ~-12 ~-1 ~-8 ~12 ~-1 ~16 minecraft:smooth_stone", "execute as @p at @s run tp @s ~ ~ ~ 0 0",
+                "rpgmod level set @p 5", "gamemode creative @p");
+        for (String rune : System.getProperty("rpgmod.itemview.hold", "-,fire_2").split(",")) {
+            boolean plain = rune.equals("-");
+            server.runOnServer(s -> {
+                ServerPlayer player = RpgWorldView.player(s);
+                GearModule.smithing().set(player, new WeaponState(plain ? 0 : 1, 0, false));
+                if (plain) return;
+                GearModule.runes().give(player, rune);
+                GearModule.runes().wear(player, rune);
+            });
+            if (!plain) frames("grip-" + rune + "-takes", 9, 4);
+            context.waitTicks(30);
+            shot("grip-" + rune);
+            context.getInput().pressKey(options -> options.keyAttack);
+            frames("grip-" + rune + "-cut", 5, 1);
+            for (int slot = 0; slot < 3; slot++) {
+                run("rpgmod skills reset @p", "execute as @a run rpgmod mana 200");
+                context.waitTicks(10);
+                SkillInputs.press(context, slot);
+                frames("grip-" + rune + "-skill-" + (slot + 1), 7, 2);
+                context.waitTicks(30);
+            }
+        }
+    }
+
+    private void frames(String name, int many, int every) {
+        for (int i = 1; i <= many; i++) {
+            context.waitTicks(every);
+            context.takeScreenshot(name + "-" + i);
+        }
     }
 
     private void held(String name) {

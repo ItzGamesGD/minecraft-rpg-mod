@@ -11,9 +11,11 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerCon
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Relative;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
@@ -53,6 +55,7 @@ public final class TowerViewClientTest implements FabricClientGameTest {
             // Nothing but the world in the pictures.
             context.getInput().pressKey(options -> options.keyToggleGui);
             if (part.isEmpty() || part.equals("road")) road();
+            if (part.isEmpty() || part.equals("fights")) fights();
             if (part.isEmpty() || part.equals("beasts")) beasts();
             if (part.isEmpty() || part.equals("tower")) tower();
             System.out.println("RPG_TOWERVIEW_COMPLETE");
@@ -69,6 +72,33 @@ public final class TowerViewClientTest implements FabricClientGameTest {
             BlockPos here = column(at, 0), on = column(at + 12, 0);
             RpgWorldView.go(server, connection, here, 0, (float) Math.toDegrees(Math.atan2(here.getX() - on.getX(), on.getZ() - here.getZ())), 2);
             RpgWorldView.shot(context, connection, "road-%04d".formatted(at));
+        }
+    }
+
+    /** Where packs wait the land around the road is level, so that nothing falls down a cliff there (decision 0104). */
+    private void fights() {
+        for (int at : new int[] {415, 530, 690, 775, 985, 1085, 1190, 1290}) {
+            BlockPos here = column(at, 0);
+            RpgWorldView.go(server, connection, here, 14, 30, 50);
+            context.waitTicks(20);
+            int[] found = server.computeOnServer(s -> {
+                int road = s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, here.getX(), here.getZ());
+                int level = 0, all = 0, deepest = 0;
+                for (BlockPos off : BlockPos.betweenClosed(-8, 0, -8, 8, 0, 8)) {
+                    if (Math.hypot(off.getX(), off.getZ()) > 8) continue;
+                    BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(here.getX() + off.getX(), road + 8, here.getZ() + off.getZ());
+                    // The ground, not what grows on it.
+                    while (pos.getY() > road - 30 && !s.overworld().getBlockState(pos).is(BlockTags.SUBSTRATE_OVERWORLD) && !s.overworld().getBlockState(pos).is(BlockTags.BASE_STONE_OVERWORLD) && !s.overworld().getBlockState(pos).is(Blocks.DIRT_PATH) && !s.overworld().getBlockState(pos).is(Blocks.GRAVEL)) pos.move(0, -1, 0);
+                    int step = pos.getY() + 1 - road;
+                    all++;
+                    if (Math.abs(step) <= 2) level++;
+                    deepest = Math.min(deepest, step);
+                }
+                return new int[] {100 * level / all, deepest};
+            });
+            System.out.printf("RPG_TOWERVIEW fight at %d: %d%% level, the deepest %d%n", at, found[0], found[1]);
+            RpgWorldView.shot(context, connection, "fight-%04d".formatted(at));
+            if (found[0] < 80 || found[1] < -5) throw new AssertionError("at " + at + " only " + found[0] + "% is level and something lies " + found[1]);
         }
     }
 

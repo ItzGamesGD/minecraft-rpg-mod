@@ -51,6 +51,8 @@
   "message.rpgmod.bound": "This stays with you.",
   "message.rpgmod.keepsake.given": "Handed over",
   "message.rpgmod.keepsake.robbed": "Taken from you",
+  "item.rpgmod.core.raw": "The royal smith can work it into an ornament for your armor.",
+  "item.rpgmod.core.forged": "Hold your weapon and press %s to set it into your armor.",
   "item.rpgmod.keepsake": "The story needs this.",
   "item.rpgmod.chief_letter": "The Chief's Letter",
   "item.rpgmod.chief_letter.about": "Asks the guild in the kingdom for help",

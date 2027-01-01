@@ -88,7 +88,7 @@
 | `combat.warning_yellow`, `warning_red`, `smash`, `rise`, `heavy_step`, `vanish`, `axe_thrown`, `axe_caught` | 소리 (`sounds/combat`) | 임시 | `tools/sounds/build.py`가 만든 소리 | 공격의 예고, 보스의 공격 (결정 0083) |
 | `skill.dash`, `wave`, `gather`, `flames`, `blast`, `spark`, `thunder`, `kindle`, `gust`, `whirlwind`, `freeze`, `shatter` | 소리 (`sounds/skill`) | 임시 | `tools/sounds/build.py`가 만든 소리 | 스킬과 룬, 검기 (결정 0083, 0102, 0103) |
 | `world.stone`, `quest.done`, `quest.level_up`, `ui.click` | 소리 (`sounds/world`, `quest`, `ui`) | 임시 | `tools/sounds/build.py`가 만든 소리 | 보랏빛 돌, 완료와 레벨 업의 가락, 버튼 (결정 0083) |
-| `music.village`, `music.kingdom`, `music.boss` | 음악 (`sounds/music`) | 임시 | `tools/sounds/build.py`가 만든 곡 | 숲속 마을, 왕국, 보스와 밤 습격 (결정 0083) |
+| `music.village`, `music.kingdom`, `music.hunt`, `music.boss` | 음악 (`sounds/music`) | 임시 | `tools/sounds/build.py`가 만든 곡 | 숲속 마을, 왕국, 보스와 밤 습격 (결정 0083), 사냥터 (결정 0104) |
 | `rpgmod:enhance_spark`, `breakthrough_ring`, `rune_infuse`, `rune_infuse_fire`, `rune_infuse_lightning`, `rune_infuse_wind`, `rune_infuse_ice`, `level_up` | 입자 (`particles`, `textures/particle`) | 임시 | `tools/vfx/build.py`가 그린 6프레임 임시 그림 (`core/GrowthParticles`) | 강화 성공, 돌파, 룬 장착·해제·합성, 레벨 업 (결정 0093, 0103) |
 | `rpgmod:vfx/breakthrough_ring`, `vfx/level_up` | 3D 효과 모델 (`vfx`, `textures/vfx`) | 임시 | `tools/vfx/build.py`가 만든 큐브 모델과 텍스처 (`client/growth/GrowthModels`) | 돌파 고리, 레벨 업 빛기둥 (결정 0093) |
 | `rpgmod:vfx/ui_slot_glow`, `vfx/ui_combine_flash` | UI 이펙트 스프라이트 (`textures/gui/sprites/vfx`) | 임시 | `tools/vfx/build.py`가 그린 임시 그림 | 룬 장착·합성 빛남 연출 (결정 0093) |

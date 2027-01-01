@@ -13,7 +13,7 @@ import net.minecraft.util.ExtraCodecs;
  *
  * @param owned  how many of each, the worn one counted; only what there is at least one of
  * @param worn   always one that is owned
- * @param misses kills in a row that could have given a rune and did not
+ * @param misses kills in a row that could have given a rune and did not; at least one for whoever has thrown away the last
  */
 record RuneState(Map<String, Integer> owned, Optional<String> worn, int misses) {
     static final RuneState NONE = new RuneState(Map.of(), Optional.empty(), 0);
@@ -41,7 +41,12 @@ record RuneState(Map<String, Integer> owned, Optional<String> worn, int misses) 
         int count = count(rune) + change;
         if (count > 0) changed.put(rune, count);
         else changed.remove(rune);
-        return new RuneState(changed, worn, misses);
+        return new RuneState(changed, worn, changed.isEmpty() && begun() ? Math.max(1, misses) : misses);
+    }
+
+    /** Whether they have ever had one. */
+    boolean begun() {
+        return !owned.isEmpty() || misses > 0;
     }
 
     RuneState wear(Optional<String> rune) {

@@ -280,3 +280,46 @@ def battle():
             for f, g in ((hz(name), 0.6), (hz(name) / 2, 0.45), *(((2 * hz(name), 0.16),) if full else ())):
                 out.put((first + at) * beat, strings(f, beats * beat, 0.05, 1500 if not full else 2100), g, -0.25)
     return norm(crush(norm(out.done(1.1, 0.22, 4500)), 1.3), 0.9)
+
+
+# ---- the hunting ground: a hand drum and low plucked strings at a hunter's pace in A minor, a pipe that calls and is answered
+
+HUNT_CHORDS = {"Am": ["A2", "E3", "A3", "C4"], "G": ["G2", "D3", "G3", "B3"], "F": ["F2", "C3", "F3", "A3"], "Em": ["E2", "B2", "E3", "G3"],
+               "Dm": ["D2", "A2", "F3", "A3"], "C": ["C2", "G2", "E3", "G3"]}
+HUNT = (["Am", "Am", "G", "Am", "F", "G", "Am", "Am"],
+        [("A4", 1.5), ("C5", 0.5), ("E5", 2), (None, 1), ("D5", 1), ("C5", 1), ("A4", 1), ("B4", 1.5), ("G4", 0.5), ("D5", 2), ("C5", 1), ("B4", 0.5), ("C5", 0.5), ("A4", 2),
+         ("F5", 1.5), ("E5", 0.5), ("C5", 2), ("D5", 1), ("E5", 1), ("B4", 2), ("A4", 3), (None, 5)])
+HUNT_ON = (["Dm", "Am", "F", "C", "Dm", "F", "Em", "Em"],
+           [("D5", 1), ("F5", 1), ("A5", 2), ("G5", 0.5), ("E5", 0.5), ("C5", 1), ("E5", 2), ("F5", 1), ("A5", 1), ("G5", 1), ("F5", 1), ("E5", 3), (None, 1),
+            ("D5", 1), ("E5", 1), ("F5", 1), ("A5", 1), ("C6", 1.5), ("A5", 0.5), ("F5", 2), ("G5", 1), ("E5", 1), ("B4", 2), ("E5", 2), (None, 2)])
+
+
+def hunt():
+    """Quiet enough to hear what rustles: the drum alone at first, and the pipe never twice without a breath between."""
+    beat = 60 / 100
+    opening = (["Am", "Am"], [(None, 8)])
+    parts = [opening, HUNT, HUNT_ON, HUNT, opening]
+    out = Score(sum(len(chords) for chords, _ in parts) * 4 * beat + 2)
+    first = 0
+    for number, (bars, tune) in enumerate(parts):
+        bare, full = number in (0, 4), number == 3
+        for i, name in enumerate(bars):
+            chord = HUNT_CHORDS[name]
+            start = (first + i * 4) * beat
+            for at, f, how in ((0, 74, 1), (1.5, 110, 0.45), (2, 74, 0.6), (3, 110, 0.5), (3.5, 110, 0.35)):
+                out.put(start + at * beat + rng.uniform(0, 0.01), drum(f, 0.6, 0.6 * how), 0.34 * how, -0.15 if f < 100 else 0.25)
+            for k, note in enumerate((0, 2, 1, 2, 0, 3, 1, 2)):
+                out.put(start + 0.5 * k * beat + rng.uniform(0, 0.012), pluck(hz(chord[note]), 1.7, 0.35), (0.4 if k % 4 == 0 else 0.24) * (0.8 if bare else 1), -0.35 + 0.1 * k)
+            if not bare:
+                for n in chord[1:]:
+                    out.put(start, strings(hz(n), 4 * beat + 0.3, 0.7, 800 if not full else 1100), 0.22 if not full else 0.28, 0.0)
+        for at, name, beats in in_time(tune):
+            when, long = (first + at) * beat, beats * beat
+            out.put(when, flute(hz(name), long * 0.96), 0.36, 0.12)
+            # From the other side of the wood.
+            if beats >= 2:
+                out.put(when + 1.5 * beat, flute(hz(name), 0.5 * beat), 0.1, -0.7)
+            if full:
+                out.put(when, pluck(hz(name), 1.5, 0.6), 0.16, 0.4)
+        first += len(bars) * 4
+    return norm(out.done(2.2, 0.4, 4200), 0.85)

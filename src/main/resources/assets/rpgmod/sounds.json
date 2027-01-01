@@ -36,5 +36,6 @@
   "ui.click": {"sounds": ["rpgmod:ui/click"]},
   "music.village": {"sounds": [{"name": "rpgmod:music/village", "stream": true}]},
   "music.kingdom": {"sounds": [{"name": "rpgmod:music/kingdom", "stream": true}]},
+  "music.hunt": {"sounds": [{"name": "rpgmod:music/hunt", "stream": true}]},
   "music.boss": {"sounds": [{"name": "rpgmod:music/boss", "stream": true}]}
 }

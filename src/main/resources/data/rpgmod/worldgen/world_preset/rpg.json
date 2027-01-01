@@ -307,6 +307,7 @@
               },
               {
                 "id": "tower_road",
+                "fights": [415, 530, 690, 775, 985, 1085, 1190, 1290],
                 "width": 3,
                 "through": [
                   { "place": "forest_village", "x": -6, "z": 90 },
@@ -351,6 +352,7 @@
               },
               {
                 "id": "temple_road",
+                "fights": [110, 205, 300, 385],
                 "width": 3,
                 "through": [
                   { "place": "mage_tower", "x": 40, "z": -90 },

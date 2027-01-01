@@ -49,8 +49,11 @@ public final class RuneViewClientTest implements FabricClientGameTest {
             context.waitTicks(5);
             context.takeScreenshot("runeview-03-before");
             ScreenClicks.click(context, "장착");
-            context.waitTicks(10);
+            // It makes room for the light that goes into the blade (decision 0104).
+            context.waitFor(c -> c.gui.screen() == null);
+            context.waitTicks(20);
             context.takeScreenshot("runeview-03-worn");
+            equipping(context);
             // The key that opened it closes it.
             context.getInput().pressKey(InputConstants.KEY_G);
             context.waitTicks(5);
@@ -72,9 +75,8 @@ public final class RuneViewClientTest implements FabricClientGameTest {
                 context.waitTicks(110);
                 equipping(context);
                 ScreenClicks.click(context, "장착");
-                context.waitTicks(5);
-                context.getInput().pressKey(InputConstants.KEY_ESCAPE);
-                context.waitTicks(20);
+                context.waitFor(c -> c.gui.screen() == null);
+                context.waitTicks(40);
                 SkillInputs.press(context, 1);
                 context.waitTicks(rune.endsWith("2") ? 8 : 7);
                 context.takeScreenshot("runeview-05-" + rune + "-ahead");

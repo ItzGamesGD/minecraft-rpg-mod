@@ -8,10 +8,15 @@ import dev.itzgamesgd.rpgmod.core.data.DataFolders;
 import dev.itzgamesgd.rpgmod.core.data.Fields;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
 import dev.itzgamesgd.rpgmod.core.profile.ProfileSection;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
@@ -36,6 +41,8 @@ public final class Keepsakes {
     private static final int FIRST_SLOT = Inventory.getSelectionSize();
 
     private static DataFolder<Identifier> folder;
+    /** What else is shown in the same way, such as the cores of bosses (decision 0104): each with the item it is seen as. */
+    private static final List<Function<ServerPlayer, Map<String, Supplier<ItemStack>>>> ALSO = new ArrayList<>();
 
     private Keepsakes() {
     }
@@ -53,6 +60,11 @@ public final class Keepsakes {
         Identifier model = Identifier.parse(fields.text("model"));
         fields.end();
         return model;
+    }
+
+    /** Something a feature keeps for its players, by names that no keepsake has. Call {@link #show} when it changes. */
+    public static void also(Function<ServerPlayer, Map<String, Supplier<ItemStack>>> more) {
+        ALSO.add(more);
     }
 
     public static boolean exists(String id) {
@@ -108,20 +120,22 @@ public final class Keepsakes {
     /** Makes the inventory hold exactly what the player has: one of each. */
     public static void show(ServerPlayer player) {
         if (!player.isAlive()) return;
-        List<String> owned = owned(player);
+        Map<String, Supplier<ItemStack>> owned = new TreeMap<>();
+        owned(player).stream().filter(Keepsakes::exists).forEach(id -> owned.put(id, () -> stack(id)));
+        ALSO.forEach(more -> owned.putAll(more.apply(player)));
         Set<String> there = new HashSet<>();
         ItemMarks.keepsake(player.containerMenu.getCarried()).ifPresent(id -> {
-            if (!owned.contains(id) || !there.add(id)) player.containerMenu.setCarried(ItemStack.EMPTY);
+            if (!owned.containsKey(id) || !there.add(id)) player.containerMenu.setCarried(ItemStack.EMPTY);
         });
         Inventory inventory = player.getInventory();
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             String id = ItemMarks.keepsake(inventory.getItem(slot)).orElse(null);
-            if (id != null && (!owned.contains(id) || !there.add(id))) inventory.setItem(slot, ItemStack.EMPTY);
+            if (id != null && (!owned.containsKey(id) || !there.add(id))) inventory.setItem(slot, ItemStack.EMPTY);
         }
         // One that finds no room comes as soon as there is some.
-        owned.stream().filter(id -> !there.contains(id) && exists(id)).forEach(id -> {
-            int slot = free(inventory);
-            if (slot >= 0) inventory.setItem(slot, stack(id));
+        owned.forEach((id, item) -> {
+            int slot = there.contains(id) ? -1 : free(inventory);
+            if (slot >= 0) inventory.setItem(slot, item.get());
         });
     }
 

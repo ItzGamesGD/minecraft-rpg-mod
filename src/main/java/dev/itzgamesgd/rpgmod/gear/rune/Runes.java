@@ -254,7 +254,7 @@ public final class Runes implements RuneLookup {
     }
 
     /**
-     * One of these, each as likely, or most of the time nothing.
+     * One of these, each as likely, or most of the time nothing. Never before the player has had their first.
      *
      * @param atFirst the chance right after one was found
      * @param rise    added to it for every time in a row there was nothing, wherever that was
@@ -263,6 +263,8 @@ public final class Runes implements RuneLookup {
         @Override
         public void apply(RuleContext ctx) {
             ServerPlayer player = ctx.player();
+            // The first one is the story's to give, and with it what one does with them (decision 0104).
+            if (!runes.state(player).begun()) return;
             int misses = runes.state(player).misses();
             boolean found = player.getRandom().nextDouble() < atFirst + misses * rise;
             runes.change(player, s -> s.missed(found ? 0 : misses + 1));

@@ -59,7 +59,7 @@ public final class LivingBlade implements ItemModel, SpecialModelRenderer<Living
      * One sword at one moment.
      *
      * @param charged whether a skill waits in it for the next blow (decision 0102)
-     * @param window  whether it is in a window, where everything is seen from the front
+     * @param window  whether it is in a window, where everything is seen from the front; also on the anvil, which is no place the game knows
      */
     record Seen(boolean charged, boolean window) {
     }
@@ -89,7 +89,7 @@ public final class LivingBlade implements ItemModel, SpecialModelRenderer<Living
     @Override
     public void update(ItemStackRenderState output, ItemStack stack, ItemModelResolver resolver, ItemDisplayContext context, ClientLevel level, ItemOwner owner, int seed) {
         LivingEntity who = owner == null ? null : owner.asLivingEntity();
-        Seen seen = new Seen(who != null && who.getMainHandItem() == stack && Bodies.charged(who.getId()), context == ItemDisplayContext.GUI);
+        Seen seen = new Seen(who != null && who.getMainHandItem() == stack && Bodies.charged(who.getId()), context == ItemDisplayContext.GUI || context == ItemDisplayContext.NONE);
         output.appendModelIdentityElement(this);
         output.appendModelIdentityElement(seen);
         output.setAnimated();

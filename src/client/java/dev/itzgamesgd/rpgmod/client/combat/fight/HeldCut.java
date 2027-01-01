@@ -14,7 +14,7 @@ import org.joml.Vector3f;
  */
 public final class HeldCut {
     /** How the weapon rests. Must be what {@code GRIP_SEEN} in tools/items/build.py says of the first person. */
-    private static final Quaternionf REST = lies(-0.33F, 0.86F, -0.42F, -0.47F, 0, -0.88F);
+    private static final Quaternionf REST = lies(0, 0.94F, 0.342F, 0, 0.342F, -0.94F);
 
     /**
      * @param at   how far through the swing, from 0 to 1; of a skill in ticks

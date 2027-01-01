@@ -3,6 +3,7 @@ package dev.itzgamesgd.rpgmod.client.combat.fight;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.itzgamesgd.rpgmod.combat.skill.SkillMotion;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -32,6 +33,11 @@ public final class SkillPoses {
             GOING.put(motion.entity(), new Going(motion, FightEffects.now()));
         });
         ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> GOING.clear());
+    }
+
+    /** The blade upright before the face, while a rune goes into it (decision 0104). It flashes at the strike. */
+    public static void kindle(int entity, int strike, int ticks) {
+        GOING.put(entity, new Going(new SkillMotion(entity, SkillMotion.Kind.KINDLE, List.of(strike), ticks), FightEffects.now()));
     }
 
     private static Optional<Going> of(int entity) {
