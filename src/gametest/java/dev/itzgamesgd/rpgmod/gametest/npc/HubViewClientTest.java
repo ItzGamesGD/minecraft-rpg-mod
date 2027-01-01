@@ -72,7 +72,7 @@ public final class HubViewClientTest implements FabricClientGameTest {
             context.waitTicks(10);
             use(context);
             context.waitFor(c -> c.gui.screen() instanceof WaypointScreen);
-            ScreenClicks.click(context, "왕국");
+            ScreenClicks.click(context, "솔렌 왕국");
             BlockPos back = town.column(0, 18);
             context.waitFor(c -> Math.hypot(c.player.getX() - back.getX() - 0.5, c.player.getZ() - back.getZ() - 0.5) < 1.5, CHUNK_TIMEOUT);
             RpgWorldView.shot(context, connection, "hubview-06-back");

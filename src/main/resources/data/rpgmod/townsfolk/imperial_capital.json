@@ -183,6 +183,7 @@
     },
     "priest": {
       "at": [30, 0], "yaw": 90, "skin": "priest", "hand": "minecraft:book",
+      "who": "townsfolk.rpgmod.priest",
       "says": [
         {"text": "say.rpgmod.imperial_capital.priest.4", "when": {"type": "rpgmod:request_at", "request": "hide_and_seek", "stage": "demon"}, "toward": [30, 7]},
         {"text": "say.rpgmod.imperial_capital.priest.3", "when": {"type": "rpgmod:quest_finished", "quest": "undercroft_again"}},

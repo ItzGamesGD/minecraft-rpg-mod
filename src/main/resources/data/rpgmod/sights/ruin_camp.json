@@ -21,7 +21,7 @@
       ]
     },
     "helper": {
-      "who": "sight.rpgmod.who.surveyor", "at": [14.2, 35.7], "yaw": -160, "pose": "crouches", "skin": "townsfolk_traveller", "hand": "minecraft:brush",
+      "who": "sight.rpgmod.who.surveyor_helper", "at": [14.2, 35.7], "yaw": -160, "pose": "crouches", "skin": "townsfolk_traveller", "hand": "minecraft:brush",
       "does": [{"look": [15, 34.4]}, {"swing": 4, "every": 14}, {"wait": 70}, {"look": [10.6, 35.6]}, {"wait": 60}],
       "says": [
         {"text": "say.rpgmod.ruin_camp.helper.1", "when": {"type": "rpgmod:story", "from": "undercroft_again.report"}},

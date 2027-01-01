@@ -8,7 +8,7 @@
   ],
   "people": {
     "keeper": {
-      "who": "townsfolk.rpgmod.mage_apprentice", "at": [5, -16], "yaw": -40, "skin": "mage_apprentice_girl", "hand": "minecraft:writable_book", "stays": true,
+      "who": "townsfolk.rpgmod.lamp_keeper", "at": [5, -16], "yaw": -40, "skin": "mage_apprentice_girl", "hand": "minecraft:writable_book", "stays": true,
       "does": [{"look": [7, -15]}, {"wait": 80}, {"swing": 2, "every": 12}, {"wait": 60}, {"look": [0, -10]}, {"wait": 60}],
       "says": ["say.rpgmod.stones_sent.0"]
     }

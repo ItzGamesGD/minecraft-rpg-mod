@@ -12,7 +12,7 @@
       "at": [-17, 24.5], "up": 0.33, "yaw": 0, "pose": "lies", "skin": "hunter_hurt", "when": {"type": "rpgmod:not", "condition": {"type": "rpgmod:favor_done", "request": "hunters_bow"}}
     },
     "friend": {
-      "who": "sight.rpgmod.who.hunter", "at": [-17, 25.7], "up": 0.2, "yaw": 180, "sits": true, "skin": "hunter_hurt", "after": "asleep", "when": {"type": "rpgmod:favor_done", "request": "hunters_bow"},
+      "who": "sight.rpgmod.who.hunter_friend", "at": [-17, 25.7], "up": 0.2, "yaw": 180, "sits": true, "skin": "hunter_hurt", "after": "asleep", "when": {"type": "rpgmod:favor_done", "request": "hunters_bow"},
       "does": [{"wait": 90}, {"look": [-13.6, 25.7]}, {"wait": 70}],
       "says": ["say.rpgmod.hunters_hurt.friend.0"]
     },
