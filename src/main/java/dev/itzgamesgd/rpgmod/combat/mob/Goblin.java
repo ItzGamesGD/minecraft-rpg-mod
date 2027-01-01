@@ -686,11 +686,11 @@ public final class Goblin extends Monster implements Staggers, Fighter {
         }
     }
 
-    /** Whether a leap may carry it there: not into a place it keeps out of, and not down a cliff. */
+    /** Whether a leap may carry it there: not into a place it keeps out of, and not down a cliff, which it could not climb again. */
     private boolean mayGo(Vec3 there) {
         if (level() instanceof ServerLevel level && keptOut(level, there.x, there.z)) return false;
         BlockPos.MutableBlockPos pos = BlockPos.containing(there).above().mutable();
-        for (int i = 0; i < 7; i++, pos.move(0, -1, 0)) if (!level().getBlockState(pos).getCollisionShape(level(), pos).isEmpty()) return true;
+        for (int i = 0; i < 5; i++, pos.move(0, -1, 0)) if (!level().getBlockState(pos).getCollisionShape(level(), pos).isEmpty()) return true;
         return false;
     }
 

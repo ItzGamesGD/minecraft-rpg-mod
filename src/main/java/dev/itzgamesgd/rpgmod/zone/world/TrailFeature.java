@@ -74,7 +74,7 @@ public record TrailFeature(boolean clearing) implements Feature {
         ChunkPos chunk = ChunkPos.containing(origin);
         boolean placed = clearing && open(level, source.layout(), chunk);
         for (Trail trail : source.layout().trails()) {
-            if (trail.nearest(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), 22.0 + trail.width() / 2 + SHOULDER) == null) continue;
+            if (trail.nearest(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), 22.0 + trail.width() / 2 + SHOULDER + Trail.ROOM) == null) continue;
             Profile profile = new Profile(level, generator, source.layout(), trail);
             placed |= clearing ? clear(level, profile, source.layout(), trail, chunk) : draw(level, profile, source.layout(), trail, chunk);
         }
@@ -150,8 +150,10 @@ public record TrailFeature(boolean clearing) implements Feature {
         boolean placed = false;
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
             for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
-                Trail.Spot spot = trail.nearest(x + 0.5, z + 0.5, half + SHOULDER);
+                Trail.Spot spot = trail.nearest(x + 0.5, z + 0.5, half + SHOULDER + (trail.fights().isEmpty() ? 0 : Trail.ROOM));
                 if (spot == null) continue;
+                double flat = half + trail.room(spot.along());
+                if (spot.distance() > flat + SHOULDER) continue;
                 int road = profile.at(spot.along());
                 // The land as it was made: trees of a chunk that came first may already lean in here.
                 int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
@@ -162,7 +164,7 @@ public record TrailFeature(boolean clearing) implements Feature {
                     continue;
                 }
                 boolean onRoad = spot.distance() <= half;
-                int top = top(spot, half, road, floor);
+                int top = top(spot, flat, road, floor);
                 BlockState surface = level.getBlockState(pos.set(x, floor - 1, z));
                 BlockState under = level.getBlockState(pos.set(x, floor - 2, z));
                 for (int y = top; y < floor; y++) level.setBlock(pos.set(x, y, z), Blocks.AIR.defaultBlockState(), 2);
@@ -341,8 +343,9 @@ public record TrailFeature(boolean clearing) implements Feature {
         int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
         if (level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) > floor) return null;
         // On the bank as it is now, not on the land that was there before.
-        Trail.Spot spot = trail.nearest(x + 0.5, z + 0.5, trail.width() / 2 + SHOULDER);
-        int top = spot == null ? floor : top(spot, trail.width() / 2, profile.at(spot.along()), floor);
+        Trail.Spot spot = trail.nearest(x + 0.5, z + 0.5, trail.width() / 2 + SHOULDER + Trail.ROOM);
+        double flat = spot == null ? 0 : trail.width() / 2 + trail.room(spot.along());
+        int top = spot == null || spot.distance() > flat + SHOULDER ? floor : top(spot, flat, profile.at(spot.along()), floor);
         return new BlockPos(x, top, z);
     }
 

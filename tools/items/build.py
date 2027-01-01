@@ -47,7 +47,7 @@ GRIPS = {"swordsman_sword": (4.4, 0.75, 0.62), "swordsman_sword_cracked": (4.4, 
          "paladin_mace": (4.5, 0.75, 0.66)}
 # How such a thing lies in the hand: where the fist is, which way the tip points and which way the edge goes (x right, y up, z
 # back). In someone's hand these go with the arm: y is ahead of it and -z is on along it, which is where a chop goes.
-GRIP_SEEN = {"thirdperson": ((0, -2, 1), (0, 0.985, -0.174), (0, -0.174, -0.985)), "firstperson": ((1.2, -0.3, -1), (-0.33, 0.86, -0.42), (-0.47, 0, -0.88))}
+GRIP_SEEN = {"thirdperson": ((0, -2, 1), (0, 0.985, -0.174), (0, -0.174, -0.985)), "firstperson": ((0.6, 2.9, -1), (-0.06, 0.92, -0.38), (-0.3, 0, -0.95))}
 
 
 def num(value):

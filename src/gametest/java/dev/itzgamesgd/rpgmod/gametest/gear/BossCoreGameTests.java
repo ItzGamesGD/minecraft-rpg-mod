@@ -24,6 +24,8 @@ import dev.itzgamesgd.rpgmod.gear.smithing.SmithingView;
 import dev.itzgamesgd.rpgmod.gear.smithing.WeaponState;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -119,6 +121,11 @@ public final class BossCoreGameTests {
         leave(ctx, player, null);
     }
 
+    /** What of them is in the inventory (decision 0104). */
+    private static Set<String> carried(ServerPlayer player) {
+        return player.getInventory().getNonEquipmentItems().stream().flatMap(item -> ItemMarks.keepsake(item).stream()).filter(id -> id.startsWith("core_")).collect(Collectors.toSet());
+    }
+
     @GameTest
     public void theLowestPieceDecidesWhatTheArmorCarries(GameTestHelper ctx) {
         ServerPlayer player = swordsman(ctx);
@@ -127,7 +134,9 @@ public final class BossCoreGameTests {
         ctx.assertTrue(cores().set(player, Optional.of(HORN)) == Outcome.NOT_FORGED, "and worked by the smith");
         cores().giveForged(player, HORN);
         cores().giveForged(player, HEART);
+        ctx.assertTrue(carried(player).equals(Set.of("core_" + HORN + "_forged", "core_" + HEART + "_forged")), "both are in the inventory: " + carried(player));
         ctx.assertTrue(cores().set(player, Optional.of(HORN)) == Outcome.DONE, "E carries E");
+        ctx.assertTrue(carried(player).equals(Set.of("core_" + HEART + "_forged")), "and what is in the armor is no more: " + carried(player));
         for (Piece piece : List.of(Piece.HELMET, Piece.CHEST)) GearModule.armor().piece(piece).set(player, new WeaponState(1, 0, false));
         ctx.assertTrue(cores().set(player, Optional.of(HEART)) == Outcome.TOO_HIGH, "the leggings are still E");
         ctx.assertTrue(cores().inArmor(player).equals(Optional.of(HORN)), "the one before stays");

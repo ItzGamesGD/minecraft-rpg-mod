@@ -540,12 +540,20 @@ public final class Quests implements StoryLookup {
         if (begun) {
             // Who took a request wants to go there now; the quest waits below it.
             Optional<Component> main = objective(player);
-            view = requests.tracked(player).flatMap(at -> spot(player, at.target(), at.goal()).map(to -> new ObjectiveView(at.text(), to.getX(), to.getZ(), true, main)))
+            view = requests.tracked(player).flatMap(at -> spot(player, at.target(), at.goal()).map(to -> toward(player, to, at.text(), true, main)))
                     .or(() -> current(player).flatMap(now -> spot(player, now.stage().target(), Optional.of(now.stage()))
-                            .map(to -> new ObjectiveView(line(player, now), to.getX(), to.getZ(), false, Optional.empty()))));
+                            .map(to -> toward(player, to, line(player, now), false, Optional.empty()))));
         }
         if (view.equals(shown.getOrDefault(player.getUUID(), Optional.empty())) || !RpgHuds.show(player, hud, view)) return;
         shown.put(player.getUUID(), view);
+    }
+
+    /** Whoever has far to go is led along the roads. */
+    private ObjectiveView toward(ServerPlayer player, BlockPos to, Component text, boolean request, Optional<Component> waiting) {
+        MinecraftServer server = player.level().getServer();
+        return (player.level() == server.overworld() ? trails.toward(server, player.blockPosition(), to) : Optional.<TrailLookup.Next>empty())
+                .map(next -> new ObjectiveView(text, next.at().getX(), next.at().getZ(), next.rest(), request, waiting))
+                .orElseGet(() -> new ObjectiveView(text, to.getX(), to.getZ(), 0, request, waiting));
     }
 
     private Optional<BlockPos> spot(ServerPlayer player, Quest.Target target, Optional<Quest.Stage> stage) {

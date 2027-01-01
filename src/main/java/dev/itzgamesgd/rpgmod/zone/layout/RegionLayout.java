@@ -57,6 +57,8 @@ public final class RegionLayout {
     private Point start = new Point(0.0, 0.0);
     private float startYaw = 180.0F;
     private List<Trail> trails = List.of();
+    /** Made when somebody asks for it. */
+    private volatile Roads roads;
     /** Blocks to either side of a trail in which nothing is built by chance, by the trail's id (decision 0079). */
     private Map<String, Double> quiet = Map.of();
     private JsonObject source = new JsonObject();
@@ -157,6 +159,12 @@ public final class RegionLayout {
     /** The roads over the land (decision 0032). */
     public List<Trail> trails() {
         return trails;
+    }
+
+    /** The same as one net. */
+    public Roads roads() {
+        if (roads == null) roads = new Roads(trails);
+        return roads;
     }
 
     /** The JSON this layout was read from, so it can be written back unchanged. */
@@ -417,7 +425,9 @@ public final class RegionLayout {
                         signs.add(new Trail.Sign((int) number(sign.getAsJsonObject(), "at"), string(sign.getAsJsonObject(), "text")));
                     }
                 }
-                trails.add(Trail.through(string(t, "id"), number(t, "width"), spots, signs));
+                List<Integer> fights = new ArrayList<>();
+                if (t.has("fights")) for (JsonElement fight : array(t, "fights")) fights.add(fight.getAsInt());
+                trails.add(Trail.through(string(t, "id"), number(t, "width"), spots, signs, fights));
                 if (t.has("quiet")) quiet.put(string(t, "id"), number(t, "quiet"));
             }
             layout.trails = List.copyOf(trails);

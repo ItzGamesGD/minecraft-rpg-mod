@@ -14,7 +14,7 @@ import org.joml.Vector3f;
  */
 public final class HeldCut {
     /** How the weapon rests. Must be what {@code GRIP_SEEN} in tools/items/build.py says of the first person. */
-    private static final Quaternionf REST = lies(-0.33F, 0.86F, -0.42F, -0.47F, 0, -0.88F);
+    private static final Quaternionf REST = lies(-0.06F, 0.92F, -0.38F, -0.3F, 0, -0.95F);
 
     /**
      * @param at   how far through the swing, from 0 to 1; of a skill in ticks
@@ -23,6 +23,9 @@ public final class HeldCut {
      */
     private record Pose(float at, Quaternionf turn, Vector3f move) {
     }
+
+    /** The hand rests this much higher than it was when the ways below were found, or nothing of it would be seen. */
+    private static final float HIGH_ENOUGH = 0.16F;
 
     private static final Pose STILL = new Pose(0, new Quaternionf(), new Vector3f());
     private static final List<Pose> WAY = List.of(
@@ -50,7 +53,7 @@ public final class HeldCut {
         float strike = motion.strike();
         float end = motion.ticks();
         return switch (motion.kind()) {
-            case SMASH -> List.of(pose(strike * 0.45F, HIGH, -0.38F, 0.5F, 0.05F), pose(strike - 2, HIGH, -0.4F, 0.55F, 0.1F), pose(strike + 0.5F, CHOPPED, -0.42F, -0.02F, -0.35F),
+            case SMASH -> List.of(pose(strike * 0.45F, HIGH, -0.3F, 0.56F, -0.2F), pose(strike - 2, HIGH, -0.32F, 0.6F, -0.18F), pose(strike + 0.5F, CHOPPED, -0.42F, -0.02F, -0.35F),
                     pose(Math.min(strike + 4, end - 3), CHOPPED, -0.42F, -0.08F, -0.35F));
             case SWEEP -> List.of(pose(strike * 0.6F, ASIDE, 0.12F, 0.16F, 0.05F), pose(strike - 1, ASIDE, 0.14F, 0.16F, 0.05F), pose(strike + 2.5F, ACROSS, -0.75F, 0.16F, -0.2F),
                     pose(Math.min(strike + 4, end - 3), ACROSS, -0.8F, 0.14F, -0.15F));
@@ -98,6 +101,13 @@ public final class HeldCut {
     private HeldCut() {
     }
 
+    /** Which way the tip points while it rests. */
+    static Vector3f restingTip(int side) {
+        Vector3f tip = REST.transform(new Vector3f(0, 1, 0));
+        tip.x *= side;
+        return tip;
+    }
+
     /** From which way the tip points and which way the edge goes: x is right, y up, z back. */
     private static Quaternionf lies(float tipX, float tipY, float tipZ, float edgeX, float edgeY, float edgeZ) {
         Vector3f tip = new Vector3f(tipX, tipY, tipZ).normalize();
@@ -107,7 +117,7 @@ public final class HeldCut {
     }
 
     private static Pose pose(float at, Quaternionf lies, float x, float y, float z) {
-        return new Pose(at, lies.mul(new Quaternionf(REST).conjugate()), new Vector3f(x, y, z));
+        return new Pose(at, lies.mul(new Quaternionf(REST).conjugate()), new Vector3f(x, y - HIGH_ENOUGH, z));
     }
 
     /** @param side 1 for the right hand, -1 for the left, which does the same mirrored */

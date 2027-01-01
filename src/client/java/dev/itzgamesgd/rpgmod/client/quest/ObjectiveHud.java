@@ -60,7 +60,7 @@ public final class ObjectiveHud implements HudElement {
         double dz = view.z() + 0.5 - player.getZ();
         Font font = minecraft.font;
         Component label = Component.translatable(view.request() ? "hud.rpgmod.objective.request" : "hud.rpgmod.objective");
-        Component way = Component.translatable("hud.rpgmod.objective.way", String.valueOf(arrow(dx, dz, player.getYRot())), Math.round(Math.hypot(dx, dz)));
+        Component way = Component.translatable("hud.rpgmod.objective.way", String.valueOf(arrow(dx, dz, player.getYRot())), Math.round(Math.hypot(dx, dz)) + view.rest());
         Component waiting = view.waiting().map(text -> Component.translatable("hud.rpgmod.objective.waiting", text)).orElse(null);
         int width = Math.max(Math.max(MARK + font.width(label) + 14 + font.width(way), font.width(view.text())), waiting == null ? 0 : font.width(waiting)) + 2 * PADDING;
         int line = TOP + PADDING - 1;

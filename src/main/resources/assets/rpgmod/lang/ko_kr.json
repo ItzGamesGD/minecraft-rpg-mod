@@ -51,6 +51,8 @@
   "message.rpgmod.bound": "이 물건은 버리거나 다른 곳에 옮길 수 없습니다.",
   "message.rpgmod.keepsake.given": "건네준 것",
   "message.rpgmod.keepsake.robbed": "빼앗긴 것",
+  "item.rpgmod.core.raw": "왕국 대장장이가 벼려 주면 갑옷에 끼울 수 있습니다.",
+  "item.rpgmod.core.forged": "무기를 들고 %s 키를 누르면 갑옷에 끼울 수 있습니다.",
   "item.rpgmod.keepsake": "이야기에 필요한 물건입니다.",
   "item.rpgmod.chief_letter": "이장의 편지",
   "item.rpgmod.chief_letter.about": "왕국 길드에 도움을 청하는 편지",

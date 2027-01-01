@@ -60,7 +60,7 @@ public final class ItemMarks {
         mark(stack, MATERIAL, id);
     }
 
-    static void markKeepsake(ItemStack stack, String id) {
+    public static void markKeepsake(ItemStack stack, String id) {
         mark(stack, KEEPSAKE, id);
     }
 

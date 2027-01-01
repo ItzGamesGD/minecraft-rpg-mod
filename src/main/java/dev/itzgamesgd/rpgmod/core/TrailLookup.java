@@ -20,4 +20,11 @@ public interface TrailLookup {
 
     /** How many blocks along the road its nearest spot to this column is. Empty if that is farther than {@code within}. */
     OptionalInt along(MinecraftServer server, String trailId, double x, double z, double within);
+
+    /** @param rest how many blocks it still is from there */
+    record Next(BlockPos at, int rest) {
+    }
+
+    /** The next spot for somebody on their way from one column to the other, along the roads (decision 0104). Empty if they had better go straight. */
+    Optional<Next> toward(MinecraftServer server, BlockPos from, BlockPos to);
 }

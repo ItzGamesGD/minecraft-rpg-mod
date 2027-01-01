@@ -6,8 +6,12 @@ import java.util.List;
 /**
  * A road over the land (decision 0032), as a line of points {@link #STEP} blocks apart. It runs through the spots the
  * layout names and sways a little between them, so that it does not look drawn with a ruler. Plain Java.
+ *
+ * @param fights so many blocks along the way somebody waits for a fight, and the land beside the road is level (decision 0104)
  */
-public record Trail(String id, double width, List<RegionLayout.Point> way, List<Sign> signs) {
+public record Trail(String id, double width, List<RegionLayout.Point> way, List<Sign> signs, List<Integer> fights) {
+    /** How far the land is level on either side of the road where there is a fight, and it is so for as long a stretch before and after. */
+    public static final double ROOM = 9.0;
     /** Blocks between two points of the way. */
     public static final double STEP = 4.0;
     /** The farthest the road strays from the straight line, and the length of one sway. */
@@ -34,6 +38,7 @@ public record Trail(String id, double width, List<RegionLayout.Point> way, List<
     public Trail {
         way = List.copyOf(way);
         signs = List.copyOf(signs);
+        fights = List.copyOf(fights);
         if (way.size() < 2) throw new IllegalArgumentException("trail " + id + " needs at least two spots");
         if (width < 1.0 || width > 16.0) throw new IllegalArgumentException("trail " + id + ": width must be in [1, 16]");
         for (Sign sign : signs) {
@@ -43,6 +48,10 @@ public record Trail(String id, double width, List<RegionLayout.Point> way, List<
 
     /** The road through these spots, in order. They are in world directions: a place turned by its facing needs them moved by hand. */
     static Trail through(String id, double width, List<RegionLayout.Point> spots, List<Sign> signs) {
+        return through(id, width, spots, signs, List.of());
+    }
+
+    static Trail through(String id, double width, List<RegionLayout.Point> spots, List<Sign> signs, List<Integer> fights) {
         if (spots.size() < 2) throw new IllegalArgumentException("trail " + id + " needs at least two spots");
         List<RegionLayout.Point> way = new ArrayList<>();
         for (int i = 0; i + 1 < spots.size(); i++) {
@@ -63,7 +72,17 @@ public record Trail(String id, double width, List<RegionLayout.Point> way, List<
             }
         }
         way.add(spots.getLast());
-        return new Trail(id, width, way, signs);
+        return new Trail(id, width, way, signs, fights);
+    }
+
+    /** How far the land beside the road is level at a spot of the way, in points: round like a clearing where there is a fight, and else 0. */
+    public double room(double along) {
+        double most = 0;
+        for (int fight : fights) {
+            double off = Math.abs(along * STEP - fight) / (ROOM + 3);
+            if (off < 1) most = Math.max(most, ROOM * Math.sqrt(1 - off * off));
+        }
+        return most;
     }
 
     /** The nearest spot of the road, or null if it is farther than {@code within}. */
