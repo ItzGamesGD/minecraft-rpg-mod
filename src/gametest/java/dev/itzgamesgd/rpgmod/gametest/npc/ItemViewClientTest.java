@@ -246,7 +246,7 @@ public final class ItemViewClientTest implements FabricClientGameTest {
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
     }
 
-    /** Nothing of the sword may ever be seen without the hand that holds it. */
+    /** How the sword rests, swings, goes through each rune's skills, and takes a rune in first person. */
     private void grip() {
         run("execute at @p run fill ~-12 ~ ~-8 ~12 ~6 ~16 minecraft:air", "execute at @p run fill ~-12 ~-1 ~-8 ~12 ~-1 ~16 minecraft:smooth_stone", "execute as @p at @s run tp @s ~ ~ ~ 0 0",
                 "rpgmod level set @p 5", "gamemode creative @p");

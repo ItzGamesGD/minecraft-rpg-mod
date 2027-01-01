@@ -90,7 +90,7 @@ public final class GrowthWorldEffects {
         // Where the blade is in the picture: to the right of its middle, and higher.
         Vec3 ahead = owner.getLookAngle();
         Vec3 right = Vec3.directionFromRotation(0, owner.getYRot() + 90);
-        return owner.getEyePosition().add(ahead.scale(1.9)).add(right.scale(0.42)).add(right.cross(ahead).scale(0.45));
+        return owner.getEyePosition().add(ahead.scale(1.9)).add(right.scale(0.45)).add(right.cross(ahead).scale(0.46));
     }
 
     /** The light of the rune is drawn in from all sides, faster and faster, and at last the blade takes it in. */
