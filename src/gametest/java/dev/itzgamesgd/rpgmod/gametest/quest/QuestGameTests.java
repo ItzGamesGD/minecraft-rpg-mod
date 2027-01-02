@@ -495,6 +495,7 @@ public final class QuestGameTests {
         ctx.assertTrue(QuestModule.quests().finished(player, "stone_buyer") && objective(player).contains("spreading_stones.hint"), "somebody is looking for them, says " + objective(player));
         NpcModule.npcs().talk(player, "guild_clerk");
         for (int i = 0; i < 6 && QuestModule.quests().current(player).isEmpty(); i++) NpcModule.npcs().answer(player, 0);
+        RpgScreens.close(player);
         expect(ctx, player, "0:0", "accepting starts spreading_stones");
         ctx.assertTrue(QuestModule.quests().requests().offers(player).stream().noneMatch("stonetouched_goblins"::equals), "nobody posts a request for it yet");
         RpgEvents.post(new SceneTold(player, "young_man_alarm"));
@@ -515,6 +516,7 @@ public final class QuestGameTests {
         ctx.assertTrue(objective(player).contains("breakthrough.hint"), "now for the sword, says " + objective(player));
         NpcModule.npcs().talk(player, "royal_smith");
         for (int i = 0; i < 6 && QuestModule.quests().current(player).isEmpty(); i++) NpcModule.npcs().answer(player, 0);
+        RpgScreens.close(player);
         ctx.assertTrue(objective(player).contains("breakthrough.highest"), "accepted breakthrough, says " + objective(player));
         GearModule.smithing().set(player, new WeaponState(10, false));
         ctx.runAfterDelay(30, () -> {
@@ -636,7 +638,7 @@ public final class QuestGameTests {
 
     /** What the quest says on the screen. The test world has no places, so it is read from the quest itself. */
     private static String objective(ServerPlayer player) {
-        return QuestModule.quests().objective(player).map(Component::toString).orElse("");
+        return QuestModule.quests().objective(player).or(() -> QuestModule.quests().guidance(player)).map(Component::toString).orElse("");
     }
 
     @GameTest
