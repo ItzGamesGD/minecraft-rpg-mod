@@ -37,7 +37,7 @@
       "yaw": -90,
       "skin": "mage_apprentice_girl",
       "hand": "minecraft:lantern",
-      "who": "townsfolk.rpgmod.mage_apprentice",
+      "who": "townsfolk.rpgmod.lamp_keeper",
       "says": [
         "say.rpgmod.mage_tower.lamp_keeper.0",
         "say.rpgmod.mage_tower.lamp_keeper.1"

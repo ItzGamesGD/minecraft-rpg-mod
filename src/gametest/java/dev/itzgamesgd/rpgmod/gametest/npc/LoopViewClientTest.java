@@ -154,7 +154,7 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         shot("waypoint");
         until(s -> !Status.current().vitals().fighting(RpgWorldView.player(s)), "the fight never ended, and nobody travels out of one");
         use(WaypointScreen.class);
-        ScreenClicks.click(context, "왕국");
+        ScreenClicks.click(context, "솔렌 왕국");
         BlockPos square = town.column(0, 18);
         context.waitFor(c -> Math.hypot(c.player.getX() - square.getX(), c.player.getZ() - square.getZ()) < 3, RpgWorldView.CHUNK_TIMEOUT);
         talk(town, -23, 24, 90);

@@ -84,7 +84,7 @@ public final class QuestViewClientTest implements FabricClientGameTest {
         context.waitTicks(80);
         picture("home");
         expect("5:0");
-        shows("이장과 대화하기");
+        shows("이장 베른과 대화하기");
         talk("chief-1");
         ScreenClicks.click(context, "다음");
         context.waitTicks(50);
