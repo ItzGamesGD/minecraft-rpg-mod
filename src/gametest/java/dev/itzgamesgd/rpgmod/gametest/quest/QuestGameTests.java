@@ -214,7 +214,7 @@ public final class QuestGameTests {
             NpcModule.npcs().answer(player, 0);
         }
         expect(ctx, player, "0:0", "talking to the smith starts the next quest");
-        ctx.assertTrue(QuestModule.quests().current(player).orElseThrow().id().getPath().equals("guild_start"), "guild_start has begun");
+        ctx.assertTrue(QuestModule.quests().current(player).orElseThrow().quest().getPath().equals("guild_start"), "guild_start has begun");
 
         smith.discard();
         chief.discard();

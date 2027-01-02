@@ -322,33 +322,34 @@ class QuestTest {
     @Test
     void aQuestWithAGiverWaitsUntilAccepted() {
         Quest first = Quest.parse(json("""
-                {"name": "q.first", "order": 1,
+                {"category": "main", "name": "q.first", "order": 1,
                  "stages": [{"text": "s.1", "target": {"npc": "a"}, "event": "rpgmod:talked_to", "match": {"npc": "a"}, "lines": {"done": "d"}}],
                  "rewards": [{"type": "rpgmod:give_money", "amount": 1}]}"""));
         Quest next = Quest.parse(json("""
-                {"name": "q.next", "order": 2,
+                {"category": "main", "name": "q.next", "order": 2,
                  "giver": {"npc": "b", "hint": "h", "lines": ["ask"], "offer": "o", "done": "d"},
                  "stages": [{"text": "s.2", "target": {"npc": "c"}, "event": "rpgmod:talked_to", "match": {"npc": "c"}, "lines": {"done": "d2"}}],
                  "rewards": [{"type": "rpgmod:give_money", "amount": 1}]}"""));
         Identifier firstId = Identifier.fromNamespaceAndPath("rpgmod", "first");
         Identifier nextId = Identifier.fromNamespaceAndPath("rpgmod", "next");
         Map<Identifier, Quest> quests = Map.of(firstId, first, nextId, next);
+        Progress done = new Progress(1, 0, true, false, false);
 
         // Without a giver, the first quest begins by itself.
         PlayerProfile fresh = PlayerProfile.EMPTY;
-        assertEquals(firstId, Quests.current(quests, fresh).orElseThrow().id());
+        assertEquals(firstId, Quests.current(quests, fresh).orElseThrow().quest());
         assertTrue(Quests.waiting(quests, fresh).isEmpty());
 
         // Once the first finishes, the second waits for its giver instead of starting on its own.
-        PlayerProfile afterFirst = fresh.withSection(Progress.SECTION, Map.of(firstId.toString(), Progress.ZERO.completed()));
+        PlayerProfile afterFirst = fresh.withSection(Progress.SECTION, Map.of(firstId.getPath(), done));
         assertTrue(Quests.current(quests, afterFirst).isEmpty());
-        assertEquals(nextId, Quests.waiting(quests, afterFirst).orElseThrow().id());
+        assertEquals(nextId, Quests.waiting(quests, afterFirst).orElseThrow().quest());
 
         // Accepting moves it from waiting to current.
         PlayerProfile accepted = afterFirst.withSection(Progress.SECTION, Map.of(
-                firstId.toString(), Progress.ZERO.completed(),
-                nextId.toString(), new Progress(0, 0, false, false, true)));
-        assertEquals(nextId, Quests.current(quests, accepted).orElseThrow().id());
+                firstId.getPath(), done,
+                nextId.getPath(), new Progress(0, 0, false, false, true)));
+        assertEquals(nextId, Quests.current(quests, accepted).orElseThrow().quest());
         assertTrue(Quests.waiting(quests, accepted).isEmpty());
 
         // Old saves that already entered or tried a stage keep going even with a giver.
@@ -357,9 +358,9 @@ class QuestTest {
                 new Progress(0, 1, false, false, false),
                 new Progress(0, 0, false, true, false))) {
             PlayerProfile migrated = afterFirst.withSection(Progress.SECTION, Map.of(
-                    firstId.toString(), Progress.ZERO.completed(),
-                    nextId.toString(), old));
-            assertEquals(nextId, Quests.current(quests, migrated).orElseThrow().id(), "started for " + old);
+                    firstId.getPath(), done,
+                    nextId.getPath(), old));
+            assertEquals(nextId, Quests.current(quests, migrated).orElseThrow().quest(), "started for " + old);
             assertTrue(Quests.waiting(quests, migrated).isEmpty(), "not waiting for " + old);
         }
     }
@@ -367,7 +368,7 @@ class QuestTest {
     @Test
     void giverValidationRefusesMissingFieldsAndSupportsFirstStage() {
         String usesFirstStage = """
-                {"name": "q.two", "order": 2,
+                {"category": "main", "name": "q.two", "order": 2,
                  "giver": {"npc": "b", "hint": "h", "offer": "o"},
                  "stages": [{"text": "s.0", "target": {"npc": "b"}, "event": "rpgmod:talked_to", "match": {"npc": "b"}, "lines": {"done": "d"}}],
                  "rewards": [{"type": "rpgmod:give_money", "amount": 1}]}""";
