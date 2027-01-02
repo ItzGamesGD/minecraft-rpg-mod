@@ -2,6 +2,11 @@
   "category": "main",
   "order": 37,
   "name": "quest.rpgmod.merchant_road",
+  "giver": {
+    "npc": "village_chief",
+    "hint": "quest.rpgmod.merchant_road.hint",
+    "offer": "quest.rpgmod.merchant_road.accept"
+  },
   "stages": [
     {
       "text": "quest.rpgmod.merchant_road.ask",

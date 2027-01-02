@@ -2,6 +2,11 @@
   "category": "main",
   "order": 35,
   "name": "quest.rpgmod.village_nights",
+  "giver": {
+    "npc": "village_chief",
+    "hint": "quest.rpgmod.village_nights.hint",
+    "offer": "quest.rpgmod.village_nights.accept"
+  },
   "stages": [
     {
       "text": "quest.rpgmod.village_nights.ask",

@@ -10,6 +10,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.itzgamesgd.rpgmod.core.interact.Saying;
+import dev.itzgamesgd.rpgmod.core.profile.PlayerProfile;
 import dev.itzgamesgd.rpgmod.core.rule.Condition;
 import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import java.io.IOException;
@@ -17,9 +18,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Stream;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -90,6 +93,7 @@ class QuestTest {
         for (Path file : files) {
             Quest quest = Quest.parse(json(Files.readString(file)));
             keys.add(quest.name());
+            quest.giver().ifPresent(giver -> giver.keys().forEach(keys::add));
             for (Quest.Stage stage : quest.stages()) {
                 keys.add(stage.text());
                 stage.again().ifPresent(keys::add);
@@ -313,5 +317,70 @@ class QuestTest {
         assertTrue(before.order() < chief.order());
         assertEquals(new Asked("weapon", 3), before.stages().getLast().when().orElseThrow());
         assertEquals(new Quest.Target.Npc("royal_smith"), before.stages().getLast().target());
+    }
+
+    @Test
+    void aQuestWithAGiverWaitsUntilAccepted() {
+        Quest first = Quest.parse(json("""
+                {"name": "q.first", "order": 1,
+                 "stages": [{"text": "s.1", "target": {"npc": "a"}, "event": "rpgmod:talked_to", "match": {"npc": "a"}, "lines": {"done": "d"}}],
+                 "rewards": [{"type": "rpgmod:give_money", "amount": 1}]}"""));
+        Quest next = Quest.parse(json("""
+                {"name": "q.next", "order": 2,
+                 "giver": {"npc": "b", "hint": "h", "lines": ["ask"], "offer": "o", "done": "d"},
+                 "stages": [{"text": "s.2", "target": {"npc": "c"}, "event": "rpgmod:talked_to", "match": {"npc": "c"}, "lines": {"done": "d2"}}],
+                 "rewards": [{"type": "rpgmod:give_money", "amount": 1}]}"""));
+        Identifier firstId = Identifier.fromNamespaceAndPath("rpgmod", "first");
+        Identifier nextId = Identifier.fromNamespaceAndPath("rpgmod", "next");
+        Map<Identifier, Quest> quests = Map.of(firstId, first, nextId, next);
+
+        // Without a giver, the first quest begins by itself.
+        PlayerProfile fresh = PlayerProfile.EMPTY;
+        assertEquals(firstId, Quests.current(quests, fresh).orElseThrow().id());
+        assertTrue(Quests.waiting(quests, fresh).isEmpty());
+
+        // Once the first finishes, the second waits for its giver instead of starting on its own.
+        PlayerProfile afterFirst = fresh.withSection(Progress.SECTION, Map.of(firstId.toString(), Progress.ZERO.completed()));
+        assertTrue(Quests.current(quests, afterFirst).isEmpty());
+        assertEquals(nextId, Quests.waiting(quests, afterFirst).orElseThrow().id());
+
+        // Accepting moves it from waiting to current.
+        PlayerProfile accepted = afterFirst.withSection(Progress.SECTION, Map.of(
+                firstId.toString(), Progress.ZERO.completed(),
+                nextId.toString(), new Progress(0, 0, false, false, true)));
+        assertEquals(nextId, Quests.current(quests, accepted).orElseThrow().id());
+        assertTrue(Quests.waiting(quests, accepted).isEmpty());
+
+        // Old saves that already entered or tried a stage keep going even with a giver.
+        for (Progress old : List.of(
+                new Progress(1, 0, false, false, false),
+                new Progress(0, 1, false, false, false),
+                new Progress(0, 0, false, true, false))) {
+            PlayerProfile migrated = afterFirst.withSection(Progress.SECTION, Map.of(
+                    firstId.toString(), Progress.ZERO.completed(),
+                    nextId.toString(), old));
+            assertEquals(nextId, Quests.current(quests, migrated).orElseThrow().id(), "started for " + old);
+            assertTrue(Quests.waiting(quests, migrated).isEmpty(), "not waiting for " + old);
+        }
+    }
+
+    @Test
+    void giverValidationRefusesMissingFieldsAndSupportsFirstStage() {
+        String usesFirstStage = """
+                {"name": "q.two", "order": 2,
+                 "giver": {"npc": "b", "hint": "h", "offer": "o"},
+                 "stages": [{"text": "s.0", "target": {"npc": "b"}, "event": "rpgmod:talked_to", "match": {"npc": "b"}, "lines": {"done": "d"}}],
+                 "rewards": [{"type": "rpgmod:give_money", "amount": 1}]}""";
+        Quest parsed = Quest.parse(json(usesFirstStage));
+        assertTrue(parsed.giver().orElseThrow().usesFirstStage());
+
+        for (String broken : new String[] {
+                usesFirstStage.replace("\"offer\": \"o\"", "\"offer\": \"\""),
+                usesFirstStage.replace("\"hint\": \"h\", ", ""),
+                usesFirstStage.replace("\"offer\": \"o\"", "\"lines\": [\"a\"], \"offer\": \"o\""),
+                usesFirstStage.replace("\"npc\": \"b\", \"hint\"", "\"npc\": \"other\", \"hint\"")
+        }) {
+            assertThrows(IllegalArgumentException.class, () -> Quest.parse(json(broken)), broken);
+        }
     }
 }

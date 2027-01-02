@@ -92,8 +92,11 @@ public final class StoryMenu {
         Notices.quietly(player, () -> {
             start.get().orElseThrow().startOver(player);
             String begun = "";
-            for (Quests.Current now = quests.current(player).orElse(null); now != null; now = quests.current(player).orElse(null)) {
-                if (!now.quest().getPath().equals(begun)) checkpoints.get(now.quest()).ifPresent(effects -> Rules.apply(effects, player));
+            for (Quests.Current now = quests.next(player).orElse(null); now != null; now = quests.next(player).orElse(null)) {
+                if (!now.quest().getPath().equals(begun)) {
+                    checkpoints.get(now.quest()).ifPresent(effects -> Rules.apply(effects, player));
+                    quests.accept(player, now.quest());
+                }
                 begun = now.quest().getPath();
                 if (begun.equals(quest) && now.index() == stage) break;
                 now.stage().when().ifPresent(when -> when.fulfil(player));
@@ -205,10 +208,10 @@ public final class StoryMenu {
         List<Component> saves = new ArrayList<>();
         StorySaves kept = StorySaves.of(player.level().getServer());
         for (int place = 1; place <= StorySaves.PLACES; place++) {
-            saves.add(kept.get(player, place).map(save -> quests.current(save.profile()).<Component>map(at -> Component.translatable(at.stage().text()))
+            saves.add(kept.get(player, place).map(save -> quests.next(save.profile()).<Component>map(at -> Component.translatable(at.stage().text()))
                     .orElse(Component.translatable("screen.rpgmod.story.over"))).orElse(Component.empty()));
         }
-        Optional<Quests.Current> now = quests.current(player);
+        Optional<Quests.Current> now = quests.next(player);
         return new StoryView(entries, saves, now.map(at -> at.quest().getPath()).orElse(""), now.map(Quests.Current::index).orElse(-1));
     }
 

@@ -48,7 +48,7 @@ public final class RequestViewClientTest implements FabricClientGameTest {
             context.takeScreenshot("requestview-03-board");
             ScreenClicks.click(context, "받기");
             context.waitFor(c -> c.gui.screen() == null);
-            context.waitFor(c -> ObjectiveHud.INSTANCE.shown().filter(view -> view.request() && view.waiting().isPresent()).isPresent());
+            context.waitFor(c -> ObjectiveHud.INSTANCE.shown().filter(view -> view.request()).isPresent());
             context.waitTicks(5);
             context.takeScreenshot("requestview-04-taken");
 

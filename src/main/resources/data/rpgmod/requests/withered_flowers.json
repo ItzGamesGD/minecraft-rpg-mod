@@ -2,8 +2,8 @@
   "name": "request.rpgmod.withered_flowers",
   "asks": "townsfolk.rpgmod.herbalist",
   "when": {
-    "type": "rpgmod:story",
-    "from": "merchant_road.ask"
+    "type": "rpgmod:quest_finished",
+    "quest": "village_nights"
   },
   "stages": [
     {
