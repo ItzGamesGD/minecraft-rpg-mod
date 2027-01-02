@@ -7,8 +7,11 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Decision 0018, core 1: a profile saved by an older version still reads, and features keep their own part. */
