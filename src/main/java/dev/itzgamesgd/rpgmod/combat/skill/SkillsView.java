@@ -16,7 +16,7 @@ public record SkillsView(int points, List<Slot> slots) {
      * @param cooldown in seconds
      * @param damage   against one enemy, with the player's attack as it is
      * @param points   in the slot
-     * @param level    the level that opens it, or 0 if it is open
+     * @param level    the level that opens it, 0 if it is open, or Skills.UNTAUGHT if nobody has taught it yet
      */
     public record Slot(String name, Identifier icon, int mana, double cooldown, double damage, int points, int maxPoints, int level) {
         static final Codec<Slot> CODEC = RecordCodecBuilder.create(i -> i.group(

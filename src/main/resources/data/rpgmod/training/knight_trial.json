@@ -1,6 +1,6 @@
 {
   "name": "training.rpgmod.knight_trial",
-  "order": 1,
+  "order": 3,
   "npc": "royal_knight",
   "when": {
     "type": "rpgmod:all_of",

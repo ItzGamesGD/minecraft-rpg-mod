@@ -115,6 +115,9 @@ public final class LoopViewClientTest implements FabricClientGameTest {
         shot("mended");
         // Decision 0068: he goes on by himself, and the money is what is missing.
         speaksUp("smith-money");
+        // Decision 0111: the knight's lessons come next. TrainingGameTests plays them; here they are skipped.
+        asks("guild_start.lesson");
+        server.runOnServer(s -> QuestSkips.to(RpgWorldView.player(s), "guild_start.guild"));
         asks("guild_start.guild");
     }
 

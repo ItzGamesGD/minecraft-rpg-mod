@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.gametest.quest;
 
 import com.google.gson.JsonParser;
 import dev.itzgamesgd.rpgmod.combat.moves.MoveLessons;
+import dev.itzgamesgd.rpgmod.combat.skill.Skills;
 import dev.itzgamesgd.rpgmod.core.event.Ambushed;
 import dev.itzgamesgd.rpgmod.core.event.BossFightLost;
 import dev.itzgamesgd.rpgmod.core.event.Defended;
@@ -134,7 +135,8 @@ public final class QuestGameTests {
         expect(ctx, player, "0:0", "another scene is not the one");
         RpgEvents.post(new SceneBegun(player, "young_man_chased"));
         expect(ctx, player, "1:0", "he turns up");
-        ctx.assertTrue(PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID()).unlocks().contains(MoveLessons.MOVES), "the first fight teaches the moves");
+        // Decision 0111: the moves are the knight's to teach, after the chief.
+        ctx.assertTrue(!MoveLessons.knowsAny(PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID())), "the first fight teaches nothing");
         for (int i = 0; i < 3; i++) kill(ctx, "rpgmod:mossear_goblin", player);
         expect(ctx, player, "2:0", "three goblins are after him");
         // Decision 0058: their leader comes last, and the blow that ends it cracks the sword.
@@ -193,7 +195,7 @@ public final class QuestGameTests {
         ctx.assertTrue(QuestModule.quests().ambush(player).isEmpty(), "and only once");
         Entity guard = stand(ctx, "city_guard");
         NpcModule.npcs().talk(player, "city_guard");
-        for (int page = 1; page < 4; page++) {
+        for (int page = 1; page < 6; page++) {
             expect(ctx, player, "7:0", "the guard is not through yet");
             NpcModule.npcs().answer(player, 0);
         }
@@ -210,12 +212,13 @@ public final class QuestGameTests {
         ctx.succeed();
     }
 
-    /** Decisions 0056 and 0068: smith, guild, a request and +3 come before the bandits, and each says why the next. */
-    @GameTest(maxTicks = 300)
+    /** Decisions 0056, 0068 and 0111: smith, the knight's lessons, guild, a request and +3 come before the bandits, and each says why the next. */
+    @GameTest(maxTicks = 420)
     public void oneThingLeadsToTheNextInTheKingdom(GameTestHelper ctx) {
         ServerPlayer player = join(ctx);
         Entity clerk = stand(ctx, "guild_clerk");
         Entity smith = stand(ctx, "royal_smith");
+        Entity knight = stand(ctx, "royal_knight");
         QuestSkips.to(player, "guild_start", 0);
         NpcModule.npcs().talk(player, "guild_clerk");
         expect(ctx, player, "0:0", "the smith comes first");
@@ -224,41 +227,65 @@ public final class QuestGameTests {
         Smithing.Outcome outcome = GearModule.smithing().smith(player, 1);
         ctx.assertTrue(outcome == Smithing.Outcome.DONE, "the first step should be affordable, " + outcome);
         Requests requests = QuestModule.quests().requests();
+        PlayerProfiles profiles = PlayerProfiles.of(ctx.getLevel().getServer());
         ctx.runAfterDelay(25, () -> expect(ctx, player, "1:0", "the upgrade ends the first stage"));
         ctx.runAfterDelay(70, () -> {
             // Nobody asked him.
             pages(ctx, player, 4, "1:0");
-            expect(ctx, player, "2:0", "the smith has said that the money is short");
+            expect(ctx, player, "2:0", "the smith sends them to the knight before the guild");
+            ctx.assertTrue(!MoveLessons.knowsAny(profiles.get(player.getUUID())), "nothing is open before the knight teaches it");
+            NpcModule.npcs().talk(player, "royal_knight");
+            pages(ctx, player, 3, "2:0");
+            expect(ctx, player, "3:0", "the knight has taught the first skill");
+            ctx.assertTrue(profiles.get(player.getUUID()).unlocks().contains("first_skill"), "which is open now");
+            profiles.update(player.getUUID(), p -> p.withUnlock(Skills.ON_DUMMY));
+        });
+        ctx.runAfterDelay(95, () -> {
+            expect(ctx, player, "4:0", "the skill struck a straw man");
+            profiles.update(player.getUUID(), p -> p.withUnlock("lesson_dodge"));
+        });
+        ctx.runAfterDelay(120, () -> {
+            expect(ctx, player, "5:0", "the dodging lesson is done");
+            ctx.assertTrue(MoveLessons.knows(profiles.get(player.getUUID()), MoveLessons.DODGE) && !MoveLessons.knows(profiles.get(player.getUUID()), MoveLessons.PARRY), "one move at a time");
+            profiles.update(player.getUUID(), p -> p.withUnlock("lesson_parry"));
+        });
+        ctx.runAfterDelay(145, () -> {
+            expect(ctx, player, "6:0", "the parrying lesson is done");
+            ctx.assertTrue(profiles.get(player.getUUID()).unlocks().contains(MoveLessons.MOVES), "both are open");
+            NpcModule.npcs().talk(player, "royal_knight");
+            pages(ctx, player, 4, "6:0");
+            expect(ctx, player, "7:0", "the knight sends them to the guild");
             NpcModule.npcs().talk(player, "guild_clerk");
-            pages(ctx, player, 4, "2:0");
-            expect(ctx, player, "3:0", "the clerk has said what helps");
+            pages(ctx, player, 4, "7:0");
+            expect(ctx, player, "8:0", "the clerk has said what helps");
             ctx.assertTrue(requests.offers(player).stream().noneMatch("undercroft"::equals), "nobody knows of the ruins yet, on the board are " + requests.offers(player));
             ctx.assertTrue(requests.take(player, requests.offers(player).getFirst()), "there is something to take");
         });
-        ctx.runAfterDelay(95, () -> {
-            expect(ctx, player, "4:0", "taking one ends the fourth");
+        ctx.runAfterDelay(170, () -> {
+            expect(ctx, player, "9:0", "taking one ends that stage");
             WaypointModule.waypoints().find(player, "forest_village");
         });
-        ctx.runAfterDelay(120, () -> {
-            expect(ctx, player, "4:0", "the village is not the hunting ground");
+        ctx.runAfterDelay(195, () -> {
+            expect(ctx, player, "9:0", "the village is not the hunting ground");
             WaypointModule.waypoints().find(player, "goblin_ground");
         });
-        ctx.runAfterDelay(145, () -> {
-            expect(ctx, player, "5:0", "the waypoint is found");
+        ctx.runAfterDelay(220, () -> {
+            expect(ctx, player, "10:0", "the waypoint is found");
             command(ctx, "rpgmod request finish " + player.getScoreboardName());
             ctx.assertTrue(requests.report(player), "there is something to be paid for");
             GearModule.smithing().set(player, new WeaponState(2, false));
         });
-        ctx.runAfterDelay(170, () -> {
-            expect(ctx, player, "6:0", "one request is done, and +2 is not +3");
+        ctx.runAfterDelay(245, () -> {
+            expect(ctx, player, "11:0", "one request is done, and +2 is not +3");
             GearModule.smithing().set(player, new WeaponState(3, false));
         });
-        ctx.runAfterDelay(240, () -> {
+        ctx.runAfterDelay(315, () -> {
             expect(ctx, player, "0:0", "+3 ends the quest");
             ctx.assertTrue(objective(player).contains("bandit_chief.ask"), "the bandits come next, says " + objective(player));
             pages(ctx, player, 3, "0:0");
             expect(ctx, player, "1:0", "the smith says by himself that it is time to pay him back");
             ctx.assertTrue(PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID()).unlocks().contains("bandit_request"), "that opens the chief's place");
+            knight.discard();
             smith.discard();
             clerk.discard();
             ctx.getLevel().getServer().getPlayerList().remove(player);

@@ -9,7 +9,7 @@
     "mana": 4
   },
   "skills": [
-    { "skill": "rpgmod:leap_smash", "level": 1 },
+    { "skill": "rpgmod:leap_smash", "level": 1, "unlock": "first_skill" },
     { "skill": "rpgmod:wide_sweep", "level": 3 },
     { "skill": "rpgmod:sky_sword", "level": 5 }
   ],

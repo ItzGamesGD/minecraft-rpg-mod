@@ -6,6 +6,7 @@ import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
 import dev.itzgamesgd.rpgmod.combat.moves.CombatMoves;
 import dev.itzgamesgd.rpgmod.combat.moves.MoveLessons;
 import dev.itzgamesgd.rpgmod.combat.moves.MovePress;
+import dev.itzgamesgd.rpgmod.combat.skill.Skills;
 import dev.itzgamesgd.rpgmod.core.event.KillCredits;
 import dev.itzgamesgd.rpgmod.core.event.MobKilled;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
@@ -33,6 +34,8 @@ import net.minecraft.world.phys.Vec3;
 public final class TrainingGameTests {
     private static final String TRIAL = "knight_trial";
     private static final String HOLD = "goblin_hold";
+    private static final String DODGE = "knight_dodge";
+    private static final String PARRY = "knight_parry";
     /** The name, and the count from three. */
     private static final int READY = 125;
     private static final List<UUID> KILLERS = new CopyOnWriteArrayList<>();
@@ -82,7 +85,7 @@ public final class TrainingGameTests {
 
     @GameTest
     public void everyRoomIsInTheMod(GameTestHelper ctx) {
-        ctx.assertTrue(trainings().all().size() == 2, "there are two exercises, not " + trainings().all().size());
+        ctx.assertTrue(trainings().all().size() == 4, "there are four exercises, not " + trainings().all().size());
         for (Training training : trainings().all().values()) {
             var size = ctx.getLevel().getServer().getStructureTemplateManager().get(training.room())
                     .orElseThrow(() -> ctx.assertionException(training.room() + " is missing")).getSize();
@@ -96,12 +99,17 @@ public final class TrainingGameTests {
         ServerPlayer player = SurvivalPlayer.join(ctx);
         PlayerProfiles.of(ctx.getLevel().getServer()).reset(player.getUUID());
         List<TrainingView.Entry> closed = trainings().view(player, "royal_knight").entries();
-        ctx.assertTrue(closed.size() == 2 && closed.getFirst().id().equals(TRIAL), "the trial comes first");
-        ctx.assertTrue(closed.stream().allMatch(entry -> entry.closed().isPresent()), "both are closed");
-        ctx.assertTrue(trainings().start(player, TRIAL).isPresent() && player.level() == ctx.getLevel(), "and nobody gets in");
+        List<String> order = closed.stream().map(TrainingView.Entry::id).toList();
+        ctx.assertTrue(order.equals(List.of(DODGE, PARRY, TRIAL, HOLD)), "the lessons come first, then the trial: " + order);
+        ctx.assertTrue(closed.stream().allMatch(entry -> entry.closed().isPresent()), "all are closed");
+        ctx.assertTrue(trainings().start(player, TRIAL).isPresent() && trainings().start(player, DODGE).isPresent() && player.level() == ctx.getLevel(), "and nobody gets in");
         for (int i = 0; i < 5; i++) goblin(ctx, player);
         List<TrainingView.Entry> open = trainings().view(player, "royal_knight").entries();
-        ctx.assertTrue(open.get(0).closed().isPresent() && open.get(1).closed().isEmpty(), "five goblins open the hold, but not the trial without the moves");
+        ctx.assertTrue(open.get(2).closed().isPresent() && open.get(3).closed().isEmpty(), "five goblins open the hold, but not the trial without the moves");
+        // Decision 0111: the first lesson waits for the skill on the straw man, the second for the first.
+        PlayerProfiles.of(ctx.getLevel().getServer()).update(player.getUUID(), p -> p.withUnlock(Skills.ON_DUMMY));
+        open = trainings().view(player, "royal_knight").entries();
+        ctx.assertTrue(open.get(0).closed().isEmpty() && open.get(1).closed().isPresent(), "the dodging lesson is open, not the parrying one");
         leave(ctx, player);
         ctx.succeed();
     }
@@ -133,7 +141,7 @@ public final class TrainingGameTests {
                 ctx.assertTrue(profile(player).money("gold") == gold + 300, "it pays 300 gold");
                 ctx.assertTrue(profile(player).unlocks().contains("knight_trial"), "and is remembered");
                 ctx.assertTrue(Trainings.record(player).best(TRIAL) == 10, "with the record");
-                ctx.assertTrue(trainings().view(player, "royal_knight").entries().getFirst().mark().isEmpty(), "and there is nothing more to get");
+                ctx.assertTrue(trainings().view(player, "royal_knight").entries().stream().filter(e -> e.id().equals(TRIAL)).findFirst().orElseThrow().mark().isEmpty(), "and there is nothing more to get");
                 ctx.runAfterDelay(110, () -> {
                     ctx.assertTrue(player.level() == ctx.getLevel() && player.position().distanceTo(from) < 1, "then one is back where one was");
                     ctx.assertTrue(run.mobs().isEmpty(), "and the knight is gone");
@@ -143,6 +151,54 @@ public final class TrainingGameTests {
                     ctx.succeed();
                 });
             }
+        });
+    }
+
+    /** Decision 0111: the knight teaches one move at a time, and its key opens as the lesson begins. */
+    @GameTest(maxTicks = 1500)
+    public void theKnightTeachesDodgeThenParry(GameTestHelper ctx) {
+        ServerPlayer player = SurvivalPlayer.join(ctx);
+        PlayerProfiles profiles = PlayerProfiles.of(ctx.getLevel().getServer());
+        profiles.reset(player.getUUID());
+        profiles.update(player.getUUID(), p -> p.withUnlock(Skills.ON_DUMMY));
+        TrainingRun[] run = {begin(ctx, player, DODGE)};
+        ctx.assertTrue(trainings().run(player).isPresent(), "the first lesson lets them in");
+        boolean[] parrying = {false};
+        boolean[] over = {false};
+        ctx.onEachTick(() -> {
+            if (over[0]) return;
+            TrainingRun now = run[0];
+            if (now.running()) {
+                ctx.assertTrue(MoveLessons.knows(profile(player), parrying[0] ? MoveLessons.PARRY : MoveLessons.DODGE), "the key is open while it is taught");
+                var knight = (Boss) now.mobs().getFirst();
+                player.setOnGround(true);
+                if (knight.attackTicks() >= 0 && knight.action().strikes().contains(knight.attackTicks() + 2)) {
+                    // In the second lesson the red one is still stepped out of, which does not count.
+                    boolean parry = parrying[0] && !knight.action().animation().equals("smash");
+                    CombatMoves.current().press(player, new MovePress(parry, 0, 0));
+                }
+                ctx.assertTrue(now.hits() < 5, "too many got through: " + now.hits() + ", answered " + now.count());
+                return;
+            }
+            if (!now.over()) return;
+            ctx.assertTrue(now.count() == 3, "three answers end a lesson, not " + now.count());
+            if (!parrying[0]) {
+                ctx.assertTrue(profile(player).unlocks().contains("lesson_dodge"), "the dodging lesson is remembered");
+                ctx.assertTrue(!MoveLessons.knows(profile(player), MoveLessons.PARRY) && !profile(player).unlocks().contains(MoveLessons.MOVES), "and parrying is not taught yet");
+                parrying[0] = true;
+                over[0] = true;
+                ctx.runAfterDelay(110, () -> {
+                    run[0] = begin(ctx, player, PARRY);
+                    over[0] = false;
+                });
+                return;
+            }
+            over[0] = true;
+            ctx.assertTrue(profile(player).unlocks().contains("lesson_parry") && profile(player).unlocks().contains(MoveLessons.MOVES), "both are open after the second");
+            ctx.runAfterDelay(110, () -> {
+                leave(ctx, player);
+                ctx.succeed();
+            });
         });
     }
 

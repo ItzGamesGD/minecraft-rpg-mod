@@ -53,6 +53,8 @@ public final class DummyGameTests {
         MinecraftServer server = ctx.getLevel().getServer();
         PlayerProfiles.of(server).reset(player.getUUID());
         ClassSelection.give(player, ClassSelection.current().choice().choose(server, player.getUUID(), "swordsman").kit());
+        // The knight of the yard teaches the first skill in the story (decision 0111).
+        PlayerProfiles.of(server).update(player.getUUID(), p -> p.withUnlock("first_skill"));
         player.setNoGravity(true);
         player.snapTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5 - distance, 0, 0);
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "rpgmod level set " + player.getScoreboardName() + " 3");
@@ -98,6 +100,7 @@ public final class DummyGameTests {
         ctx.assertTrue(Skills.current().press(player, 1) == Skills.Outcome.CAST, "the sweep is cast");
         ctx.runAfterDelay(15, () -> {
             ctx.assertTrue(Dummies.current().dealt(player) > 0, "and hits him");
+            ctx.assertTrue(PlayerProfiles.of(ctx.getLevel().getServer()).get(player.getUUID()).unlocks().contains(Skills.ON_DUMMY), "which the knight's lesson waits for");
             clear(ctx, feet, player);
         });
     }

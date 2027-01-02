@@ -97,7 +97,7 @@ public final class CombatMoves {
     public boolean press(ServerPlayer player, MovePress press) {
         if (player.isDeadOrDying() || player.isSpectator() || player.isSleeping() || player.isPassenger()) return false;
         PlayerProfile profile = PlayerProfiles.of(player.level().getServer()).get(player.getUUID());
-        if (!profile.unlocks().contains(MoveLessons.MOVES)) {
+        if (!MoveLessons.knows(profile, press.parry() ? MoveLessons.PARRY : MoveLessons.DODGE)) {
             player.sendOverlayMessage(Component.translatable("message.rpgmod.moves.locked"));
             return false;
         }

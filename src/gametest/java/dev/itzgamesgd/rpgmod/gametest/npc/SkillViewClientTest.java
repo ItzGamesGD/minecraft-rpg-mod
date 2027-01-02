@@ -46,7 +46,7 @@ public final class SkillViewClientTest implements FabricClientGameTest {
              TestDedicatedServerConnection connection = server.connect()) {
             context.waitFor(c -> c.player != null && c.level != null);
             context.runOnClient(c -> c.options.renderDistance().set(6));
-            run(server, "execute as @a run rpgmod class choose swordsman", "execute at @p run fill ~-6 ~ ~-3 ~6 ~4 ~12 minecraft:air",
+            run(server, "execute as @a run rpgmod class choose swordsman", "rpgmod unlock give @a first_skill", "execute at @p run fill ~-6 ~ ~-3 ~6 ~4 ~12 minecraft:air",
                     "execute at @p run fill ~-6 ~-1 ~-3 ~6 ~-1 ~12 minecraft:grass_block", "execute as @p at @s run tp @s ~ ~ ~ 0 12");
             RpgWorldView.shot(context, connection, "skillview-01-level-1");
             // One step a block high in the way of the leap.

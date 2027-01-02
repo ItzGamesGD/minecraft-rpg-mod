@@ -259,7 +259,7 @@ public final class StatusScreen extends RpgScreen<StatusView> {
             Component name = Component.translatable(slot.name());
             int keys = Rings.width(font, SkillKeys.of(i));
             Component below = open ? Component.translatable("screen.rpgmod.status.skill_values", slot.mana(), RpgStyle.number(slot.cooldown()), RpgStyle.number(slot.damage()))
-                    : Component.translatable("screen.rpgmod.status.skill_level", slot.level());
+                    : slot.level() > 0 ? Component.translatable("screen.rpgmod.status.skill_level", slot.level()) : Component.translatable("screen.rpgmod.status.skill_unlearned");
             int at = x + RpgStyle.SLOT + 4;
             int room = width - RpgStyle.SLOT - 4;
             String points = open ? slot.points() + "/" + slot.maxPoints() : "";

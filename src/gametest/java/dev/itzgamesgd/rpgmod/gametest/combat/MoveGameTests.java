@@ -197,14 +197,17 @@ public final class MoveGameTests {
     }
 
     @GameTest(maxTicks = 200)
-    public void moveKeysDoNothingBeforeTheVillage(GameTestHelper ctx) {
+    public void moveKeysDoNothingUntilTheKnightTeachesThem(GameTestHelper ctx) {
         swing(ctx, Goblin.Kind.OLIVEEAR, false, DODGE, 4, (player, goblin) -> {
             ctx.assertTrue(player.getHealth() < 20 && !CombatMoves.current().counterOpen(player), "a locked dodge must not help");
             ctx.assertTrue(!CombatMoves.current().press(player, PARRY), "nor a locked parry");
-            RpgEvents.post(new PlaceEntered(player, "plains_town"));
-            ctx.assertTrue(!profile(player).unlocks().contains(MoveLessons.MOVES), "another place teaches nothing");
+            // Decision 0111: no place teaches them any more, the knight does, one at a time.
             RpgEvents.post(new PlaceEntered(player, "forest_village"));
-            ctx.assertTrue(profile(player).unlocks().contains(MoveLessons.MOVES), "the village opens the moves");
+            ctx.assertTrue(!MoveLessons.knowsAny(profile(player)), "the village teaches nothing");
+            ctx.assertTrue(MoveLessons.learn(player, MoveLessons.DODGE) && !MoveLessons.learn(player, MoveLessons.DODGE), "dodging is taught once");
+            ctx.assertTrue(!CombatMoves.current().press(player, PARRY) && !profile(player).unlocks().contains(MoveLessons.MOVES), "parrying is still closed");
+            MoveLessons.learn(player, MoveLessons.PARRY);
+            ctx.assertTrue(profile(player).unlocks().contains(MoveLessons.MOVES), "with the second both are open");
             ctx.assertTrue(CombatMoves.current().press(player, PARRY), "now the key works");
             leave(ctx, player, goblin);
         });

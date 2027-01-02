@@ -36,6 +36,8 @@ public final class RuneGameTests {
         player.getInventory().clearContent();
         PlayerProfiles.of(server).reset(player.getUUID());
         ClassSelection.give(player, ClassSelection.current().choice().choose(server, player.getUUID(), "swordsman").kit());
+        // The knight of the yard teaches the first skill in the story (decision 0111).
+        PlayerProfiles.of(server).update(player.getUUID(), p -> p.withUnlock("first_skill"));
         // The second tier carries every rune there is.
         GearModule.smithing().set(player, new WeaponState(1, 0, false));
         BlockPos at = ctx.absolutePos(new BlockPos(3, 100, 3));

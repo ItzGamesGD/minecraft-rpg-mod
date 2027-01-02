@@ -1,6 +1,7 @@
 package dev.itzgamesgd.rpgmod.zone.training;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -46,6 +47,20 @@ class TrainingTest {
             assertTrue(change[0].contains(change[1]), change[1]);
             assertThrows(IllegalArgumentException.class, () -> parse(change[0].replace(change[1], change[2])), change[1] + " to " + change[2]);
         }
+    }
+
+    /** Decision 0111: a lesson counts only the answer it teaches, and opens its key as it begins. */
+    @Test
+    void aLessonCountsOnlyWhatItTeaches() {
+        Training.Trial any = parse(TRIAL).trial().orElseThrow();
+        assertTrue(any.counts(true) && any.counts(false));
+        String lesson = TRIAL.replace("\"hits\": 3}", "\"hits\": 3, \"answer\": \"parry\"}, \"teaches\": [{\"type\": \"rpgmod:unlock\", \"unlock\": \"u\"}]");
+        Training parry = parse(lesson);
+        assertTrue(parry.trial().orElseThrow().counts(true));
+        assertFalse(parry.trial().orElseThrow().counts(false));
+        assertEquals(1, parry.teaches().size());
+        assertEquals(0, parse(TRIAL).teaches().size());
+        assertThrows(IllegalArgumentException.class, () -> parse(lesson.replace("\"parry\"", "\"block\"")));
     }
 
     @Test

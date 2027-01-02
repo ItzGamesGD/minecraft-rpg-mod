@@ -67,8 +67,11 @@ public record ClassDefinition(String id, int order, String name, boolean selecta
         public static final Recovery USUAL = new Recovery(1, 4);
     }
 
-    /** A skill of the class and the level that opens it. */
-    public record SkillAt(Identifier skill, int level) {
+    /**
+     * A skill of the class and the level that opens it. With {@code unlock} it also waits until somebody teaches it
+     * (decision 0111): {@code {"skill": "rpgmod:leap_smash", "level": 1, "unlock": "first_skill"}}.
+     */
+    public record SkillAt(Identifier skill, int level, Optional<String> unlock) {
     }
 
     private static final Pattern ID = Pattern.compile("[a-z0-9_]+");
@@ -139,7 +142,7 @@ public record ClassDefinition(String id, int order, String name, boolean selecta
         if (json.has("skills")) {
             for (JsonElement element : json.getAsJsonArray("skills")) {
                 Fields skill = Fields.of(element, "class " + id + ": skills[" + skills.size() + "]");
-                skills.add(new SkillAt(Identifier.parse(skill.text("skill")), skill.whole("level", 1, 1000)));
+                skills.add(new SkillAt(Identifier.parse(skill.text("skill")), skill.whole("level", 1, 1000), skill.optionalText("unlock")));
                 skill.end();
             }
         }

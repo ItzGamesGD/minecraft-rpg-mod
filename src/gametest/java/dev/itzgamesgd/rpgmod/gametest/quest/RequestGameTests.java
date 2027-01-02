@@ -126,14 +126,16 @@ public final class RequestGameTests {
             QuestGameTests.command(ctx, "rpgmod request new " + player.getScoreboardName());
             seen.addAll(requests().offers(player));
         }
-        ctx.assertTrue(seen.size() >= 5 && !seen.contains("bandit_chief"), "the chief has not been met yet: " + seen);
-        ctx.assertFalse(requests().take(player, "bandit_chief") || requests().take(player, "No such: thing!"), "nor can it be taken anyway");
-        QuestSkips.to(player, "undercroft", 0);
-        offer(ctx, player, "bandit_chief");
-        requests().take(player, "bandit_chief");
+        ctx.assertTrue(seen.size() >= 5 && !seen.contains("undercroft"), "the undercroft has not been found yet: " + seen);
+        ctx.assertFalse(requests().take(player, "undercroft") || requests().take(player, "No such: thing!"), "nor can it be taken anyway");
+        // Decision 0105: a beaten chief never comes back, so no request asks for him.
+        ctx.assertFalse(requests().take(player, "bandit_chief"), "nobody asks for the beaten chief");
+        QuestSkips.to(player, "village_nights", 0);
+        offer(ctx, player, "undercroft");
+        requests().take(player, "undercroft");
         QuestGameTests.command(ctx, "rpgmod request finish " + player.getScoreboardName());
         int steel = Materials.count(player, "steel");
-        ctx.assertTrue(requests().report(player) && Materials.count(player, "steel") == steel + 15, "the command does what was asked");
+        ctx.assertTrue(requests().report(player) && Materials.count(player, "steel") == steel + 12, "the command does what was asked");
         leave(ctx, player);
     }
 }

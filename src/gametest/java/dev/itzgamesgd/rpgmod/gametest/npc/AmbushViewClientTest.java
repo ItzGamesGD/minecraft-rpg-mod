@@ -154,10 +154,10 @@ public final class AmbushViewClientTest implements FabricClientGameTest {
     private void guard() {
         // Nobody clicked on him.
         context.waitFor(c -> c.gui.screen() instanceof DialogueScreen, 400);
-        for (int page = 1; page <= 4; page++) {
+        for (int page = 1; page <= 6; page++) {
             context.waitTicks(60);
             picture("guard-" + page);
-            if (page < 4) ScreenClicks.click(context, "다음");
+            if (page < 6) ScreenClicks.click(context, "다음");
         }
         context.setScreen(() -> null);
         context.waitTicks(25);
