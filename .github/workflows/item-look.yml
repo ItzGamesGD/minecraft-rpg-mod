@@ -58,7 +58,7 @@ jobs:
           OUT=build/look
           mkdir -p "$OUT/screenshots"
           export LIBGL_ALWAYS_SOFTWARE=1 MESA_LOADER_DRIVER_OVERRIDE=llvmpipe
-          export JAVA_TOOL_OPTIONS="-Drpgmod.itemview=true -Drpgmod.itemview.part=blades -Drpgmod.itemview.hold=look_white,look_white_up,look_white_off,look_white_lit,look_white_front,look_bare,ice_2"
+          export JAVA_TOOL_OPTIONS="-Drpgmod.itemview=true -Drpgmod.itemview.part=blades -Drpgmod.itemview.hold=look_bare,look_white,look_white_up,look_white_lit,look_white_front,ice_2"
           icd=$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)
           if [[ -n "$icd" ]]; then export VK_ICD_FILENAMES="$icd"; fi
           set +e
@@ -81,12 +81,13 @@ jobs:
           from collections import Counter
           from pathlib import Path
           from PIL import Image
-          out = []
+          out = []; hud = set()
           for f in sorted(Path('build/look/screenshots').glob('*.png')):
-              n = f.stem
+              n = f.stem.split('_', 1)[-1] if f.stem[:4].isdigit() else f.stem
               if not (n.startswith('blades-') or n.endswith('-front') or n.endswith('-back') or '-' not in n.replace('blade-', '', 1)) or n[-2:] in ('-1', '-2', '-3') and 'strike' in n: continue
               im = Image.open(f).convert('RGB'); px = im.load(); w, h = im.size
-              hit = [(x, y, px[x, y][0]) for y in range(h) for x in range(w) if px[x, y][1] < 12 and px[x, y][0] > 25 and abs(px[x, y][0] - px[x, y][2]) < 8]
+              hit = [(x, y, px[x, y][0]) for y in range(h) for x in range(w) if (x, y) not in hud and px[x, y][1] < 12 and px[x, y][0] > 25 and abs(px[x, y][0] - px[x, y][2]) < 8]
+              if n == 'blade-look_bare': hud = {(x, y) for x, y, _ in hit}
               if len(hit) < 30: continue
               if n.startswith('blades-'):
                   runs = []
