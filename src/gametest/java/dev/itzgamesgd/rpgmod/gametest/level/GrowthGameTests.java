@@ -31,6 +31,8 @@ public final class GrowthGameTests {
         player.getInventory().clearContent();
         PlayerProfiles.of(server).reset(player.getUUID());
         ClassSelection.give(player, ClassSelection.current().choice().choose(server, player.getUUID(), "swordsman").kit());
+        // The knight at the training yard has taught the first skill (decision 0111), so a skill point has somewhere to go.
+        PlayerProfiles.of(server).update(player.getUUID(), p -> p.withUnlock("first_skill"));
         BlockPos at = ctx.absolutePos(new BlockPos(3, 80, 3));
         player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
         return player;
