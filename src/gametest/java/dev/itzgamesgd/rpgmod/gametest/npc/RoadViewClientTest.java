@@ -98,7 +98,8 @@ public final class RoadViewClientTest implements FabricClientGameTest {
             face();
             picture("hides");
             expect(1);
-            if (!server.computeOnServer(s -> PlayerProfiles.of(s).get(player(s).getUUID()).unlocks().contains(MoveLessons.MOVES))) throw new AssertionError("the moves are not open");
+            // Decision 0111: the knight teaches them later; here one backs off.
+            if (server.computeOnServer(s -> MoveLessons.knowsAny(PlayerProfiles.of(s).get(player(s).getUUID())))) throw new AssertionError("the moves are open already");
             kill(3);
             context.waitTicks(15);
             expect(2);

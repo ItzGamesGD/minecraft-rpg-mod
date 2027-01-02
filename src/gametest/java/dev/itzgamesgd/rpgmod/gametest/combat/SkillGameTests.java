@@ -36,6 +36,8 @@ public final class SkillGameTests {
         player.getInventory().clearContent();
         PlayerProfiles.of(server).reset(player.getUUID());
         ClassSelection.give(player, ClassSelection.current().choice().choose(server, player.getUUID(), "swordsman").kit());
+        // The knight of the yard teaches the first skill in the story (decision 0111).
+        PlayerProfiles.of(server).update(player.getUUID(), p -> p.withUnlock("first_skill"));
         BlockPos at = ctx.absolutePos(new BlockPos(3, 80, 3));
         player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
         player.setNoGravity(true);
@@ -103,6 +105,20 @@ public final class SkillGameTests {
             ctx.assertTrue(lost(nearer) == 0, "and nobody else, lost " + lost(nearer));
             leave(ctx, player, looked, nearer);
         });
+    }
+
+    @GameTest
+    public void theFirstSkillWaitsForTheKnight(GameTestHelper ctx) {
+        ServerPlayer player = swordsman(ctx, 1);
+        PlayerProfiles profiles = PlayerProfiles.of(ctx.getLevel().getServer());
+        profiles.update(player.getUUID(), p -> p.withoutUnlock("first_skill"));
+        ctx.assertTrue(Skills.current().press(player, LEAP) == Skills.Outcome.UNLEARNED, "nobody has taught it yet");
+        ctx.assertTrue(Skills.current().bar(player).orElseThrow().slots().get(LEAP).level() == Skills.UNTAUGHT, "the bar says so");
+        ctx.assertTrue(Skills.current().view(player, 10).slots().get(LEAP).level() == Skills.UNTAUGHT, "and so does the window");
+        Skills.current().teach(player, "first_skill");
+        ctx.assertTrue(profiles.get(player.getUUID()).unlocks().contains("first_skill"), "the knight has taught it");
+        ctx.assertTrue(Skills.current().press(player, LEAP) == Skills.Outcome.CAST, "and now the key works");
+        ctx.runAfterDelay(OVER, () -> leave(ctx, player));
     }
 
     @GameTest(maxTicks = 100)

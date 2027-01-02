@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.combat.skill;
 
 import dev.itzgamesgd.rpgmod.combat.classes.ClassChoice;
 import dev.itzgamesgd.rpgmod.combat.classes.ClassDefinition;
+import dev.itzgamesgd.rpgmod.combat.moves.MoveLessons;
 import dev.itzgamesgd.rpgmod.combat.status.Vitals;
 import dev.itzgamesgd.rpgmod.core.CombatLookup;
 import dev.itzgamesgd.rpgmod.core.GrowthLookup;
@@ -13,6 +14,7 @@ import dev.itzgamesgd.rpgmod.core.event.LevelGained;
 import dev.itzgamesgd.rpgmod.core.event.RpgEvents;
 import dev.itzgamesgd.rpgmod.core.item.ItemMarks;
 import dev.itzgamesgd.rpgmod.core.profile.PlayerProfiles;
+import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import dev.itzgamesgd.rpgmod.core.ui.HudType;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
@@ -23,6 +25,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -54,7 +57,12 @@ public final class Skills {
     private static final int AGAIN = 5;
     private static volatile Skills current;
 
-    public enum Outcome { CAST, NOT_NOW, NO_SKILL, CLOSED, NO_WEAPON, COOLING_DOWN, NO_MANA }
+    public enum Outcome { CAST, NOT_NOW, NO_SKILL, CLOSED, NO_WEAPON, COOLING_DOWN, NO_MANA, UNLEARNED }
+
+    /** The unlock a player gets when a skill of theirs first strikes a straw man (decision 0111). */
+    public static final String ON_DUMMY = "skill_on_dummy";
+    /** What a bar or window shows as the level of a slot nobody has taught yet. */
+    public static final int UNTAUGHT = -1;
 
     private static final class State {
         private final long[] readyAt = new long[ClassDefinition.MOST_SKILLS];
@@ -65,8 +73,8 @@ public final class Skills {
         private Optional<SkillBar> shown = Optional.empty();
     }
 
-    /** @param level the level that opens it */
-    private record Slot(Skill skill, int level) {
+    /** @param level the level that opens it  @param unlock what has to be taught as well, if anything */
+    private record Slot(Skill skill, int level, Optional<String> unlock) {
     }
 
     private final ClassChoice classes;
@@ -101,6 +109,10 @@ public final class Skills {
             aftermath.clear();
         });
         RpgEvents.listen(LevelGained.class, skills::learned);
+        Rules.effect("rpgmod:teach_skill", fields -> {
+            String unlock = fields.text("unlock");
+            return ctx -> skills.teach(ctx.player(), unlock);
+        });
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(Commands.literal("rpgmod")
                 .then(Commands.literal("skills").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("reset").then(Commands.argument("players", EntityArgument.players()).executes(c -> {
@@ -134,8 +146,8 @@ public final class Skills {
         List<Identifier> worn = runes.get().map(r -> r.skills(player)).orElse(List.of());
         List<Slot> slots = new ArrayList<>();
         for (int i = 0; i < own.size(); i++) {
-            int level = own.get(i).level();
-            skills.get(i < worn.size() ? worn.get(i) : own.get(i).skill()).ifPresent(skill -> slots.add(new Slot(skill, level)));
+            ClassDefinition.SkillAt at = own.get(i);
+            skills.get(i < worn.size() ? worn.get(i) : at.skill()).ifPresent(skill -> slots.add(new Slot(skill, at.level(), at.unlock())));
         }
         return slots;
     }
@@ -163,7 +175,44 @@ public final class Skills {
     }
 
     private boolean open(ServerPlayer player, Slot slot) {
+        return reached(player, slot) && taught(player, slot);
+    }
+
+    private boolean reached(ServerPlayer player, Slot slot) {
         return growth.of(player).level() >= slot.level();
+    }
+
+    /** Whoever had both moves from before skills were taught keeps what they had. */
+    private static boolean taught(ServerPlayer player, Slot slot) {
+        Set<String> unlocks = PlayerProfiles.of(player.level().getServer()).get(player.getUUID()).unlocks();
+        return slot.unlock().isEmpty() || unlocks.contains(slot.unlock().get()) || unlocks.contains(MoveLessons.MOVES);
+    }
+
+    /** 0 if it is open, else the level that opens it, or {@link #UNTAUGHT}. */
+    private int closedAt(ServerPlayer player, Slot slot) {
+        if (!reached(player, slot)) return slot.level();
+        return taught(player, slot) ? 0 : UNTAUGHT;
+    }
+
+    /** Someone teaches the skills that wait for this unlock, and the player is told how to use those that are open now. */
+    public void teach(ServerPlayer player, String unlock) {
+        PlayerProfiles profiles = PlayerProfiles.of(player.level().getServer());
+        if (profiles.get(player.getUUID()).unlocks().contains(unlock)) return;
+        profiles.update(player.getUUID(), p -> p.withUnlock(unlock));
+        List<Slot> slots = slots(player);
+        for (int i = 0; i < slots.size(); i++) {
+            Slot slot = slots.get(i);
+            if (!slot.unlock().equals(Optional.of(unlock)) || !open(player, slot)) continue;
+            Notices.card(player, Notice.Look.LESSON, Component.translatable("message.rpgmod.skill.learned"), Component.translatable("message.rpgmod.skill.learned.how",
+                    Component.translatable(slot.skill().name()), key(i)));
+        }
+        show(player, state(player));
+    }
+
+    /** A skill of the player's struck a straw man. */
+    static void struckDummy(ServerPlayer player) {
+        PlayerProfiles profiles = PlayerProfiles.of(player.level().getServer());
+        if (!profiles.get(player.getUUID()).unlocks().contains(ON_DUMMY)) profiles.update(player.getUUID(), p -> p.withUnlock(ON_DUMMY));
     }
 
     /** Puts one free point into a slot. False if there is none, or the slot is closed or full. */
@@ -196,7 +245,7 @@ public final class Skills {
         Outcome outcome = cast(player, slot);
         switch (outcome) {
             case CLOSED -> player.sendOverlayMessage(Component.translatable("message.rpgmod.skill.closed", slots(player).get(slot).level()));
-            case NO_WEAPON, NO_MANA -> player.sendOverlayMessage(Component.translatable("message.rpgmod.skill." + outcome.name().toLowerCase(Locale.ROOT)));
+            case NO_WEAPON, NO_MANA, UNLEARNED -> player.sendOverlayMessage(Component.translatable("message.rpgmod.skill." + outcome.name().toLowerCase(Locale.ROOT)));
             default -> { }
         }
         return outcome;
@@ -208,7 +257,8 @@ public final class Skills {
         if (state.cast != null) return again(player, state, slot);
         List<Slot> slots = slots(player);
         if (slot < 0 || slot >= slots.size()) return Outcome.NO_SKILL;
-        if (!open(player, slots.get(slot))) return Outcome.CLOSED;
+        if (!reached(player, slots.get(slot))) return Outcome.CLOSED;
+        if (!taught(player, slots.get(slot))) return Outcome.UNLEARNED;
         // Its strength is the weapon's, so it has to be in the hand.
         if (!ItemMarks.classWeapon(player.getMainHandItem()).equals(classes.classOf(player.level().getServer(), player.getUUID()))) return Outcome.NO_WEAPON;
         long now = player.level().getGameTime();
@@ -265,7 +315,7 @@ public final class Skills {
         List<SkillBar.Slot> shown = new ArrayList<>();
         for (int i = 0; i < slots.size(); i++) {
             Slot slot = slots.get(i);
-            shown.add(new SkillBar.Slot(slot.skill().icon(), slot.skill().mana(), slot.skill().cooldownTicks(), state.readyAt[i], open(player, slot) ? 0 : slot.level(), i == state.slot && waits(player)));
+            shown.add(new SkillBar.Slot(slot.skill().icon(), slot.skill().mana(), slot.skill().cooldownTicks(), state.readyAt[i], closedAt(player, slot), i == state.slot && waits(player)));
         }
         return Optional.of(new SkillBar(shown));
     }
@@ -279,7 +329,7 @@ public final class Skills {
             Slot slot = slots.get(i);
             Skill skill = slot.skill();
             shown.add(new SkillsView.Slot(skill.name(), skill.icon(), skill.mana(), skill.cooldownTicks() / 20.0, attack * skill.damage(spent.in(i)),
-                    spent.in(i), MAX_POINTS, open(player, slot) ? 0 : slot.level()));
+                    spent.in(i), MAX_POINTS, closedAt(player, slot)));
         }
         return new SkillsView(points(player), shown);
     }
@@ -289,7 +339,7 @@ public final class Skills {
         List<Slot> slots = slots(player);
         for (int i = 0; i < slots.size(); i++) {
             Slot slot = slots.get(i);
-            if (slot.level() <= gained.before() || slot.level() > gained.now()) continue;
+            if (slot.level() <= gained.before() || slot.level() > gained.now() || !taught(player, slot)) continue;
             Notices.card(player, Notice.Look.LESSON, Component.translatable("message.rpgmod.skill.learned"), Component.translatable("message.rpgmod.skill.learned.how",
                     Component.translatable(slot.skill().name()), key(i)));
         }

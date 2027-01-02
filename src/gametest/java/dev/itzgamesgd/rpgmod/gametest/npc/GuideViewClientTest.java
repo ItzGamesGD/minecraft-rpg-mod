@@ -26,8 +26,8 @@ import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * Decision 0034 in a real new 'RPG' world: the objective on the screen, the signs on the road, dodge and parry closed
- * before the village and open after it, and the guard's lesson. Opt-in with {@code -Drpgmod.guideview=true}.
+ * Decision 0034 in a real new 'RPG' world: the objective on the screen, the signs on the road, dodge and parry still
+ * closed in the village (decision 0111), and what the guard says then. Opt-in with {@code -Drpgmod.guideview=true}.
  */
 public final class GuideViewClientTest implements FabricClientGameTest {
     @Override
@@ -82,14 +82,14 @@ public final class GuideViewClientTest implements FabricClientGameTest {
             server.runOnServer(s -> QuestSkips.to(RpgWorldView.player(s), "first_road", 3));
             context.waitTicks(30);
             // Since the first fight on the road (decision 0058).
-            expect(server, 3, true);
+            expect(server, 3, false);
             RpgWorldView.shot(context, connection, "guideview-%02d-before".formatted(shot++));
             // In on foot, as a player would.
             context.getInput().holdKey(o -> o.keyUp);
             context.waitTicks(50);
             context.getInput().releaseKey(o -> o.keyUp);
             context.waitTicks(16);
-            expect(server, 4, true);
+            expect(server, 4, false);
             context.takeScreenshot("guideview-%02d-inside".formatted(shot++));
 
             RpgWorldView.go(server, connection, village.column(3, 57), 0, village.yaw(180), 4);
@@ -102,8 +102,9 @@ public final class GuideViewClientTest implements FabricClientGameTest {
             ScreenClicks.click(context, "고블린은 어떻게 상대해야 하나요?");
             context.waitTicks(100);
             context.takeScreenshot("guideview-%02d-lesson".formatted(shot++));
-            if (!server.computeOnServer(s -> PlayerProfiles.of(s).get(RpgWorldView.player(s).getUUID()).unlocks().contains(MoveLessons.LESSON))) {
-                throw new AssertionError("the lesson was not remembered");
+            // Decision 0111: before the knight has taught them, the guard only says to back off.
+            if (server.computeOnServer(s -> PlayerProfiles.of(s).get(RpgWorldView.player(s).getUUID()).unlocks().contains(MoveLessons.LESSON))) {
+                throw new AssertionError("there is no lesson before the moves are open");
             }
             System.out.println("RPG_GUIDEVIEW_COMPLETE signs " + road.signs().size());
         }

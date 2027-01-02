@@ -92,7 +92,7 @@ final class HuntMeasure {
             command("gamerule keep_inventory true");
             // Past the first quest, or its goblins would come after the bot.
             server.runOnServer(s -> {
-                QuestSkips.to(RpgWorldView.player(s), "guild_start", 3);
+                QuestSkips.to(RpgWorldView.player(s), "guild_start.take");
                 RpgWorldView.player(s).setGameMode(GameType.SURVIVAL);
             });
             PlaceLookup.Anchor ground = server.computeOnServer(s -> new RpgWorld().anchor(s, "forest_hunting").orElseThrow());

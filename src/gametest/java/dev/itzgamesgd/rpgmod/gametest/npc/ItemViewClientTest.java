@@ -58,7 +58,7 @@ public final class ItemViewClientTest implements FabricClientGameTest {
             context.waitFor(c -> c.player != null && c.level != null);
             run("time set 6000", "weather clear", "gamerule show_advancement_messages false");
             if (part.isEmpty() || part.equals("classes")) classes();
-            run("execute as @a run rpgmod class choose swordsman");
+            run("execute as @a run rpgmod class choose swordsman", "rpgmod unlock give @a first_skill");
             context.waitTicks(40);
             if (part.isEmpty() || part.equals("swords")) swords();
             if (part.equals("hold")) hold(System.getProperty("rpgmod.itemview.hold", "minecraft:iron_sword,rpgmod:swordsman_sword").split(","));

@@ -35,7 +35,7 @@ public final class StrikeViewClientTest implements FabricClientGameTest {
             server = started;
             context.waitFor(c -> c.player != null && c.level != null);
             context.runOnClient(c -> c.options.renderDistance().set(6));
-            run("execute as @a run rpgmod class choose swordsman", "time set 6000", "weather clear", "execute at @p run fill ~-9 ~ ~-9 ~9 ~6 ~14 minecraft:air",
+            run("execute as @a run rpgmod class choose swordsman", "rpgmod unlock give @a first_skill", "time set 6000", "weather clear", "execute at @p run fill ~-9 ~ ~-9 ~9 ~6 ~14 minecraft:air",
                     "execute at @p run fill ~-9 ~-1 ~-9 ~9 ~-1 ~14 minecraft:grass_block", "execute as @p at @s run tp @s ~ ~ ~ 0 8", "rpgmod level give @p 3000", "execute as @a run rpgmod smith set 10 2");
             RpgWorldView.shot(context, connection, "strikeview-00-start");
             List<Double> home = server.computeOnServer(s -> List.of(player(s).getX(), player(s).getY(), player(s).getZ()));

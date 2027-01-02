@@ -1,0 +1,46 @@
+{
+  "name": "training.rpgmod.knight_parry",
+  "order": 2,
+  "npc": "royal_knight",
+  "when": {
+    "type": "rpgmod:unlocked",
+    "unlock": "lesson_dodge"
+  },
+  "room": "training_ring",
+  "reach": 11,
+  "start": [
+    0,
+    5
+  ],
+  "leave": [
+    0,
+    10
+  ],
+  "trial": {
+    "mob": "rpgmod:sparring_knight",
+    "at": [
+      0,
+      -3
+    ],
+    "answers": 3,
+    "hits": 5,
+    "answer": "parry"
+  },
+  "teaches": [
+    {
+      "type": "rpgmod:teach_moves",
+      "move": "parry"
+    }
+  ],
+  "marks": [
+    {
+      "at": 3,
+      "rewards": [
+        {
+          "type": "rpgmod:unlock",
+          "unlock": "lesson_parry"
+        }
+      ]
+    }
+  ]
+}

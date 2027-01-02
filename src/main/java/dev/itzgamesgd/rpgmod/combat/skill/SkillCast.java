@@ -426,6 +426,7 @@ final class SkillCast {
 
     /** The blow before this one must not take it away. */
     static boolean hurt(ServerLevel level, LivingEntity target, DamageSource source, float damage) {
+        if (target instanceof TrainingDummy && source.getEntity() instanceof ServerPlayer player) Skills.struckDummy(player);
         target.damageCooldownTime = 0;
         return target.hurtServer(level, source, damage);
     }

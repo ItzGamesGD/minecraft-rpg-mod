@@ -1,6 +1,6 @@
 {
   "name": "training.rpgmod.goblin_hold",
-  "order": 2,
+  "order": 4,
   "npc": "royal_knight",
   "when": {
     "type": "rpgmod:hunted",

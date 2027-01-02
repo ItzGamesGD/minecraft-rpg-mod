@@ -27,7 +27,9 @@ import net.minecraft.resources.Identifier;
  *   "reach": 11,                             // from its middle to the walls
  *   "start": [0, 6],                         // from its middle, where one arrives and looks north
  *   "leave": [0, 10],                        // the way back out
- *   "trial": {"mob": "rpgmod:sparring_knight", "at": [0, -4], "answers": 10, "hits": 3},
+ *   "trial": {"mob": "rpgmod:sparring_knight", "at": [0, -4], "answers": 10, "hits": 3,
+ *     "answer": "parry"},                    // optional: only this counts, dodge or parry (decision 0111)
+ *   "teaches": [...],                        // optional: effects the moment it begins, as a lesson that opens a key
  *   "hold": {"seconds": 90, "from": [[-9, -9], [9, -9]],               // where they come out
  *     "stages": [{"after": 0, "at_once": 3, "mobs": ["rpgmod:mossear_goblin"], "tougher": {...}}]},   // once so many are down
  *   "marks": [{"at": 10, "rewards": [...]}]  // effects, the first time the record gets there
@@ -35,7 +37,7 @@ import net.minecraft.resources.Identifier;
  * }</pre>
  */
 public record Training(String name, int order, String npc, Optional<Condition> when, Identifier room, int reach, Spot start, Spot leave,
-                       Optional<Trial> trial, Optional<Hold> hold, List<Mark> marks) {
+                       Optional<Trial> trial, Optional<Hold> hold, List<Effect> teaches, List<Mark> marks) {
     /** From the middle of the room. */
     public record Spot(int x, int z) {
         static Spot parse(JsonElement element, String where, int reach) {
@@ -46,8 +48,15 @@ public record Training(String name, int order, String npc, Optional<Condition> w
         }
     }
 
-    /** @param hits so many blows that land, and it is over */
-    public record Trial(Identifier mob, Spot at, int answers, int hits) {
+    /** @param hits so many blows that land, and it is over  @param answer only dodges or only parries count, if it says */
+    public record Trial(Identifier mob, Spot at, int answers, int hits, Optional<String> answer) {
+        static final String DODGE = "dodge";
+        static final String PARRY = "parry";
+
+        /** Whether this answer to a blow counts. */
+        public boolean counts(boolean parried) {
+            return answer.isEmpty() || answer.get().equals(parried ? PARRY : DODGE);
+        }
     }
 
     /** @param after so many are down */
@@ -70,7 +79,9 @@ public record Training(String name, int order, String npc, Optional<Condition> w
         Optional<Trial> trial = Optional.empty();
         if (fields.has("trial")) {
             Fields f = Fields.of(fields.get("trial"), fields.at("trial"));
-            trial = Optional.of(new Trial(Identifier.parse(f.text("mob")), Spot.parse(f.get("at"), f.at("at"), reach), f.whole("answers", 1, 1000), f.whole("hits", 1, 1000)));
+            Optional<String> answer = f.optionalText("answer");
+            if (answer.isPresent() && !answer.get().equals(Trial.DODGE) && !answer.get().equals(Trial.PARRY)) throw new IllegalArgumentException(f.at("answer") + " must be dodge or parry");
+            trial = Optional.of(new Trial(Identifier.parse(f.text("mob")), Spot.parse(f.get("at"), f.at("at"), reach), f.whole("answers", 1, 1000), f.whole("hits", 1, 1000), answer));
             f.end();
         }
         Optional<Hold> hold = fields.has("hold") ? Optional.of(hold(Fields.of(fields.get("hold"), fields.at("hold")), reach)) : Optional.empty();
@@ -87,7 +98,8 @@ public record Training(String name, int order, String npc, Optional<Condition> w
         Training training = new Training(fields.text("name"), fields.whole("order", 0, 1000), fields.text("npc"),
                 fields.has("when") ? Optional.of(Rules.condition(fields.get("when"), fields.at("when"))) : Optional.empty(),
                 Identifier.fromNamespaceAndPath("rpgmod", "room/" + fields.text("room")), reach, Spot.parse(fields.get("start"), fields.at("start"), reach),
-                Spot.parse(fields.get("leave"), fields.at("leave"), reach), trial, hold, List.copyOf(marks));
+                Spot.parse(fields.get("leave"), fields.at("leave"), reach), trial, hold,
+                fields.has("teaches") ? Rules.effects(fields.list("teaches"), fields.at("teaches")) : List.of(), List.copyOf(marks));
         fields.end();
         return training;
     }

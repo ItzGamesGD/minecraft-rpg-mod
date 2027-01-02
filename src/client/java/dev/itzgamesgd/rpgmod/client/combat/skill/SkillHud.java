@@ -67,9 +67,11 @@ public final class SkillHud implements HudElement {
         boolean usable = slot.again() || slot.level() == 0 && !cooling && mana >= slot.mana();
         RpgStyle.sprite(graphics, usable ? "ring_ready" : "ring", x, y, Rings.SIZE, Rings.SIZE);
         RpgStyle.sprite(graphics, slot.icon(), x + 7, y + 7, 16, 16);
-        if (slot.level() > 0) {
+        if (slot.level() != 0) {
             Rings.band(graphics, x, y, 0, Rings.FIELD, 0, 1, DARK);
-            graphics.centeredText(font, Component.translatable("screen.rpgmod.skill.closed", slot.level()), x + Rings.SIZE / 2, y + 11, RpgStyle.TEXT_QUIET);
+            // Below zero: the level is there, but nobody has taught it yet (decision 0111).
+            Component closed = slot.level() > 0 ? Component.translatable("screen.rpgmod.skill.closed", slot.level()) : Component.translatable("screen.rpgmod.skill.unlearned");
+            graphics.centeredText(font, closed, x + Rings.SIZE / 2, y + 11, RpgStyle.TEXT_QUIET);
             return;
         }
         if (slot.again()) {

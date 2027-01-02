@@ -10,7 +10,7 @@ public record SkillBar(List<Slot> slots) {
     /**
      * @param cooldown how long it takes to be ready again, in ticks
      * @param readyAt  the world's time from which it can be used; the client counts down to it by itself
-     * @param level    the level that opens it, or 0 if it is open
+     * @param level    the level that opens it, 0 if it is open, or Skills.UNTAUGHT if nobody has taught it yet
      * @param again    whether it is under way and its key does more if it is pressed a second time
      */
     public record Slot(Identifier icon, int mana, int cooldown, long readyAt, int level, boolean again) {

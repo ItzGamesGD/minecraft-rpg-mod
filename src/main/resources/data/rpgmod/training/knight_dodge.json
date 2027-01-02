@@ -1,0 +1,46 @@
+{
+  "name": "training.rpgmod.knight_dodge",
+  "order": 1,
+  "npc": "royal_knight",
+  "when": {
+    "type": "rpgmod:unlocked",
+    "unlock": "skill_on_dummy"
+  },
+  "room": "training_ring",
+  "reach": 11,
+  "start": [
+    0,
+    5
+  ],
+  "leave": [
+    0,
+    10
+  ],
+  "trial": {
+    "mob": "rpgmod:sparring_knight",
+    "at": [
+      0,
+      -3
+    ],
+    "answers": 3,
+    "hits": 5,
+    "answer": "dodge"
+  },
+  "teaches": [
+    {
+      "type": "rpgmod:teach_moves",
+      "move": "dodge"
+    }
+  ],
+  "marks": [
+    {
+      "at": 3,
+      "rewards": [
+        {
+          "type": "rpgmod:unlock",
+          "unlock": "lesson_dodge"
+        }
+      ]
+    }
+  ]
+}

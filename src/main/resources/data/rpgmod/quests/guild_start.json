@@ -41,6 +41,115 @@
       "speaks_first": true
     },
     {
+      "text": "quest.rpgmod.guild_start.lesson",
+      "target": {
+        "npc": "royal_knight"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "royal_knight"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.guild_start.lesson.done.0",
+          "quest.rpgmod.guild_start.lesson.done.1",
+          "quest.rpgmod.guild_start.lesson.done.2"
+        ]
+      },
+      "effects": [
+        {
+          "type": "rpgmod:teach_skill",
+          "unlock": "first_skill"
+        }
+      ]
+    },
+    {
+      "text": "quest.rpgmod.guild_start.skill",
+      "target": {
+        "npc": "royal_knight"
+      },
+      "event": "rpgmod:condition",
+      "when": {
+        "type": "rpgmod:unlocked",
+        "unlock": "skill_on_dummy"
+      },
+      "lines": {
+        "ask": "quest.rpgmod.guild_start.skill.ask"
+      },
+      "effects": [
+        {
+          "type": "rpgmod:unlock",
+          "unlock": "skill_on_dummy"
+        }
+      ]
+    },
+    {
+      "text": "quest.rpgmod.guild_start.dodge",
+      "target": {
+        "npc": "royal_knight"
+      },
+      "event": "rpgmod:condition",
+      "when": {
+        "type": "rpgmod:unlocked",
+        "unlock": "lesson_dodge"
+      },
+      "lines": {
+        "ask": "quest.rpgmod.guild_start.dodge.ask"
+      },
+      "effects": [
+        {
+          "type": "rpgmod:teach_moves",
+          "move": "dodge"
+        },
+        {
+          "type": "rpgmod:unlock",
+          "unlock": "lesson_dodge"
+        }
+      ]
+    },
+    {
+      "text": "quest.rpgmod.guild_start.parry",
+      "target": {
+        "npc": "royal_knight"
+      },
+      "event": "rpgmod:condition",
+      "when": {
+        "type": "rpgmod:unlocked",
+        "unlock": "lesson_parry"
+      },
+      "lines": {
+        "ask": "quest.rpgmod.guild_start.parry.ask"
+      },
+      "effects": [
+        {
+          "type": "rpgmod:teach_moves",
+          "move": "parry"
+        },
+        {
+          "type": "rpgmod:unlock",
+          "unlock": "lesson_parry"
+        }
+      ]
+    },
+    {
+      "text": "quest.rpgmod.guild_start.ready",
+      "target": {
+        "npc": "royal_knight"
+      },
+      "event": "rpgmod:talked_to",
+      "match": {
+        "npc": "royal_knight"
+      },
+      "lines": {
+        "done": [
+          "quest.rpgmod.guild_start.ready.done.0",
+          "quest.rpgmod.guild_start.ready.done.1",
+          "quest.rpgmod.guild_start.ready.done.2",
+          "quest.rpgmod.guild_start.ready.done.3"
+        ]
+      }
+    },
+    {
       "text": "quest.rpgmod.guild_start.guild",
       "target": {
         "npc": "guild_clerk"

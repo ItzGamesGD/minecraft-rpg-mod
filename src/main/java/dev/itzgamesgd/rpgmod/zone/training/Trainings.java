@@ -91,7 +91,7 @@ public final class Trainings {
                 }));
             }
         });
-        RpgEvents.listen(BlowAnswered.class, e -> all.run(e.player()).ifPresent(run -> run.answered(e.player(), e.mob(), all)));
+        RpgEvents.listen(BlowAnswered.class, e -> all.run(e.player()).ifPresent(run -> run.answered(e.player(), e.mob(), e.parried(), all)));
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, dealt, taken, blocked) -> {
             if (taken > 0 && entity instanceof ServerPlayer player) all.run(player).ifPresent(run -> run.hit(player, source.getEntity(), all));
         });
@@ -131,6 +131,7 @@ public final class Trainings {
         files.forEach((id, training) -> {
             training.when().ifPresent(when -> when.check(text -> problem.accept(id + " " + text)));
             training.marks().forEach(mark -> Rules.check(mark.rewards(), text -> problem.accept(id + " " + text)));
+            Rules.check(training.teaches(), text -> problem.accept(id + " " + text));
             if (!DataFolders.has("npcs", RpgIds.id(training.npc()))) problem.accept(id + " has unknown npc " + training.npc());
             training.mobs().stream().distinct().filter(mob -> !BuiltInRegistries.ENTITY_TYPE.containsKey(mob)).forEach(mob -> problem.accept(id + " has unknown mob " + mob));
         });

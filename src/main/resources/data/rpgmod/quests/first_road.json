@@ -9,12 +9,7 @@
       "event": "rpgmod:scene_begun",
       "match": {
         "scene": "young_man_chased"
-      },
-      "effects": [
-        {
-          "type": "rpgmod:teach_moves"
-        }
-      ]
+      }
     },
     {
       "text": "quest.rpgmod.first_road.rescue",
@@ -162,7 +157,9 @@
           "quest.rpgmod.first_road.guard.done.0",
           "quest.rpgmod.first_road.guard.done.1",
           "quest.rpgmod.first_road.guard.done.2",
-          "quest.rpgmod.first_road.guard.done.3"
+          "quest.rpgmod.first_road.guard.done.3",
+          "quest.rpgmod.first_road.guard.done.4",
+          "quest.rpgmod.first_road.guard.done.5"
         ]
       }
     }

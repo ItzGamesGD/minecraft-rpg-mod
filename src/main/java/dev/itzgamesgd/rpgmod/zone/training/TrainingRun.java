@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.zone.training;
 
 import dev.itzgamesgd.rpgmod.core.Toughness;
 import dev.itzgamesgd.rpgmod.core.event.KillCredits;
+import dev.itzgamesgd.rpgmod.core.rule.Rules;
 import dev.itzgamesgd.rpgmod.core.ui.Notice;
 import dev.itzgamesgd.rpgmod.core.ui.Notices;
 import dev.itzgamesgd.rpgmod.core.ui.Titles;
@@ -152,6 +153,8 @@ public final class TrainingRun {
 
     private void ready(ServerLevel level, ServerPlayer who) {
         if (ticks == 1) {
+            // A lesson opens its key as it begins, so that the count from three is there to try it.
+            Rules.apply(training.teaches(), who);
             Notices.large(who, Notice.Look.PLACE, NAME_TICKS, Component.translatable(training.name()), Component.translatable(training.name() + ".goal", training.numbers()));
             // Whoever one is to face is there from the start.
             training.trial().ifPresent(trial -> bring(level, who, trial.mob(), trial.at(), Toughness.USUAL).ifPresent(mob -> mob.setNoAi(true)));
@@ -169,9 +172,9 @@ public final class TrainingRun {
         if (mobs.stream().noneMatch(Mob::isAlive)) end(who, trainings);
     }
 
-    /** The player dodged or parried a blow. */
-    void answered(ServerPlayer who, Mob by, Trainings trainings) {
-        if (!running() || training.trial().isEmpty() || !mobs.contains(by)) return;
+    /** The player dodged or parried a blow. A lesson counts only what it teaches. */
+    void answered(ServerPlayer who, Mob by, boolean parried, Trainings trainings) {
+        if (!running() || training.trial().isEmpty() || !mobs.contains(by) || !training.trial().get().counts(parried)) return;
         count++;
         if (count >= training.trial().get().answers()) end(who, trainings);
     }

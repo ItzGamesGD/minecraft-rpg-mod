@@ -37,7 +37,15 @@ class QuestTest {
             fields.get("amount");
             return ctx -> { };
         });
-        for (String plain : List.of("rpgmod:teach_moves", "rpgmod:crack_weapon", "rpgmod:teach_merging")) Rules.effect(plain, fields -> ctx -> { });
+        for (String plain : List.of("rpgmod:crack_weapon", "rpgmod:teach_merging")) Rules.effect(plain, fields -> ctx -> { });
+        Rules.effect("rpgmod:teach_moves", fields -> {
+            fields.optionalText("move");
+            return ctx -> { };
+        });
+        Rules.effect("rpgmod:teach_skill", fields -> {
+            fields.text("unlock");
+            return ctx -> { };
+        });
         Rules.effect("rpgmod:give_rune", fields -> {
             fields.get("rune");
             return ctx -> { };
@@ -277,6 +285,24 @@ class QuestTest {
             if (effect.getAsJsonObject().get("type").getAsString().equals("rpgmod:give_money")) gold += effect.getAsJsonObject().get("amount").getAsInt();
         }
         return gold;
+    }
+
+    /** Decision 0105: a beaten boss does not come back, so no request sends anyone after one. */
+    @Test
+    void noRequestSendsForABoss() throws IOException {
+        Set<String> bosses = new TreeSet<>();
+        try (Stream<Path> files = Files.list(RESOURCES.resolve("data/rpgmod/bosses"))) {
+            files.forEach(file -> bosses.add("rpgmod:" + file.getFileName().toString().replace(".json", "")));
+        }
+        assertTrue(bosses.contains("rpgmod:bandit_chief"));
+        try (Stream<Path> requests = Files.list(RESOURCES.resolve("data/rpgmod/requests"))) {
+            for (Path file : requests.toList()) {
+                JsonObject goal = json(Files.readString(file)).getAsJsonObject().getAsJsonObject("goal");
+                JsonObject match = goal == null ? null : goal.getAsJsonObject("match");
+                if (match == null || !match.has("mob")) continue;
+                assertFalse(bosses.contains(match.get("mob").getAsString()), file + " sends for a boss");
+            }
+        }
     }
 
     /** Decisions 0043 and 0056: he is not to be met with a sword that was hardly upgraded. */
