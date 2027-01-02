@@ -23,6 +23,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -31,7 +32,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Decisions 0038 and 0082: what the player sees of each attack, stopped in the middle of it. Opt-in with
  * {@code -Drpgmod.bossview=true}; {@code -Drpgmod.bossview.part=} is one of the bosses, {@code small} or {@code ruin} for
- * what the other fighters do besides their usual blow, or {@code own} for the player's own blows. With
+ * what the other fighters do besides their usual blow, {@code received} for the goblin captain and the orc warrior from all
+ * sides, at a run and in each attack, or {@code own} for the player's own blows. With
  * {@code -Drpgmod.bossview.only=} a boss shows that attack alone.
  */
 public final class BossViewClientTest implements FabricClientGameTest {
@@ -85,6 +87,7 @@ public final class BossViewClientTest implements FabricClientGameTest {
             context.waitTicks(40);
             if (PART.equals("small")) small();
             else if (PART.equals("ruin")) ruin();
+            else if (PART.equals("received")) received();
             else if (PART.equals("own")) own();
             else boss();
             System.out.println("RPG_BOSSVIEW_COMPLETE " + PART);
@@ -97,6 +100,13 @@ public final class BossViewClientTest implements FabricClientGameTest {
         Bosses.Kind kind = Bosses.Kind.valueOf(PART.toUpperCase(java.util.Locale.ROOT));
         Boss boss = server.computeOnServer(s -> Bosses.type(kind).spawn(s.overworld(), new BlockPos(0, 101, 0), EntitySpawnReason.COMMAND));
         server.runOnServer(s -> boss.only(""));
+        if (kind == Bosses.Kind.GOBLIN_LEADER && ONLY.isEmpty()) {
+            turned(boss, "goblin_leader");
+            server.runOnServer(s -> RpgWorldView.command(s, "time set 18000"));
+            turned(boss, "goblin_leader-dark");
+            server.runOnServer(s -> RpgWorldView.command(s, "time set 4000"));
+            running(boss, "goblin_leader");
+        }
         for (Shots shots : BOSSES.get(PART)) {
             if (!ONLY.isEmpty() && !ONLY.equals(shots.attack)) continue;
             server.runOnServer(s -> {
@@ -164,6 +174,64 @@ public final class BossViewClientTest implements FabricClientGameTest {
     }
 
     // ---- the others
+
+    /** Those whose models came as files (decision 0113). */
+    private void received() {
+        for (Goblin.Kind kind : new Goblin.Kind[] {Goblin.Kind.CAPTAIN, Goblin.Kind.ORC_WARRIOR}) {
+            Goblin plain = spawn(kind, 0);
+            server.runOnServer(s -> plain.keepPlain());
+            turned(plain, kind.id());
+            running(plain, kind.id());
+            server.runOnServer(s -> stand(RpgWorldView.player(s), 2.6));
+            for (int tick : new int[] {7, 12, 15, 17, 22}) {
+                until(plain, "its blow at " + tick, () -> {
+                    plain.setTarget(RpgWorldView.player(plain.level().getServer()));
+                    if (plain.striking() < 0) plain.snapTo(0.5, 101, 0.5, 0, 0);
+                    return plain.striking() < 0 ? -1 : plain.striking() - tick;
+                });
+                picture(plain, kind.id() + "-blow-" + tick);
+            }
+            server.runOnServer(s -> RpgWorldView.command(s, "kill @e[type=!minecraft:player]"));
+            context.waitTicks(30);
+        }
+        habit(Goblin.Kind.CAPTAIN, 6, 10, 30, 45);
+        habit(Goblin.Kind.ORC_WARRIOR, 4, 12, 22, 26, 30, 45);
+    }
+
+    /** It stands still and shows its front, a side and its back. */
+    private void turned(Mob who, String name) {
+        for (int yaw : new int[] {0, 60, 180}) {
+            server.runOnServer(s -> {
+                who.setNoAi(true);
+                who.snapTo(0.5, 101, 0.5, yaw, 0);
+                who.setYBodyRot(yaw);
+                who.setYHeadRot(yaw);
+                stand(RpgWorldView.player(s), 4.5);
+            });
+            context.waitTicks(12);
+            picture(who, name + "-turned-" + yaw);
+        }
+        server.runOnServer(s -> who.setNoAi(false));
+    }
+
+    /** On its way to the player, seen from beside it. */
+    private void running(Mob who, String name) {
+        for (int blocks : new int[] {3, 4, 5}) {
+            server.runOnServer(s -> {
+                who.snapTo(0.5, 101, -8.5, 0, 0);
+                stand(RpgWorldView.player(s), 6);
+            });
+            until(who, "it runs", () -> {
+                who.setTarget(RpgWorldView.player(who.level().getServer()));
+                return who.getZ() > blocks - 8.5 ? 0 : -1;
+            });
+            server.runOnServer(s -> {
+                ServerPlayer player = RpgWorldView.player(s);
+                player.teleportTo(player.level(), 4, 101, who.getZ() + 2.5, Set.of(), 120, 0, true);
+            });
+            picture(who, name + "-run-" + blocks);
+        }
+    }
 
     /** Those of the old ruin (decision 0094): from all sides, their usual blow, what only they do, and what a blow from behind does. */
     private void ruin() {

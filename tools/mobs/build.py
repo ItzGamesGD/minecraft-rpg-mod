@@ -18,7 +18,40 @@ ASSETS = HERE.parents[1] / "src/main/resources/assets/rpgmod"
 NAMES = {"motion_root": "root", "torso": "body", "sword_grip": "weapon", "spear_grip": "weapon",
          "upper_arm_l": "left_arm", "upper_arm_r": "right_arm", "forearm_l": "left_elbow", "forearm_r": "right_elbow",
          "thigh_l": "left_thigh", "thigh_r": "right_thigh", "shin_l": "left_shin", "shin_r": "right_shin",
-         "boot_l": "left_foot", "boot_r": "right_foot"}
+         "boot_l": "left_foot", "boot_r": "right_foot",
+         # the goblin leader's file
+         "left_upper_arm": "left_arm", "right_upper_arm": "right_arm", "left_forearm": "left_elbow", "right_forearm": "right_elbow", "right_grip": "weapon",
+         # the goblin captain's
+         "club": "weapon", "foot_l": "left_foot", "foot_r": "right_foot",
+         # the orc warrior's
+         "Root": "root", "Chest": "body", "Head": "head", "Shoulder_L": "left_arm", "Shoulder_R": "right_arm", "Elbow_L": "left_elbow", "Elbow_R": "right_elbow",
+         "Axe_Grip": "weapon", "Shield_Grip": "shield", "Hip_L": "left_thigh", "Hip_R": "right_thigh", "Knee_L": "left_shin", "Knee_R": "right_shin",
+         "Foot_L": "left_foot", "Foot_R": "right_foot", "Tabard_Front": "tabard_front", "Tabard_Back": "tabard_back"}
+
+# Files that come with other measures than the game's: how much smaller they get, so that each stands as tall as the model it
+# replaced, and whether left and right change places, because the game's weapon is always in the right hand.
+FITTED = {"goblin_leader": {"size": 0.543, "mirror": True}, "goblin_captain": {"size": 0.95, "mirror": True}, "orc_warrior": {"size": 0.967}}
+
+# What the game plays, out of what a file holds: id -> name -> (whose file, its animations one after the other, when in them (s)
+# is when in the game's (s), when the blow falls in the game's or None). A received blow falls where its drawn weapon passes
+# before the body; "attack" has to have it at 0.36 s, which is GoblinModel's DRAWN_STRIKE. Anything not listed is left out.
+MOVES = {
+    "goblin_leader": {
+        "run": ("goblin_captain", ["run"], [(0, 0), (0.8, 0.8)], None),
+        "sweep": ("goblin_leader", ["attack_club_swing"], [(0, 0), (0.75, 0.8), (1.65, 1.7)], 0.8),
+        "smash": ("goblin_captain", ["slam"], [(0, 0), (1.35, 1.3), (2.16, 2.6)], 1.3)},
+    "goblin_captain": {
+        "run": ("goblin_captain", ["run"], [(0, 0), (0.8, 0.8)], None),
+        "attack": ("goblin_captain", ["attack"], [(0, 0), (0.49, 0.36), (1.12, 0.85)], 0.36),
+        "jump": ("goblin_captain", ["jump"], [(0, 0), (1.24, 1.12)], None),
+        "rally": ("goblin_captain", ["roar"], [(0, 0), (0.55, 0.55), (1.15, 2.4), (1.66, 3.0)], 2.2)},
+    "orc_warrior": {
+        "run": ("orc_warrior", ["run"], [(0, 0), (0.72, 0.72)], None),
+        "attack": ("orc_warrior", ["attack_telegraph", "attack"], [(0, 0), (0.7, 0.36), (1.38, 0.85)], 0.36),
+        "jump": ("orc_warrior", ["run_jump"], [(0, 0), (1.02, 1.12)], None),
+        "hew": ("orc_warrior", ["attack_telegraph", "attack"], [(0, 0), (0.36, 0.6), (0.52, 1.1), (0.7, 1.3), (1.0, 2.0), (1.38, 2.8)], 1.3)}}
+# These begin and end in the middle of a step; the game plays them from where it stands.
+EASED = {("orc_warrior", "jump"): 0.2}
 
 # A file without bones: bone -> (parent, pivot, what its cubes are called, side of x or 0).
 RIGS = {
@@ -45,10 +78,6 @@ ROCK_AT = (16, 96, 16)
 # Made out of another mob: id -> (whose bones, picture and animations, what grows out of its body: middle, half sizes, turned by,
 # what covers it: bone, middle, half sizes, turned by).
 FROM_OTHERS = {
-    "goblin_leader": ("oliveear_goblin", [
-        ((-0.2, 11.2, -2.7), (1.5, 1.5, 0.9), (0, 0, 45)), ((1.5, 12.9, -2.6), (0.7, 1.3, 0.6), (0, 0, -25)), ((-1.9, 12.6, -2.5), (0.6, 1.0, 0.5), (0, 0, 30)),
-        ((3.6, 7.6, 0.2), (0.9, 2.3, 0.9), (0, 20, 28)), ((4.6, 8.9, -0.9), (0.6, 1.4, 0.6), (15, 0, 55)), ((2.6, 7.6, 1.4), (0.6, 1.6, 0.6), (-25, 0, 12)),
-        ((1.4, 10.4, 2.7), (0.8, 1.9, 0.8), (-40, 0, 15)), ((-1.2, 11.8, 2.6), (0.6, 1.4, 0.6), (-50, 0, -20))], []),
     "stoneclad_goblin": ("oliveear_goblin", [
         ((0, 11.3, -3.5), (1.3, 1.3, 0.6), (0, 0, 45)), ((5.1, 7.6, 0.6), (0.7, 1.7, 0.7), (0, 0, 35)), ((-5.1, 7.6, 0.6), (0.7, 1.7, 0.7), (0, 0, -35)),
         ((1.6, 9.6, 3.2), (0.7, 1.8, 0.7), (-40, 0, 12)), ((-1.6, 10.6, 3.2), (0.6, 1.5, 0.6), (-45, 0, -15))], [
@@ -74,6 +103,13 @@ FROM_OTHERS = {
         ("left_shin", (1.9, 20.0, -0.3), (1.6, 1.5, 1.8), (0, 0, 0)), ("right_shin", (-1.9, 20.0, -0.3), (1.6, 1.5, 1.8), (0, 0, 0))]),
 }
 
+# A received mob whose body the violet stone grows out of (decision 0058). Its picture is empty at STONE_AT too.
+GROWN = {
+    "goblin_leader": [
+        ((-0.2, 11.2, -3.5), (1.5, 1.5, 0.9), (0, 0, 45)), ((1.5, 12.9, -3.4), (0.7, 1.3, 0.6), (0, 0, -25)), ((-1.9, 12.6, -3.3), (0.6, 1.0, 0.5), (0, 0, 30)),
+        ((3.6, 5.6, 0.2), (0.9, 2.3, 0.9), (0, 20, 28)), ((4.6, 6.9, -0.9), (0.6, 1.4, 0.6), (15, 0, 55)), ((2.6, 5.6, 1.4), (0.6, 1.6, 0.6), (-25, 0, 12)),
+        ((1.4, 9.4, 3.6), (0.8, 1.9, 0.8), (-40, 0, 15)), ((-1.2, 10.8, 3.5), (0.6, 1.4, 0.6), (-50, 0, -20))]}
+
 
 def r(v):
     v = round(float(v), 4)
@@ -86,6 +122,49 @@ def point(p):
 
 def angles(a):
     return [r(-a[0]), r(-a[1]), r(a[2])]
+
+
+def fitted(model, size=1, mirror=False):
+    """The file as if it had been drawn smaller, and mirrored: every length, turn and face of it."""
+    way = -1 if mirror else 1
+    place = lambda p: [way * p[0] * size, p[1] * size, p[2] * size]
+    turn = lambda a: [a[0], way * a[1], way * a[2]]
+    for e in model["elements"]:
+        a, b = place(e["from"]), place(e["to"])
+        e["from"], e["to"], e["origin"] = [min(v) for v in zip(a, b)], [max(v) for v in zip(a, b)], place(e["origin"])
+        e["rotation"] = turn(e.get("rotation", (0, 0, 0)))
+        if mirror:
+            e["faces"] = {{"east": "west", "west": "east"}.get(side, side): f | {"uv": [f["uv"][2], f["uv"][1], f["uv"][0], f["uv"][3]]} for side, f in e["faces"].items()}
+
+    def walk(group):
+        group["origin"], group["rotation"] = place(group["origin"]), turn(group.get("rotation", (0, 0, 0)))
+        for child in group["children"]:
+            if isinstance(child, dict):
+                walk(child)
+    for top in model["outliner"]:
+        walk(top)
+    for a in model["animations"]:
+        for animator in a["animators"].values():
+            for k in animator["keyframes"]:
+                to = (place if k["channel"] == "position" else turn)([float(k["data_points"][0][c]) for c in "xyz"])
+                k["data_points"][0] = dict(zip("xyz", to))
+    return model
+
+
+def one_picture(model):
+    """The game's models have one picture: a file's further ones go below the first."""
+    images = [Image.open(io.BytesIO(base64.b64decode(t["source"].split(",", 1)[1]))).convert("RGBA") for t in model["textures"]]
+    width, height = model["resolution"]["width"], model["resolution"]["height"]
+    assert all(image.size == (width, height) for image in images), [image.size for image in images]
+    whole = Image.new("RGBA", (width, height * len(images)))
+    for i, image in enumerate(images):
+        whole.paste(image, (0, i * height))
+    for e in model["elements"]:
+        for f in e["faces"].values():
+            if f.get("texture"):
+                f["uv"] = [v + f["texture"] * height * (k % 2) for k, v in enumerate(f["uv"])]
+    model["resolution"]["height"] = height * len(images)
+    return whole
 
 
 def cube(e):
@@ -152,6 +231,46 @@ def simplify(keys, tolerance):
     return simplify(keys[:at + 1], tolerance)[:-1] + simplify(keys[at:], tolerance)
 
 
+def value(keys, smooth, t):
+    """Where a channel stands at a moment, as the game works it out."""
+    i = max(0, next((k for k, key in enumerate(keys) if t <= key[0]), len(keys)) - 1)
+    n = min(len(keys) - 1, i + 1)
+    f = min(1, max(0, (t - keys[i][0]) / (keys[n][0] - keys[i][0]))) if n > i else 0
+    a, b, c, d = (np.array(keys[min(len(keys) - 1, max(0, k))][1:], dtype=float) for k in (i - 1, i, n, n + 1))
+    return 0.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f ** 3) if smooth else b + (c - b) * f
+
+
+def retimed(name, move, drawn, has):
+    """One of MOVES. Its keys lie on every frame that was drawn and wherever the time bends, less those that nobody misses."""
+    whose, parts, bends, blow = MOVES[name][move]
+    eased = EASED.get((name, move), 0)
+    begins, moments, whole = [], {p[0] for p in bends}, 0
+    for part in parts:
+        begins.append(whole)
+        whole += drawn[whose][part]["length"]
+    assert abs(whole - bends[-1][0]) < 1e-6, (name, move, whole)
+    moments |= {round(t, 3) for t in np.arange(0, whole, 1 / 50)}
+    bones = {}
+    for bone, channel in dict.fromkeys((b, c) for part in parts for b, channels in drawn[whose][part]["bones"].items() for c in channels):
+        if bone not in has:
+            continue
+        keys = []
+        for t in sorted(moments):
+            at = max(i for i, begin in enumerate(begins) if t >= begin - 1e-9)
+            data = drawn[whose][parts[at]]["bones"].get(bone, {}).get(channel)
+            to = value(data["keys"], data["smooth"], t - begins[at]) if data else np.zeros(3)
+            played = float(np.interp(t, *zip(*bends)))
+            if eased:
+                how = min(1, played / eased, (bends[-1][1] - played) / eased)
+                to = to * how * how * (3 - 2 * how)
+            keys.append([r(played)] + [r(v) for v in to])
+        keys = simplify(keys, 0.04 if channel == "position" else 0.6)
+        if any(any(k[1:]) for k in keys):
+            bones.setdefault(bone, {})[channel] = {"smooth": False, "keys": keys}
+    out = {"length": r(bends[-1][1]), "loop": drawn[whose][parts[0]]["loop"], "bones": bones}
+    return out | ({"blow": blow} if blow else {})
+
+
 def animations(model, by_uuid):
     out = {}
     for a in model["animations"]:
@@ -162,8 +281,9 @@ def animations(model, by_uuid):
                 channels.setdefault(k["channel"], []).append(k)
             for channel, keys in channels.items():
                 keys.sort(key=lambda k: k["time"])
-                smooth = keys[0]["interpolation"] == "catmullrom"
-                assert all((k["interpolation"] == "catmullrom") == smooth and k["interpolation"] in ("linear", "catmullrom") for k in keys)
+                # A channel that mixes both is straight almost everywhere.
+                smooth = all(k["interpolation"] == "catmullrom" for k in keys)
+                assert all(k["interpolation"] in ("linear", "catmullrom") for k in keys)
                 # The game's keyframes use the same numbers as Blockbench's.
                 line = [[r(k["time"])] + [r(k["data_points"][0][c]) for c in "xyz"] for k in keys]
                 line = [k for i, k in enumerate(line) if i == 0 or k[0] > line[i - 1][0]]
@@ -201,56 +321,83 @@ def picture_of(model):
     return base64.b64decode(model["textures"][0]["source"].split(",", 1)[1])
 
 
+def add_cubes(model, grown):
+    """Cubes with the same square of the picture on every side: bone, middle, half sizes, turned by; and that square."""
+    for (bone, middle, half, turned), (x, y, size) in grown:
+        out = {"from": [r(m - h) for m, h in zip(middle, half)], "to": [r(m + h) for m, h in zip(middle, half)],
+               "faces": {side: [x, y, x + size, y + size] for side in ("north", "south", "east", "west", "up", "down")}}
+        model["bones"][bone]["cubes"].append(out | ({"pivot": list(middle), "rotation": list(turned)} if any(turned) else {}))
+
+
+def set_stone(skin, glow):
+    """The square of the stone, in the picture and in the one that glows."""
+    x, y, size = STONE_AT
+    for image in (skin, glow):
+        image[y:y + size, x:x + size, :3], image[y:y + size, x:x + size, 3] = stone(), 255
+    # Always at full light, so it has to be dim.
+    glow[..., :3] //= 2
+
+
 def from_other(name, done, pictures):
     """The other mob, its skin darker and grown through with stone. The stone also gets a picture of its own, which glows."""
     like, shards, plates = FROM_OTHERS[name]
     model = json.loads(json.dumps(done[like]))
-    for (bone, middle, half, turned), (x, y, size) in [((("body",) + s), STONE_AT) for s in shards] + [(p, ROCK_AT) for p in plates]:
-        out = {"from": [r(m - h) for m, h in zip(middle, half)], "to": [r(m + h) for m, h in zip(middle, half)],
-               "faces": {side: [x, y, x + size, y + size] for side in ("north", "south", "east", "west", "up", "down")}}
-        model["bones"][bone]["cubes"].append(out | ({"pivot": list(middle), "rotation": list(turned)} if any(turned) else {}))
+    add_cubes(model, [((("body",) + s), STONE_AT) for s in shards] + [(p, ROCK_AT) for p in plates])
     skin = np.array(Image.open(io.BytesIO(pictures[like])).convert("RGBA"))
     color = skin[..., :3].astype(float)
     green, brown = color[..., 1] > color[..., 0], color[..., 0] > color[..., 2] + 20
     color = np.where(green[..., None], color * (0.72, 0.66, 0.95), np.where(brown[..., None], color * (0.8, 0.5, 0.62), color * 0.75))
     skin[..., :3] = np.clip(color, 0, 255)
     glow = np.zeros_like(skin)
-    x, y, size = STONE_AT
-    for image in (skin, glow):
-        image[y:y + size, x:x + size, :3], image[y:y + size, x:x + size, 3] = stone(), 255
+    set_stone(skin, glow)
     if plates:
         x, y, size = ROCK_AT
         solid, veins = rock()
         skin[y:y + size, x:x + size, :3], skin[y:y + size, x:x + size, 3] = solid, 255
         # Black would cover the rock, not leave it as it is.
-        glow[y:y + size, x:x + size, :3], glow[y:y + size, x:x + size, 3] = veins, veins.any(axis=-1) * 255
-    # Always at full light, so it has to be dim.
-    glow[..., :3] //= 2
+        glow[y:y + size, x:x + size, :3], glow[y:y + size, x:x + size, 3] = veins // 2, veins.any(axis=-1) * 255
     return model, {name: skin, f"{name}_glow": glow}
 
 
 def main():
     done = {}
+    drawn = {}
     pictures = {}
     for path in sorted((HERE / "source").glob("*.bbmodel"), key=lambda p: p.stem in RIGS):
         model = json.loads(path.read_text(encoding="utf-8"))
         rig = RIGS.get(path.stem)
+        picture = picture_of(model)
+        if path.stem in FITTED:
+            picture = one_picture(model)
+            fitted(model, **FITTED[path.stem])
         if rig:
             bones = bones_from_rig(model, rig)
             like = done[rig["moves_like"]]["animations"]
             moves = {name: {**a, "bones": {b: c for b, c in a["bones"].items() if b in bones}} for name, a in like.items()}
         else:
             bones, by_uuid = bones_from_groups(model)
-            moves = animations(model, by_uuid)
+            moves = drawn[path.stem] = animations(model, by_uuid)
+        if path.stem in MOVES:
+            moves = {move: retimed(path.stem, move, drawn, bones) for move in MOVES[path.stem]}
         size = model["resolution"]
         done[path.stem] = {"texture": [size["width"], size["height"]], "bones": bones, "animations": moves}
+        if path.stem in GROWN:
+            add_cubes(done[path.stem], [((("body",) + s), STONE_AT) for s in GROWN[path.stem]])
         out = ASSETS / "mobs" / f"{path.stem}.json"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(done[path.stem], ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-        picture = ASSETS / "textures/entity" / f"{path.stem}.png"
-        picture.parent.mkdir(parents=True, exist_ok=True)
-        pictures[path.stem] = picture_of(model)
-        picture.write_bytes(pictures[path.stem])
+        file = ASSETS / "textures/entity" / f"{path.stem}.png"
+        file.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(picture, bytes):
+            pictures[path.stem] = picture
+            file.write_bytes(picture)
+        else:
+            if path.stem in GROWN:
+                skin, glow = np.array(picture), np.zeros((picture.height, picture.width, 4), dtype=np.uint8)
+                set_stone(skin, glow)
+                picture = Image.fromarray(skin)
+                Image.fromarray(glow).save(file.with_name(f"{path.stem}_glow.png"), optimize=True)
+            picture.save(file, optimize=True)
         print(path.stem, len(model["elements"]), "cubes", len(bones), "bones", {n: a["length"] for n, a in moves.items()}, out.stat().st_size, "bytes")
     for name in FROM_OTHERS:
         model, images = from_other(name, done, pictures)

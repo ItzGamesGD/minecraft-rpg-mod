@@ -29,8 +29,10 @@ import org.joml.Vector3fc;
  * A mob's bones and animations, read from {@code assets/rpgmod/mobs/<id>.json}, which {@code tools/mobs/build.py} makes
  * from a Blockbench file. It becomes the game's own model parts and keyframes; only the texture coordinates are set here,
  * because Blockbench gives every face its own and the game's cubes take them from one spot.
+ *
+ * @param blows when (s) the blow falls in those animations that say so
  */
-public record MobModelFile(ModelPart root, Map<String, AnimationDefinition> animations) {
+public record MobModelFile(ModelPart root, Map<String, AnimationDefinition> animations, Map<String, Float> blows) {
     private record Bone(String parent, float[] pivot, PartPose pose, List<ModelPart.Cube> cubes, Map<String, ModelPart> children) {
     }
 
@@ -66,8 +68,13 @@ public record MobModelFile(ModelPart root, Map<String, AnimationDefinition> anim
             else bones.get(bone.parent()).children().put(order.get(i).getKey(), part);
         }
         Map<String, AnimationDefinition> animations = new HashMap<>();
-        if (json.has("animations")) json.getAsJsonObject("animations").entrySet().forEach(e -> animations.put(e.getKey(), animation(e.getValue().getAsJsonObject())));
-        return new MobModelFile(root, animations);
+        Map<String, Float> blows = new HashMap<>();
+        if (json.has("animations")) json.getAsJsonObject("animations").entrySet().forEach(e -> {
+            JsonObject animation = e.getValue().getAsJsonObject();
+            animations.put(e.getKey(), animation(animation));
+            if (animation.has("blow")) blows.put(e.getKey(), animation.get("blow").getAsFloat());
+        });
+        return new MobModelFile(root, animations, blows);
     }
 
     private static ModelPart part(List<ModelPart.Cube> cubes, Map<String, ModelPart> children, PartPose pose) {

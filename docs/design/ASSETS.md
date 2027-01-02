@@ -35,7 +35,7 @@
 | `rpgmod:young_man` | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 이장의 아들, 숲길의 청년 (결정 0057) |
 | `rpgmod:mossear_goblin`, `oliveear_goblin`, `coinpouch_goblin` | 몹 | 완성 | 현서님이 준 Blockbench 모델 (`tools/mobs/source`). 소리는 바닐라 피글린 | 숲, 고블린의 소굴 (결정 0028) |
 | `rpgmod:bandit` | 몹 | 임시 | 사람 몸 + `tools/skins/build.py`가 그린 스킨. 소리는 바닐라 변명자 | 산적 두목의 부하 (결정 0040) |
-| `rpgmod:goblin_leader` | 보스 | 임시 | 현서님이 준 올리브귀 고블린 모델에 `tools/mobs/build.py`가 색을 어둡게 하고 보랏빛 돌을 박은 것. 소리는 바닐라 피글린 | 숲길의 첫 보스 (결정 0058) |
+| `rpgmod:goblin_leader` | 보스 | 완성 | 제작자가 준 Blockbench 모델(`tools/mobs/source`)에 `tools/mobs/build.py`가 보랏빛 돌을 박은 것. 달리기와 내려찍기는 고블린 대장의 움직임을 빌리고, 돌진은 코드가 그린다. 소리는 바닐라 피글린 | 숲길의 첫 보스 (결정 0058, 모습은 0113) |
 | `rpgmod:bandit_chief` | 보스 | 임시 | 사람 몸을 키운 모습 + `tools/skins/build.py`가 그린 스킨, 철 도끼. 소리는 바닐라 변명자. 3D 모델은 현서님이 맡기는 중 | 산적 두목 (결정 0038) |
 | `rpgmod:health_potion` | 아이템 | 바닐라 대체 | 바닐라 물약 + 이름과 색 | 시작 장비, 상자, 이야기의 답례 (결정 0046, 0069) |
 | 단단한 강철 | 재료 아이템 | 임시 | 앵무조개 껍데기에 철 주괴 모델을 씌움(철 주괴를 그대로 쓰면 바닐라 도전 과제가 뜬다) | 강화 재료 (결정 0051) |
@@ -54,13 +54,14 @@
 | `trading_stones` | 구조물 | 임시 | `tools/structures/rpg/grounds.py`가 만든 구조물 (바닐라 블록) | 거석의 원 (결정 0072) |
 | `bandit_hideout` | 구조물 | 임시 | `tools/structures/rpg/grounds.py`가 만든 구조물 (바닐라 블록) | 산적의 은신처 (결정 0071) |
 | `rpgmod:shade_wolf`, `stoneback_boar`, `one_eyed_wolf` | 몹 | 임시 | `tools/mobs/beasts.py`가 코드로 만든 모델과 그림. 소리는 바닐라 늑대와 호글린 | 마탑으로 가는 어두운 숲 (결정 0088) |
-| `rpgmod:orc_warrior`, `orc_shield`, `orc_javelin`, `orc_centurion` | 몹 | 임시 | `tools/mobs/orcs.py`가 코드로 만든 모델과 그림. 달리기는 올리브귀 고블린의 움직임을 빌린다. 소리는 바닐라 피글린 야수 | 사파이어 채굴장 (결정 0091) |
+| `rpgmod:orc_warrior` | 몹 | 완성 | 제작자가 준 Blockbench 모델(`tools/mobs/source`). 소리는 바닐라 피글린 야수 | 사파이어 채굴장 (결정 0091, 모습은 0113) |
+| `rpgmod:orc_shield`, `orc_javelin`, `orc_centurion` | 몹 | 임시 | `tools/mobs/orcs.py`가 코드로 만든 모델과 그림. 달리기는 올리브귀 고블린의 움직임을 빌린다. 소리는 바닐라 피글린 야수 | 사파이어 채굴장 (결정 0091) |
 | `rpgmod:orc_banner` | 몹 | 임시 | `tools/mobs/orcs.py`가 만든 깃발 | 백인장이 꽂는 깃발 (결정 0091) |
 | `rpgmod:fallen_elf` | 보스 | 임시 | `tools/mobs/ruins.py`가 코드로 만든 모델과 그림. 던지는 돌은 바닐라 자수정 조각. 소리는 바닐라 환술사와 자수정 | 타락한 엘프 (결정 0094) |
 | `rpgmod:ruin_keeper` | 몹 | 임시 | `tools/mobs/ruins.py`가 코드로 만든 모델과 그림 | 유적 지킴이 (결정 0094) |
 | `rpgmod:ruin_goblin` | 몹 | 임시 | 제작자가 준 올리브귀 고블린 모델에 `tools/mobs/build.py`가 돌판을 두른 것. 소리는 바닐라 피글린 | 돌을 두른 고블린 (결정 0094) |
 | `mage_apprentice`, `mage_apprentice_girl`, `mage_gardener`, `mage_elder`, `mage_elder_woman`, `mage_master` | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 마탑의 마법사 (결정 0088, 0090) |
-| `rpgmod:goblin_captain` | 몹 | 임시 | 올리브귀 고블린 모델을 1.45배로 키움. 소리도 고블린과 같음 | 고블린 대장 (결정 0053) |
+| `rpgmod:goblin_captain` | 몹 | 완성 | 제작자가 준 Blockbench 모델(`tools/mobs/source`). 소리는 고블린과 같음 | 고블린 대장 (결정 0053, 모습은 0113) |
 | `goblin_hunting_ground` | 구조물 | 임시 | `tools/structures/rpg/grounds.py`가 만든 구조물 (바닐라 블록) | 고블린 사냥터 (결정 0053) |
 | 길드 접수원 | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 왕국의 길드 접수원 (결정 0054) |
 | 던전 입구 | 표시용 엔티티 | 임시 | 바닐라 블록(석재 벽돌, 네더 차원문)을 줄이고 늘려서 씀 | 던전의 입구와 나가는 문 (결정 0055) |
@@ -122,11 +123,11 @@
 | 순서 | 무엇 | 지금 모습 | 필요한 것 |
 |---|---|---|---|
 | 1 | 모험가의 검 | **바꿈** (0092) | 룬의 불꽃과 번개는 아직 스크립트가 그린 것 |
-| 2 | 오크 네 종류 (0091) | 코드로 만든 임시 모델 | 몸 하나에 무기와 갑옷만 다르게: 전사, 방패병, 투창병, 백인장 |
+| 2 | 오크 네 종류 (0091) | 전사는 **바꿈** (0113). 나머지 셋은 코드로 만든 임시 모델 | 몸 하나에 무기와 갑옷만 다르게: 방패병, 투창병, 백인장 |
 | 3 | 돌에 물든 용병 | 사람 몸을 키움. 검은 네더라이트 검, 돌은 자수정 블록 | 갑옷 입은 검사. 2단계에 몸에서 돋는 마석, 전용 대검 |
-| 4 | 고블린 우두머리 | 올리브귀 고블린의 색만 바꿈. 첫 보스인데 부하와 얼굴이 같다 | 덩치가 다른 전용 몸과 무기 |
+| 4 | 고블린 우두머리 | **바꿈** (0113) | 전용 달리기, 내려찍기, 돌진 움직임 |
 | 5 | 돌 갑옷 고블린 | 올리브귀 고블린에 돌무늬를 칠함 | 몸과 따로 떨어져 깨지는 돌 갑옷 |
-| 6 | 고블린 대장 | 올리브귀 고블린을 1.45배로 키움 | 투구나 깃발처럼 멀리서 알아볼 것 |
+| 6 | 고블린 대장 | **바꿈** (0113) | 없음 |
 | 7 | 산적, 산적 부두목 | 사람 몸에 스킨 | 전용 몸. 급하지 않다 |
 | 8 | 돌이 돋은 고블린 | 올리브귀 고블린에 보랏빛 돌을 박음 | 5번의 돌 갑옷과 다르게, 몸을 뚫고 자란 마석 |
 | 9 | 그늘 늑대, 돌등 멧돼지, 외눈 늑대 | 코드로 만든 임시 모델. 화면에서 어색하지는 않다 | 급하지 않다. 외눈 늑대는 크기 말고도 다른 점 |

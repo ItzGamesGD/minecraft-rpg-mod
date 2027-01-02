@@ -75,7 +75,7 @@ public final class Goblin extends Monster implements Staggers, Fighter {
         MOSSEAR("mossear_goblin", 14, 2.5, 0.27, 1.45F),
         OLIVEEAR("oliveear_goblin", 18, 4, 0.27, 1.5F),
         COINPOUCH("coinpouch_goblin", 20, 3.5, 0.25, 1.7F),
-        /** The elite at the far end of a hunting ground (decision 0053). Drawn as a big oliveear until it has a model of its own. */
+        /** The elite at the far end of a hunting ground (decision 0053). */
         CAPTAIN("goblin_captain", 70, 6, 0.25, 1.5F),
         /** Grown over with violet stone that a usual sword does not get through (decision 0070). */
         STONECLAD("stoneclad_goblin", 200, 7, 0.24, 1.5F),
@@ -152,7 +152,7 @@ public final class Goblin extends Monster implements Staggers, Fighter {
 
         /** Whose model and texture it is drawn with. */
         public String look() {
-            return this == CAPTAIN ? OLIVEEAR.id : id;
+            return id;
         }
 
         AttributeSupplier.Builder attributes() {
