@@ -2,6 +2,16 @@
   "category": "main",
   "order": 40,
   "name": "quest.rpgmod.breakthrough",
+  "giver": {
+    "npc": "royal_smith",
+    "hint": "quest.rpgmod.breakthrough.hint",
+    "lines": [
+      "quest.rpgmod.breakthrough.give.ask.0",
+      "quest.rpgmod.breakthrough.give.ask.1"
+    ],
+    "offer": "quest.rpgmod.breakthrough.accept",
+    "done": "quest.rpgmod.breakthrough.give.done"
+  },
   "stages": [
     {
       "text": "quest.rpgmod.breakthrough.highest",

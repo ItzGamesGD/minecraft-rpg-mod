@@ -30,13 +30,13 @@
       "who": "townsfolk.rpgmod.herbalist",
       "calls": {"type": "rpgmod:favor_open", "request": "withered_flowers"},
       "says": [
-        {"text": "say.rpgmod.forest_village.herbalist.9", "when": {"type": "rpgmod:story", "from": "guild_start.request", "until": "merchant_road.ask"}},
+        {"text": "say.rpgmod.forest_village.herbalist.9", "when": {"type": "rpgmod:story", "from": "guild_start.request", "until": "village_nights.thanks"}},
         {"text": "say.rpgmod.forest_village.herbalist.5", "when": {"type": "rpgmod:favor_open", "request": "withered_flowers"}},
         {"text": "say.rpgmod.forest_village.herbalist.6", "when": {"type": "rpgmod:request_at", "request": "withered_flowers"}},
         {"text": "say.rpgmod.forest_village.herbalist.7", "when": {"type": "rpgmod:unlocked", "unlock": "flower_brought"}, "toward": [-12, 5]},
         {"text": "say.rpgmod.forest_village.herbalist.8", "when": {"type": "rpgmod:unlocked", "unlock": "flower_left"}, "toward": [-12, 5]},
         {"text": "say.rpgmod.forest_village.herbalist.2", "when": {"type": "rpgmod:story", "from": "spreading_stones.ask", "until": "undercroft_again.report"}},
-        {"text": "say.rpgmod.forest_village.herbalist.4", "when": {"type": "rpgmod:story", "from": "merchant_road.ask", "until": "spreading_stones.ask"}},
+        {"text": "say.rpgmod.forest_village.herbalist.4", "when": {"type": "rpgmod:all_of", "conditions": [{"type": "rpgmod:quest_finished", "quest": "village_nights"}, {"type": "rpgmod:story", "until": "spreading_stones.ask"}]}},
         {"text": "say.rpgmod.forest_village.herbalist.3", "when": {"type": "rpgmod:story", "from": "undercroft.smith", "until": "village_nights.thanks"}},
         "say.rpgmod.forest_village.herbalist.0",
         "say.rpgmod.forest_village.herbalist.1"

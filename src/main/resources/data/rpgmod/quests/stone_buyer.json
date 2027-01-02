@@ -2,6 +2,11 @@
   "category": "main",
   "order": 38,
   "name": "quest.rpgmod.stone_buyer",
+  "giver": {
+    "npc": "merchant",
+    "hint": "quest.rpgmod.stone_buyer.hint",
+    "offer": "quest.rpgmod.stone_buyer.accept"
+  },
   "stages": [
     {
       "text": "quest.rpgmod.stone_buyer.merchant",

@@ -19,8 +19,10 @@ SWORDS = {
     "fire": ((), {}, 9.6, (0.92, 0.6), (20.3, 55, 64.4, 4.8, 2.0)),
     "lightning": (("offshoot",), {}, 7.6, (0.92, 0.6), (17.2, 47, 56.4, 5.9, 2.2)),
     "wind": (("돌풍", "바람결"), {"stream_": 12, "rune_panel": 13, "needle_mint": 14, "needle_line": 14, "med_jade": 8, "med_core": 10, "winggem": 12, "stem_teal": 8, "pom_jade": 9}, 13, (0.84, 0.56), (25, 84, 98, 5.6, 1.7)),
-    "ice": ((), {}, 12.3, (0.92, 0.6), (27, 64.8, 72.5, 4.3, 1.5)),
+    "ice": ((), {}, 12.3, (0.92, 0.6), (26, 64.8, 72.5, 4.1, 1.5)),
 }
+# Lit from the front in a slot. Without it a sword lying there gets 44 % of the light, with it 97 % (measured in the game).
+FRONT = {"ice"}
 BETTER = 1.12  # how much larger it is once the sword itself is of tier D
 
 
@@ -131,7 +133,7 @@ def build(tools):
         for hand in ("thirdperson", "firstperson"):
             for side in ("_righthand", "_lefthand"):
                 held.display[hand + side] = tools.gripped(FOOT + (grip - low) * k, sizes[hand == "firstperson"], *tools.GRIP_SEEN[hand])
-        made = tools.item_model(name, elements, held, window(LONG, 1))
+        made = tools.item_model(name, elements, held, window(LONG, 1), **({"gui_light": "front"} if kind in FRONT else {}))
         # The better one is the same, only larger.
         larger = {hand + side: tools.gripped(FOOT + (grip - low) * k, round(sizes[hand == "firstperson"] * BETTER, 3), *tools.GRIP_SEEN[hand])
                   for hand in ("thirdperson", "firstperson") for side in ("_righthand", "_lefthand")}

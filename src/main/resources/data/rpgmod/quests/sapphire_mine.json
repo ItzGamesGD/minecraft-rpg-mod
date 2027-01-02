@@ -2,6 +2,11 @@
   "category": "main",
   "order": 43,
   "name": "quest.rpgmod.sapphire_mine",
+  "giver": {
+    "npc": "guild_clerk",
+    "hint": "quest.rpgmod.sapphire_mine.hint",
+    "offer": "quest.rpgmod.sapphire_mine.accept"
+  },
   "stages": [
     {
       "text": "quest.rpgmod.sapphire_mine.clerk",

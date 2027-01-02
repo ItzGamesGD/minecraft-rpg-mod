@@ -2,6 +2,17 @@
   "category": "main",
   "order": 15,
   "name": "quest.rpgmod.guild_start",
+  "giver": {
+    "npc": "royal_smith",
+    "hint": "quest.rpgmod.guild_start.hint",
+    "lines": [
+      "quest.rpgmod.guild_start.smith.ask.0",
+      "quest.rpgmod.guild_start.smith.ask.1",
+      "quest.rpgmod.guild_start.smith.ask.2"
+    ],
+    "offer": "quest.rpgmod.guild_start.accept",
+    "done": "quest.rpgmod.guild_start.accept.done"
+  },
   "stages": [
     {
       "text": "quest.rpgmod.guild_start.smith",

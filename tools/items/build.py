@@ -131,8 +131,8 @@ def element(e, sizes, move=(8, 0, 8)):
     return out if out["faces"] else None
 
 
-def item_model(name, elements, held, seen, move=(8, 0, 8), pictures=None, shares=None):
-    """Writes models/item/<name>.json and its pictures. `shares` is another model whose pictures these are."""
+def item_model(name, elements, held, seen, move=(8, 0, 8), pictures=None, shares=None, **more):
+    """Writes models/item/<name>.json and its pictures. `shares` is another model whose pictures these are, `more` what else the model says."""
     made = [m for m in (element(e, held.sizes, move) for e in elements) if m]
     used = sorted({f["texture"][1:] for m in made for f in m["faces"].values()})
     textures = {}
@@ -144,7 +144,7 @@ def item_model(name, elements, held, seen, move=(8, 0, 8), pictures=None, shares
             path.parent.mkdir(parents=True, exist_ok=True)
             (pictures or held.pictures)[int(i)].save(path, optimize=True)
     textures["particle"] = textures[used[0]]
-    write(ASSETS / "models/item" / (name + ".json"), {"textures": textures, "elements": made, "display": {**seen, **held.display}})
+    write(ASSETS / "models/item" / (name + ".json"), {**more, "textures": textures, "elements": made, "display": {**seen, **held.display}})
     return len(made)
 
 

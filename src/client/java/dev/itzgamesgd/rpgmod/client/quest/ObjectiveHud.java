@@ -61,11 +61,10 @@ public final class ObjectiveHud implements HudElement {
         Font font = minecraft.font;
         Component label = Component.translatable(view.request() ? "hud.rpgmod.objective.request" : "hud.rpgmod.objective");
         Component way = Component.translatable("hud.rpgmod.objective.way", String.valueOf(arrow(dx, dz, player.getYRot())), Math.round(Math.hypot(dx, dz)) + view.rest());
-        Component waiting = view.waiting().map(text -> Component.translatable("hud.rpgmod.objective.waiting", text)).orElse(null);
-        int width = Math.max(Math.max(MARK + font.width(label) + 14 + font.width(way), font.width(view.text())), waiting == null ? 0 : font.width(waiting)) + 2 * PADDING;
+        int width = Math.max(MARK + font.width(label) + 14 + font.width(way), font.width(view.text())) + 2 * PADDING;
         int line = TOP + PADDING - 1;
         int text = line + font.lineHeight + 7;
-        int height = PADDING + 2 * font.lineHeight + 12 + (waiting == null ? 0 : font.lineHeight + 3);
+        int height = PADDING + 2 * font.lineHeight + 12;
         boolean fresh = minecraft.level.getGameTime() - since < NEW_TICKS;
         int right = LEFT + width - PADDING;
         RpgStyle.sprite(graphics, "hud_plate", LEFT, TOP, width, height);
@@ -79,6 +78,5 @@ public final class ObjectiveHud implements HudElement {
         graphics.text(font, way, right - font.width(way), line, RpgStyle.ACCENT);
         graphics.fill(LEFT + PADDING, text - 5, right, text - 4, 0x60FFD36B);
         graphics.text(font, view.text(), LEFT + PADDING, text, fresh ? RpgStyle.ACCENT : RpgStyle.TEXT);
-        if (waiting != null) graphics.text(font, waiting, LEFT + PADDING, text + font.lineHeight + 3, RpgStyle.TEXT_QUIET);
     }
 }

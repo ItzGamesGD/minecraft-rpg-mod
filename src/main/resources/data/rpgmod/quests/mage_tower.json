@@ -2,6 +2,16 @@
   "category": "main",
   "order": 42,
   "name": "quest.rpgmod.mage_tower",
+  "giver": {
+    "npc": "guild_clerk",
+    "hint": "quest.rpgmod.mage_tower.hint",
+    "lines": [
+      "quest.rpgmod.mage_tower.give.ask.0",
+      "quest.rpgmod.mage_tower.give.ask.1"
+    ],
+    "offer": "quest.rpgmod.mage_tower.accept",
+    "done": "quest.rpgmod.mage_tower.give.done"
+  },
   "stages": [
     {
       "text": "quest.rpgmod.mage_tower.letter",
