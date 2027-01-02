@@ -15,10 +15,17 @@ HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parents[1] / "src/main/resources/assets/rpgmod"
 
 # Files name the same bone differently. Anything not listed keeps its name.
-NAMES = {"motion_root": "root", "torso": "body", "sword_grip": "weapon", "spear_grip": "weapon",
+NAMES = {"motion_root": "root", "torso": "body", "sword_grip": "weapon", "spear_grip": "weapon", "club": "weapon",
          "upper_arm_l": "left_arm", "upper_arm_r": "right_arm", "forearm_l": "left_elbow", "forearm_r": "right_elbow",
+         "left_upper_arm": "left_arm", "right_upper_arm": "right_arm", "left_forearm": "left_elbow", "right_forearm": "right_elbow",
+         "right_grip": "weapon",
          "thigh_l": "left_thigh", "thigh_r": "right_thigh", "shin_l": "left_shin", "shin_r": "right_shin",
-         "boot_l": "left_foot", "boot_r": "right_foot"}
+         "boot_l": "left_foot", "boot_r": "right_foot", "foot_l": "left_foot", "foot_r": "right_foot",
+         "Root": "root", "Chest": "body", "Head": "head",
+         "Shoulder_L": "left_arm", "Shoulder_R": "right_arm", "Elbow_L": "left_elbow", "Elbow_R": "right_elbow",
+         "Axe_Grip": "weapon", "Shield_Grip": "shield",
+         "Hip_L": "left_thigh", "Hip_R": "right_thigh", "Knee_L": "left_shin", "Knee_R": "right_shin",
+         "Foot_L": "left_foot", "Foot_R": "right_foot"}
 
 # A file without bones: bone -> (parent, pivot, what its cubes are called, side of x or 0).
 RIGS = {
@@ -37,18 +44,34 @@ RIGS = {
 
 # Dark to light: the violet stone of the forest story (decision 0058).
 STONE = [(0x2A, 0x0F, 0x45), (0x5B, 0x23, 0x96), (0x8F, 0x45, 0xD8), (0xC0, 0x7C, 0xF5), (0xEC, 0xC8, 0xFF)]
-STONE_AT = (0, 96, 16)  # a corner of the oliveear's picture that is empty: x, y, size
+STONE_AT = (0, 96, 16)  # a corner of the picture that is empty: x, y, size
 # Dark to light: the gray rock of the armor that stone has made (decision 0070), and where its picture goes.
 ROCK = [(0x2E, 0x2C, 0x36), (0x45, 0x43, 0x4F), (0x5C, 0x5A, 0x68), (0x74, 0x72, 0x80), (0x8E, 0x8C, 0x99)]
 ROCK_AT = (16, 96, 16)
 
+# Models with their own .bbmodel that still need violet stone shards embedded in their body (decision 0058).
+# Same placement rule as before: 3 shards on the chest, 3 on the left shoulder, 2 on the back.
+STONES = {
+    "goblin_leader": [
+        ((-0.4, -3.0, -5.2), (2.2, 2.2, 1.4), (0, 0, 45)),
+        ((2.4, -5.4, -5.0), (1.1, 2.0, 0.9), (0, 0, -25)),
+        ((-3.0, -4.8, -5.0), (0.9, 1.6, 0.8), (0, 0, 30)),
+        ((6.8, -11.5, 0.4), (1.4, 3.6, 1.4), (0, 20, 28)),
+        ((8.5, -9.2, -1.4), (1.0, 2.2, 1.0), (15, 0, 55)),
+        ((5.0, -11.2, 2.4), (1.0, 2.5, 1.0), (-25, 0, 12)),
+        ((2.2, -6.2, 5.6), (1.3, 3.0, 1.3), (-40, 0, 15)),
+        ((-2.0, -4.0, 5.5), (1.0, 2.2, 1.0), (-50, 0, -20)),
+    ],
+}
+
+# Missing animations borrowed from another model built in the same pass: id -> {move_name: (source_id, source_move)}.
+BORROW_MOVES = {
+    "goblin_leader": {"jump": ("goblin_captain", "jump")},
+}
+
 # Made out of another mob: id -> (whose bones, picture and animations, what grows out of its body: middle, half sizes, turned by,
 # what covers it: bone, middle, half sizes, turned by).
 FROM_OTHERS = {
-    "goblin_leader": ("oliveear_goblin", [
-        ((-0.2, 11.2, -2.7), (1.5, 1.5, 0.9), (0, 0, 45)), ((1.5, 12.9, -2.6), (0.7, 1.3, 0.6), (0, 0, -25)), ((-1.9, 12.6, -2.5), (0.6, 1.0, 0.5), (0, 0, 30)),
-        ((3.6, 7.6, 0.2), (0.9, 2.3, 0.9), (0, 20, 28)), ((4.6, 8.9, -0.9), (0.6, 1.4, 0.6), (15, 0, 55)), ((2.6, 7.6, 1.4), (0.6, 1.6, 0.6), (-25, 0, 12)),
-        ((1.4, 10.4, 2.7), (0.8, 1.9, 0.8), (-40, 0, 15)), ((-1.2, 11.8, 2.6), (0.6, 1.4, 0.6), (-50, 0, -20))], []),
     "stoneclad_goblin": ("oliveear_goblin", [
         ((0, 11.3, -3.5), (1.3, 1.3, 0.6), (0, 0, 45)), ((5.1, 7.6, 0.6), (0.7, 1.7, 0.7), (0, 0, 35)), ((-5.1, 7.6, 0.6), (0.7, 1.7, 0.7), (0, 0, -35)),
         ((1.6, 9.6, 3.2), (0.7, 1.8, 0.7), (-40, 0, 12)), ((-1.6, 10.6, 3.2), (0.6, 1.5, 0.6), (-45, 0, -15))], [
@@ -88,16 +111,24 @@ def angles(a):
     return [r(-a[0]), r(-a[1]), r(a[2])]
 
 
-def cube(e):
+def cube(e, tex_h=0):
     a, b = point(e["from"]), point(e["to"])
-    out = {"from": [min(a[i], b[i]) for i in range(3)], "to": [max(a[i], b[i]) for i in range(3)],
-           "faces": {side: [r(v) for v in f["uv"]] for side, f in e["faces"].items() if f.get("texture") is not None}}
+    faces = {}
+    for side, f in e["faces"].items():
+        t = f.get("texture")
+        if t is None:
+            continue
+        uv = [r(v) for v in f["uv"]]
+        if tex_h and isinstance(t, int) and t > 0:
+            uv[1], uv[3] = r(uv[1] + t * tex_h), r(uv[3] + t * tex_h)
+        faces[side] = uv
+    out = {"from": [min(a[i], b[i]) for i in range(3)], "to": [max(a[i], b[i]) for i in range(3)], "faces": faces}
     if any(e.get("rotation", ())):
         out["pivot"], out["rotation"] = point(e["origin"]), angles(e["rotation"])
     return out
 
 
-def bones_from_groups(model):
+def bones_from_groups(model, tex_h=0):
     elements = {e["uuid"]: e for e in model["elements"]}
     bones, by_uuid = {}, {}
 
@@ -118,7 +149,7 @@ def bones_from_groups(model):
             if isinstance(child, dict):
                 walk(child, name)
             else:
-                bones[name]["cubes"].append(cube(elements[child]))
+                bones[name]["cubes"].append(cube(elements[child], tex_h))
     for top in model["outliner"]:
         walk(top, None)
     return bones, by_uuid
@@ -174,6 +205,60 @@ def animations(model, by_uuid):
     return out
 
 
+def concat_animations(first, second):
+    """Joins two animations back-to-back (e.g. telegraph + strike) into one seamless clip."""
+    offset = first["length"]
+    bones = {}
+    for bone in set(first["bones"]) | set(second["bones"]):
+        ch_out = {}
+        c1, c2 = first["bones"].get(bone, {}), second["bones"].get(bone, {})
+        for ch in set(c1) | set(c2):
+            k1 = [list(k) for k in c1[ch]["keys"]] if ch in c1 else []
+            k2 = [[r(k[0] + offset)] + k[1:] for k in c2[ch]["keys"]] if ch in c2 else []
+            merged = k1 + [k for k in k2 if not k1 or k[0] > k1[-1][0]]
+            smooth = (c1.get(ch) or c2.get(ch))["smooth"]
+            ch_out[ch] = {"smooth": smooth, "keys": merged}
+        bones[bone] = ch_out
+    return {"length": r(offset + second["length"]), "loop": False, "bones": bones}
+
+
+def remap_animation(anim, impact_from, impact_to, total_to):
+    """Piecewise-linearly warps keyframe times so impact_from lands on impact_to and length becomes total_to."""
+    total_from = anim["length"]
+    def warp(t):
+        if t <= impact_from:
+            return t * (impact_to / impact_from) if impact_from > 0 else 0
+        tail = total_from - impact_from
+        return impact_to + (t - impact_from) * ((total_to - impact_to) / tail) if tail > 0 else total_to
+    bones = {}
+    for bone, channels in anim["bones"].items():
+        bones[bone] = {ch: {"smooth": d["smooth"], "keys": [[r(warp(k[0]))] + k[1:] for k in d["keys"]]}
+                       for ch, d in channels.items()}
+    return {"length": r(total_to), "loop": anim["loop"], "bones": bones}
+
+
+def adjust_moves(stem, moves):
+    """Aligns animation names and impact moments with the game's strike ticks (decision 0101 §4)."""
+    if stem == "goblin_leader":
+        moves["run"] = moves["walk"]
+        # attack_club_swing hits at 0.80s (16t), matching bosses/goblin_leader.json sweep (strikes: [16], length: 34).
+        moves["sweep"] = moves["attack_club_swing"]
+        moves["attack"] = remap_animation(moves["attack_club_swing"], 0.80, 0.36, 0.74)
+        # attack_stomp lands at 0.975s (19.5t); remap to smash (strikes: [26] = 1.30s, length: 52 = 2.60s).
+        moves["smash"] = remap_animation(moves["attack_stomp"], 0.975, 1.30, 2.60)
+    elif stem == "goblin_captain":
+        # attack hits at 0.55s (11t); GoblinModel plays at swingSpeed = 7.2 / strike_ticks (0.48), so drawn impact must be 0.36s (7.2t).
+        moves["attack"] = remap_animation(moves["attack"], 0.55, 0.36, 0.733)
+    elif stem == "orc_warrior":
+        moves["jump"] = moves["run_jump"]
+        # attack_telegraph (0.50s) + attack (0.88s, impact at 0.37s) -> combined impact at 0.87s, total 1.38s.
+        full = concat_animations(moves["attack_telegraph"], moves["attack"])
+        # Plain swing: strike_ticks=15, swing_ticks=32 -> drawn impact 0.36s (7.2t), drawn length 0.768s (15.36t).
+        moves["attack"] = remap_animation(full, 0.87, 0.36, 0.768)
+        # Habit hew: strikes=[{at: 26}] (1.30s), length=56 (2.80s).
+        moves["hew"] = remap_animation(full, 0.87, 1.30, 2.80)
+
+
 def stone():
     """A square of the violet stone: facets that catch the light, brightest along their edges."""
     size = STONE_AT[2]
@@ -198,7 +283,33 @@ def rock():
 
 
 def picture_of(model):
-    return base64.b64decode(model["textures"][0]["source"].split(",", 1)[1])
+    textures = model["textures"]
+    if len(textures) == 1:
+        return base64.b64decode(textures[0]["source"].split(",", 1)[1])
+    # Stack multiple textures vertically so UV v-coordinates can address each sheet cleanly.
+    imgs = [Image.open(io.BytesIO(base64.b64decode(t["source"].split(",", 1)[1]))).convert("RGBA") for t in textures]
+    w, h = imgs[0].size
+    sheet = Image.new("RGBA", (w, h * len(imgs)))
+    for i, im in enumerate(imgs):
+        sheet.paste(im, (0, i * h))
+    buf = io.BytesIO()
+    sheet.save(buf, format="PNG", optimize=True)
+    return buf.getvalue()
+
+
+def add_stones(model, raw_picture, shards):
+    """Adds glowing violet stone shards onto a standalone .bbmodel's body and produces its _glow texture."""
+    x, y, size = STONE_AT
+    for middle, half, turned in shards:
+        out = {"from": [r(m - h) for m, h in zip(middle, half)], "to": [r(m + h) for m, h in zip(middle, half)],
+               "faces": {side: [x, y, x + size, y + size] for side in ("north", "south", "east", "west", "up", "down")}}
+        model["bones"]["body"]["cubes"].append(out | ({"pivot": list(middle), "rotation": list(turned)} if any(turned) else {}))
+    skin = np.array(Image.open(io.BytesIO(raw_picture)).convert("RGBA"))
+    glow = np.zeros_like(skin)
+    for image in (skin, glow):
+        image[y:y + size, x:x + size, :3], image[y:y + size, x:x + size, 3] = stone(), 255
+    glow[..., :3] //= 2
+    return skin, glow
 
 
 def from_other(name, done, pictures):
@@ -232,25 +343,37 @@ def from_other(name, done, pictures):
 def main():
     done = {}
     pictures = {}
-    for path in sorted((HERE / "source").glob("*.bbmodel"), key=lambda p: p.stem in RIGS):
+    for path in sorted((HERE / "source").glob("*.bbmodel"), key=lambda p: p.stem in RIGS or p.stem in BORROW_MOVES):
         model = json.loads(path.read_text(encoding="utf-8"))
+        size = model["resolution"]
+        tex_count = len(model["textures"])
+        tex_h = size["height"] if tex_count > 1 else 0
         rig = RIGS.get(path.stem)
         if rig:
             bones = bones_from_rig(model, rig)
             like = done[rig["moves_like"]]["animations"]
             moves = {name: {**a, "bones": {b: c for b, c in a["bones"].items() if b in bones}} for name, a in like.items()}
         else:
-            bones, by_uuid = bones_from_groups(model)
+            bones, by_uuid = bones_from_groups(model, tex_h)
             moves = animations(model, by_uuid)
-        size = model["resolution"]
-        done[path.stem] = {"texture": [size["width"], size["height"]], "bones": bones, "animations": moves}
+            adjust_moves(path.stem, moves)
+        for move_name, (src_id, src_move) in BORROW_MOVES.get(path.stem, {}).items():
+            a = done[src_id]["animations"][src_move]
+            moves[move_name] = {**a, "bones": {b: c for b, c in a["bones"].items() if b in bones}}
+        done[path.stem] = {"texture": [size["width"], size["height"] * tex_count], "bones": bones, "animations": moves}
+        raw = picture_of(model)
+        pictures[path.stem] = raw
+        picture = ASSETS / "textures/entity" / f"{path.stem}.png"
+        picture.parent.mkdir(parents=True, exist_ok=True)
+        if path.stem in STONES:
+            skin, glow = add_stones(done[path.stem], raw, STONES[path.stem])
+            Image.fromarray(skin).save(picture, optimize=True)
+            Image.fromarray(glow).save(ASSETS / "textures/entity" / f"{path.stem}_glow.png", optimize=True)
+        else:
+            picture.write_bytes(raw)
         out = ASSETS / "mobs" / f"{path.stem}.json"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(done[path.stem], ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-        picture = ASSETS / "textures/entity" / f"{path.stem}.png"
-        picture.parent.mkdir(parents=True, exist_ok=True)
-        pictures[path.stem] = picture_of(model)
-        picture.write_bytes(pictures[path.stem])
         print(path.stem, len(model["elements"]), "cubes", len(bones), "bones", {n: a["length"] for n, a in moves.items()}, out.stat().st_size, "bytes")
     for name in FROM_OTHERS:
         model, images = from_other(name, done, pictures)

@@ -16,7 +16,7 @@ import net.minecraft.resources.Identifier;
 
 /** The goblin leader, larger than any other goblin. The stone that grows out of it glows. */
 public final class LeaderRenderer extends MobRenderer<Boss, BossRenderState, LeaderModel> {
-    private static final float SIZE = 1.45F;
+    private static final float SIZE = 0.80F;
     private static final Identifier TEXTURE = RpgIds.id("textures/entity/goblin_leader.png");
     private static final RenderType GLOW = RenderTypes.eyes(RpgIds.id("textures/entity/goblin_leader_glow.png"));
 

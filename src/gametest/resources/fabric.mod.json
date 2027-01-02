@@ -64,6 +64,7 @@
       "dev.itzgamesgd.rpgmod.gametest.npc.QuestViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.TrackerViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.BossViewClientTest",
+      "dev.itzgamesgd.rpgmod.gametest.npc.MobModelsViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.BarrierViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.BanditViewClientTest",
       "dev.itzgamesgd.rpgmod.gametest.npc.AmbushViewClientTest",

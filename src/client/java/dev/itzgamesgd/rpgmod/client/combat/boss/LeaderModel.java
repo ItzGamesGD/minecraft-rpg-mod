@@ -21,6 +21,8 @@ final class LeaderModel extends EntityModel<BossRenderState> {
     private final ModelPart leftThigh;
     private final ModelPart leftShin;
     private final KeyframeAnimation run;
+    private final KeyframeAnimation sweep;
+    private final KeyframeAnimation smash;
 
     LeaderModel(MobModelFile file) {
         super(file.root());
@@ -36,6 +38,8 @@ final class LeaderModel extends EntityModel<BossRenderState> {
         leftThigh = bones.apply("left_thigh");
         leftShin = bones.apply("left_shin");
         run = file.animations().get("run").bake(file.root());
+        sweep = file.animations().containsKey("sweep") ? file.animations().get("sweep").bake(file.root()) : null;
+        smash = file.animations().containsKey("smash") ? file.animations().get("smash").bake(file.root()) : null;
     }
 
     @Override
@@ -46,16 +50,23 @@ final class LeaderModel extends EntityModel<BossRenderState> {
         float breath = Mth.sin(state.ageInTicks * 0.09F);
         body.xRot += 0.03F * breath;
         head.xRot -= 0.03F * breath;
-        run.applyWalk(state.walkAnimationPos, state.walkAnimationSpeed, 1.1F, 2.2F);
         Action action = state.action;
         float t = state.actionTicks;
-        if (action.none() || t < 0) return;
+        boolean acting = !action.none() && t >= 0;
+        if (!acting || action.animation().equals("charge")) run.applyWalk(state.walkAnimationPos, state.walkAnimationSpeed, 1.1F, 2.2F);
+        if (!acting) return;
         switch (action.animation()) {
-            case "smash" -> smash(action, t);
+            case "smash" -> {
+                if (smash != null) smash.apply((long) (t * 50), 1);
+                else smash(action, t);
+            }
             case "charge" -> charge(action, t);
             case Action.ROAR -> roar(Mth.sin(Mth.clamp(t / action.length(), 0, 1) * Mth.PI), state.ageInTicks);
             case Action.GROGGY -> kneel(Mth.clamp(Math.min(t, action.length() - t) / 5, 0, 1), state.ageInTicks);
-            default -> slash(Reach.slashing(action, t));
+            default -> {
+                if (sweep != null) sweep.apply((long) (t * 50), 1);
+                else slash(Reach.slashing(action, t));
+            }
         }
     }
 

@@ -149,7 +149,7 @@ def make(name, bones, eye=None):
     print(name, sum(len(b["cubes"]) for b in out.values()), "cubes", len(out), "bones, picture filled down to", sheet.y + sheet.row)
 
 
-ORCS = {"orc_warrior": (warrior(), (0xF2, 0x9A, 0x2E)), "orc_shield": (shield(), (0xF2, 0x9A, 0x2E)), "orc_javelin": (javelin(), (0xF6, 0xC8, 0x3A)),
+ORCS = {"orc_shield": (shield(), (0xF2, 0x9A, 0x2E)), "orc_javelin": (javelin(), (0xF6, 0xC8, 0x3A)),
         "orc_centurion": (centurion(), (0xFF, 0x4A, 0x2A)), "orc_banner": (banner(), None)}
 
 if __name__ == "__main__":

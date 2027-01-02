@@ -24,23 +24,34 @@ public final class GoblinRenderer extends MobRenderer<Goblin, GoblinRenderState,
     private static final Set<Goblin.Kind> GLOW = EnumSet.of(Goblin.Kind.STONECLAD, Goblin.Kind.STONETOUCHED, Goblin.Kind.RUIN_KEEPER, Goblin.Kind.RUIN_GOBLIN);
 
     private final Identifier texture;
+    private final float visualScale;
     private final GoblinModel whole;
     /** What is left of one whose armor broke. */
     private final GoblinModel bare;
 
+    private static String look(Goblin.Kind kind) {
+        return kind == Goblin.Kind.CAPTAIN ? kind.id() : kind.look();
+    }
+
     public GoblinRenderer(EntityRendererProvider.Context context, Goblin.Kind kind) {
-        super(context, new GoblinModel(MobModelFile.read(context.getResourceManager(), kind.look())), 0.4F);
-        texture = RpgIds.id("textures/entity/" + kind.look() + ".png");
+        super(context, new GoblinModel(MobModelFile.read(context.getResourceManager(), look(kind))), 0.4F);
+        texture = RpgIds.id("textures/entity/" + look(kind) + ".png");
+        visualScale = kind == Goblin.Kind.CAPTAIN ? 0.95F : kind == Goblin.Kind.ORC_WARRIOR ? 0.96F : 1.0F;
         whole = model;
         bare = kind == Goblin.Kind.STONECLAD ? new GoblinModel(MobModelFile.read(context.getResourceManager(), Goblin.Kind.OLIVEEAR.look())) : model;
         if (!GLOW.contains(kind)) return;
-        RenderType glow = RenderTypes.eyes(RpgIds.id("textures/entity/" + kind.look() + "_glow.png"));
+        RenderType glow = RenderTypes.eyes(RpgIds.id("textures/entity/" + look(kind) + "_glow.png"));
         addLayer(new EyesLayer<>(this) {
             @Override
             public RenderType renderType() {
                 return glow;
             }
         });
+    }
+
+    @Override
+    protected void scale(GoblinRenderState state, PoseStack pose) {
+        if (visualScale != 1.0F) pose.scale(visualScale, visualScale, visualScale);
     }
 
     @Override

@@ -29,6 +29,9 @@ public final class GoblinModel extends EntityModel<GoblinRenderState> {
     private final KeyframeAnimation run;
     private final KeyframeAnimation attack;
     private final KeyframeAnimation hop;
+    private final KeyframeAnimation roar;
+    private final float roarLength;
+    private final KeyframeAnimation hewAnim;
 
     public GoblinModel(MobModelFile file) {
         super(file.root());
@@ -45,6 +48,11 @@ public final class GoblinModel extends EntityModel<GoblinRenderState> {
         run = file.animations().get("run").bake(file.root());
         attack = file.animations().get("attack").bake(file.root());
         hop = file.animations().get("jump").bake(file.root());
+        var roarDef = file.animations().get("roar");
+        roar = roarDef != null ? roarDef.bake(file.root()) : null;
+        roarLength = roarDef != null ? roarDef.lengthInSeconds() : 0;
+        var hewDef = file.animations().get("hew");
+        hewAnim = hewDef != null ? hewDef.bake(file.root()) : null;
     }
 
     @Override
@@ -56,7 +64,10 @@ public final class GoblinModel extends EntityModel<GoblinRenderState> {
         float breath = Mth.sin(state.ageInTicks * 0.09F);
         body.xRot += 0.03F * breath;
         head.xRot -= 0.03F * breath;
-        if (!state.hopping.isStarted()) run.applyWalk(state.walkAnimationPos, state.walkAnimationSpeed, 1.1F, 2.2F);
+        boolean keyframedAction = !state.action.none()
+                && ((roar != null && state.action.animation().equals("rally"))
+                        || (hewAnim != null && state.action.animation().equals("hew")));
+        if (!state.hopping.isStarted() && !keyframedAction) run.applyWalk(state.walkAnimationPos, state.walkAnimationSpeed, 1.1F, 2.2F);
         if (state.action.none()) attack.apply(state.swinging, state.ageInTicks, state.swingSpeed);
         else act(state.action, state.actionTicks, state.ageInTicks);
         // Drawn for a longer hop than it does.
@@ -80,6 +91,10 @@ public final class GoblinModel extends EntityModel<GoblinRenderState> {
         switch (action.animation()) {
             case "leap" -> leap(t, strike, action.ends(), action.length());
             case "rally" -> {
+                if (roar != null) {
+                    roar.apply((long) (t * (roarLength * 20 / action.length()) * 50), 1);
+                    return;
+                }
                 float how = Math.min(ease(t / 8), ease((action.length() - t) / 8));
                 head.xRot -= 0.65F * how - 0.07F * Mth.sin(age * 2) * how;
                 body.xRot -= 0.15F * how;
@@ -87,7 +102,10 @@ public final class GoblinModel extends EntityModel<GoblinRenderState> {
                 leftArm.xRot = Mth.lerp(how, leftArm.xRot, -2.4F);
                 leftArm.zRot -= 0.5F * how;
             }
-            case "hew" -> hew(t, strike, action.length());
+            case "hew" -> {
+                if (hewAnim != null) hewAnim.apply((long) (t * 50), 1);
+                else hew(t, strike, action.length());
+            }
             case "hurl" -> {
                 float back = Math.min(ease(t / 10), 1 - ease((t - strike + 3) / 4));
                 float over = Math.min(ease((t - strike + 3) / 4), 1 - ease((t - strike - 5) / 10));
