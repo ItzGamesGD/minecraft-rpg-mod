@@ -40,7 +40,7 @@ jobs:
           p.write_text(json.dumps(d, indent=2) + '\n')
           a = Path('src/main/resources/assets/rpgmod')
           def chunk(t, b): return struct.pack('>I', len(b)) + t + b + struct.pack('>I', zlib.crc32(t + b))
-          png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 16, 16, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress((b'\0' + b'\xff' * 48) * 16)) + chunk(b'IEND', b'')
+          png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 16, 16, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress((b'\0' + b'\xff\0\xff' * 16) * 16)) + chunk(b'IEND', b'')
           (a / 'textures/item/look_white.png').write_bytes(png)
           m = json.loads((a / 'models/item/rune_sword_ice.json').read_text())
           white = dict(m, textures={'0': 'rpgmod:item/look_white', 'particle': 'rpgmod:item/look_white'})
@@ -58,7 +58,7 @@ jobs:
           OUT=build/look
           mkdir -p "$OUT/screenshots"
           export LIBGL_ALWAYS_SOFTWARE=1 MESA_LOADER_DRIVER_OVERRIDE=llvmpipe
-          export JAVA_TOOL_OPTIONS="-Drpgmod.itemview=true -Drpgmod.itemview.part=blades -Drpgmod.itemview.hold=look_white,look_white_up,look_white_off,look_white_lit,look_white_front,look_bare,ice_1,ice_2"
+          export JAVA_TOOL_OPTIONS="-Drpgmod.itemview=true -Drpgmod.itemview.part=blades -Drpgmod.itemview.hold=look_white,look_white_up,look_white_off,look_white_lit,look_white_front,look_bare,ice_2"
           icd=$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)
           if [[ -n "$icd" ]]; then export VK_ICD_FILENAMES="$icd"; fi
           set +e
@@ -72,6 +72,34 @@ jobs:
           find . -path '*/screenshots/*.png' -not -path "./$OUT/*" -exec cp {} "$OUT/screenshots/" \;
           find ~/.gradle -name '*minecraft-client*.jar' -o -name 'client*.jar' | head || true
           exit $status
+      - name: Say how bright the plain swords are
+        if: always()
+        shell: bash
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from collections import Counter
+          from pathlib import Path
+          from PIL import Image
+          out = []
+          for f in sorted(Path('build/look/screenshots').glob('*.png')):
+              n = f.stem
+              if not (n.startswith('blades-') or n.endswith('-front') or n.endswith('-back') or '-' not in n.replace('blade-', '', 1)) or n[-2:] in ('-1', '-2', '-3') and 'strike' in n: continue
+              im = Image.open(f).convert('RGB'); px = im.load(); w, h = im.size
+              hit = [(x, y, px[x, y][0]) for y in range(h) for x in range(w) if px[x, y][1] < 12 and px[x, y][0] > 25 and abs(px[x, y][0] - px[x, y][2]) < 8]
+              if len(hit) < 30: continue
+              if n.startswith('blades-'):
+                  runs = []
+                  for x in sorted({x for x, _, _ in hit}):
+                      if runs and x - runs[-1][1] < 4: runs[-1][1] = x
+                      else: runs.append([x, x])
+                  parts = [(f'x{a}', [v for x, _, v in hit if a <= x <= b]) for a, b in runs if b - a > 5]
+              else: parts = [('', [v for _, _, v in hit])]
+              for name, vs in parts:
+                  top = Counter(v // 4 * 4 for v in vs).most_common(6)
+                  out.append(f'{n} {name} n={len(vs)} max={max(vs)} ' + ' '.join(f'{v}:{c * 100 // len(vs)}%' for v, c in top))
+          for i in range(0, len(out), 14): print('::notice title=light::' + '%0A'.join(out[i:i + 14]))
+          PY
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
