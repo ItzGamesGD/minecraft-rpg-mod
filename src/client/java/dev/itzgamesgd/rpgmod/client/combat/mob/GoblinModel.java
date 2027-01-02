@@ -2,6 +2,7 @@ package dev.itzgamesgd.rpgmod.client.combat.mob;
 
 import dev.itzgamesgd.rpgmod.combat.fight.Action;
 import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
+import java.util.Map;
 import java.util.function.Function;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.EntityModel;
@@ -29,6 +30,8 @@ public final class GoblinModel extends EntityModel<GoblinRenderState> {
     private final KeyframeAnimation run;
     private final KeyframeAnimation attack;
     private final KeyframeAnimation hop;
+    /** What its file brings along for {@link #act}. */
+    private final Map<String, DrawnMove> moves;
 
     public GoblinModel(MobModelFile file) {
         super(file.root());
@@ -45,6 +48,7 @@ public final class GoblinModel extends EntityModel<GoblinRenderState> {
         run = file.animations().get("run").bake(file.root());
         attack = file.animations().get("attack").bake(file.root());
         hop = file.animations().get("jump").bake(file.root());
+        moves = DrawnMove.of(file, file.root());
     }
 
     @Override
@@ -76,6 +80,11 @@ public final class GoblinModel extends EntityModel<GoblinRenderState> {
 
     /** What only its kind does (decision 0082). */
     private void act(Action action, float t, float age) {
+        DrawnMove drawnMove = moves.get(action.animation());
+        if (drawnMove != null) {
+            drawnMove.apply(action, t);
+            return;
+        }
         float strike = action.strikes().getFirst();
         switch (action.animation()) {
             case "leap" -> leap(t, strike, action.ends(), action.length());

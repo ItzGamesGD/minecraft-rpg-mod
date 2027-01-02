@@ -58,15 +58,6 @@ def on(bones, bone, *cubes):
     bones[bone][2].extend(cubes)
 
 
-def warrior():
-    bones = orc("moss")
-    arm(bones, "right", [((0, 0, -5), (.7, .7, 9), (0, 0, 0), "plank"), ((0, 0, -12.2), (.8, 2.0, 1.9), (0, 0, 0), "iron"), ((0, -3.4, -12.2), (.55, 1.8, 3.1), (0, 0, 0), "edge"), ((0, 2.8, -12.2), (.5, 1.2, 1.2), (0, 0, 0), "iron")])
-    on(bones, "left_arm", ((8.2, -1.8, -1.2), (2.9, 1.7, 3.0), (0, 0, 14), "pelt"))
-    on(bones, "right_arm", ((-8.2, -1.8, -1.2), (2.7, 1.5, 2.8), (0, 0, -14), "iron"), ((-9.4, -4.0, -1.2), (.6, 1.4, .6), (0, 0, -24), "horn"))
-    on(bones, "body", ((0, 1.0, -4.9), (.9, 5.6, .4), (8, 0, 38), "hide"))
-    return bones
-
-
 def shield():
     bones = orc("clay", 1.06, "iron")
     arm(bones, "right", [((0, 0, -3), (.7, .7, 6), (0, 0, 0), "plank"), ((0, 0, -9.4), (1.7, 1.7, 1.9), (0, 0, 0), "iron"), ((0, 0, -9.4), (2.5, .5, .5), (0, 0, 0), "edge"), ((0, 0, -9.4), (.5, 2.5, .5), (0, 0, 0), "edge")])
@@ -149,7 +140,7 @@ def make(name, bones, eye=None):
     print(name, sum(len(b["cubes"]) for b in out.values()), "cubes", len(out), "bones, picture filled down to", sheet.y + sheet.row)
 
 
-ORCS = {"orc_warrior": (warrior(), (0xF2, 0x9A, 0x2E)), "orc_shield": (shield(), (0xF2, 0x9A, 0x2E)), "orc_javelin": (javelin(), (0xF6, 0xC8, 0x3A)),
+ORCS = {"orc_shield": (shield(), (0xF2, 0x9A, 0x2E)), "orc_javelin": (javelin(), (0xF6, 0xC8, 0x3A)),
         "orc_centurion": (centurion(), (0xFF, 0x4A, 0x2A)), "orc_banner": (banner(), None)}
 
 if __name__ == "__main__":

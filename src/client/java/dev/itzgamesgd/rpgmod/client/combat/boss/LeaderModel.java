@@ -1,26 +1,28 @@
 package dev.itzgamesgd.rpgmod.client.combat.boss;
 
+import dev.itzgamesgd.rpgmod.client.combat.mob.DrawnMove;
 import dev.itzgamesgd.rpgmod.client.combat.mob.MobModelFile;
 import dev.itzgamesgd.rpgmod.combat.fight.Action;
+import java.util.Map;
 import java.util.function.Function;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 
-/** The goblin leader (decision 0058): the bones and the run of a goblin's model, moved through a boss's attacks like {@link BossModel}. */
+/** The goblin leader (decisions 0058 and 0113): its file's run, sweep and smash; its charge, roar and kneeling are drawn here. */
 final class LeaderModel extends EntityModel<BossRenderState> {
     private final ModelPart trunk;
     private final ModelPart body;
     private final ModelPart head;
     private final ModelPart rightArm;
     private final ModelPart leftArm;
-    private final ModelPart weapon;
     private final ModelPart rightThigh;
     private final ModelPart rightShin;
     private final ModelPart leftThigh;
     private final ModelPart leftShin;
     private final KeyframeAnimation run;
+    private final Map<String, DrawnMove> moves;
 
     LeaderModel(MobModelFile file) {
         super(file.root());
@@ -30,12 +32,12 @@ final class LeaderModel extends EntityModel<BossRenderState> {
         head = bones.apply("head");
         rightArm = bones.apply("right_arm");
         leftArm = bones.apply("left_arm");
-        weapon = bones.apply("weapon");
         rightThigh = bones.apply("right_thigh");
         rightShin = bones.apply("right_shin");
         leftThigh = bones.apply("left_thigh");
         leftShin = bones.apply("left_shin");
         run = file.animations().get("run").bake(file.root());
+        moves = DrawnMove.of(file, file.root());
     }
 
     @Override
@@ -51,41 +53,11 @@ final class LeaderModel extends EntityModel<BossRenderState> {
         float t = state.actionTicks;
         if (action.none() || t < 0) return;
         switch (action.animation()) {
-            case "smash" -> smash(action, t);
             case "charge" -> charge(action, t);
             case Action.ROAR -> roar(Mth.sin(Mth.clamp(t / action.length(), 0, 1) * Mth.PI), state.ageInTicks);
             case Action.GROGGY -> kneel(Mth.clamp(Math.min(t, action.length() - t) / 5, 0, 1), state.ageInTicks);
-            default -> slash(Reach.slashing(action, t));
+            default -> moves.getOrDefault(action.animation(), moves.get("sweep")).apply(action, t);
         }
-    }
-
-    /** The arms hang on the body here, so they turn with it. */
-    private void slash(Reach pose) {
-        body.yRot = pose.chest();
-        head.yRot -= pose.chest();
-        rightArm.xRot = pose.pitch();
-        rightArm.yRot = pose.yaw() - pose.chest() * 0.5F;
-        rightArm.zRot = 0;
-        point();
-        leftArm.xRot = -0.5F;
-        leftArm.zRot = -0.3F;
-    }
-
-    /** Both hands high over the head, held there, then down onto the ground. */
-    private void smash(Action action, float t) {
-        float blow = action.strikes().getFirst() - 2F;
-        float up = Reach.ease(t / blow * 1.5F);
-        float down = Mth.clamp((t - blow) / 3, 0, 1);
-        float back = Reach.ease((t - blow - 12) / (action.length() - blow - 12));
-        float arms = Mth.lerp(down, up * -2.8F, -1.1F) * (1 - back);
-        body.xRot = down * (1 - back) * 0.8F - up * (1 - down) * 0.2F;
-        rightArm.xRot = arms;
-        leftArm.xRot = arms;
-        rightArm.yRot = -0.45F * up * (1 - back);
-        leftArm.yRot = 0.45F * up * (1 - back);
-        rightArm.zRot = 0;
-        leftArm.zRot = 0;
-        point();
     }
 
     /** It hops back, scrapes the ground with one foot, runs with its head down and stumbles once it is through. */
@@ -109,11 +81,6 @@ final class LeaderModel extends EntityModel<BossRenderState> {
         leftArm.zRot -= 0.35F * down * (1 - up);
         rightThigh.xRot += scrape * 0.9F - 0.35F * scrapes;
         rightShin.xRot += scrape * 0.5F;
-    }
-
-    /** At rest the sword points ahead of the hanging hand; for a blow it goes on where the arm ends. */
-    private void point() {
-        weapon.xRot = 1.25F * Math.min(1, -rightArm.xRot);
     }
 
     private void roar(float how, float age) {
