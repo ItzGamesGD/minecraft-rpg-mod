@@ -62,9 +62,9 @@ class PackTest {
         Path data = Path.of("src/main/resources/data/rpgmod");
         try (Stream<Path> packs = Files.list(data.resolve("packs"))) {
             for (Path file : packs.toList()) {
-                Pack pack = Pack.parse(JsonParser.parseString(Files.readString(file)));
-                for (Identifier mob : pack.members()) {
-                    assertEquals(false, BEASTS.contains(mob.toString()), file + " still calls beast " + mob);
+                JsonObject json = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+                for (String mob : json.getAsJsonObject("mobs").keySet()) {
+                    assertEquals(false, BEASTS.contains(mob), file + " still calls beast " + mob);
                 }
             }
         }
