@@ -20,7 +20,7 @@
 | `rpgmod:iron_scrap` | 아이템 (강화 재료) | 바닐라 대체 | 철 조각 + `custom_data` 표시 | 모든 강화 단계 (결정 0024) |
 | `rpgmod:swordsman_sword`(E와 D), `swordsman_sword_cracked` | 아이템 모델 (`items`, `models/item`) | 완성 | 제작자가 준 Blockbench 모델 (`tools/items/source`) | 모험가의 검 (결정 0092) |
 | `rpgmod:rune_sword_fire`, `rune_sword_lightning`, `rune_sword_wind` | 아이템 모델 (`models/item`, `items`의 `swordsman_sword_<룬>_1`, `_2`) | 완성 | 제작자가 준 Blockbench 모델 (`tools/items/source`). 검날의 이펙트는 코드가 그린다(`client/combat/fight/LivingBlade`, `BladeLook`) | 화염, 전기, 질풍 룬을 낀 검 (결정 0103) |
-| `rpgmod:rune_sword_ice` | 아이템 모델 (같음) | 임시 | `tools/items/ice_sword.py`가 상자로 만든 모델. 검날의 이펙트는 위와 같음 | 얼음 룬을 낀 검 (결정 0103) |
+| `rpgmod:rune_sword_ice` | 아이템 모델 (같음) | 완성 | 제작자가 준 Blockbench 모델(서리날개)을 원화에 맞춰 다시 만든 것 (`tools/items/source`). 검날의 이펙트는 위와 같음 | 얼음 룬을 낀 검 (결정 0103) |
 | `rpgmod:violet_stone` | 아이템 모델 | 완성 | 제작자가 준 Blockbench 모델 (`tools/items/source`) | 보랏빛 돌 (결정 0092) |
 | `rpgmod:knight_helmet` | 아이템과 입은 모습 (`worn`) | 완성 | 제작자가 준 Blockbench 모델 (`tools/items/source`). 바탕은 가죽 투구, 방어력 없음 | 기사의 시작 장비, 직업 선택창 (결정 0092) |
 | 기사의 흉갑, 각반 | 아이템과 입은 모습 (`worn`) | 바닐라 대체 | 가죽 흉갑과 가죽 바지에 바닐라 철 갑옷 모습 + `custom_data` 표시. 투구와 한 벌인 모델이 필요하다 | 기사의 시작 장비, 갑옷 성장 (결정 0096) |

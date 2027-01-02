@@ -1,7 +1,7 @@
 """The great swords of the runes (decision 0103), which the class weapon becomes while such a rune is in it. Called by build.py.
 
-Fire, lightning and wind came as Blockbench files much larger than an item model may be: they are brought to one length here,
-and what nobody can ever see of them is left out. The one of ice comes from ice_sword.py. What burns, sparks, blows and drifts along a blade
+They came as Blockbench files much larger than an item model may be: they are brought to one length here,
+and what nobody can ever see of them is left out. What burns, sparks, blows and drifts along a blade
 is not in the model: client/combat/fight/LivingBlade draws it, and learns from the definition where the blade is.
 """
 import math
@@ -19,7 +19,7 @@ SWORDS = {
     "fire": ((), {}, 9.6, (0.92, 0.6), (20.3, 55, 64.4, 4.8, 2.0)),
     "lightning": (("offshoot",), {}, 7.6, (0.92, 0.6), (17.2, 47, 56.4, 5.9, 2.2)),
     "wind": (("돌풍", "바람결"), {"stream_": 12, "rune_panel": 13, "needle_mint": 14, "needle_line": 14, "med_jade": 8, "med_core": 10, "winggem": 12, "stem_teal": 8, "pom_jade": 9}, 13, (0.84, 0.56), (25, 84, 98, 5.6, 1.7)),
-    "ice": ((), {}, 10.4, (0.92, 0.6), (18.6, 53, 64.4, 4.6, 1.8)),
+    "ice": ((), {}, 12.3, (0.92, 0.6), (27, 64.8, 72.5, 4.3, 1.5)),
 }
 BETTER = 1.12  # how much larger it is once the sword itself is of tier D
 
