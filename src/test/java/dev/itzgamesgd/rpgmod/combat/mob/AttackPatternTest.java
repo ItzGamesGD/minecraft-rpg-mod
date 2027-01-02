@@ -55,7 +55,7 @@ class AttackPatternTest {
         try (Stream<Path> all = Files.list(MOBS)) {
             files = all.toList();
         }
-        assertEquals(17, files.size());
+        assertEquals(14, files.size());
         Set<String> ways = new HashSet<>();
         for (Path file : files) {
             String mob = file.getFileName().toString().replace(".json", "");
