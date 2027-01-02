@@ -191,6 +191,38 @@ public final class FavorGameTests {
                 });
     }
 
+    /** Even while a main quest is active, taking a favor from the board still leads to whoever asked for it. */
+    @GameTest(maxTicks = 200, skyAccess = true)
+    public void aFavorFromTheBoardWorksDuringAMainQuest(GameTestHelper ctx) {
+        ServerPlayer player = player(ctx, "undercroft", 3);
+        camp(ctx, player, "lost_children", PARK);
+        ctx.startSequence()
+                .thenExecuteAfter(25, () -> {
+                    ctx.assertTrue(marks(ctx, player, person(ctx, player, 0)) == 0, "she does not call out uninvited while a main quest is active");
+                    ctx.assertTrue(requests().offers(player).contains("hide_and_seek") && requests().take(player, "hide_and_seek"), "it can still be taken from the board");
+                    expect(ctx, player, "mother");
+                    hear(ctx, player, 0);
+                    expect(ctx, player, "elf");
+                })
+                .thenExecuteAfter(12, () -> {
+                    hear(ctx, player, 1.2);
+                    expect(ctx, player, "dwarf");
+                    hear(ctx, player, 2.4);
+                    expect(ctx, player, "demon");
+                    hear(ctx, player, -1.2);
+                    expect(ctx, player, "thanks");
+                    int gold = QuestGameTests.money(ctx, player);
+                    int steel = Materials.count(player, "steel");
+                    int done = requests().view(player).done();
+                    hear(ctx, player, 0);
+                    expect(ctx, player, "nothing");
+                    ctx.assertTrue(QuestGameTests.money(ctx, player) == gold + 600 && Materials.count(player, "steel") == steel + 10, "it pays 600 gold and 10 steel");
+                    ctx.assertTrue(requests().view(player).done() == done + 1, "and counts as completed");
+                    ctx.assertTrue(QuestModule.quests().current(player).filter(now -> now.quest().getPath().equals("undercroft") && now.index() == 3).isPresent(), "main quest remained active");
+                    end(ctx, player);
+                });
+    }
+
     /** One thing after the other: whoever is at something else is only told that there is something. */
     @GameTest(maxTicks = 100, skyAccess = true)
     public void whoeverIsAtSomethingElseIsNotAskedYet(GameTestHelper ctx) {

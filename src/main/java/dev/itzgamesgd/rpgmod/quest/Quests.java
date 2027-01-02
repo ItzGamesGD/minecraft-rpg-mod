@@ -166,6 +166,7 @@ public final class Quests implements StoryLookup {
                 show(player);
             });
         });
+        ServerPlayConnectionEvents.JOIN.register((listener, sender, server) -> profile(listener.getPlayer()));
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> {
             shown.remove(listener.getPlayer().getUUID());
             words.remove(listener.getPlayer().getUUID());
@@ -255,14 +256,35 @@ public final class Quests implements StoryLookup {
         return PlayerProfiles.of(player.level().getServer());
     }
 
+    /** Loads the player's profile, setting the 0112 marker and accepting at most the current next quest on old saves. */
+    private PlayerProfile profile(ServerPlayer player) {
+        PlayerProfile raw = profiles(player).get(player.getUUID());
+        if (raw.section(Progress.GIVERS)) return raw;
+        PlayerProfile migrated = migrate(quests.all(), raw);
+        profiles(player).update(player.getUUID(), p -> migrated);
+        return migrated;
+    }
+
+    static PlayerProfile migrate(Map<Identifier, Quest> files, PlayerProfile profile) {
+        if (profile.section(Progress.GIVERS)) return profile;
+        PlayerProfile marked = profile.withSection(Progress.GIVERS, true);
+        Map<String, Progress> all = profile.section(Progress.SECTION);
+        if (all.isEmpty() && profile.classId().isEmpty()) return marked;
+        Optional<Current> next = next(files, profile);
+        if (next.isEmpty()) return marked;
+        Identifier id = next.get().quest();
+        Progress at = all.getOrDefault(id.getPath(), Progress.NONE);
+        return at.accepted() ? marked : with(marked, id, new Progress(at.stage(), at.count(), at.finished(), at.tried(), true));
+    }
+
     /** Whether the player has done all of this quest. */
     public boolean finished(ServerPlayer player, String quest) {
-        return profiles(player).get(player.getUUID()).section(Progress.SECTION).getOrDefault(quest, Progress.NONE).finished();
+        return profile(player).section(Progress.SECTION).getOrDefault(quest, Progress.NONE).finished();
     }
 
     /** Whether the main path has come to this stage, by its quest and its name: {@code merchant_road.ask} (decision 0081). */
     public boolean reached(ServerPlayer player, String stage) {
-        PlayerProfile profile = profiles(player).get(player.getUUID());
+        PlayerProfile profile = profile(player);
         Quest quest = quest(stage).orElse(null);
         if (quest == null || profile.classId().isEmpty()) return false;
         Progress at = profile.section(Progress.SECTION).getOrDefault(stage.substring(0, stage.indexOf('.')), Progress.NONE);
@@ -286,7 +308,7 @@ public final class Quests implements StoryLookup {
 
     /** The active quest the player has started and not finished, or empty while waiting at a giver or once all are finished. */
     public Optional<Current> current(ServerPlayer player) {
-        return current(profiles(player).get(player.getUUID()));
+        return current(profile(player));
     }
 
     Optional<Current> current(PlayerProfile profile) {
@@ -294,8 +316,9 @@ public final class Quests implements StoryLookup {
     }
 
     static Optional<Current> current(Map<Identifier, Quest> files, PlayerProfile profile) {
-        Map<String, Progress> all = profile.section(Progress.SECTION);
-        return next(files, profile).filter(now -> {
+        PlayerProfile checked = migrate(files, profile);
+        Map<String, Progress> all = checked.section(Progress.SECTION);
+        return next(files, checked).filter(now -> {
             Quest quest = files.get(now.quest());
             return quest.giver().isEmpty() || all.getOrDefault(now.quest().getPath(), Progress.NONE).started();
         });
@@ -303,7 +326,7 @@ public final class Quests implements StoryLookup {
 
     /** The next unfinished quest waiting to be accepted from its giver, if any. */
     Optional<Current> waiting(ServerPlayer player) {
-        return waiting(profiles(player).get(player.getUUID()));
+        return waiting(profile(player));
     }
 
     Optional<Current> waiting(PlayerProfile profile) {
@@ -311,8 +334,9 @@ public final class Quests implements StoryLookup {
     }
 
     static Optional<Current> waiting(Map<Identifier, Quest> files, PlayerProfile profile) {
-        Map<String, Progress> all = profile.section(Progress.SECTION);
-        return next(files, profile).filter(now -> {
+        PlayerProfile checked = migrate(files, profile);
+        Map<String, Progress> all = checked.section(Progress.SECTION);
+        return next(files, checked).filter(now -> {
             Quest quest = files.get(now.quest());
             return quest.giver().isPresent() && !all.getOrDefault(now.quest().getPath(), Progress.NONE).started();
         });
@@ -320,7 +344,7 @@ public final class Quests implements StoryLookup {
 
     /** The lowest-order quest the player has not finished, whether accepted yet or still waiting at a giver. */
     Optional<Current> next(ServerPlayer player) {
-        return next(profiles(player).get(player.getUUID()));
+        return next(profile(player));
     }
 
     Optional<Current> next(PlayerProfile profile) {
@@ -349,7 +373,7 @@ public final class Quests implements StoryLookup {
     void accept(ServerPlayer player, Identifier quest) {
         profiles(player).update(player.getUUID(), p -> {
             Progress at = p.section(Progress.SECTION).getOrDefault(quest.getPath(), Progress.NONE);
-            return with(p, quest, new Progress(at.stage(), at.count(), at.finished(), at.tried(), true));
+            return with(p, quest, new Progress(at.stage(), at.count(), at.finished(), at.tried(), true)).withSection(Progress.GIVERS, true);
         });
         show(player);
     }
@@ -456,7 +480,7 @@ public final class Quests implements StoryLookup {
         Quest quest = quests.get(now.quest()).orElseThrow();
         boolean last = now.index() + 1 >= quest.stages().size();
         // Marked first, so that whatever the effects set off cannot give them a second time.
-        profiles(player).update(player.getUUID(), p -> with(p, now.quest(), new Progress(now.index() + 1, 0, last, false, true)));
+        profiles(player).update(player.getUUID(), p -> with(p, now.quest(), new Progress(now.index() + 1, 0, last, false, true)).withSection(Progress.GIVERS, true));
         // A card waits until the conversation is closed, in which most of it is handed over.
         Rules.apply(now.stage().effects().stream().filter(happens).toList(), player).ifPresent(gained -> Notices.card(player, Notice.Look.DONE, Component.translatable("message.rpgmod.quest.gained"), gained));
         if (last) finish(player, quest);
@@ -735,7 +759,7 @@ public final class Quests implements StoryLookup {
 
     private int reset(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer player = EntityArgument.getPlayer(c, "player");
-        profiles(player).update(player.getUUID(), p -> p.withSection(Progress.SECTION, Map.of()));
+        profiles(player).update(player.getUUID(), p -> p.withSection(Progress.SECTION, Map.of()).withSection(Progress.GIVERS, true));
         show(player);
         c.getSource().sendSuccess(() -> Component.translatable("message.rpgmod.quest.reset", player.getDisplayName()), true);
         return 1;

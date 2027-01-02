@@ -42,12 +42,14 @@
 
 ## 4. 전에 하던 사람 (세이브 호환)
 
-- `Progress`에 `accepted`(기본값 `false`)를 더하고, `Progress.started()`를 `accepted || stage > 0 || count > 0 || tried`로 정했다.
-- 이미 이전 버전에서 다음 메인 퀘스트가 저절로 시작되어 1단계 이상 진행했거나(`stage > 0`), 처치를 일부 채웠거나(`count > 0`), 한 번 도전한(`tried`) 세이브는 `giver`에게 다시 말을 걸지 않아도 진행 중인 퀘스트 그대로 이어 간다.
-- 아직 아무것도 시작하지 않은 다음 퀘스트(`stage == 0 && count == 0 && !tried && !accepted`)만 새 규칙에 따라 안내 한 줄을 보여 주고 `giver` 수락을 기다린다.
+- 프로필에 0112 규칙으로 저장됐다는 표시(`Progress.GIVERS`, 섹션 `quest_givers`, 기본값 `false`)를 둔다.
+- 새 세이브는 처음 접속·생성·초기화(`ServerPlayConnectionEvents.JOIN`, `Quests.reset`, `Quests.accept`)부터 `quest_givers = true`를 가진다.
+- `quest_givers` 표시가 없는 옛 세이브(클래스를 골랐거나 퀘스트 기록이 있음)를 처음 불러올 때, 그 시점의 다음 메인 퀘스트 하나만 `accepted = true`로 바꾸고 `quest_givers = true`를 남긴다(`Quests.migrate`). 덕분에 `lines`가 있는 네 퀘스트(`guild_start`, `spreading_stones`, `breakthrough`, `mage_tower`)의 0단계에서 아직 아무것도 세지 않았던(`stage == 0, count == 0`) 세이브도 다시 수락하지 않고 그대로 이어 간다.
+- 그 퀘스트가 끝난 뒤 그다음 메인 퀘스트(`accepted == false`)부터는 `quest_givers = true`가 남아 있으므로 새 규칙대로 맡길 사람에게 찾아가 수락한다.
+- 또한 `Progress`의 `accepted`와 `Progress.started()`(`accepted || stage > 0 || count > 0 || tried`)도 함께 두어 이미 단계·처치·도전이 진행된 기록 역시 수락 없이 이어 간다.
 
 ## 5. 확인
 
-- JUnit: `QuestTest.aQuestWithAGiverWaitsUntilAccepted`(giver 유무, 수락 전후, 옛 세이브 `stage > 0`/`count > 0`/`tried` 호환), `QuestTest.giverValidationRefusesMissingFieldsAndSupportsFirstStage`, `RequestTest.aFavorWaitsWhileAMainQuestIsActive`, `KoreanTextTest`, `QuestTest` 언어 키 검사.
-- GameTest: `QuestGameTests`(`first_road` 종료 후 안내와 `royal_smith` 수락으로 `guild_start` 시작, `bandit_chief` → `undercroft`, `merchant_road` → `stone_buyer`, `stone_buyer` → `spreading_stones` → `breakthrough` → `undercroft_again`, 0111의 `oneThingLeadsToTheNextInTheKingdom` 그대로 통과), `FavorGameTests`(메인 퀘스트 진행 중에는 접근하지 않고 완료 후에만 접근).
+- JUnit: `QuestTest.aQuestWithAGiverWaitsUntilAccepted`(새 세이브 표시와 수락 전후), `QuestTest.anOldSaveWithoutMarkerContinuesAtStageZeroWithoutAccepting`(표시 없는 옛 세이브가 `stage 0, count 0`에서도 바로 `current`로 이어지고 다음 퀘스트부터 수락을 기다림), `QuestTest.giverValidationRefusesMissingFieldsAndSupportsFirstStage`, `RequestTest.aFavorWaitsWhileAMainQuestIsActive`, `KoreanTextTest`, `QuestTest` 언어 키 검사.
+- GameTest: `QuestGameTests`(`first_road` 종료 후 안내와 `royal_smith` 수락으로 `guild_start` 시작, `bandit_chief` → `undercroft`, `merchant_road` → `stone_buyer`, `stone_buyer` → `spreading_stones` → `breakthrough` → `undercroft_again`, 0111의 `oneThingLeadsToTheNextInTheKingdom` 그대로 통과), `FavorGameTests`(메인 퀘스트 진행 중에는 접근하지 않고 완료 후에만 접근, 메인 퀘스트 중 게시판에서 받은 의뢰는 skip 없이 맡긴 사람에게 이어짐).
 - CI: `./gradlew clean test build compileGametestJava runGameTest`, `server-smoke`, `client-smoke`.

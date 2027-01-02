@@ -335,8 +335,8 @@ class QuestTest {
         Map<Identifier, Quest> quests = Map.of(firstId, first, nextId, next);
         Progress done = new Progress(1, 0, true, false, false);
 
-        // Without a giver, the first quest begins by itself.
-        PlayerProfile fresh = PlayerProfile.EMPTY;
+        // Without a giver, the first quest begins by itself. New saves carry the 0112 marker from the start.
+        PlayerProfile fresh = PlayerProfile.EMPTY.withSection(Progress.GIVERS, true);
         assertEquals(firstId, Quests.current(quests, fresh).orElseThrow().quest());
         assertTrue(Quests.waiting(quests, fresh).isEmpty());
 
@@ -352,16 +352,66 @@ class QuestTest {
         assertEquals(nextId, Quests.current(quests, accepted).orElseThrow().quest());
         assertTrue(Quests.waiting(quests, accepted).isEmpty());
 
-        // Old saves that already entered or tried a stage keep going even with a giver.
-        for (Progress old : List.of(
+        // Saves that already entered or tried a stage also continue with a giver.
+        for (Progress started : List.of(
                 new Progress(1, 0, false, false, false),
                 new Progress(0, 1, false, false, false),
                 new Progress(0, 0, false, true, false))) {
-            PlayerProfile migrated = afterFirst.withSection(Progress.SECTION, Map.of(
+            PlayerProfile progressed = afterFirst.withSection(Progress.SECTION, Map.of(
                     firstId.getPath(), done,
-                    nextId.getPath(), old));
-            assertEquals(nextId, Quests.current(quests, migrated).orElseThrow().quest(), "started for " + old);
-            assertTrue(Quests.waiting(quests, migrated).isEmpty(), "not waiting for " + old);
+                    nextId.getPath(), started));
+            assertEquals(nextId, Quests.current(quests, progressed).orElseThrow().quest(), "started for " + started);
+            assertTrue(Quests.waiting(quests, progressed).isEmpty(), "not waiting for " + started);
+        }
+    }
+
+    @Test
+    void anOldSaveWithoutMarkerContinuesAtStageZeroWithoutAccepting() {
+        Quest first = Quest.parse(json("""
+                {"category": "main", "name": "q.first", "order": 1,
+                 "stages": [{"text": "s.1", "target": {"npc": "a"}, "event": "rpgmod:talked_to", "match": {"npc": "a"}, "lines": {"done": "d"}}],
+                 "rewards": [{"type": "rpgmod:give_money", "amount": 1}]}"""));
+        Quest next = Quest.parse(json("""
+                {"category": "main", "name": "q.next", "order": 2,
+                 "giver": {"npc": "b", "hint": "h", "lines": ["ask"], "offer": "o", "done": "d"},
+                 "stages": [{"text": "s.2", "target": {"npc": "c"}, "event": "rpgmod:talked_to", "match": {"npc": "c"}, "lines": {"done": "d2"}}],
+                 "rewards": [{"type": "rpgmod:give_money", "amount": 1}]}"""));
+        Quest third = Quest.parse(json("""
+                {"category": "main", "name": "q.third", "order": 3,
+                 "giver": {"npc": "d", "hint": "h3", "lines": ["ask3"], "offer": "o3", "done": "d3"},
+                 "stages": [{"text": "s.3", "target": {"npc": "e"}, "event": "rpgmod:talked_to", "match": {"npc": "e"}, "lines": {"done": "d4"}}],
+                 "rewards": [{"type": "rpgmod:give_money", "amount": 1}]}"""));
+        Identifier firstId = Identifier.fromNamespaceAndPath("rpgmod", "first");
+        Identifier nextId = Identifier.fromNamespaceAndPath("rpgmod", "next");
+        Identifier thirdId = Identifier.fromNamespaceAndPath("rpgmod", "third");
+        Map<Identifier, Quest> quests = Map.of(firstId, first, nextId, next, thirdId, third);
+        Progress done = new Progress(1, 0, true, false, false);
+
+        // Brand-new empty profile gets only the marker without pre-accepting quests.
+        PlayerProfile newMarked = Quests.migrate(quests, PlayerProfile.EMPTY);
+        assertTrue(newMarked.section(Progress.GIVERS));
+        assertTrue(newMarked.section(Progress.SECTION).isEmpty());
+
+        // Old saves (no GIVERS marker, previous quest finished, next quest at stage 0, count 0) continue without accepting.
+        for (Map<String, Progress> raw : List.of(
+                Map.of(firstId.getPath(), done),
+                Map.of(firstId.getPath(), done, nextId.getPath(), new Progress(0, 0, false, false, false)))) {
+            PlayerProfile oldSave = PlayerProfile.EMPTY.withSection(Progress.SECTION, raw);
+            assertFalse(oldSave.section(Progress.GIVERS));
+            assertEquals(nextId, Quests.current(quests, oldSave).orElseThrow().quest());
+            assertTrue(Quests.waiting(quests, oldSave).isEmpty());
+
+            PlayerProfile migrated = Quests.migrate(quests, oldSave);
+            assertTrue(migrated.section(Progress.GIVERS));
+            assertTrue(migrated.section(Progress.SECTION).get(nextId.getPath()).accepted());
+            assertEquals(nextId, Quests.current(quests, migrated).orElseThrow().quest());
+
+            // Once that migrated quest finishes, the following quest waits at its giver as usual.
+            PlayerProfile afterNext = migrated.withSection(Progress.SECTION, Map.of(
+                    firstId.getPath(), done,
+                    nextId.getPath(), done));
+            assertTrue(Quests.current(quests, afterNext).isEmpty());
+            assertEquals(thirdId, Quests.waiting(quests, afterNext).orElseThrow().quest());
         }
     }
 

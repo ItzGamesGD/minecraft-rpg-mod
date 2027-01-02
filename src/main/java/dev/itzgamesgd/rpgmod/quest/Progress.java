@@ -32,4 +32,7 @@ record Progress(int stage, int count, boolean finished, boolean tried, boolean a
     /** By quest id, without the namespace. */
     static final ProfileSection<Map<String, Progress>> SECTION =
             new ProfileSection<>("quests", Codec.unboundedMap(Codec.STRING, CODEC), Map.of());
+
+    /** Whether this profile has been migrated to decision 0112 (accepting main quests from givers). */
+    static final ProfileSection<Boolean> GIVERS = new ProfileSection<>("quest_givers", Codec.BOOL, false);
 }
