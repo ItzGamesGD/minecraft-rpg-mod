@@ -29,7 +29,7 @@ class KoreanTextTest {
             if (e.getKey().startsWith("sign.")) assertTrue(width(text) <= SIGN, e.getKey() + " is " + width(text) + " wide: " + text);
             // Two lines beside the figure; a third runs into the weapon once the choice is asked about.
             if (e.getKey().matches("class\\..*\\.about")) assertTrue(width(text) <= 260, e.getKey() + " is " + width(text) + " wide: " + text);
-            boolean said = e.getKey().startsWith("dialogue.") || e.getKey().startsWith("quest.") && e.getKey().matches(".*\\.(done|ask|lacking)");
+            boolean said = e.getKey().startsWith("dialogue.") || e.getKey().startsWith("quest.") && e.getKey().matches(".*\\.(done|ask|lacking)(\\.\\d+)?");
             if (said) assertTrue(width(text) <= DIALOGUE, e.getKey() + " is " + width(text) + " wide: " + text);
         });
     }

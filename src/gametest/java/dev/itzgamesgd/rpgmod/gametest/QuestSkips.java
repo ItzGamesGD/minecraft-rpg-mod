@@ -22,7 +22,7 @@ public final class QuestSkips {
 
     /** Ends all there is. */
     public static void over(ServerPlayer player) {
-        skip(player, () -> QuestModule.quests().current(player).isEmpty(), "the end");
+        skip(player, () -> QuestModule.quests().over(player), "the end");
     }
 
     private static void skip(ServerPlayer player, BooleanSupplier there, String where) {

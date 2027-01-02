@@ -93,4 +93,13 @@ class RequestTest {
         assertEquals(new RequestBoard(List.of("a", "c"), "", 0, 0, "b", 5, Set.of("z")), board.finished(false));
         assertEquals(new RequestBoard(List.of("a", "c"), "", 0, 0, "b", 5, Set.of("b", "z")), board.finished(true));
     }
+
+    @Test
+    void aFavorWaitsWhileAMainQuestIsActive() {
+        RequestBoard board = new RequestBoard(List.of(), "", 0, 0, "", 0, Set.of());
+        assertTrue(Requests.waits(false, true, "withered_flowers", board, true));
+        assertFalse(Requests.waits(true, true, "withered_flowers", board, true));
+        assertFalse(Requests.waits(false, false, "withered_flowers", board, true));
+        assertFalse(Requests.waits(false, true, "withered_flowers", board, false));
+    }
 }

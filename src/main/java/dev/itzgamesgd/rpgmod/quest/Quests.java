@@ -106,7 +106,7 @@ public final class Quests implements StoryLookup {
     private final Supplier<Optional<HuntLookup>> hunts;
     private final Supplier<Optional<CombatLookup>> combat;
     private final DataFolder<Quest> quests = DataFolders.register("quests", (id, json) -> Quest.parse(json), Quests::check);
-    private final Requests requests = new Requests(this::show, this::cleared);
+    private final Requests requests = new Requests(this::show, this::cleared, player -> current(player).isPresent());
     private final Finds finds;
     private final Traces traces = new Traces();
     private final StoryMenu menu;
@@ -166,6 +166,7 @@ public final class Quests implements StoryLookup {
                 show(player);
             });
         });
+        ServerPlayConnectionEvents.JOIN.register((listener, sender, server) -> profile(listener.getPlayer()));
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> {
             shown.remove(listener.getPlayer().getUUID());
             words.remove(listener.getPlayer().getUUID());
@@ -191,6 +192,10 @@ public final class Quests implements StoryLookup {
         files.forEach((file, quest) -> {
             Identifier other = byOrder.putIfAbsent(quest.order(), file);
             if (other != null) problem.accept(other + " and " + file + " both have order " + quest.order());
+            quest.giver().ifPresent(giver -> {
+                if (!QuestModule.quests().npcs.knows(giver.npc())) problem.accept(file + " is given by unknown npc " + giver.npc());
+                giver.lines().forEach(saying -> saying.check(text -> problem.accept(file + " " + text)));
+            });
             for (Quest.Stage stage : quest.stages()) checkGoal(stage, text -> problem.accept(file + " " + text));
             quest.stages().stream().map(Quest.Stage::name).filter(name -> quest.stages().stream().filter(stage -> stage.name().equals(name)).count() > 1).distinct()
                     .forEach(name -> problem.accept(file + " has two stages called " + name));
@@ -251,14 +256,35 @@ public final class Quests implements StoryLookup {
         return PlayerProfiles.of(player.level().getServer());
     }
 
+    /** Loads the player's profile, setting the 0112 marker and accepting at most the current next quest on old saves. */
+    private PlayerProfile profile(ServerPlayer player) {
+        PlayerProfile raw = profiles(player).get(player.getUUID());
+        if (raw.section(Progress.GIVERS)) return raw;
+        PlayerProfile migrated = migrate(quests.all(), raw);
+        profiles(player).update(player.getUUID(), p -> migrated);
+        return migrated;
+    }
+
+    static PlayerProfile migrate(Map<Identifier, Quest> files, PlayerProfile profile) {
+        if (profile.section(Progress.GIVERS)) return profile;
+        PlayerProfile marked = profile.withSection(Progress.GIVERS, true);
+        Map<String, Progress> all = profile.section(Progress.SECTION);
+        if (all.isEmpty() && profile.classId().isEmpty()) return marked;
+        Optional<Current> next = next(files, profile);
+        if (next.isEmpty()) return marked;
+        Identifier id = next.get().quest();
+        Progress at = all.getOrDefault(id.getPath(), Progress.NONE);
+        return at.accepted() ? marked : with(marked, id, new Progress(at.stage(), at.count(), at.finished(), at.tried(), true));
+    }
+
     /** Whether the player has done all of this quest. */
     public boolean finished(ServerPlayer player, String quest) {
-        return profiles(player).get(player.getUUID()).section(Progress.SECTION).getOrDefault(quest, Progress.NONE).finished();
+        return profile(player).section(Progress.SECTION).getOrDefault(quest, Progress.NONE).finished();
     }
 
     /** Whether the main path has come to this stage, by its quest and its name: {@code merchant_road.ask} (decision 0081). */
     public boolean reached(ServerPlayer player, String stage) {
-        PlayerProfile profile = profiles(player).get(player.getUUID());
+        PlayerProfile profile = profile(player);
         Quest quest = quest(stage).orElse(null);
         if (quest == null || profile.classId().isEmpty()) return false;
         Progress at = profile.section(Progress.SECTION).getOrDefault(stage.substring(0, stage.indexOf('.')), Progress.NONE);
@@ -280,14 +306,54 @@ public final class Quests implements StoryLookup {
         return stage.substring(stage.indexOf('.') + 1);
     }
 
-    /** The first quest the player has not finished and their stage of it, or empty when all are finished. */
+    /** The active quest the player has started and not finished, or empty while waiting at a giver or once all are finished. */
     public Optional<Current> current(ServerPlayer player) {
-        return current(profiles(player).get(player.getUUID()));
+        return current(profile(player));
     }
 
     Optional<Current> current(PlayerProfile profile) {
+        return current(quests.all(), profile);
+    }
+
+    static Optional<Current> current(Map<Identifier, Quest> files, PlayerProfile profile) {
+        PlayerProfile checked = migrate(files, profile);
+        Map<String, Progress> all = checked.section(Progress.SECTION);
+        return next(files, checked).filter(now -> {
+            Quest quest = files.get(now.quest());
+            return quest.giver().isEmpty() || all.getOrDefault(now.quest().getPath(), Progress.NONE).started();
+        });
+    }
+
+    /** The next unfinished quest waiting to be accepted from its giver, if any. */
+    Optional<Current> waiting(ServerPlayer player) {
+        return waiting(profile(player));
+    }
+
+    Optional<Current> waiting(PlayerProfile profile) {
+        return waiting(quests.all(), profile);
+    }
+
+    static Optional<Current> waiting(Map<Identifier, Quest> files, PlayerProfile profile) {
+        PlayerProfile checked = migrate(files, profile);
+        Map<String, Progress> all = checked.section(Progress.SECTION);
+        return next(files, checked).filter(now -> {
+            Quest quest = files.get(now.quest());
+            return quest.giver().isPresent() && !all.getOrDefault(now.quest().getPath(), Progress.NONE).started();
+        });
+    }
+
+    /** The lowest-order quest the player has not finished, whether accepted yet or still waiting at a giver. */
+    Optional<Current> next(ServerPlayer player) {
+        return next(profile(player));
+    }
+
+    Optional<Current> next(PlayerProfile profile) {
+        return next(quests.all(), profile);
+    }
+
+    static Optional<Current> next(Map<Identifier, Quest> files, PlayerProfile profile) {
         Map<String, Progress> all = profile.section(Progress.SECTION);
-        return quests.all().entrySet().stream()
+        return files.entrySet().stream()
                 .filter(e -> !all.getOrDefault(e.getKey().getPath(), Progress.NONE).finished())
                 .min(Comparator.comparingInt(e -> e.getValue().order()))
                 .map(e -> {
@@ -296,6 +362,20 @@ public final class Quests implements StoryLookup {
                     int index = Math.min(at.stage(), e.getValue().stages().size() - 1);
                     return new Current(e.getKey(), index, e.getValue().stages().get(index), at.count(), at.tried());
                 });
+    }
+
+    /** Whether every quest has been finished. */
+    public boolean over(ServerPlayer player) {
+        return next(player).isEmpty();
+    }
+
+    /** Marks a waiting quest as accepted by the player and updates the HUD. */
+    void accept(ServerPlayer player, Identifier quest) {
+        profiles(player).update(player.getUUID(), p -> {
+            Progress at = p.section(Progress.SECTION).getOrDefault(quest.getPath(), Progress.NONE);
+            return with(p, quest, new Progress(at.stage(), at.count(), at.finished(), at.tried(), true)).withSection(Progress.GIVERS, true);
+        });
+        show(player);
     }
 
     /** Every quest file by its id. */
@@ -316,9 +396,14 @@ public final class Quests implements StoryLookup {
         return menu;
     }
 
-    /** The line the player's screen shows for their stage, without the way there. */
+    /** The line the player's screen shows for their active quest stage, without the way there. */
     public Optional<Component> objective(ServerPlayer player) {
         return current(player).map(now -> line(player, now));
+    }
+
+    /** Where to go next when no main quest is active yet, if the next quest has a giver. */
+    public Optional<Component> guidance(ServerPlayer player) {
+        return waiting(player).flatMap(now -> quests.get(now.quest())).flatMap(Quest::giver).map(giver -> Component.translatable(giver.hint()));
     }
 
     /** Counts it for the current stage, if that stage waited for this, and for the guild's request. */
@@ -327,7 +412,7 @@ public final class Quests implements StoryLookup {
         Current now = current(player).orElse(null);
         if (now == null || !waited.test(now.stage())) return;
         if (now.count() + 1 < now.stage().count()) {
-            profiles(player).update(player.getUUID(), p -> with(p, now.quest(), new Progress(now.index(), now.count() + 1, false, now.tried())));
+            profiles(player).update(player.getUUID(), p -> with(p, now.quest(), new Progress(now.index(), now.count() + 1, false, now.tried(), true)));
             show(player);
         } else {
             complete(player, now);
@@ -376,7 +461,7 @@ public final class Quests implements StoryLookup {
     private void lost(ServerPlayer player, Predicate<Quest.Stage> waited) {
         Current now = current(player).orElse(null);
         if (now == null || now.tried() || now.stage().again().isEmpty() || !waited.test(now.stage())) return;
-        profiles(player).update(player.getUUID(), p -> with(p, now.quest(), new Progress(now.index(), now.count(), false, true)));
+        profiles(player).update(player.getUUID(), p -> with(p, now.quest(), new Progress(now.index(), now.count(), false, true, true)));
         show(player);
     }
 
@@ -395,7 +480,7 @@ public final class Quests implements StoryLookup {
         Quest quest = quests.get(now.quest()).orElseThrow();
         boolean last = now.index() + 1 >= quest.stages().size();
         // Marked first, so that whatever the effects set off cannot give them a second time.
-        profiles(player).update(player.getUUID(), p -> with(p, now.quest(), new Progress(now.index() + 1, 0, last, false)));
+        profiles(player).update(player.getUUID(), p -> with(p, now.quest(), new Progress(now.index() + 1, 0, last, false, true)).withSection(Progress.GIVERS, true));
         // A card waits until the conversation is closed, in which most of it is handed over.
         Rules.apply(now.stage().effects().stream().filter(happens).toList(), player).ifPresent(gained -> Notices.card(player, Notice.Look.DONE, Component.translatable("message.rpgmod.quest.gained"), gained));
         if (last) finish(player, quest);
@@ -403,33 +488,66 @@ public final class Quests implements StoryLookup {
         show(player);
     }
 
-    private static void finish(ServerPlayer player, Quest quest) {
+    private void finish(ServerPlayer player, Quest quest) {
         Component gained = Rules.apply(quest.rewards(), player).orElse(Component.empty());
         Component name = Component.translatable(quest.name());
         Notices.large(player, Notice.Look.DONE, 90, RpgSounds.DONE, Component.translatable("message.rpgmod.quest.finished"), name, gained);
+        waiting(player).flatMap(next -> quests.get(next.quest())).flatMap(Quest::giver).ifPresent(giver ->
+                Notices.card(player, Notice.Look.PLACE, Component.translatable("message.rpgmod.quest.next"), Component.translatable(giver.hint())));
     }
 
-    /** What the npc of the current stage says and takes. */
+    /** What the npc of the current stage or the next giver says and offers. */
     private final class QuestTalk implements Talks.Topic {
         @Override
         public List<Saying> opening(ServerPlayer player, String npc) {
-            Quest.Stage stage = current(player).map(Current::stage).orElse(null);
-            if (stage == null) return List.of();
-            if (stage.waitsFor(Quest.TALKED_TO, "npc", npc)) return stage.sayings(Quest.DONE);
-            if (stage.waitsFor(Quest.DELIVERED, "npc", npc) || stage.waitsFor(Quest.SET_OUT, "npc", npc)) return stage.sayings(Quest.ASK);
-            if (stage.event().equals(Quest.CONDITION) && stage.target().equals(new Quest.Target.Npc(npc))) return stage.sayings(Quest.ASK);
-            return List.of();
+            Current active = current(player).orElse(null);
+            if (active != null) {
+                Quest.Stage stage = active.stage();
+                if (stage.waitsFor(Quest.TALKED_TO, "npc", npc)) return stage.sayings(Quest.DONE);
+                if (stage.waitsFor(Quest.DELIVERED, "npc", npc) || stage.waitsFor(Quest.SET_OUT, "npc", npc)) return stage.sayings(Quest.ASK);
+                if (stage.event().equals(Quest.CONDITION) && stage.target().equals(new Quest.Target.Npc(npc))) return stage.sayings(Quest.ASK);
+                return List.of();
+            }
+            return waiting(player)
+                    .filter(wait -> quests.get(wait.quest()).flatMap(Quest::giver).filter(g -> g.npc().equals(npc)).isPresent())
+                    .map(wait -> {
+                        Quest.Giver giver = quests.get(wait.quest()).orElseThrow().giver().orElseThrow();
+                        return giver.usesFirstStage() ? wait.stage().sayings(Quest.DONE) : giver.lines();
+                    })
+                    .orElse(List.of());
         }
 
         @Override
         public Optional<Talks.Offer> offer(ServerPlayer player, String npc) {
             Current at = current(player).orElse(null);
-            if (at != null && at.stage().waitsFor(Quest.SET_OUT, "npc", npc)) {
-                return Optional.of(new Talks.Offer(at.stage().said(Quest.OFFER).getFirst(), goer -> setOut(goer, at)));
+            if (at != null) {
+                if (at.stage().waitsFor(Quest.SET_OUT, "npc", npc)) {
+                    return Optional.of(new Talks.Offer(at.stage().said(Quest.OFFER).getFirst(), goer -> setOut(goer, at)));
+                }
+                return Optional.of(at).filter(now -> now.stage().waitsFor(Quest.DELIVERED, "npc", npc)).map(now -> new Talks.Offer(
+                        Component.translatable("dialogue.rpgmod.quest.deliver", Materials.name(now.stage().match().get("material")), now.stage().count()),
+                        giver -> deliver(giver, now)));
             }
-            return Optional.ofNullable(at).filter(now -> now.stage().waitsFor(Quest.DELIVERED, "npc", npc)).map(now -> new Talks.Offer(
-                    Component.translatable("dialogue.rpgmod.quest.deliver", Materials.name(now.stage().match().get("material")), now.stage().count()),
-                    giver -> deliver(giver, now)));
+            return waiting(player)
+                    .filter(wait -> quests.get(wait.quest()).flatMap(Quest::giver).filter(g -> g.npc().equals(npc)).isPresent())
+                    .map(wait -> {
+                        Quest.Giver giver = quests.get(wait.quest()).orElseThrow().giver().orElseThrow();
+                        return new Talks.Offer(Component.translatable(giver.offer()), taker -> takeQuest(taker, wait));
+                    });
+        }
+
+        private Optional<Component> takeQuest(ServerPlayer player, Current offered) {
+            if (!waiting(player).equals(Optional.of(offered))) return Optional.empty();
+            Quest.Giver giver = quests.get(offered.quest()).orElseThrow().giver().orElseThrow();
+            if (giver.usesFirstStage()) {
+                complete(player, offered);
+                RpgScreens.close(player);
+                return Optional.empty();
+            }
+            accept(player, offered.quest());
+            if (giver.done().isPresent()) return Optional.of(Component.translatable(giver.done().get()));
+            RpgScreens.close(player);
+            return Optional.empty();
         }
 
         private Optional<Component> setOut(ServerPlayer player, Current offered) {
@@ -467,7 +585,11 @@ public final class Quests implements StoryLookup {
 
     @Override
     public Optional<String> scene(ServerPlayer player) {
-        return begun(player) ? current(player).flatMap(now -> now.stage().scene()) : Optional.empty();
+        if (!begun(player)) return Optional.empty();
+        return current(player).flatMap(now -> now.stage().scene())
+                .or(() -> waiting(player)
+                        .filter(wait -> quests.get(wait.quest()).flatMap(Quest::giver).filter(Quest.Giver::usesFirstStage).isPresent())
+                        .flatMap(wait -> wait.stage().scene()));
     }
 
     @Override
@@ -532,28 +654,27 @@ public final class Quests implements StoryLookup {
         return way;
     }
 
-    /** Brings the screen up to date. */
+    /** Brings the screen up to date: one tracked goal, either the active request, active main quest, or next giver guidance. */
     private void show(ServerPlayer player) {
-        MinecraftServer server = player.level().getServer();
         boolean begun = begun(player);
         Optional<ObjectiveView> view = Optional.empty();
         if (begun) {
-            // Who took a request wants to go there now; the quest waits below it.
-            Optional<Component> main = objective(player);
-            view = requests.tracked(player).flatMap(at -> spot(player, at.target(), at.goal()).map(to -> toward(player, to, at.text(), true, main)))
+            view = requests.tracked(player).flatMap(at -> spot(player, at.target(), at.goal()).map(to -> toward(player, to, at.text(), true)))
                     .or(() -> current(player).flatMap(now -> spot(player, now.stage().target(), Optional.of(now.stage()))
-                            .map(to -> toward(player, to, line(player, now), false, Optional.empty()))));
+                            .map(to -> toward(player, to, line(player, now), false))))
+                    .or(() -> waiting(player).flatMap(wait -> quests.get(wait.quest()).flatMap(Quest::giver).flatMap(giver ->
+                            column(player, new Quest.Target.Npc(giver.npc())).map(to -> toward(player, to, Component.translatable(giver.hint()), false)))));
         }
         if (view.equals(shown.getOrDefault(player.getUUID(), Optional.empty())) || !RpgHuds.show(player, hud, view)) return;
         shown.put(player.getUUID(), view);
     }
 
     /** Whoever has far to go is led along the roads. */
-    private ObjectiveView toward(ServerPlayer player, BlockPos to, Component text, boolean request, Optional<Component> waiting) {
+    private ObjectiveView toward(ServerPlayer player, BlockPos to, Component text, boolean request) {
         MinecraftServer server = player.level().getServer();
         return (player.level() == server.overworld() ? trails.toward(server, player.blockPosition(), to) : Optional.<TrailLookup.Next>empty())
-                .map(next -> new ObjectiveView(text, next.at().getX(), next.at().getZ(), next.rest(), request, waiting))
-                .orElseGet(() -> new ObjectiveView(text, to.getX(), to.getZ(), 0, request, waiting));
+                .map(next -> new ObjectiveView(text, next.at().getX(), next.at().getZ(), next.rest(), request))
+                .orElseGet(() -> new ObjectiveView(text, to.getX(), to.getZ(), 0, request));
     }
 
     private Optional<BlockPos> spot(ServerPlayer player, Quest.Target target, Optional<Quest.Stage> stage) {
@@ -638,7 +759,7 @@ public final class Quests implements StoryLookup {
 
     private int reset(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer player = EntityArgument.getPlayer(c, "player");
-        profiles(player).update(player.getUUID(), p -> p.withSection(Progress.SECTION, Map.of()));
+        profiles(player).update(player.getUUID(), p -> p.withSection(Progress.SECTION, Map.of()).withSection(Progress.GIVERS, true));
         show(player);
         c.getSource().sendSuccess(() -> Component.translatable("message.rpgmod.quest.reset", player.getDisplayName()), true);
         return 1;
@@ -647,13 +768,20 @@ public final class Quests implements StoryLookup {
     private int skip(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer player = EntityArgument.getPlayer(c, "player");
         Current now = current(player).orElse(null);
-        if (now == null) {
-            c.getSource().sendFailure(Component.translatable("message.rpgmod.quest.none", player.getDisplayName()));
-            return 0;
+        if (now != null) {
+            complete(player, now);
+            c.getSource().sendSuccess(() -> Component.translatable("message.rpgmod.quest.skipped", player.getDisplayName(),
+                    Component.translatable(now.stage().text())), true);
+            return 1;
         }
-        complete(player, now);
-        c.getSource().sendSuccess(() -> Component.translatable("message.rpgmod.quest.skipped", player.getDisplayName(),
-                Component.translatable(now.stage().text())), true);
-        return 1;
+        Current wait = waiting(player).orElse(null);
+        if (wait != null) {
+            accept(player, wait.quest());
+            c.getSource().sendSuccess(() -> Component.translatable("message.rpgmod.quest.skipped", player.getDisplayName(),
+                    Component.translatable(wait.stage().text())), true);
+            return 1;
+        }
+        c.getSource().sendFailure(Component.translatable("message.rpgmod.quest.none", player.getDisplayName()));
+        return 0;
     }
 }

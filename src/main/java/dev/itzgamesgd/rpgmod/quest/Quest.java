@@ -16,6 +16,7 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -45,7 +46,7 @@ import net.minecraft.network.chat.Component;
  * }
  * }</pre>
  */
-public record Quest(int order, String name, List<Stage> stages, List<Effect> rewards) {
+public record Quest(int order, String name, Optional<Giver> giver, List<Stage> stages, List<Effect> rewards) {
     static final String PLACE_ENTERED = "rpgmod:place_entered";
     static final String REGION_ENTERED = "rpgmod:region_entered";
     static final String TALKED_TO = "rpgmod:talked_to";
@@ -130,6 +131,32 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
         }
     }
 
+    /**
+     * Who asks the player to take this quest on, and what is shown before they do. Left out on quests that begin by
+     * themselves.
+     *
+     * @param npc   who gives it
+     * @param hint  where to go next, shown on the screen and when the earlier quest ends
+     * @param lines what they say before offering it; empty when stage 1 already talks to them
+     * @param offer the answer that accepts the quest
+     * @param done  what they say once it is accepted; empty when stage 1 already talks to them
+     */
+    public record Giver(String npc, String hint, List<Saying> lines, String offer, Optional<String> done) {
+        public Giver {
+            lines = List.copyOf(lines);
+        }
+
+        /** Whether stage 1 already holds what they say. */
+        boolean usesFirstStage() {
+            return lines.isEmpty();
+        }
+
+        Stream<String> keys() {
+            return Stream.concat(Stream.of(hint, offer),
+                    Stream.concat(done.stream(), lines.stream().flatMap(Saying::keys)));
+        }
+    }
+
     /** What somebody lost on their way: along a road from one spot of it to another, and straight on from there to the target. */
     record Traces(Target.Trail from, Target.Trail turns) {
     }
@@ -175,7 +202,7 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
 
     static Quest parse(JsonElement element) {
         JsonObject json = object(element, "the file");
-        only(json, Set.of("category", "order", "name", "stages", "rewards"), "the file");
+        only(json, Set.of("category", "order", "name", "giver", "stages", "rewards"), "the file");
         String category = text(json, "category", "the file");
         // The others wait for a way to show and pick more than one quest.
         if (!category.equals("main")) throw new IllegalArgumentException("category " + category + " does not exist, only main");
@@ -186,8 +213,23 @@ public record Quest(int order, String name, List<Stage> stages, List<Effect> rew
         List<Stage> stages = new ArrayList<>();
         for (JsonElement entry : json.getAsJsonArray("stages")) stages.add(stage(entry, "stage " + (stages.size() + 1)));
         if (stages.stream().anyMatch(stage -> stage.event().equals(AGREED))) throw new IllegalArgumentException("nobody is asked whether they go on with a quest");
-        return new Quest(Json.integer(json.get("order"), "order"), text(json, "name", "the file"), stages,
+        Optional<Giver> giver = json.has("giver") ? Optional.of(giver(object(json.get("giver"), "giver"), stages.getFirst())) : Optional.empty();
+        return new Quest(Json.integer(json.get("order"), "order"), text(json, "name", "the file"), giver, stages,
                 effects(json, "rewards", "rewards"));
+    }
+
+    private static Giver giver(JsonObject json, Stage first) {
+        only(json, Set.of("npc", "hint", "offer", "lines", "done"), "giver");
+        String npc = text(json, "npc", "giver");
+        String hint = text(json, "hint", "giver");
+        String offer = text(json, "offer", "giver");
+        List<Saying> lines = json.has("lines") ? Saying.parse(json.get("lines"), "giver.lines") : List.of();
+        if (!lines.isEmpty() && lines.stream().noneMatch(Saying::always)) throw new IllegalArgumentException("giver.lines needs something without a condition");
+        Optional<String> done = json.has("done") ? Optional.of(text(json, "done", "giver")) : Optional.empty();
+        boolean talks = first.waitsFor(TALKED_TO, "npc", npc);
+        if (talks && (!lines.isEmpty() || done.isPresent())) throw new IllegalArgumentException("giver lines belong in stage 1 when stage 1 already talks to " + npc);
+        if (!talks && lines.isEmpty()) throw new IllegalArgumentException("giver needs lines when stage 1 does not talk to " + npc);
+        return new Giver(npc, hint, lines, offer, done);
     }
 
     /** Also what a guild request asks for (decision 0054). */

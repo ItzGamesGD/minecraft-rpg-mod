@@ -2,6 +2,11 @@
   "category": "main",
   "order": 41,
   "name": "quest.rpgmod.undercroft_again",
+  "giver": {
+    "npc": "royal_smith",
+    "hint": "quest.rpgmod.undercroft_again.hint",
+    "offer": "quest.rpgmod.undercroft_again.accept"
+  },
   "stages": [
     {
       "text": "quest.rpgmod.undercroft_again.smith",

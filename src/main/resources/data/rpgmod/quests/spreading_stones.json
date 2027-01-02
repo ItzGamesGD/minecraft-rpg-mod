@@ -2,6 +2,16 @@
   "category": "main",
   "order": 39,
   "name": "quest.rpgmod.spreading_stones",
+  "giver": {
+    "npc": "guild_clerk",
+    "hint": "quest.rpgmod.spreading_stones.hint",
+    "lines": [
+      "quest.rpgmod.spreading_stones.give.ask.0",
+      "quest.rpgmod.spreading_stones.give.ask.1"
+    ],
+    "offer": "quest.rpgmod.spreading_stones.accept",
+    "done": "quest.rpgmod.spreading_stones.give.done"
+  },
   "stages": [
     {
       "text": "quest.rpgmod.spreading_stones.ask",

@@ -63,10 +63,13 @@ public final class Requests {
     private final Consumer<ServerPlayer> changed;
     /** Whether a player has cleared a dungeon before. */
     private final BiPredicate<ServerPlayer, String> cleared;
+    /** Whether a player currently has an accepted main quest. */
+    private final Predicate<ServerPlayer> busy;
 
-    Requests(Consumer<ServerPlayer> changed, BiPredicate<ServerPlayer, String> cleared) {
+    Requests(Consumer<ServerPlayer> changed, BiPredicate<ServerPlayer, String> cleared, Predicate<ServerPlayer> busy) {
         this.changed = changed;
         this.cleared = cleared;
+        this.busy = busy;
         Interactions.register(RpgIds.id("requests"), this::openFromTalk);
         Talks.register(new Talks.Topic() {
             @Override
@@ -148,7 +151,7 @@ public final class Requests {
     private Optional<String> asked(ServerPlayer player, String npc) {
         RequestBoard board = board(player);
         if (taken(player).isPresent()) return Optional.of(board.taken()).filter(id -> board.stage() == 0 && file(id).orElseThrow().askedBy(npc));
-        return files.all().keySet().stream().map(Identifier::getPath).filter(id -> file(id).orElseThrow().askedBy(npc) && open(player, id)).findFirst();
+        return files.all().keySet().stream().map(Identifier::getPath).filter(id -> file(id).orElseThrow().askedBy(npc) && waits(player, id)).findFirst();
     }
 
     /** They say they will do it. Time has passed since they were asked. */
@@ -159,9 +162,13 @@ public final class Requests {
         return file(favor).orElseThrow().at(0).said(Quest.DONE).stream().findFirst();
     }
 
-    /** Whether somebody still waits for the player to take this up. */
+    /** Whether somebody still waits for the player to take this up, which is only when no main quest is active. */
     boolean waits(ServerPlayer player, String favor) {
-        return favor(favor) && !board(player).taken().equals(favor) && open(player, favor);
+        return waits(busy.test(player), favor(favor), favor, board(player), open(player, favor));
+    }
+
+    static boolean waits(boolean busy, boolean isFavor, String favor, RequestBoard board, boolean open) {
+        return !busy && isFavor && !board.taken().equals(favor) && open;
     }
 
     /** Whether the player has done somebody this favor. */

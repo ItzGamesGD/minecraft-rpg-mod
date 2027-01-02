@@ -114,14 +114,20 @@ public final class FavorGameTests {
         ctx.succeed();
     }
 
-    /** Whoever comes by is called over, without having been at the guild, and does it once. */
-    @GameTest(maxTicks = 200, skyAccess = true)
+    /** Whoever comes by is called over, without having been at the guild, and does it once, once no main quest is active. */
+    @GameTest(maxTicks = 250, skyAccess = true)
     public void aFavorIsAskedInPassingAndPaidOnce(GameTestHelper ctx) {
         ServerPlayer player = player(ctx, "undercroft", 3);
         ServerPlayer early = player(ctx, "undercroft", 1);
         camp(ctx, player, "lost_children", PARK);
         camp(ctx, early, "lost_children", PARK);
         ctx.startSequence()
+                .thenExecuteAfter(25, () -> {
+                    ctx.assertTrue(marks(ctx, player, person(ctx, player, 0)) == 0, "she waits while a main quest is active");
+                    hear(ctx, player, 0);
+                    expect(ctx, player, "nothing");
+                    QuestGameTests.command(ctx, "rpgmod quest skip " + player.getScoreboardName());
+                })
                 .thenExecuteAfter(25, () -> {
                     ctx.assertTrue(marks(ctx, player, person(ctx, player, 0)) == 1, "she has something to ask, and it shows");
                     ctx.assertTrue(marks(ctx, early, person(ctx, early, 0)) == 0, "but not to someone she has nothing to ask of yet");
@@ -161,6 +167,7 @@ public final class FavorGameTests {
     @GameTest(maxTicks = 200, skyAccess = true)
     public void aFavorFromTheBoardLeadsToWhoeverAsks(GameTestHelper ctx) {
         ServerPlayer player = player(ctx, "undercroft", 3);
+        QuestGameTests.command(ctx, "rpgmod quest skip " + player.getScoreboardName());
         camp(ctx, player, "lost_children", PARK);
         List<String> board = requests().offers(player);
         ctx.assertTrue(board.size() == Requests.OFFERS && board.getFirst().equals("hide_and_seek"), "a favor is the first on the board: " + board);
@@ -184,10 +191,43 @@ public final class FavorGameTests {
                 });
     }
 
+    /** Even while a main quest is active, taking a favor from the board still leads to whoever asked for it. */
+    @GameTest(maxTicks = 200, skyAccess = true)
+    public void aFavorFromTheBoardWorksDuringAMainQuest(GameTestHelper ctx) {
+        ServerPlayer player = player(ctx, "undercroft", 3);
+        camp(ctx, player, "lost_children", PARK);
+        ctx.startSequence()
+                .thenExecuteAfter(25, () -> {
+                    ctx.assertTrue(marks(ctx, player, person(ctx, player, 0)) == 0, "she does not call out uninvited while a main quest is active");
+                    ctx.assertTrue(requests().offers(player).contains("hide_and_seek") && requests().take(player, "hide_and_seek"), "it can still be taken from the board");
+                    expect(ctx, player, "mother");
+                    hear(ctx, player, 0);
+                    expect(ctx, player, "elf");
+                })
+                .thenExecuteAfter(12, () -> {
+                    hear(ctx, player, 1.2);
+                    expect(ctx, player, "dwarf");
+                    hear(ctx, player, 2.4);
+                    expect(ctx, player, "demon");
+                    hear(ctx, player, -1.2);
+                    expect(ctx, player, "thanks");
+                    int gold = QuestGameTests.money(ctx, player);
+                    int steel = Materials.count(player, "steel");
+                    int done = requests().view(player).done();
+                    hear(ctx, player, 0);
+                    expect(ctx, player, "nothing");
+                    ctx.assertTrue(QuestGameTests.money(ctx, player) == gold + 600 && Materials.count(player, "steel") == steel + 10, "it pays 600 gold and 10 steel");
+                    ctx.assertTrue(requests().view(player).done() == done + 1, "and counts as completed");
+                    ctx.assertTrue(QuestModule.quests().current(player).filter(now -> now.quest().getPath().equals("undercroft") && now.index() == 3).isPresent(), "main quest remained active");
+                    end(ctx, player);
+                });
+    }
+
     /** One thing after the other: whoever is at something else is only told that there is something. */
     @GameTest(maxTicks = 100, skyAccess = true)
     public void whoeverIsAtSomethingElseIsNotAskedYet(GameTestHelper ctx) {
         ServerPlayer player = player(ctx, "undercroft", 3);
+        QuestGameTests.command(ctx, "rpgmod quest skip " + player.getScoreboardName());
         camp(ctx, player, "lost_children", PARK);
         String other = requests().offers(player).stream().filter(id -> !id.equals("hide_and_seek")).findFirst().orElseThrow();
         requests().take(player, other);
@@ -205,7 +245,8 @@ public final class FavorGameTests {
     /** Somebody of the town asks, and what they ask for is found with one's hands. What was looked into stays where it is. */
     @GameTest(maxTicks = 200, skyAccess = true)
     public void aFavorIsDoneWithOnesHands(GameTestHelper ctx) {
-        ServerPlayer player = player(ctx, "merchant_road", 0);
+        ServerPlayer player = player(ctx, "village_nights", 6);
+        QuestGameTests.command(ctx, "rpgmod quest skip " + player.getScoreboardName());
         ServerPlayer other = player(ctx, "undercroft", 1);
         Townsfolk.Settlement town = NpcModule.townsfolk().camp("forest_village", JsonParser.parseString(HERBS), ctx.getLevel(), ctx.absolutePos(MIDDLE));
         camp(ctx, player, "withered_first", FLOWERS);

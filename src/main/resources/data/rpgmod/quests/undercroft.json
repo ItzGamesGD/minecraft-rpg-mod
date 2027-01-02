@@ -2,6 +2,11 @@
   "category": "main",
   "order": 30,
   "name": "quest.rpgmod.undercroft",
+  "giver": {
+    "npc": "guild_clerk",
+    "hint": "quest.rpgmod.undercroft.hint",
+    "offer": "quest.rpgmod.undercroft.accept"
+  },
   "stages": [
     {
       "text": "quest.rpgmod.undercroft.ask",

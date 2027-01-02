@@ -1,6 +1,6 @@
 {
   "place": "forest_village", "ground": [54, 106], "strays": 14,
-  "when": {"type": "rpgmod:story", "from": "merchant_road.ask"},
+  "when": {"type": "rpgmod:quest_finished", "quest": "village_nights"},
   "things": [
     {"prop": "flowers_dried", "at": [0, 0], "find": {"text": "find.rpgmod.withered", "when": {"type": "rpgmod:request_at", "request": "withered_flowers", "stage": "second"}}},
     {"drift": "minecraft:yellow_poplar_leaves", "at": [0, 0], "up": 5, "wide": 4, "every": 9}
