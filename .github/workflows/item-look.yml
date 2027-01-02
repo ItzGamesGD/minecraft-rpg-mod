@@ -1,0 +1,81 @@
+name: Item look (temporary)
+
+# Pictures of the ice sword in the real game, and of a white one that shows how much light each side gets. Leaves with this branch.
+on:
+  push:
+    branches: [claude/project-thread-f10wyi]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: item-look
+  cancel-in-progress: true
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install software renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb openbox x11-utils mesa-utils libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers libvulkan1
+      - name: Only the item view, with white swords
+        run: |
+          python3 - <<'PY'
+          import json, struct, zlib
+          from pathlib import Path
+          p = Path('src/gametest/resources/fabric.mod.json')
+          d = json.loads(p.read_text())
+          d['entrypoints']['fabric-client-gametest'] = ['dev.itzgamesgd.rpgmod.gametest.npc.ItemViewClientTest']
+          p.write_text(json.dumps(d, indent=2) + '\n')
+          a = Path('src/main/resources/assets/rpgmod')
+          def chunk(t, b): return struct.pack('>I', len(b)) + t + b + struct.pack('>I', zlib.crc32(t + b))
+          png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 16, 16, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress((b'\0' + b'\xff' * 48) * 16)) + chunk(b'IEND', b'')
+          (a / 'textures/item/look_white.png').write_bytes(png)
+          m = json.loads((a / 'models/item/rune_sword_ice.json').read_text())
+          white = dict(m, textures={'0': 'rpgmod:item/look_white', 'particle': 'rpgmod:item/look_white'})
+          def each(model, **more): return dict(model, elements=[dict({k: v for k, v in e.items() if k != 'light_emission'}, **more) for e in model['elements']])
+          made = {'white': each(white), 'white_up': each(white, shade_direction_override='up'), 'white_off': each(white, shade=False), 'white_lit': each(white, light_emission=15),
+                  'white_front': dict(each(white), gui_light='front'), 'bare': m}
+          for name, model in made.items():
+              (a / f'models/item/look_{name}.json').write_text(json.dumps(model))
+              (a / f'items/swordsman_sword_look_{name}.json').write_text(json.dumps({'model': {'type': 'minecraft:model', 'model': f'rpgmod:item/look_{name}'}}))
+          PY
+      - name: Look
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT=build/look
+          mkdir -p "$OUT/screenshots"
+          export LIBGL_ALWAYS_SOFTWARE=1 MESA_LOADER_DRIVER_OVERRIDE=llvmpipe
+          export JAVA_TOOL_OPTIONS="-Drpgmod.itemview=true -Drpgmod.itemview.part=blades -Drpgmod.itemview.hold=look_white,look_white_up,look_white_off,look_white_lit,look_white_front,look_bare,ice_1,ice_2"
+          icd=$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)
+          if [[ -n "$icd" ]]; then export VK_ICD_FILENAMES="$icd"; fi
+          set +e
+          xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render -noreset' bash -euo pipefail -c '
+            openbox --sm-disable > build/look/openbox.log 2>&1 &
+            trap "kill $! 2>/dev/null || true" EXIT
+            ./gradlew runClientGameTest --args="--width 1280 --height 720" --no-daemon --max-workers=2 2>&1 | tee build/look/client.log
+          '
+          status=$?
+          set -e
+          find . -path '*/screenshots/*.png' -not -path "./$OUT/*" -exec cp {} "$OUT/screenshots/" \;
+          find ~/.gradle -name '*minecraft-client*.jar' -o -name 'client*.jar' | head || true
+          exit $status
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: item-look
+          path: build/look/
+          retention-days: 7
