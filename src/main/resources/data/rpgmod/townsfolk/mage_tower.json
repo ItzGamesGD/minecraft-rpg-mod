@@ -40,7 +40,8 @@
       "who": "townsfolk.rpgmod.lamp_keeper",
       "says": [
         "say.rpgmod.mage_tower.lamp_keeper.0",
-        "say.rpgmod.mage_tower.lamp_keeper.1"
+        "say.rpgmod.mage_tower.lamp_keeper.1",
+        "say.rpgmod.mage_tower.lamp_keeper.2"
       ]
     },
     "gardener": {

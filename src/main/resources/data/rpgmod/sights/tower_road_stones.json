@@ -1,7 +1,7 @@
 {
   "trail": "tower_road", "at": 610, "side": -8,
   "things": [
-    {"prop": "fallen_trunk", "at": [0, 0], "yaw": 75},
+    {"prop": "fallen_trunk", "at": [0, 0], "yaw": 75, "find": {"text": "find.rpgmod.examine", "note": "sight.rpgmod.tower_road_stones.note"}},
     {"prop": "crystals_small", "at": [3.4, 3.4], "yaw": 20},
     {"prop": "crystals_small", "at": [-3.4, -3], "yaw": 140}
   ]

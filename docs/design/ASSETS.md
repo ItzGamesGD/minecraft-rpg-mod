@@ -53,7 +53,6 @@
 | 보랏빛 수정 | 재료 | 바닐라 대체 | 바닐라 자수정 조각 | 돌파 재료 (결정 0072) |
 | `trading_stones` | 구조물 | 임시 | `tools/structures/rpg/grounds.py`가 만든 구조물 (바닐라 블록) | 거석의 원 (결정 0072) |
 | `bandit_hideout` | 구조물 | 임시 | `tools/structures/rpg/grounds.py`가 만든 구조물 (바닐라 블록) | 산적의 은신처 (결정 0071) |
-| `rpgmod:shade_wolf`, `stoneback_boar`, `one_eyed_wolf` | 몹 | 임시 | `tools/mobs/beasts.py`가 코드로 만든 모델과 그림. 소리는 바닐라 늑대와 호글린 | 마탑으로 가는 어두운 숲 (결정 0088) |
 | `rpgmod:orc_warrior`, `orc_shield`, `orc_javelin`, `orc_centurion` | 몹 | 임시 | `tools/mobs/orcs.py`가 코드로 만든 모델과 그림. 달리기는 올리브귀 고블린의 움직임을 빌린다. 소리는 바닐라 피글린 야수 | 사파이어 채굴장 (결정 0091) |
 | `rpgmod:orc_banner` | 몹 | 임시 | `tools/mobs/orcs.py`가 만든 깃발 | 백인장이 꽂는 깃발 (결정 0091) |
 | `rpgmod:fallen_elf` | 보스 | 임시 | `tools/mobs/ruins.py`가 코드로 만든 모델과 그림. 던지는 돌은 바닐라 자수정 조각. 소리는 바닐라 환술사와 자수정 | 타락한 엘프 (결정 0094) |
@@ -82,7 +81,7 @@
 | `rpgmod:duelist` | 몹 (E1 정예) | 바닐라 대체 | 위더 스켈레톤 + 돌 검 | E1 전투 실험 (PR #7) |
 | `rpgmod:heavy_strike` | 스킬 아이콘 | 바닐라 대체 | 아이콘 없음 | 기사 스킬 (E1) |
 | `foreman`, `miner_boy`, `farmer_woman` | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 광부 반장, 막내 광부, 농부 (결정 0091) |
-| `props`의 소품 63개 (수레 짐, 방어벽, 구멍, 수정, 게시판, 깃발 등) | 표시용 엔티티 | 임시 | `tools/props/build.py`가 바닐라 블록을 줄이고 돌려서 만든 것 | 이야기가 보이는 세계 (결정 0081) |
+| `props`의 소품 65개 (수레 짐, 방어벽, 구멍, 수정, 게시판, 깃발, 엘프 표식 등) | 표시용 엔티티 | 임시 | `tools/props/build.py`가 바닐라 블록을 줄이고 돌려서 만든 것 | 이야기가 보이는 세계 (결정 0081, 0105) |
 | `peddler`, `peddler_robbed`, `hunter`, `hunter_hurt`, `patrolman_hurt`, `surveyor`, `courier` | NPC 스킨 (`textures/entity/npc`) | 임시 | `tools/skins/build.py`가 그린 그림 | 행상, 사냥꾼, 다친 순찰대원, 조사원, 심부름꾼 (결정 0081) |
 | `combat.swing`, `swing_heavy`, `hit`, `hit_heavy`, `finisher`, `guard`, `parry`, `dodge`, `dodged`, `blocked`, `broken` | 소리 (`sounds/combat`) | 임시 | `tools/sounds/build.py`가 만든 소리 | 휘두르기, 타격, 막기, 회피 (결정 0083) |
 | `combat.warning_yellow`, `warning_red`, `smash`, `rise`, `heavy_step`, `vanish`, `axe_thrown`, `axe_caught` | 소리 (`sounds/combat`) | 임시 | `tools/sounds/build.py`가 만든 소리 | 공격의 예고, 보스의 공격 (결정 0083) |
@@ -129,7 +128,6 @@
 | 6 | 고블린 대장 | 올리브귀 고블린을 1.45배로 키움 | 투구나 깃발처럼 멀리서 알아볼 것 |
 | 7 | 산적, 산적 부두목 | 사람 몸에 스킨 | 전용 몸. 급하지 않다 |
 | 8 | 돌이 돋은 고블린 | 올리브귀 고블린에 보랏빛 돌을 박음 | 5번의 돌 갑옷과 다르게, 몸을 뚫고 자란 마석 |
-| 9 | 그늘 늑대, 돌등 멧돼지, 외눈 늑대 | 코드로 만든 임시 모델. 화면에서 어색하지는 않다 | 급하지 않다. 외눈 늑대는 크기 말고도 다른 점 |
 | 10 | 백인장의 깃발 | 코드로 만든 임시 모델 | 2번과 함께 만들면 된다 |
 | 11 | 시험 상대 기사 | 사람 몸에 기사 스킨 | 급하지 않다 |
 | 12 | 타락한 엘프 (0094) | 코드로 만든 임시 모델. 두건, 지팡이, 몸에 돋은 돌 셋 | 세 돌이 따로 떨어지는 몸, 두건을 벗은 얼굴 |
@@ -150,7 +148,7 @@
 | 4 | 돌파와 강화 성공 | 소리와 글뿐이다 | 검에 빛이 감기는 장면. 돌파는 더 크게 |
 | 5 | 레벨 업 | 글과 소리뿐이다 | 몸을 감싸고 오르는 빛 |
 | 6 | 싸움의 신호 | 예고와 부추김은 주민의 화난 표시, 그로기는 전기 가루 | 예고, 부추김, 그로기, 회피 성공의 전용 표시 |
-| 7 | 고블린과 짐승의 공격 | 모두 같은 모양의 빛에 색만 다르다 | 할퀴기, 물어뜯기, 도끼 자국 |
+| 7 | 고블린과 오크의 공격 | 모두 같은 모양의 빛에 색만 다르다 | 할퀴기, 도끼 자국 |
 | 8 | 웨이포인트, 던전 문, 인챈트 | 바닐라 가루와 구름 | 하늘빛 이동, 문 열림, 인챈트가 듣는 순간 |
 
 - **그대로 두는 것:** 룬이 없을 때의 기본 베기(제작자가 지금이 좋다고 함), 붉은 땅 예고, 패링의 둥근 빛.

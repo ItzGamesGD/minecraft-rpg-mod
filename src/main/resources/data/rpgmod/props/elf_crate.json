@@ -1,0 +1,13 @@
+{
+  "parts": [
+    {"block": "minecraft:birch_planks", "size": [0.95, 0.56, 0.72], "at": [0, 0.28, 0]},
+    {"block": "minecraft:stripped_birch_log", "size": [0.09, 0.6, 0.76], "at": [-0.45, 0.3, 0]},
+    {"block": "minecraft:stripped_birch_log", "size": [0.09, 0.6, 0.76], "at": [0.45, 0.3, 0]},
+    {"block": "minecraft:purple_wool", "size": [0.32, 0.58, 0.75], "at": [0, 0.3, 0]},
+    {"block": "minecraft:gold_block", "size": [0.14, 0.14, 0.03], "at": [0, 0.32, 0.38], "turn": [0, 0, 45]},
+    {"block": "minecraft:amethyst_cluster[facing=up]", "size": [0.38, 0.42, 0.38], "at": [0.16, 0.72, -0.05], "turn": [12, 18, 0], "bright": true}
+  ],
+  "solid": [
+    {"at": [0.0, 0.0, 0.0], "wide": 0.95, "high": 0.6}
+  ]
+}

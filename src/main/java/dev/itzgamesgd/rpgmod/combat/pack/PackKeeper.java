@@ -103,7 +103,7 @@ public final class PackKeeper {
         if (!(type.create(level, null, at, EntitySpawnReason.EVENT, false, false) instanceof Mob mob)) return;
         // Stays however long someone lingers nearby, and does not count towards the game's limit on monsters.
         mob.setPersistenceRequired();
-        if (mob instanceof Goblin goblin) goblin.belongTo(home.atY(road.getY()), pack.spread() + 2);
+        if (mob instanceof Goblin goblin) goblin.belongTo(home.atY(road.getY()), pack.spread() + 2, pack.spot() instanceof Pack.InPlace in && in.place().equals("forest_clearing"));
         else mob.setHomeTo(home.atY(road.getY()), pack.spread() + 2);
         pack.toughness().apply(mob);
         mob.addTag(TAG);

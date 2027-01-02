@@ -55,4 +55,14 @@ class PlayerProfileTest {
         ProfileSection<String> wrong = new ProfileSection<>("number", Codec.STRING, "");
         assertThrows(IllegalStateException.class, () -> PlayerProfile.EMPTY.withSection(NUMBER, 4).section(wrong));
     }
+
+    @Test
+    void oldBeastKillRecordsStillReadCleanly() {
+        ProfileSection<Map<String, Integer>> kills = new ProfileSection<>("kills", Codec.unboundedMap(Codec.STRING, Codec.INT), Map.of());
+        Map<String, Integer> old = Map.of("rpgmod:shade_wolf", 5, "rpgmod:one_eyed_wolf", 1, "rpgmod:stoneback_boar", 2, "rpgmod:mossear_goblin", 3);
+        PlayerProfile saved = PlayerProfile.EMPTY.withSection(kills, old);
+        Tag tag = PlayerProfile.CODEC.encodeStart(NbtOps.INSTANCE, saved).getOrThrow();
+        PlayerProfile loaded = PlayerProfile.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow();
+        assertEquals(old, loaded.section(kills));
+    }
 }

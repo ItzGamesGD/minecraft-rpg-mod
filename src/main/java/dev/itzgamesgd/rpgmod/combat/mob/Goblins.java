@@ -25,11 +25,11 @@ import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
-/** The entity types of the goblins, the bandits, the beasts and the orcs and where they appear. */
+/** The entity types of the goblins, the bandits and the orcs and where they appear. */
 public final class Goblins {
     /** Blocks around the world's start that stay free of them. */
     private static final int QUIET = 48;
-    /** Places goblins and beasts stay out of, and off anyone inside, with how far from the middle that holds (decisions 0031 to 0033). */
+    /** Places goblins stay out of, and off anyone inside, with how far from the middle that holds (decisions 0031 to 0033). */
     private static final Map<String, Integer> SAFE = Map.of("forest_village", 58, "forest_clearing", 30, "forest_rest", 24, "mage_tower", 50);
     /** They do not appear this close to such a place either. */
     private static final int MARGIN = 16;

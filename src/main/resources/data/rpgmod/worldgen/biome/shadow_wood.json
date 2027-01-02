@@ -21,27 +21,31 @@
         "spawns_by_category": {
           "monster": [
             {
-              "type": "rpgmod:shade_wolf",
+              "type": "rpgmod:mossear_goblin",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 2,
                 "max_inclusive": 3
               },
-              "weight": 80
+              "weight": 60
             },
             {
-              "type": "rpgmod:stoneback_boar",
-              "count": 1,
-              "weight": 35
-            },
-            {
-              "type": "rpgmod:mossear_goblin",
+              "type": "rpgmod:oliveear_goblin",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
-                "max_inclusive": 3
+                "max_inclusive": 2
               },
-              "weight": 25
+              "weight": 45
+            },
+            {
+              "type": "rpgmod:stonetouched_goblin",
+              "count": {
+                "type": "minecraft:uniform",
+                "min_inclusive": 1,
+                "max_inclusive": 2
+              },
+              "weight": 35
             }
           ]
         }

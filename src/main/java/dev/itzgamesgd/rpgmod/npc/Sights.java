@@ -268,7 +268,9 @@ public final class Sights implements Scenes.Elsewhere, Npcs.Others, FindLookup {
         @Override
         boolean touched(ServerPlayer player, Entity entity) {
             if (!(entity instanceof Shown.Touch) || !label.contains(entity)) return false;
-            RpgEvents.post(new LookedInto(player, id));
+            Optional<String> note = thing.find().flatMap(Sight.Find::note);
+            if (note.isPresent()) player.sendOverlayMessage(Component.translatable(note.get()));
+            else RpgEvents.post(new LookedInto(player, id));
             return true;
         }
 

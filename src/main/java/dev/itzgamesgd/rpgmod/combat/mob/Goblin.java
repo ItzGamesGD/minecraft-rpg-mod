@@ -53,8 +53,6 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.animal.wolf.WolfSoundVariant;
-import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -66,7 +64,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A goblin, or a bandit, a beast or an orc, who fight the same way (decisions 0040, 0088 and 0091). A goblin hops when it spots someone; both runs at them, and winds up before it strikes: the blow lands only at the
+ * A goblin, or a bandit or an orc, who fight the same way (decisions 0040 and 0091). A goblin hops when it spots someone; both runs at them, and winds up before it strikes: the blow lands only at the
  * moment the animation does, so stepping back in time avoids it. The kinds differ in numbers and looks; how each
  * strikes is its {@link AttackPattern}. A dodged or parried blow can stagger it (decision 0034).
  */
@@ -85,12 +83,6 @@ public final class Goblin extends Monster implements Staggers, Fighter {
         BANDIT("bandit", 16, 2.5, 0.27, 1.95F),
         /** Leads those who are left once the chief is beaten (decision 0071). */
         BANDIT_DEPUTY("bandit_deputy", 120, 5, 0.26, 1.95F),
-        /** The beasts of the dark wood on the way to the mage tower (decision 0088): a quick one that comes in packs, */
-        SHADE_WOLF("shade_wolf", 34, 5.5, 0.33, 1.05F),
-        /** a heavy one that runs people down, violet stone grown out of its back, */
-        STONEBACK_BOAR("stoneback_boar", 85, 8, 0.25, 1.3F),
-        /** and the old wolf the others follow. */
-        ONE_EYED_WOLF("one_eyed_wolf", 230, 8.5, 0.31, 1.05F),
         /** The orcs who have taken the sapphire mine (decision 0091): one that nothing makes flinch, */
         ORC_WARRIOR("orc_warrior", 80, 8, 0.26, 2.05F),
         /** one behind a shield that stops whatever comes from the front, */
@@ -125,8 +117,6 @@ public final class Goblin extends Monster implements Staggers, Fighter {
         public Family family() {
             return switch (this) {
                 case BANDIT, BANDIT_DEPUTY -> Family.BANDITS;
-                case SHADE_WOLF, ONE_EYED_WOLF -> Family.WOLVES;
-                case STONEBACK_BOAR -> Family.BOARS;
                 case ORC_WARRIOR, ORC_SHIELD, ORC_JAVELIN, ORC_CENTURION -> Family.ORCS;
                 case RUIN_KEEPER -> Family.KEEPERS;
                 default -> Family.GOBLINS;
@@ -137,17 +127,12 @@ public final class Goblin extends Monster implements Staggers, Fighter {
             return family() == Family.GOBLINS;
         }
 
-        /** Whether it goes on four legs. */
-        public boolean beast() {
-            return family() == Family.WOLVES || family() == Family.BOARS;
-        }
-
         public boolean orc() {
             return family() == Family.ORCS;
         }
 
         float width() {
-            return this == RUIN_KEEPER ? 1.3F : this == STONEBACK_BOAR ? 1.0F : orc() ? 0.85F : 0.65F;
+            return this == RUIN_KEEPER ? 1.3F : orc() ? 0.85F : 0.65F;
         }
 
         /** Whose model and texture it is drawn with. */
@@ -163,8 +148,6 @@ public final class Goblin extends Monster implements Staggers, Fighter {
                 case STONECLAD -> all.add(Attributes.SCALE, 1.6).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ATTACK_KNOCKBACK, 1.6);
                 case STONETOUCHED -> all.add(Attributes.SCALE, 1.1).add(Attributes.KNOCKBACK_RESISTANCE, 0.4);
                 case BANDIT_DEPUTY -> all.add(Attributes.SCALE, 1.18).add(Attributes.KNOCKBACK_RESISTANCE, 0.8);
-                case STONEBACK_BOAR -> all.add(Attributes.SCALE, 1.15).add(Attributes.KNOCKBACK_RESISTANCE, 0.8).add(Attributes.ATTACK_KNOCKBACK, 1.4);
-                case ONE_EYED_WOLF -> all.add(Attributes.SCALE, 1.6).add(Attributes.KNOCKBACK_RESISTANCE, 0.8);
                 // It is not pushed back by anything.
                 case ORC_WARRIOR -> all.add(Attributes.KNOCKBACK_RESISTANCE, 1);
                 case ORC_SHIELD -> all.add(Attributes.KNOCKBACK_RESISTANCE, 0.7);
@@ -188,19 +171,6 @@ public final class Goblin extends Monster implements Staggers, Fighter {
             @Override
             SoundEvent[] voice() {
                 return new SoundEvent[] {SoundEvents.VINDICATOR_AMBIENT, SoundEvents.VINDICATOR_HURT, SoundEvents.VINDICATOR_DEATH, SoundEvents.VINDICATOR_AMBIENT, null};
-            }
-        },
-        WOLVES(0.8F) {
-            @Override
-            SoundEvent[] voice() {
-                WolfSoundVariant.WolfSoundSet angry = SoundEvents.WOLF_SOUNDS.get(WolfSoundVariants.SoundSet.ANGRY).adultSounds();
-                return new SoundEvent[] {angry.pantSound().value(), angry.hurtSound().value(), angry.deathSound().value(), angry.growlSound().value(), angry.stepSound().value()};
-            }
-        },
-        BOARS(0.85F) {
-            @Override
-            SoundEvent[] voice() {
-                return new SoundEvent[] {SoundEvents.HOGLIN_AMBIENT, SoundEvents.HOGLIN_HURT, SoundEvents.HOGLIN_DEATH, SoundEvents.HOGLIN_ANGRY, SoundEvents.HOGLIN_STEP};
             }
         },
         ORCS(0.72F) {

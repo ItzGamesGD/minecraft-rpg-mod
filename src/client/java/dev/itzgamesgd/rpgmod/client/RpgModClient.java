@@ -10,7 +10,6 @@ import dev.itzgamesgd.rpgmod.client.combat.fight.FightEffects;
 import dev.itzgamesgd.rpgmod.client.combat.fight.LivingBlade;
 import dev.itzgamesgd.rpgmod.client.combat.fight.SkillPoses;
 import dev.itzgamesgd.rpgmod.client.combat.mob.BanditRenderer;
-import dev.itzgamesgd.rpgmod.client.combat.mob.BeastRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.mob.GoblinRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.mob.WarBannerRenderer;
 import dev.itzgamesgd.rpgmod.client.combat.skill.SkillHud;
@@ -122,7 +121,6 @@ public final class RpgModClient implements ClientModInitializer {
         ClientScreens.register(dialogue, view -> new DialogueScreen(dialogue, view));
         for (Goblin.Kind kind : Goblin.Kind.values()) {
             if (kind.goblin() || kind.orc() || kind == Goblin.Kind.RUIN_KEEPER) EntityRendererRegistry.register(Goblins.type(kind), context -> new GoblinRenderer(context, kind));
-            else if (kind.beast()) EntityRendererRegistry.register(Goblins.type(kind), context -> new BeastRenderer(context, kind));
             else EntityRendererRegistry.register(Goblins.type(kind), context -> new BanditRenderer(context, kind));
         }
         EntityRendererRegistry.register(WarBanner.type(), WarBannerRenderer::new);

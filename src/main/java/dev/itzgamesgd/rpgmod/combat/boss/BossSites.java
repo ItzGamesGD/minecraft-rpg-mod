@@ -131,7 +131,7 @@ public final class BossSites {
         if (called.isEmpty()) return;
         boolean first = called.stream().anyMatch(p -> !site.beatenWhen().test(p));
         long since = level.getGameTime() - BossSiteMemory.of(server).fellAt(id);
-        if (since < (first ? AGAIN_TICKS : site.respawnSeconds() * 20L)) return;
+        if (!first || since < AGAIN_TICKS) return;
         comeOut(level, type, plan, site, at, middle, called);
     }
 

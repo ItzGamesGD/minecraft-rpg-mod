@@ -48,10 +48,17 @@ public final class Packs implements HuntLookup {
     private final TrailLookup trails;
     private final PlaceLookup places;
 
+    private static Packs installed;
+
     private Packs(TrailLookup trails, PlaceLookup places, RaidLookup raids) {
         this.raids = raids;
         this.trails = trails;
         this.places = places;
+    }
+
+    /** All loaded packs, for tests. */
+    public static Map<Identifier, Pack> all() {
+        return installed.folder.all();
     }
 
     /** Those that come after a player because the story says so. Called once by the combat module, before the packs. */
@@ -62,6 +69,7 @@ public final class Packs implements HuntLookup {
     /** Called once by the combat module. */
     public static HuntLookup install(TrailLookup trails, PlaceLookup places, RaidLookup raids) {
         Packs packs = new Packs(trails, places, raids);
+        installed = packs;
         ServerTickEvents.END_SERVER_TICK.register(packs::tick);
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> packs.keeper.loaded(entity));
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
