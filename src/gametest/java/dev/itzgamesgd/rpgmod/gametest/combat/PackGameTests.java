@@ -165,4 +165,43 @@ public final class PackGameTests {
         ctx.assertTrue(Math.abs(goblin.getAttributeValue(Attributes.ATTACK_DAMAGE) - 1.5 * damage) < 1e-6, "half as much damage again");
         ctx.succeed();
     }
+
+    /** Decisions 0105 and 0108: no wolves on the road to the mage tower. */
+    @GameTest
+    public void noWolvesOnTheMageTowerRoad(GameTestHelper ctx) {
+        for (String beast : List.of("shade_wolf", "one_eyed_wolf", "stoneback_boar")) {
+            ctx.assertFalse(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.containsKey(RpgIds.id(beast)), beast + " must not be registered");
+        }
+        dev.itzgamesgd.rpgmod.combat.pack.Packs.all().forEach((id, pack) -> {
+            if (pack.spot() instanceof Pack.Roadside(String trail, int at, int side) && trail.equals("tower_road")) {
+                for (net.minecraft.resources.Identifier mob : pack.members()) {
+                    ctx.assertFalse(mob.getPath().contains("wolf") || mob.getPath().contains("boar"), id + " on tower_road has beast " + mob);
+                }
+            }
+        });
+        ctx.succeed();
+    }
+
+    /** Decision 0105: goblins occupy forest_clearing once the bandit chief is beaten. */
+    @GameTest
+    public void goblinsTakeOverTheClearingOnceTheChiefIsBeaten(GameTestHelper ctx) {
+        Pack clearing = dev.itzgamesgd.rpgmod.combat.pack.Packs.all().get(RpgIds.id("clearing_goblins"));
+        ctx.assertTrue(clearing != null, "clearing_goblins pack must exist");
+        ServerPlayer player = SurvivalPlayer.join(ctx);
+        ctx.assertFalse(clearing.when().orElseThrow().test(player), "no clearing goblins before the chief is beaten");
+        dev.itzgamesgd.rpgmod.gametest.QuestSkips.to(player, "mage_tower", 0);
+        ctx.assertTrue(clearing.when().orElseThrow().test(player), "clearing goblins open once bandit_chief is finished");
+        for (int x = 0; x < 10; x++) {
+            for (int z = 0; z < 10; z++) ctx.setBlock(x, 1, z, Blocks.STONE);
+        }
+        BlockPos home = ctx.absolutePos(new BlockPos(5, 2, 5));
+        PackKeeper keeper = new PackKeeper();
+        keeper.tend(ctx.getLevel(), "test:clearing", clearing, home, home, List.of(Vec3.atBottomCenterOf(home).add(50, 0, 0)));
+        List<Mob> spawned = keeper.standing("test:clearing");
+        ctx.assertTrue(spawned.size() == clearing.members().size() && spawned.stream().allMatch(Goblin.class::isInstance),
+                "goblins should spawn in the clearing, got " + spawned.size());
+        keeper.tend(ctx.getLevel(), "test:clearing", clearing, home, home, List.of(Vec3.atBottomCenterOf(home).add(100, 0, 0)));
+        ctx.getLevel().getServer().getPlayerList().remove(player);
+        ctx.succeed();
+    }
 }

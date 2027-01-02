@@ -400,7 +400,7 @@ class SightFilesTest {
     void whatIsNamedAndWrittenIsInBothLanguages() throws IOException {
         TreeSet<String> words = new TreeSet<>();
         for (Sight sight : sights().values()) {
-            sight.things().stream().flatMap(thing -> Stream.concat(thing.text().stream(), thing.find().map(Sight.Find::text).stream())).forEach(words::add);
+            sight.things().stream().flatMap(thing -> Stream.of(thing.text().stream(), thing.find().map(Sight.Find::text).stream(), thing.find().flatMap(Sight.Find::note).stream()).flatMap(s -> s)).forEach(words::add);
             sight.people().values().stream().flatMap(person -> Stream.concat(person.name().stream(), person.who().stream())).forEach(words::add);
             sight.carts().values().stream().flatMap(cart -> cart.who().stream()).forEach(words::add);
             for (Sight.Traveller cart : sight.carts().values()) {

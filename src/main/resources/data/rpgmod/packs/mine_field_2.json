@@ -7,7 +7,7 @@
   "spread": 5,
   "mobs": {
     "rpgmod:orc_warrior": 2,
-    "rpgmod:stoneback_boar": 1
+    "rpgmod:orc_shield": 1
   },
   "respawn_seconds": 120
 }

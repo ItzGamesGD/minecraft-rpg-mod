@@ -82,7 +82,7 @@ record Sight(Where where, Optional<Condition> when, List<Thing> things, Map<Stri
     }
 
     /** @param text what stands over it as long as there is something to find in it */
-    record Find(String text, Optional<Condition> when) {
+    record Find(String text, Optional<Condition> when, Optional<String> note) {
     }
 
     /** @param bits a kind of particle without any more to it */
@@ -172,7 +172,7 @@ record Sight(Where where, Optional<Condition> when, List<Thing> things, Map<Stri
     }
 
     private static Find find(Fields fields) {
-        Find find = new Find(fields.text("text"), when(fields));
+        Find find = new Find(fields.text("text"), when(fields), fields.optionalText("note"));
         fields.end();
         return find;
     }

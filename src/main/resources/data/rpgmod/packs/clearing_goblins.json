@@ -1,0 +1,17 @@
+{
+  "place": "forest_clearing",
+  "offset": [
+    0,
+    0
+  ],
+  "spread": 6,
+  "mobs": {
+    "rpgmod:mossear_goblin": 2,
+    "rpgmod:oliveear_goblin": 1
+  },
+  "respawn_seconds": 180,
+  "when": {
+    "type": "rpgmod:quest_finished",
+    "quest": "bandit_chief"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "trail": "tower_road",
+  "at": 1085,
+  "side": 10,
+  "spread": 5,
+  "mobs": {
+    "rpgmod:goblin_captain": 1,
+    "rpgmod:stonetouched_goblin": 2
+  },
+  "respawn_seconds": 240
+}

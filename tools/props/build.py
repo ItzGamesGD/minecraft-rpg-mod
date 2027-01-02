@@ -829,6 +829,33 @@ def bread_left():
     return (Prop().block("cobblestone", (0.6, 0.3, 0.5), (0, 0.15, 0), (12, 0, 0)).block("white_wool", (0.5, 0.03, 0.42), (0, 0.315, 0), (12, 0, 0)).item("bread", 0.6, (0, 0.36, 0), (12, 90, 0)))
 
 
+@prop
+def elf_banner():
+    """An elf standard with the eye-and-rays crest, set beside goblins they command (decision 0105, WORLD.md)."""
+    p = (Prop().block("stripped_birch_log", (0.12, 2.3, 0.12), (0, 1.15, 0))
+         .block("stripped_birch_log[axis=x]", (0.76, 0.08, 0.08), (0, 2.08, 0.08))
+         .block("amethyst_cluster[facing=up]", (0.28, 0.34, 0.28), (0, 2.42, 0), bright=True)
+         .block("moss_carpet", (0.68, 1.15, 0.03), (0, 1.48, 0.11))
+         .block("purple_wool", (0.52, 0.85, 0.035), (0, 1.5, 0.12))
+         .block("gold_block", (0.16, 0.16, 0.04), (0, 1.56, 0.13), (0, 0, 45))
+         .block("amethyst_block", (0.09, 0.09, 0.045), (0, 1.56, 0.135), bright=True))
+    for deg in (0, 45, 90, 135):
+        p.block("gold_block", (0.34, 0.03, 0.038), (0, 1.56, 0.132), (0, 0, deg))
+    return p.wall(0.35, 1.2)
+
+
+@prop
+def elf_crate():
+    """A pale birch supply crate sealed with elf cloth and a magestone shard, left for goblins (decision 0105)."""
+    return (Prop().block("birch_planks", (0.95, 0.56, 0.72), (0, 0.28, 0))
+            .block("stripped_birch_log", (0.09, 0.6, 0.76), (-0.45, 0.3, 0))
+            .block("stripped_birch_log", (0.09, 0.6, 0.76), (0.45, 0.3, 0))
+            .block("purple_wool", (0.32, 0.58, 0.75), (0, 0.3, 0))
+            .block("gold_block", (0.14, 0.14, 0.03), (0, 0.32, 0.38), (0, 0, 45))
+            .block("amethyst_cluster[facing=up]", (0.38, 0.42, 0.38), (0.16, 0.72, -0.05), (12, 18, 0), bright=True)
+            .wall(0.95, 0.6))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="write nothing, only compare")

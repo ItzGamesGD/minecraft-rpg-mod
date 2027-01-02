@@ -1,30 +1,24 @@
 package dev.itzgamesgd.rpgmod.gametest.npc;
 
-import dev.itzgamesgd.rpgmod.combat.mob.Goblin;
-import dev.itzgamesgd.rpgmod.combat.mob.Goblins;
 import dev.itzgamesgd.rpgmod.zone.RpgWorld;
-import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
-import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Relative;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * Decision 0088 in a real new 'RPG' world: the road through the dark wood, its beasts, the resting place and the mage
- * tower. Opt-in with {@code -Drpgmod.towerview=true}, one of its parts with {@code -Drpgmod.towerview.part=road|beasts|tower}.
+ * Decision 0088 in a real new 'RPG' world: the road through the dark wood, the resting place and the mage
+ * tower. Opt-in with {@code -Drpgmod.towerview=true}, one of its parts with {@code -Drpgmod.towerview.part=road|tower}.
  */
 public final class TowerViewClientTest implements FabricClientGameTest {
     private static final String ROAD = "tower_road";
-    private static final List<Goblin.Kind> BEASTS = List.of(Goblin.Kind.SHADE_WOLF, Goblin.Kind.STONEBACK_BOAR, Goblin.Kind.ONE_EYED_WOLF);
 
     private ClientGameTestContext context;
     private TestDedicatedServerContext server;
@@ -56,7 +50,6 @@ public final class TowerViewClientTest implements FabricClientGameTest {
             context.getInput().pressKey(options -> options.keyToggleGui);
             if (part.isEmpty() || part.equals("road")) road();
             if (part.isEmpty() || part.equals("fights")) fights();
-            if (part.isEmpty() || part.equals("beasts")) beasts();
             if (part.isEmpty() || part.equals("tower")) tower();
             System.out.println("RPG_TOWERVIEW_COMPLETE");
         }
@@ -100,85 +93,6 @@ public final class TowerViewClientTest implements FabricClientGameTest {
             RpgWorldView.shot(context, connection, "fight-%04d".formatted(at));
             if (found[0] < 80 || found[1] < -5) throw new AssertionError("at " + at + " only " + found[0] + "% is level and something lies " + found[1]);
         }
-    }
-
-    /** Each beast by itself from its side and front, then all of its attacks on someone who stands there. */
-    private void beasts() {
-        BlockPos here = column(560, 0);
-        RpgWorldView.go(server, connection, here, 0, 0, 10);
-        for (Goblin.Kind kind : BEASTS) {
-            clear();
-            for (int i = 0; i < 2; i++) {
-                int turn = i;
-                server.runOnServer(s -> {
-                    Goblin beast = spawn(s, kind, turn * 3 - 1, 4);
-                    beast.setNoAi(true);
-                    beast.setYRot(turn == 0 ? 180 : 100);
-                    beast.setYBodyRot(beast.getYRot());
-                    beast.setYHeadRot(beast.getYRot());
-                });
-            }
-            RpgWorldView.shot(context, connection, "beast-" + kind.name().toLowerCase(java.util.Locale.ROOT));
-            clear();
-            server.runOnServer(s -> {
-                RpgWorldView.player(s).setGameMode(GameType.SURVIVAL);
-                Goblin beast = spawn(s, kind, 0, 7);
-                beast.setTarget(RpgWorldView.player(s));
-            });
-            context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-            // Pictures of what it does whenever it raises itself for a blow.
-            int taken = 0;
-            float least = 1000;
-            for (int tick = 0; tick < 500 && taken < 12; tick++) {
-                context.waitTicks(1);
-                least = Math.min(least, server.computeOnServer(s -> {
-                    float health = RpgWorldView.player(s).getHealth();
-                    RpgWorldView.player(s).setHealth(RpgWorldView.player(s).getMaxHealth());
-                    return health;
-                }));
-                boolean winding = server.computeOnServer(s -> all(s).stream().anyMatch(Goblin::windingUp));
-                if (!winding) continue;
-                for (int i = 0; i < 4; i++) {
-                    turn();
-                    context.takeScreenshot("fight-%s-%02d".formatted(kind.name().toLowerCase(java.util.Locale.ROOT), taken++));
-                    context.waitTicks(6);
-                }
-            }
-            context.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
-            if (taken == 0) throw new AssertionError(kind + " never attacks");
-            System.out.println("RPG_TOWERVIEW " + kind + " pictures " + taken + ", least health " + least);
-            server.runOnServer(s -> RpgWorldView.player(s).setGameMode(GameType.CREATIVE));
-        }
-        clear();
-    }
-
-    /** Looks past what is nearest, so that both stand beside each other. */
-    private void turn() {
-        server.runOnServer(s -> all(s).stream().findFirst().ifPresent(beast -> {
-            var player = RpgWorldView.player(s);
-            float yaw = (float) Math.toDegrees(Math.atan2(player.getX() - beast.getX(), beast.getZ() - player.getZ())) + 62;
-            player.teleportTo(s.overworld(), player.getX(), player.getY(), player.getZ(), java.util.Set.<Relative>of(), yaw, 12, true);
-        }));
-        context.waitTicks(2);
-    }
-
-    private static List<Goblin> all(MinecraftServer s) {
-        return s.overworld().getEntitiesOfClass(Goblin.class, RpgWorldView.player(s).getBoundingBox().inflate(40));
-    }
-
-    private static Goblin spawn(MinecraftServer s, Goblin.Kind kind, int dx, int dz) {
-        BlockPos at = RpgWorldView.player(s).blockPosition().offset(dx, 0, dz);
-        // The ground, and not the cap of a mushroom above it.
-        while (!s.overworld().getBlockState(at).getCollisionShape(s.overworld(), at).isEmpty()) at = at.above();
-        while (s.overworld().getBlockState(at.below()).getCollisionShape(s.overworld(), at.below()).isEmpty()) at = at.below();
-        Goblin beast = Goblins.type(kind).spawn(s.overworld(), at, EntitySpawnReason.COMMAND);
-        beast.setPersistenceRequired();
-        return beast;
-    }
-
-    private void clear() {
-        server.runOnServer(s -> RpgWorldView.command(s, "kill @e[type=!minecraft:player,type=!minecraft:mannequin]"));
-        context.waitTicks(30);
     }
 
     private void tower() {

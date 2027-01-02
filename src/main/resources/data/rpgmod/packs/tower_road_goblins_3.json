@@ -1,11 +1,11 @@
 {
   "trail": "tower_road",
-  "at": 985,
+  "at": 690,
   "side": 0,
   "spread": 4,
   "mobs": {
-    "rpgmod:stoneback_boar": 1,
-    "rpgmod:mossear_goblin": 2
+    "rpgmod:oliveear_goblin": 2,
+    "rpgmod:stonetouched_goblin": 1
   },
   "respawn_seconds": 240
 }

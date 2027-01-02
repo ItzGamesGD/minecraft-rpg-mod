@@ -1,6 +1,6 @@
 {
   "trail": "tower_road", "at": 1450, "side": -4,
   "things": [
-    {"prop": "lamp", "at": [0, 0], "yaw": 0}
+    {"prop": "lamp", "at": [0, 0], "yaw": 0, "find": {"text": "find.rpgmod.examine", "note": "sight.rpgmod.tower_road_lamps_far.note"}}
   ]
 }
